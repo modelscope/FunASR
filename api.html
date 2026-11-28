@@ -29917,7 +29917,7 @@ Then run Python (api_key is a placeholder, not authentication):
 <li><code>is_training</code> — Boolean flag for training.</li>
 <li><code>**kwargs</code> — Additional keyword arguments.</li>
 </ul>
-</div><h3 class="mt">Methods</h3><div class="mblk"><code>.set_epoch(epoch)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/datasets/audio_datasets/samplers.py#L388" rel="noopener noreferrer" target="_blank">L388</a><div class="mdoc"><p>Set epoch.</p>
+</div><h3 class="mt">Methods</h3><div class="mblk"><code>.set_epoch(epoch)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/datasets/audio_datasets/samplers.py#L389" rel="noopener noreferrer" target="_blank">L389</a><div class="mdoc"><p>Set epoch.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>epoch</code> — TODO.</li>
@@ -29930,7 +29930,7 @@ Then run Python (api_key is a placeholder, not authentication):
             """
         self.epoch = epoch
 </code></pre></details></div></div>
-<div class="api-detail" id="e618" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>CustomDistributedDynamicBatchSampler.set_epoch(epoch)</code></h2><div class="dmod">funasr.datasets.samplers.CustomDistributedDynamicBatchSampler · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/datasets/audio_datasets/samplers.py#L388" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Set epoch.</p>
+<div class="api-detail" id="e618" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>CustomDistributedDynamicBatchSampler.set_epoch(epoch)</code></h2><div class="dmod">funasr.datasets.samplers.CustomDistributedDynamicBatchSampler · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/datasets/audio_datasets/samplers.py#L389" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Set epoch.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>epoch</code> — TODO.</li>
@@ -29943,7 +29943,7 @@ Then run Python (api_key is a placeholder, not authentication):
             """
         self.epoch = epoch
 </code></pre></details></div>
-<div class="api-detail" id="e619" tabindex="-1"><span class="dtag badge-c">class</span><h2><code>CustomDistributedBufferDynamicBatchSampler(dataset, batch_size, batch_type="token", num_replicas=None, rank=None, rank_split=False, shuffle=True, drop_last=False, is_training: bool = True, sort_size: int = 1024, start_step: int = 0, **kwargs)</code></h2><div class="dmod">funasr.datasets.samplers · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/datasets/audio_datasets/samplers.py#L397" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p class="muted">No documentation yet.</p></div><details class="src-block"><summary>Source code</summary><pre><code>class CustomDistributedBufferDynamicBatchSampler(DistributedSampler):
+<div class="api-detail" id="e619" tabindex="-1"><span class="dtag badge-c">class</span><h2><code>CustomDistributedBufferDynamicBatchSampler(dataset, batch_size, batch_type="token", num_replicas=None, rank=None, rank_split=False, shuffle=True, drop_last=False, is_training: bool = True, sort_size: int = 1024, start_step: int = 0, **kwargs)</code></h2><div class="dmod">funasr.datasets.samplers · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/datasets/audio_datasets/samplers.py#L398" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p class="muted">No documentation yet.</p></div><details class="src-block"><summary>Source code</summary><pre><code>class CustomDistributedBufferDynamicBatchSampler(DistributedSampler):
     def __init__(
         self,
         dataset,
@@ -29973,7 +29973,7 @@ Then run Python (api_key is a placeholder, not authentication):
                 drop_last: TODO.
                 is_training: Boolean flag for training.
                 sort_size: Size/dimension parameter.
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/datasets/audio_datasets/samplers.py#L397" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details><h3 class="mt">Constructor</h3><div class="mblk"><a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/datasets/audio_datasets/samplers.py#L398">L398</a><p>Initialize CustomDistributedBufferDynamicBatchSampler.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/datasets/audio_datasets/samplers.py#L398" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details><h3 class="mt">Constructor</h3><div class="mblk"><a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/datasets/audio_datasets/samplers.py#L399">L399</a><p>Initialize CustomDistributedBufferDynamicBatchSampler.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>dataset</code> — TODO.</li>
@@ -29989,7 +29989,7 @@ Then run Python (api_key is a placeholder, not authentication):
 <li><code>start_step</code> — TODO.</li>
 <li><code>**kwargs</code> — Additional keyword arguments.</li>
 </ul>
-</div><h3 class="mt">Methods</h3><div class="mblk"><code>.set_epoch(epoch)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/datasets/audio_datasets/samplers.py#L530" rel="noopener noreferrer" target="_blank">L530</a><div class="mdoc"><p>Set epoch.</p>
+</div><h3 class="mt">Methods</h3><div class="mblk"><code>.set_epoch(epoch)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/datasets/audio_datasets/samplers.py#L532" rel="noopener noreferrer" target="_blank">L532</a><div class="mdoc"><p>Set epoch.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>epoch</code> — TODO.</li>
@@ -30002,7 +30002,7 @@ Then run Python (api_key is a placeholder, not authentication):
             """
         self.epoch = epoch
 </code></pre></details></div></div>
-<div class="api-detail" id="e620" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>CustomDistributedBufferDynamicBatchSampler.set_epoch(epoch)</code></h2><div class="dmod">funasr.datasets.samplers.CustomDistributedBufferDynamicBatchSampler · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/datasets/audio_datasets/samplers.py#L530" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Set epoch.</p>
+<div class="api-detail" id="e620" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>CustomDistributedBufferDynamicBatchSampler.set_epoch(epoch)</code></h2><div class="dmod">funasr.datasets.samplers.CustomDistributedBufferDynamicBatchSampler · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/datasets/audio_datasets/samplers.py#L532" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Set epoch.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>epoch</code> — TODO.</li>
@@ -30015,7 +30015,7 @@ Then run Python (api_key is a placeholder, not authentication):
             """
         self.epoch = epoch
 </code></pre></details></div>
-<div class="api-detail" id="e621" tabindex="-1"><span class="dtag badge-c">class</span><h2><code>DistributedSamplerWarp(dataset, batch_size, num_replicas=None, rank=None, shuffle=True, drop_last=False)</code></h2><div class="dmod">funasr.datasets.samplers · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/datasets/audio_datasets/samplers.py#L539" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p class="muted">No documentation yet.</p></div><details class="src-block"><summary>Source code</summary><pre><code>class DistributedSamplerWarp(BatchSampler):
+<div class="api-detail" id="e621" tabindex="-1"><span class="dtag badge-c">class</span><h2><code>DistributedSamplerWarp(dataset, batch_size, num_replicas=None, rank=None, shuffle=True, drop_last=False)</code></h2><div class="dmod">funasr.datasets.samplers · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/datasets/audio_datasets/samplers.py#L541" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p class="muted">No documentation yet.</p></div><details class="src-block"><summary>Source code</summary><pre><code>class DistributedSamplerWarp(BatchSampler):
     def __init__(
         self, dataset, batch_size, num_replicas=None, rank=None, shuffle=True, drop_last=False
     ):
@@ -30045,7 +30045,7 @@ Then run Python (api_key is a placeholder, not authentication):
         self.shuffle = shuffle
         self.drop_last = drop_last
 
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/datasets/audio_datasets/samplers.py#L539" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details><h3 class="mt">Constructor</h3><div class="mblk"><a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/datasets/audio_datasets/samplers.py#L540">L540</a><p>Initialize DistributedSamplerWarp.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/datasets/audio_datasets/samplers.py#L541" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details><h3 class="mt">Constructor</h3><div class="mblk"><a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/datasets/audio_datasets/samplers.py#L542">L542</a><p>Initialize DistributedSamplerWarp.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>dataset</code> — TODO.</li>
@@ -30055,7 +30055,7 @@ Then run Python (api_key is a placeholder, not authentication):
 <li><code>shuffle</code> — TODO.</li>
 <li><code>drop_last</code> — TODO.</li>
 </ul>
-</div><h3 class="mt">Methods</h3><div class="mblk"><code>.set_epoch(epoch)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/datasets/audio_datasets/samplers.py#L586" rel="noopener noreferrer" target="_blank">L586</a><div class="mdoc"><p>Set epoch.</p>
+</div><h3 class="mt">Methods</h3><div class="mblk"><code>.set_epoch(epoch)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/datasets/audio_datasets/samplers.py#L588" rel="noopener noreferrer" target="_blank">L588</a><div class="mdoc"><p>Set epoch.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>epoch</code> — TODO.</li>
@@ -30068,7 +30068,7 @@ Then run Python (api_key is a placeholder, not authentication):
             """
         self.epoch = epoch
 </code></pre></details></div></div>
-<div class="api-detail" id="e622" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>DistributedSamplerWarp.set_epoch(epoch)</code></h2><div class="dmod">funasr.datasets.samplers.DistributedSamplerWarp · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/datasets/audio_datasets/samplers.py#L586" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Set epoch.</p>
+<div class="api-detail" id="e622" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>DistributedSamplerWarp.set_epoch(epoch)</code></h2><div class="dmod">funasr.datasets.samplers.DistributedSamplerWarp · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/datasets/audio_datasets/samplers.py#L588" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Set epoch.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>epoch</code> — TODO.</li>
