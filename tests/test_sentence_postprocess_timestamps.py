@@ -88,6 +88,46 @@ class SentencePostprocessTimestampTest(unittest.TestCase):
                     ("", [], []),
                 )
 
+    def test_trailing_bpe_piece_is_kept(self):
+        # a streaming chunk can end inside a word, e.g. ["hello", "wor@@"]
+        for path in POSTPROCESS_UTILS:
+            for tokens, expected in (
+                (["hello", "wor@@"], ("hello wor", ["hello", "wor"])),
+                (["你", "好", "wor@@"], ("你好wor", ["你", "好", "wor"])),
+            ):
+                with self.subTest(path=path, tokens=tokens):
+                    self.assertEqual(_load_sentence_postprocess(path)(tokens), expected)
+
+    def test_trailing_bpe_piece_keeps_its_timestamp(self):
+        self.assert_timestamps(
+            ["hello", "wor@@", "l@@"],
+            ["hello", "worl"],
+            [[0, 100], [100, 300]],
+        )
+
+    def test_open_bpe_piece_keeps_its_place_before_a_token_that_cannot_continue_it(self):
+        for tokens, words, timestamps in (
+            (["hel@@", "你"], ["hel", "你"], [[0, 100], [100, 200]]),
+            (["hel@@", "l@@", "你"], ["hell", "你"], [[0, 200], [200, 300]]),
+            (
+                ["hel@@", "你", "wor@@"],
+                ["hel", "你", "wor"],
+                [[0, 100], [100, 200], [200, 300]],
+            ),
+            (
+                ["hel@@", "你", "wor@@", "ld"],
+                ["hel", "你", "world"],
+                [[0, 100], [100, 200], [200, 400]],
+            ),
+            (["hel@@", "%"], ["hel", "%"], [[0, 100], [100, 200]]),
+        ):
+            self.assert_timestamps(tokens, words, timestamps)
+            for path in POSTPROCESS_UTILS:
+                with self.subTest(path=path, tokens=tokens):
+                    self.assertEqual(
+                        _load_sentence_postprocess(path)(tokens), ("".join(words), words)
+                    )
+
     def test_untimed_transcription_still_accepts_filtered_tokens(self):
         for path in POSTPROCESS_UTILS:
             with self.subTest(path=path):
@@ -114,6 +154,38 @@ class SentencePostprocessTimestampTest(unittest.TestCase):
                 self.assertEqual(
                     _load_sentence_postprocess(path)(["看", "c", "c", "t", "v", "新", "闻"]),
                     ("看CCTV新闻", ["看", "CCTV", "新", "闻"]),
+                )
+
+    def test_symbol_tokens_keep_their_own_timestamp(self):
+        self.assert_timestamps(
+            ["价", "格", "是", "3", ".", "5", "元", "好"],
+            ["价", "格", "是", "3", ".", "5", "元", "好"],
+            [[i * 100, (i + 1) * 100] for i in range(8)],
+        )
+        self.assert_timestamps(
+            ["ok", ".", "好"],
+            ["ok", ".", "好"],
+            [[0, 100], [100, 200], [200, 300]],
+        )
+        self.assert_timestamps(
+            ["x", "y", ".", "好"],
+            ["XY", ".", "好"],
+            [[0, 200], [200, 300], [300, 400]],
+        )
+
+    def test_spelled_out_letters_after_a_symbol_token_keep_their_timestamp(self):
+        self.assert_timestamps(
+            [".", "x", "y"],
+            [".", "XY"],
+            [[0, 100], [100, 300]],
+        )
+
+    def test_symbol_tokens_are_accepted_without_timestamps(self):
+        for path in POSTPROCESS_UTILS:
+            with self.subTest(path=path):
+                self.assertEqual(
+                    _load_sentence_postprocess(path)(["价", "格", "3", ".", "5", "元"]),
+                    ("价格3.5元", ["价", "格", "3", ".", "5", "元"]),
                 )
 
 

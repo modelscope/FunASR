@@ -7,10 +7,20 @@ on:
       - "funasr/__init__.py"
       - "funasr/cli.py"
       - "tests/test_cli.py"
+      - "funasr/bin/tokenize_text.py"
+      - "tests/test_tokenize_text_field2slice.py"
       - "funasr/auto/auto_model.py"
+      - "funasr/download/download_model_from_hub.py"
+      - "tests/test_download_from_hf_model_path.py"
+      - "funasr/utils/misc.py"
+      - "tests/test_misc_deep_update.py"
+      - "tests/test_misc_deep_update_boundaries.py"
       - "tests/test_auto_model_zero_speech_time.py"
       - "funasr/tokenizer/sentencepiece_tokenizer.py"
       - "funasr/tokenizer/char_tokenizer.py"
+      - "funasr/tokenizer/abs_tokenizer.py"
+      - "tests/test_tokenizer_path_token_list.py"
+      - "tests/test_tokenizer_path_boundaries.py"
       - "funasr/tokenizer/phoneme_tokenizer.py"
       - "tests/test_char_tokenizer_non_linguistic_symbols.py"
       - "tests/test_char_tokenizer_seg_dict.py"
@@ -57,10 +67,20 @@ on:
       - "funasr/__init__.py"
       - "funasr/cli.py"
       - "tests/test_cli.py"
+      - "funasr/bin/tokenize_text.py"
+      - "tests/test_tokenize_text_field2slice.py"
       - "funasr/auto/auto_model.py"
+      - "funasr/download/download_model_from_hub.py"
+      - "tests/test_download_from_hf_model_path.py"
+      - "funasr/utils/misc.py"
+      - "tests/test_misc_deep_update.py"
+      - "tests/test_misc_deep_update_boundaries.py"
       - "tests/test_auto_model_zero_speech_time.py"
       - "funasr/tokenizer/sentencepiece_tokenizer.py"
       - "funasr/tokenizer/char_tokenizer.py"
+      - "funasr/tokenizer/abs_tokenizer.py"
+      - "tests/test_tokenizer_path_token_list.py"
+      - "tests/test_tokenizer_path_boundaries.py"
       - "funasr/tokenizer/phoneme_tokenizer.py"
       - "tests/test_char_tokenizer_non_linguistic_symbols.py"
       - "tests/test_char_tokenizer_seg_dict.py"
@@ -155,6 +175,8 @@ jobs:
             tests/test_sentencepiece_tokenizer.py \
             tests/test_char_tokenizer_non_linguistic_symbols.py \
             tests/test_char_tokenizer_seg_dict.py \
+            tests/test_tokenizer_path_token_list.py \
+            tests/test_tokenizer_path_boundaries.py \
             tests/test_text_cleaner_korean.py \
             tests/test_pcm_input_format.py \
             tests/test_realtime_ws_service.py \
@@ -168,7 +190,11 @@ jobs:
             tests/test_paraformer_hotword_file.py \
             tests/test_ct_transformer_streaming_empty_input.py \
             tests/test_cli.py \
+            tests/test_tokenize_text_field2slice.py \
             tests/test_auto_model_zero_speech_time.py \
+            tests/test_download_from_hf_model_path.py \
+            tests/test_misc_deep_update.py \
+            tests/test_misc_deep_update_boundaries.py \
             --junitxml=numpy-results.xml
       - uses: actions/upload-artifact@v4
         if: always()
