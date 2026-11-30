@@ -202,6 +202,13 @@ def sentence_postprocess(words: List[Any], time_stamp: List[List] = None):
         begin = -1
         end = -1
         for i, ch in enumerate(middle_lists):
+            # an open "@@" word ends before a token that cannot continue it
+            if word_item and "@@" not in ch and not isAllAlpha(ch):
+                word_lists.append(word_item)
+                word_item = ""
+                if time_stamp is not None:
+                    ts_flag = True
+                    ts_lists.append([begin, end])
             if ts_flag and time_stamp is not None:
                 begin = time_stamp[i][0]
                 end = time_stamp[i][1]
@@ -234,7 +241,18 @@ def sentence_postprocess(words: List[Any], time_stamp: List[List] = None):
                     ts_lists.append([begin, end])
                     begin = end
             else:
-                raise ValueError("invalid character: {}".format(ch))
+                if alpha_blank is True:
+                    word_lists.pop()
+                word_lists.append(ch)
+                alpha_blank = False
+                if time_stamp is not None:
+                    ts_lists.append([time_stamp[i][0], time_stamp[i][1]])
+
+    # a trailing "@@" piece (e.g. a streaming chunk ending inside a word) is still a word
+    if word_item:
+        word_lists.append(word_item)
+        if time_stamp is not None:
+            ts_lists.append([begin, end])
 
     if time_stamp is not None:
         word_lists, ts_lists = abbr_dispose(word_lists, ts_lists)
@@ -368,12 +386,13 @@ def rich_transcription_postprocess(s):
     for i in range(1, len(s_list)):
         if len(s_list[i]) == 0:
             continue
-        if get_event(s_list[i]) == cur_ent_event and get_event(s_list[i]) != None:
+        event = get_event(s_list[i])
+        if event == cur_ent_event and event != None:
             s_list[i] = s_list[i][1:]
         if len(s_list[i]) == 0:
             continue
         # else:
-        cur_ent_event = get_event(s_list[i])
+        cur_ent_event = event
         if get_emo(s_list[i]) != None and get_emo(s_list[i]) == get_emo(new_s):
             new_s = new_s[:-1]
         segment = s_list[i].strip()

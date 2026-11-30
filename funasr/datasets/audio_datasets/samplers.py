@@ -375,7 +375,8 @@ class CustomDistributedDynamicBatchSampler(DistributedSampler):
                     max_len_in_batch = sample_length
                     # current_batch_length = max_len_in_batch * len(batch)
             else:
-                batches.append(batch)
+                if batch:
+                    batches.append(batch)
                 batch = [idx]
                 max_len_in_batch = sample_length
                 # current_batch_length = max_len_in_batch
@@ -500,7 +501,8 @@ class CustomDistributedBufferDynamicBatchSampler(DistributedSampler):
                     max_len_in_batch = max(max_len_in_batch, sample_length)
                     count += 1
                 else:
-                    buffer_batches.append(batch)
+                    if batch:
+                        buffer_batches.append(batch)
                     batch = [idx]
                     max_len_in_batch = sample_length
                     count = 1
