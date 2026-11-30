@@ -673,6 +673,10 @@ class AutoModel:
                 kwargs contains the resolved configuration.
         """
         assert "model" in kwargs
+        if kwargs["model"] == "Qwen-Audio-Jev":
+            if any(kwargs.get(name) for name in ("vad_model", "punc_model", "spk_model")):
+                raise ValueError("Qwen-Audio-Jev returns decisions and cannot use ASR postprocessors")
+            kwargs.setdefault("model_conf", {})
         # Silero VAD is loaded by its optional Python package rather than a
         # FunASR model repository. Supplying model_conf keeps it on the normal
         # AutoModel construction path while bypassing hub config resolution.
@@ -942,6 +946,10 @@ class AutoModel:
         # if kwargs.get("device", "cpu") == "cpu":
         #     batch_size = 1
 
+        if kwargs.get("model") == "Qwen-Audio-Jev":
+            requests = input if isinstance(input, (list, tuple)) else [input]
+            if not requests or not all(isinstance(item, dict) for item in requests):
+                raise ValueError("Pass a Jev decision request dictionary or a nonempty list of dictionaries")
         key_list, data_list = prepare_data_iterator(
             input, input_len=input_len, data_type=kwargs.get("data_type", None), key=key,
             input_format=kwargs.get("input_format", "auto"),
