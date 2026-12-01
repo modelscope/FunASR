@@ -12,21 +12,34 @@
 
 ## 准备一次
 
-需要 Linux、Git、Python 3.12、FFmpeg，以及一张空闲、支持 BF16 的 NVIDIA GPU。先用[官方说明](https://pytorch.org/get-started/locally/)准备能被当前 Python 导入、与驱动匹配的 CUDA 版 PyTorch 和 TorchAudio；不要在共享环境升级它们。下面假设你在新目录中使用 Bash，并已获准下载源码和依赖。FunASR 源码提供适配器，Jev 源码提供推理程序，**两者都不包含权重**。使用包含此示例的 FunASR 源码版本，不要用一次无版本约束的 PyPI 安装代替。
+需要 Linux、Bash、Git、Python 3.12、FFmpeg，以及一张已分配、支持 BF16 的 NVIDIA GPU。从新的工作目录开始，把 CUDA 版 PyTorch、FunASR 和 Jev 安装在**同一个专用 Python 虚拟环境**中，再用它运行示例。检查 CUDA 后再建一层虚拟环境，新的 Python 可能会悄悄换用系统里的 PyTorch。
+
+下面以 x86-64 Linux、glibc 2.28 及以上、支持 CUDA 12.8 的 NVIDIA 驱动为例。下载的是体积较大的 GPU 软件库，不是模型权重。驱动不同时，在新环境中按 [PyTorch 官方说明](https://pytorch.org/get-started/locally/)选择匹配的组合。如果已经为本教程激活了专用的 Python 3.12 虚拟环境，而且 CUDA 版 PyTorch 和 TorchAudio 均能使用，跳过第一段。不要修改共享环境。
 
 ```bash
 set -eu
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install --index-url https://download.pytorch.org/whl/cu128 torch==2.10.0 torchaudio==2.10.0
+```
+
+在同一个终端继续。以下命令需要下载源码和依赖的许可。FunASR 源码提供适配器，Jev 源码提供推理程序，**两者都不包含权重**。使用包含此示例的 FunASR 源码版本，不要用一次无版本约束的 PyPI 安装代替。
+
+```bash
+set -eu
+export CUDA_VISIBLE_DEVICES=0  # 改成分配给你的那一张物理卡
+python -c 'import sys; assert sys.prefix != sys.base_prefix and sys.version_info[:2] == (3, 12), "Activate a dedicated Python 3.12 venv"'
+python -c 'import torch, torchaudio; assert torch.version.cuda and torch.cuda.device_count() == 1 and torch.cuda.is_bf16_supported(), "Check the CUDA pair and allocated GPU"'
+ffmpeg -version
 git clone https://github.com/modelscope/FunASR.git
 git clone https://github.com/QwenAudio/Qwen-Audio-Jev.git
 export FUNASR_SOURCE="$PWD/FunASR" JEV_SOURCE="$PWD/Qwen-Audio-Jev"
 git -C "$JEV_SOURCE" switch --detach d8b50fd5b5f68356b8e96b9e5b4386071ae21f39
-export CUDA_VISIBLE_DEVICES=0  # 改成分配给你的那一张物理卡
-python3.12 -c 'import torch, torchaudio; assert torch.cuda.device_count() == 1 and torch.cuda.is_bf16_supported()'
-python3.12 "$JEV_SOURCE/scripts/setup_hf.py" --venv "$PWD/.venv"
-source "$PWD/.venv/bin/activate"
-python -m pip install -e "$FUNASR_SOURCE" -r "$JEV_SOURCE/requirements/hf.txt"
+torch_pin=$(python -c 'from importlib.metadata import version; print(version("torch"))')
+audio_pin=$(python -c 'from importlib.metadata import version; print(version("torchaudio"))')
+python -m pip install "torch==$torch_pin" "torchaudio==$audio_pin" \
+  -r "$JEV_SOURCE/requirements/hf.txt" -e "$JEV_SOURCE" -e "$FUNASR_SOURCE"
 python -m pip check
-ffmpeg -version
 ```
 
 已获准使用且本机已有完整 Tiny 快照时，设置 `export JEV_CHECKPOINT=/绝对路径/快照目录` 即可。否则，**仅在获准联网下载权重后**，在同一终端执行：

@@ -12,21 +12,34 @@ For repeated requests on one CUDA GPU, [reuse a vLLM engine across batches](#jev
 
 ## Prepare the environment and checkpoint
 
-Use Bash on Linux with Git, Python 3.12, FFmpeg and one allocated BF16-capable NVIDIA GPU. Start from a Python with a working CUDA build of PyTorch and matching TorchAudio ([PyTorch installation](https://pytorch.org/get-started/locally/)). Do not upgrade a shared environment. From a new directory, with permission to fetch source and dependencies:
+Use Bash on Linux with Git, Python 3.12, FFmpeg and one allocated BF16-capable NVIDIA GPU. Start in a new working directory. Use **one dedicated Python virtual environment** for the CUDA libraries, FunASR, Jev and the example. Creating another venv after checking CUDA can silently select the system's PyTorch instead.
+
+For x86-64 Linux with glibc 2.28+ and a CUDA 12.8-compatible NVIDIA driver, this is one way to prepare the pair. These downloads include large GPU libraries, not model weights. For a different driver, use the [official PyTorch installation instructions](https://pytorch.org/get-started/locally/) inside the new venv. If you already activated a dedicated Python 3.12 venv with a working CUDA pair for this tutorial, skip this first block. Never install into a shared environment.
 
 ```bash
 set -eu
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install --index-url https://download.pytorch.org/whl/cu128 torch==2.10.0 torchaudio==2.10.0
+```
+
+In that same shell, with permission to fetch source and dependencies:
+
+```bash
+set -eu
+export CUDA_VISIBLE_DEVICES=0  # replace with the one physical GPU allocated to you
+python -c 'import sys; assert sys.prefix != sys.base_prefix and sys.version_info[:2] == (3, 12), "Activate a dedicated Python 3.12 venv"'
+python -c 'import torch, torchaudio; assert torch.version.cuda and torch.cuda.device_count() == 1 and torch.cuda.is_bf16_supported(), "Check the CUDA pair and allocated GPU"'
+ffmpeg -version
 git clone https://github.com/modelscope/FunASR.git
 git clone https://github.com/QwenAudio/Qwen-Audio-Jev.git
 export FUNASR_SOURCE="$PWD/FunASR" JEV_SOURCE="$PWD/Qwen-Audio-Jev"
 git -C "$JEV_SOURCE" switch --detach d8b50fd5b5f68356b8e96b9e5b4386071ae21f39
-export CUDA_VISIBLE_DEVICES=0  # replace with the one physical GPU allocated to you
-python3.12 -c 'import torch, torchaudio; assert torch.cuda.device_count() == 1 and torch.cuda.is_bf16_supported()'
-python3.12 "$JEV_SOURCE/scripts/setup_hf.py" --venv "$PWD/.venv"
-source "$PWD/.venv/bin/activate"
-python -m pip install -e "$FUNASR_SOURCE" -r "$JEV_SOURCE/requirements/hf.txt"
+torch_pin=$(python -c 'from importlib.metadata import version; print(version("torch"))')
+audio_pin=$(python -c 'from importlib.metadata import version; print(version("torchaudio"))')
+python -m pip install "torch==$torch_pin" "torchaudio==$audio_pin" \
+  -r "$JEV_SOURCE/requirements/hf.txt" -e "$JEV_SOURCE" -e "$FUNASR_SOURCE"
 python -m pip check
-ffmpeg -version
 ```
 
 Use a FunASR checkout containing this example. An unpinned PyPI install is not a substitute for that checkout. The Jev checkout supplies the runner and the public clip, not the weights. If a complete Tiny export is already available, set `export JEV_CHECKPOINT=/absolute/path/to/snapshot`. Otherwise, only with permission for a first-time weight download, run:
