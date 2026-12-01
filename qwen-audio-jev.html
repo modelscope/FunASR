@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<title>Qwen-Audio-Jev audio decisions and vLLM inference - FunASR</title>
+<meta content="Qwen-Audio-Jev audio decisions and vLLM inference" name="description"/>
+<meta content="#ffffff" name="theme-color"/>
+<link href="https://www.funasr.com/en/docs/qwen-audio-jev.html" rel="canonical"/>
+<link href="https://www.funasr.com/docs/qwen-audio-jev.html" hreflang="zh-CN" rel="alternate"/>
+<link href="https://www.funasr.com/en/docs/qwen-audio-jev.html" hreflang="en" rel="alternate"/>
+<meta content="website" property="og:type"/>
+<meta content="Qwen-Audio-Jev audio decisions and vLLM inference - FunASR" property="og:title"/>
+<meta content="Qwen-Audio-Jev audio decisions and vLLM inference" property="og:description"/>
+<meta content="https://www.funasr.com/en/docs/qwen-audio-jev.html" property="og:url"/>
+<link href="assets/css/site.7be954c8e106.css" rel="stylesheet"/>
+<link href="assets/css/experience.34d6e632686e.css" rel="stylesheet"/>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "applicationCategory": "DeveloperApplication", "codeRepository": "https://github.com/modelscope/FunASR", "dateModified": "2026-09-01", "license": "https://github.com/modelscope/FunASR/blob/main/LICENSE", "name": "FunASR", "operatingSystem": "Linux, macOS, Windows", "url": "https://www.funasr.com/en/docs/qwen-audio-jev.html"}</script></head>
+<body data-copy-icon="assets/lucide/copy.ea80e566c7a1.svg" data-language="en" data-route="/en/docs/qwen-audio-jev.html">
+<a class="skip-link" href="#main">Skip to main content</a>
+<header class="site-header">
+<a aria-label="FunASR home" class="brand" href="https://www.funasr.com/en/">
+<span aria-hidden="true" class="brand-mark">F</span>
+<span>FunASR</span>
+</a>
+<button aria-controls="primary-navigation" aria-expanded="false" class="icon-button menu-button" data-menu-toggle="" title="Open navigation" type="button">
+<img alt="" src="assets/lucide/menu.90a31b3ab1cf.svg"/>
+</button>
+<nav aria-label="Primary navigation" class="primary-navigation" data-primary-nav="" id="primary-navigation">
+<a href="https://www.funasr.com/en/">Product</a>
+<a href="https://www.funasr.com/en/deploy/">Deploy</a>
+<a href="https://www.funasr.com/en/models.html">Models</a>
+<a href="https://www.funasr.com/en/benchmarks.html">Benchmarks</a>
+<a href="https://www.funasr.com/en/ecosystem.html">Ecosystem</a>
+<a href="https://www.funasr.com/en/blog/">Blog</a>
+<a href="https://www.funasr.com/en/docs/">Docs</a>
+<a href="https://www.funasr.com/en/donors.html">Donors</a>
+</nav>
+<div class="header-actions">
+<a class="icon-link" href="https://www.funasr.com/docs/qwen-audio-jev.html" title="简体中文">
+<img alt="" src="assets/lucide/languages.ae9048feb2c7.svg"/>
+<span>中文</span>
+</a>
+<a aria-label="GitHub" class="icon-button" href="https://www.funasr.com/go/github" title="GitHub">
+<img alt="" src="assets/lucide/github.793554449a30.svg"/>
+</a>
+</div>
+</header>
+<main id="main">
+<div class="docs-layout">
+<aside class="docs-sidebar">
+<a class="docs-home" href="https://www.funasr.com/en/docs/">Documentation</a>
+<details class="docs-navigation" open="">
+<summary class="docs-navigation-toggle">Browse topics</summary>
+<details open="">
+<summary>Get started</summary>
+<nav aria-label="Get started">
+<a href="https://www.funasr.com/en/docs/native-transformers.html">Transformers quickstart</a>
+<a href="https://www.funasr.com/en/docs/installation.html">Installation &amp; environment checks</a>
+<a href="https://www.funasr.com/en/docs/quickstart.html">Your first transcription</a>
+<a href="https://www.funasr.com/en/docs/python-api.html">Python SDK: AutoModel</a>
+<a href="https://www.funasr.com/en/docs/model-selection.html">Choose your first model</a>
+<a href="https://www.funasr.com/en/docs/command-line.html">Command-line transcription</a>
+<a href="https://www.funasr.com/en/docs/migration.html">Migrate from Whisper &amp; cloud APIs</a>
+</nav>
+</details>
+<details open="">
+<summary>Models &amp; capabilities</summary>
+<nav aria-label="Models &amp; capabilities">
+<a aria-current="page" href="https://www.funasr.com/en/docs/qwen-audio-jev.html">Qwen-Audio-Jev audio decisions and vLLM inference</a>
+<a href="https://www.funasr.com/en/docs/moss-transcribe-diarize.html">MOSS transcription &amp; diarization</a>
+<a href="https://www.funasr.com/en/docs/model-zoo.html">Model Zoo</a>
+<a href="https://www.funasr.com/en/docs/streaming-vad.html">Streaming voice activity detection</a>
+<a href="https://www.funasr.com/en/docs/keyword-spotting.html">Keyword spotting</a>
+<a href="https://www.funasr.com/en/docs/speaker-emotion.html">Speakers and emotion tags</a>
+</nav>
+</details>
+<details open="">
+<summary>Train &amp; extend</summary>
+<nav aria-label="Train &amp; extend">
+<a href="https://www.funasr.com/en/docs/training.html">Fine-tuning &amp; evaluation</a>
+<a href="https://www.funasr.com/en/docs/model-registration.html">Custom model registration</a>
+</nav>
+</details>
+<details open="">
+<summary>Deploy &amp; integrate</summary>
+<nav aria-label="Deploy &amp; integrate">
+<a href="https://www.funasr.com/en/docs/docker.html">Containers &amp; image selection</a>
+<a href="https://www.funasr.com/en/docs/runtime-guide.html">Serving entry points</a>
+<a href="https://www.funasr.com/en/docs/http-server.html">Python HTTP service</a>
+<a href="https://www.funasr.com/en/docs/kubernetes.html">Kubernetes deployment</a>
+<a href="https://www.funasr.com/en/docs/deployment-matrix.html">Runtime &amp; deployment matrix</a>
+<a href="https://www.funasr.com/en/docs/vllm.html">vLLM split-engine inference</a>
+<a href="https://www.funasr.com/en/docs/official-native-vllm.html">Official native vLLM functional validation (2026-09-07)</a>
+<a href="https://www.funasr.com/en/docs/native-vllm.html">Historical community native vLLM record (2026-08-13)</a>
+</nav>
+</details>
+<details open="">
+<summary>Evaluate &amp; operate</summary>
+<nav aria-label="Evaluate &amp; operate">
+<a href="https://www.funasr.com/en/docs/troubleshooting.html">Troubleshooting</a>
+<a href="https://www.funasr.com/en/docs/security.html">Service security boundaries</a>
+<a href="https://www.funasr.com/en/docs/benchmark-method.html">Reproducible performance tests</a>
+<a href="https://www.funasr.com/en/docs/historical-asr-benchmark.html">Historical ASR benchmark</a>
+<a href="https://www.funasr.com/en/docs/realtime-benchmark.html">Realtime WebSocket benchmarking</a>
+</nav>
+</details>
+<details open="">
+<summary>Applications &amp; ecosystem</summary>
+<nav aria-label="Applications &amp; ecosystem">
+<a href="https://www.funasr.com/en/docs/agent-integration.html">Agent integration</a>
+<a href="https://www.funasr.com/en/docs/use-cases.html">Use cases &amp; examples</a>
+<a href="https://www.funasr.com/en/docs/community.html">Community integrations</a>
+<a href="https://www.funasr.com/en/docs/repositories.html">Repositories &amp; contribution paths</a>
+<a href="https://www.funasr.com/en/docs/javascript.html">JavaScript clients</a>
+<a href="https://www.funasr.com/en/docs/gradio.html">Gradio browser client</a>
+<a href="https://www.funasr.com/en/docs/workflows.html">Workflow integrations</a>
+</nav>
+</details>
+<details open="">
+<summary>Protocols &amp; reference</summary>
+<nav aria-label="Protocols &amp; reference">
+<a href="https://www.funasr.com/en/docs/service-api.html">HTTP API contract</a>
+<a href="https://www.funasr.com/en/docs/websocket-protocol.html">C++ WebSocket protocol</a>
+<a href="https://www.funasr.com/en/docs/onnx-output.html">ONNX binary output contract</a>
+</nav>
+</details>
+<a href="https://www.funasr.com/en/deploy/">Deployment guides →</a>
+</details>
+</aside>
+<div class="docs-body">
+<nav aria-label="Breadcrumbs" class="breadcrumbs"><a href="https://www.funasr.com/en/">FunASR</a><span>/</span><a href="https://www.funasr.com/en/docs/">Docs</a><span>/</span><span>Qwen-Audio-Jev audio decisions and vLLM inference</span></nav>
+<header class="docs-title"><h1>Qwen-Audio-Jev audio decisions and vLLM inference</h1><a class="source-link" data-source-link="" href="https://github.com/modelscope/FunASR/blob/main/examples/qwen_audio_jev/README.md">View / edit source ↗</a></header>
+<article class="docs-article"><div class="source-title-anchor" id="identify-an-instrument-with-funasr-and-qwen-audio-jev"></div>
+<p><a href="https://www.funasr.com/docs/qwen-audio-jev.html">简体中文</a></p>
+<p>To train Jev on your own labelled audio, see the <a href="https://github.com/modelscope/FunASR/blob/main/examples/qwen_audio_jev/finetune/README.md">FunASR fine-tuning recipe</a>.</p>
+<p>Suppose you are tagging a four-second music clip. A transcript answers "what was said?" Here the question is "which of these ten instruments do I hear?" Use the FunASR Python SDK to ask Jev-Tiny the latter question and write one machine-readable <code>decision.json</code>.</p>
+<p>FunASR is the toolkit, not the checkpoint. Use an ASR model such as Fun-ASR for words, <a href="https://github.com/QwenAudio/SenseVoice">SenseVoice</a> for transcription and its supported speech/event labels, or <a href="https://github.com/modelscope/FunClip">FunClip</a> for transcript-based editing. Choose Jev when you can specify the question and the allowed answers. A decision is not free-form chat, a transcript, diarization or an event timestamp.</p>
+<p>For repeated requests on one CUDA GPU, <a href="#jev-vllm">reuse a vLLM engine across batches</a>.</p>
+<h2 id="prepare-the-environment-and-checkpoint">Prepare the environment and checkpoint</h2>
+<p>Use Bash on Linux with Git, Python 3.12, FFmpeg and one allocated BF16-capable NVIDIA GPU. Start from a Python with a working CUDA build of PyTorch and matching TorchAudio (<a href="https://pytorch.org/get-started/locally/">PyTorch installation</a>). Do not upgrade a shared environment. From a new directory, with permission to fetch source and dependencies:</p>
+<pre id="code-0"><code class="language-bash">set -eu
+git clone https://github.com/modelscope/FunASR.git
+git clone https://github.com/QwenAudio/Qwen-Audio-Jev.git
+export FUNASR_SOURCE="$PWD/FunASR" JEV_SOURCE="$PWD/Qwen-Audio-Jev"
+git -C "$JEV_SOURCE" switch --detach d8b50fd5b5f68356b8e96b9e5b4386071ae21f39
+export CUDA_VISIBLE_DEVICES=0  # replace with the one physical GPU allocated to you
+python3.12 -c 'import torch, torchaudio; assert torch.cuda.device_count() == 1 and torch.cuda.is_bf16_supported()'
+python3.12 "$JEV_SOURCE/scripts/setup_hf.py" --venv "$PWD/.venv"
+source "$PWD/.venv/bin/activate"
+python -m pip install -e "$FUNASR_SOURCE" -r "$JEV_SOURCE/requirements/hf.txt"
+python -m pip check
+ffmpeg -version
+</code></pre>
+<p>Use a FunASR checkout containing this example. An unpinned PyPI install is not a substitute for that checkout. The Jev checkout supplies the runner and the public clip, not the weights. If a complete Tiny export is already available, set <code>export JEV_CHECKPOINT=/absolute/path/to/snapshot</code>. Otherwise, only with permission for a first-time weight download, run:</p>
+<pre id="code-1"><code class="language-bash">export JEV_CHECKPOINT="$PWD/weights/jev-tiny"
+python -c 'import os; from huggingface_hub import snapshot_download; snapshot_download("FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny", revision="63057b786f90c0faf5a98ffaa285e05c9bb76a5d", local_dir=os.environ["JEV_CHECKPOINT"])'
+</code></pre>
+<h2 id="make-and-read-the-decision">Make and read the decision</h2>
+<p>In the same shell, run the <a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/d8b50fd5b5f68356b8e96b9e5b4386071ae21f39/examples/choice.json">official instrument question</a> on the bundled <code>examples/audios/choice.wav</code>. Inference can run offline once the code, dependencies and complete checkpoint are present. No microphone, upload or hosted service is needed.</p>
+<pre id="code-2"><code class="language-bash">export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
+python "$FUNASR_SOURCE/examples/qwen_audio_jev/classify_instrument.py" \
+  --jev-source "$JEV_SOURCE" --checkpoint "$JEV_CHECKPOINT" --output decision.json
+python -c 'import json; r=json.load(open("decision.json")); print(r["decision"]["answers"]["instrument_family"]["choice"])'
+</code></pre>
+<p>Success is exit 0 and a new JSON file. The outer <code>key</code> identifies the request (<code>instrument-demo</code>); the inner <code>instrument_family</code> identifies the question. Its <code>choice</code> is a string from the supplied options. Tiny returned <code>bass</code> on this example. This single result is not an accuracy estimate; a forced choice can be wrong even if every candidate is unsuitable.</p>
+<p>The demo was exercised with the public Tiny revision above on one NVIDIA L20Z, Python 3.12.3, an existing environment and a verified local snapshot, with networking disabled. This was not a clean-install test or a benchmark.</p>
+<h2 id="application-contract">Application contract</h2>
+<ul>
+<li>Construct <code>AutoModel(model="Qwen-Audio-Jev", jev_checkpoint=local_path, device="cuda:0", disable_update=True)</code>. Both variants use the same registry name. To use full Jev, point to its own <a href="https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev/tree/b75807fcec42050ab711902df7d75e9ecf4c0f95">complete checkpoint</a>. This path uses the official runner with Transformers 5.3.0, not a separate native Transformers PR.</li>
+<li>Call <code>generate(input=request, key="instrument-demo", jev_base_dir=...)</code> with a decision dictionary, not an audio URL. Resolve the example's relative audio paths against the official checkout's <code>examples/</code> directory. Accept only local audio the user authorized. Read <code>rows[0]["decision"]["answers"][question_id]</code>, not the ASR field <code>text</code>. A model answer is not authorization to act.</li>
+<li>Use <code>choice</code> for named alternatives, <code>noul</code> for a binary judgment and <code>score</code> for an ordered rubric. See the <a href="https://github.com/QwenAudio/Qwen-Audio-Jev/tree/d8b50fd5b5f68356b8e96b9e5b4386071ae21f39/examples">task-specific fixtures</a>; the outputs are not interchangeable confidence scores. Tiny alone supports step-by-step decisions on one file, every 160 ms. Set <code>pad_final_chunk=True</code> to accept an incomplete last step. This is not a microphone session.</li>
+<li>This <code>AutoModel</code> adapter processes a list in order with a fresh local worker per request. It is not a warm batched server; if a request raises, the list is not partially returned. Bound concurrency and track each request separately in an application. The ASR WebSocket and transcription endpoint do not serve this contract.</li>
+<li>All script arguments are filesystem paths. The output must be new and its parent writable. Preflight rejects a missing example/checkpoint path or an existing output with exit 2. A runner failure exits nonzero: do not consume the output. Set GPU visibility <strong>before</strong> starting Python; check snapshot completeness or address memory pressure before retrying. Do not automatically fetch weights or resubmit unchanged invalid inputs. Set a private <code>jev_work_dir</code> only for diagnosis; it may retain audio and worker logs.</li>
+</ul>
+<p><a id="jev-vllm"></a></p>
+<h2 id="use-the-funasr-vllm-split-engine">Use the FunASR vLLM split engine</h2>
+<p><code>AutoModelVLLM</code> recognizes a local Jev or Jev-Tiny export from its
+<code>config.json</code>. FunASR runs the official audio encoder and adaptor, then passes
+the assembled prompt embeddings to vLLM’s Qwen3.5 text decoder. FunASR selects
+the decision positions from the returned token hidden states and runs Jev’s
+Choice, Noul and Score heads.</p>
+<p>Start in a new directory on Linux with Git, Python 3.12, FFmpeg and one
+BF16-capable NVIDIA GPU. This environment pins the FunASR and Jev source revisions that
+include the split engine and its CLI. Select the GPU allocated to you in
+<code>CUDA_VISIBLE_DEVICES</code>. The default reference mode uses IEEE FP32 matmuls.</p>
+<pre id="code-3"><code class="language-bash">python3.12 -m venv .venv-jev-vllm
+. .venv-jev-vllm/bin/activate
+git clone https://github.com/QwenAudio/Qwen-Audio-Jev.git Jev-vllm
+git -C Jev-vllm checkout --detach 6b076c1a3ed148116f1ee66ee387e3a197f70b2e
+export JEV_SOURCE="$PWD/Jev-vllm"
+export CUDA_VISIBLE_DEVICES=0
+unset TORCH_ALLOW_TF32_CUBLAS_OVERRIDE
+python -m pip install "vllm==0.19.1" "torch==2.10.0" "torchaudio==2.10.0" \
+    "transformers==5.5.4" "openai-whisper==20250625"
+python -m pip install "funasr @ git+https://github.com/modelscope/FunASR.git@7f3736a451c719c06eb5c2d33ea3ad44dabf2ac9" -e "$JEV_SOURCE"
+python -m pip check
+</code></pre>
+<p>Set <code>export JEV_CHECKPOINT=/absolute/path/to/jev-tiny</code> to the complete local
+Tiny snapshot described above. The first load copies the text-backbone weights
+shard by shard into a reusable cache. Allow about 1.4 GiB for Tiny or 63.6 GiB for the full model,
+plus the tokenizer and configuration files. The default cache
+is <code>$XDG_CACHE_HOME/funasr/jev-backbone</code>, or <code>~/.cache/funasr/jev-backbone</code>
+when <code>XDG_CACHE_HOME</code> is unset. Set <code>backbone_cache_dir</code> on the constructor to
+choose another directory outside the original checkpoint.</p>
+<pre id="code-4"><code class="language-python">import json
+import os
+from pathlib import Path
+
+from funasr.auto.auto_model_vllm import AutoModelVLLM
+
+
+def main():
+    examples = Path(os.environ["JEV_SOURCE"]) / "examples"
+    names = ["choice", "noul"]
+    requests = [json.loads((examples / f"{name}.json").read_text()) for name in names]
+    engine = AutoModelVLLM(model=os.environ["JEV_CHECKPOINT"], max_model_len=2048,
+                           max_num_seqs=2, gpu_memory_utilization=0.30)
+    rows = engine.generate(requests, key=names, batch_size=2, jev_base_dir=examples)
+    print(rows[0]["decision"]["answers"]["instrument_family"]["choice"])
+
+
+if __name__ == "__main__":
+    main()
+</code></pre>
+<p>FunASR prepares at most the worker’s <code>max_num_seqs</code> requests per pooling call.
+Pass <code>batch_size</code> for smaller batches. Keep the model instance for
+subsequent calls. Tiny also accepts the file-based streaming request described
+above. To run the Choice example with the same engine from the official CLI, use</p>
+<pre id="code-5"><code class="language-bash">qwen-audio-jev --backend vllm --gpu-memory-utilization 0.30 --input "$JEV_SOURCE/examples/choice.json"
+</code></pre>
+<h3 id="reproduce-the-two-request-validation">Reproduce the two-request validation</h3>
+<p>On one NVIDIA L20Z with 81,559 MiB of memory, the following settings ran the
+public Jev examples with two requests per batch. Use the same <code>generate</code> call
+as above and set <code>JEV_CHECKPOINT</code> to the matching local export.</p>
+<pre id="code-6"><code class="language-python"># For Jev-Tiny use gpu_memory_utilization=0.30. This configuration is for the full model.
+model = AutoModelVLLM(
+    model=os.environ["JEV_CHECKPOINT"],
+    max_model_len=2048,
+    max_num_seqs=2,
+    gpu_memory_utilization=0.88,
+)
+</code></pre>
+<p>Both Jev modes use eager execution. The default <code>jev_precision="reference"</code> evaluates each complete text prefix in
+its original accumulation order inside the vLLM pooling worker. FunASR groups
+requests for scheduling and gathers every decision marker before applying the
+three output heads. Use IEEE FP32 matmuls for this mode. If a CUDA environment
+sets <code>TORCH_ALLOW_TF32_CUBLAS_OVERRIDE=1</code>, unset it before launching Python.</p>
+<p>For optimized vLLM attention and fused experts, pass <code>jev_precision="native"</code>
+to <code>AutoModelVLLM</code>. Its BF16 probabilities and scores can vary with batch
+composition. Both modes use the same checkpoint cache and request format.</p>
+<p>On the tested GPU, the default mode matched the release reference for the
+complete decoder inputs, decision hidden states, all three raw heads, and
+response JSON across Tiny choice, noul, score and the three streaming files
+(25, 22 and 73 steps), plus the three offline base examples. Each batch size
+(1 and 2) covers 126 decision positions. The full model's score example
+returns the reference expected index of 3.61118.</p>
+<p>The paired GPU test in
+<a href="https://github.com/modelscope/FunASR/blob/main/tests/test_qwen_audio_jev_vllm_precision.py"><code>tests/test_qwen_audio_jev_vllm_precision.py</code></a>
+regenerates the reference from the local public checkpoints. Its module
+docstring lists the environment variables for the two Python installations.</p></article>
+<nav aria-label="Adjacent documents" class="docs-next">
+<a href="https://www.funasr.com/en/docs/migration.html">← Migrate from Whisper &amp; cloud APIs</a><a href="https://www.funasr.com/en/docs/moss-transcribe-diarize.html">MOSS transcription &amp; diarization →</a> </nav>
+</div>
+<aside class="docs-toc"><strong>On this page</strong><div class="toc">
+<ul>
+<li><a href="#identify-an-instrument-with-funasr-and-qwen-audio-jev">Identify an instrument with FunASR and Qwen-Audio-Jev</a><ul>
+<li><a href="#prepare-the-environment-and-checkpoint">Prepare the environment and checkpoint</a></li>
+<li><a href="#make-and-read-the-decision">Make and read the decision</a></li>
+<li><a href="#application-contract">Application contract</a></li>
+<li><a href="#use-the-funasr-vllm-split-engine">Use the FunASR vLLM split engine</a><ul>
+<li><a href="#reproduce-the-two-request-validation">Reproduce the two-request validation</a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</div>
+</aside></div>
+</main>
+<footer class="site-footer">
+<div>
+<strong>FunASR</strong>
+<p>Open speech infrastructure for production deployment.</p>
+</div>
+<nav aria-label="Official repositories" class="footer-repositories" data-footer-repositories="">
+<strong>Official repositories</strong>
+<div class="footer-links">
+<a href="https://www.funasr.com/go/fun-asr">Fun-ASR</a>
+<a href="https://www.funasr.com/go/sensevoice">SenseVoice</a>
+<a href="https://www.funasr.com/go/funclip">FunClip</a>
+</div>
+</nav>
+<div class="footer-links">
+<a href="https://www.funasr.com/en/deploy/">Deploy</a>
+<a href="https://www.funasr.com/en/docs/">Docs</a>
+<a href="https://www.funasr.com/go/releases">Releases</a>
+<a href="https://www.funasr.com/en/donors.html">Donors</a>
+</div>
+</footer>
+<script defer="" src="assets/js/site.d446f5fbcfe2.js"></script>
+<script defer="" src="assets/js/experience.3f688a12942a.js"></script>
+</body>
+</html>

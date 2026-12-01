@@ -68,6 +68,7 @@
 <details open="">
 <summary>模型与能力</summary>
 <nav aria-label="模型与能力">
+<a href="https://www.funasr.com/docs/qwen-audio-jev.html">Qwen-Audio-Jev 音频决策与 vLLM 推理</a>
 <a href="https://www.funasr.com/docs/moss-transcribe-diarize.html">MOSS 转写与说话人分离</a>
 <a href="https://www.funasr.com/docs/model-zoo.html">Model Zoo</a>
 <a href="https://www.funasr.com/docs/streaming-vad.html">流式语音活动检测</a>
@@ -203,6 +204,12 @@
 <td>Fun-ASR-Nano 原生文件转写或 split-engine LLM 解码</td>
 <td><a href="https://www.funasr.com/docs/official-native-vllm.html">官方原生验证</a>；<a href="https://www.funasr.com/docs/vllm.html">split-engine 指南</a></td>
 <td>原生路径固定官方 a4362c94 本地快照、vLLM 0.27.1，仅为既有环境功能验证，不是全新安装或容量验证；不适用于非自回归 Paraformer。</td>
+</tr>
+<tr>
+<td>Jev 音频判断</td>
+<td>多个批次复用同一 <code>AutoModelVLLM</code> 实例，处理本地 Choice、Noul 或 Score 请求</td>
+<td><a href="https://www.funasr.com/docs/qwen-audio-jev.html#jev-vllm">Jev vLLM 环境与批量推理示例</a></td>
+<td>需要一张支持 BF16 的 NVIDIA GPU 和完整的 Jev 或 Jev-Tiny 本地权重。Tiny 还支持对音频文件每 160 ms 输出一次判断。</td>
 </tr>
 <tr>
 <td>MOSS-Transcribe-Diarize</td>

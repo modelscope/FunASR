@@ -68,6 +68,7 @@
 <details open="">
 <summary>Models &amp; capabilities</summary>
 <nav aria-label="Models &amp; capabilities">
+<a href="https://www.funasr.com/en/docs/qwen-audio-jev.html">Qwen-Audio-Jev audio decisions and vLLM inference</a>
 <a href="https://www.funasr.com/en/docs/moss-transcribe-diarize.html">MOSS transcription &amp; diarization</a>
 <a href="https://www.funasr.com/en/docs/model-zoo.html">Model Zoo</a>
 <a href="https://www.funasr.com/en/docs/streaming-vad.html">Streaming voice activity detection</a>
@@ -207,6 +208,7 @@
 </ol>
 <hr/>
 <span data-legacy-doc-anchor="1-installation--environment" id="install"></span><h2 id="1-installation--environment">1. Installation &amp; Environment</h2>
+<p>For Jev and Jev-Tiny, use the <a href="https://www.funasr.com/en/docs/qwen-audio-jev.html#jev-vllm">Jev environment and batch example</a>. It installs the FunASR worker plugin and Jev SDK for audio decisions. The setup below runs the Nano transcription examples.</p>
 <p>The SDK, offline service, and WebSocket service in this guide use the <strong>FunASR split engine</strong>. Keep its environment separate from the native <code>vllm serve</code> validation described below. Choose a vLLM release and GPU wheel before installing into a dedicated virtual environment. The CUDA number in <code>nvidia-smi</code> is the driver's supported upper bound, not the installed CUDA runtime; a broad label such as "12.x" or "13.x" is not sufficient to establish wheel compatibility.</p>
 <p>The following starting point uses the split-engine version <code>vllm==0.19.1</code> and a fixed FunASR source commit. It pins those two projects, but <strong>is not a complete dependency lockfile or a clean-install validation for every GPU</strong>. Check GPU builds and driver requirements in the <a href="https://github.com/vllm-project/vllm/blob/v0.19.1/docs/getting_started/installation/gpu.md">versioned vLLM installation documentation</a>.</p>
 <pre id="code-0"><code class="language-bash">python3.12 -m venv .venv-funasr-vllm
@@ -407,6 +409,12 @@ instead of blindly installing the latest release.</p>
 <td>Specialized split engine</td>
 </tr>
 <tr>
+<td><strong>Qwen-Audio-Jev / Jev-Tiny</strong></td>
+<td>Qwen3.5 MoE / dense</td>
+<td>Jev audio encoder</td>
+<td><a href="https://www.funasr.com/en/docs/qwen-audio-jev.html#jev-vllm">Single-GPU split engine</a></td>
+</tr>
+<tr>
 <td>LLMASR</td>
 <td>Qwen/Vicuna</td>
 <td>Whisper</td>
@@ -426,7 +434,7 @@ instead of blindly installing the latest release.</p>
 </tr>
 </tbody>
 </table>
-<p>For Choice, Noul (yes/no), and Score audio decisions, <code>AutoModelVLLM.generate</code> returns a <code>key</code> and a <code>decision</code> for each request. See the <a href="https://github.com/modelscope/FunASR/blob/main/examples/qwen_audio_jev/README.md#use-the-funasr-vllm-split-engine">Qwen-Audio-Jev split engine example</a>.</p>
+<p>For Jev, pass decision dictionaries to <code>AutoModelVLLM.generate</code>. FunASR applies the Choice, Noul (yes/no) or Score head to the hidden states returned by vLLM. Each result contains the request <code>key</code> and its <code>decision</code>. Jev-Tiny also supports one decision per 160 ms of a file.</p>
 <h3 id="key-implementation-details">Key Implementation Details</h3>
 <ol>
 <li><strong>Weight separation</strong>: LLM weights are extracted from <code>model.pt</code> and converted to HuggingFace format for vLLM loading</li>

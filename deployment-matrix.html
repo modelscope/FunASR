@@ -68,6 +68,7 @@
 <details open="">
 <summary>Models &amp; capabilities</summary>
 <nav aria-label="Models &amp; capabilities">
+<a href="https://www.funasr.com/en/docs/qwen-audio-jev.html">Qwen-Audio-Jev audio decisions and vLLM inference</a>
 <a href="https://www.funasr.com/en/docs/moss-transcribe-diarize.html">MOSS transcription &amp; diarization</a>
 <a href="https://www.funasr.com/en/docs/model-zoo.html">Model Zoo</a>
 <a href="https://www.funasr.com/en/docs/streaming-vad.html">Streaming voice activity detection</a>
@@ -203,6 +204,12 @@
 <td>Native file transcription or split-engine LLM decoding with Fun-ASR-Nano</td>
 <td><a href="https://www.funasr.com/en/docs/official-native-vllm.html">Official native validation</a>; <a href="https://www.funasr.com/en/docs/vllm.html">split-engine guide</a></td>
 <td>Native: official a4362c94 local snapshot, vLLM 0.27.1, existing-environment functional smoke only, not clean-install or capacity validation. Does not apply to non-autoregressive Paraformer.</td>
+</tr>
+<tr>
+<td>Jev audio decisions</td>
+<td>Reuse <code>AutoModelVLLM</code> across batches of local Choice, Noul or Score requests</td>
+<td><a href="https://www.funasr.com/en/docs/qwen-audio-jev.html#jev-vllm">Jev vLLM setup and batch example</a></td>
+<td>One BF16-capable NVIDIA GPU and a local Jev or Jev-Tiny checkpoint. Tiny also supports 160 ms decisions from an audio file.</td>
 </tr>
 <tr>
 <td>MOSS-Transcribe-Diarize</td>

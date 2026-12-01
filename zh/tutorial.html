@@ -68,6 +68,7 @@
 <details open="">
 <summary>模型与能力</summary>
 <nav aria-label="模型与能力">
+<a href="https://www.funasr.com/docs/qwen-audio-jev.html">Qwen-Audio-Jev 音频决策与 vLLM 推理</a>
 <a href="https://www.funasr.com/docs/moss-transcribe-diarize.html">MOSS 转写与说话人分离</a>
 <a href="https://www.funasr.com/docs/model-zoo.html">Model Zoo</a>
 <a href="https://www.funasr.com/docs/streaming-vad.html">流式语音活动检测</a>
@@ -253,7 +254,7 @@ for item in corrected_results:
 <p><code>hotword</code>、<code>hotwords</code> 和 <code>language</code> <strong>不是可互换的通用 SDK 选项</strong>。例如 <a href="https://github.com/modelscope/FunASR/blob/main/examples/industrial_data_pretraining/fun_asr_nano/README_zh.md">Fun-ASR-Nano</a>读取复数 <code>hotwords</code> 和模型专属语言提示。修改提示不能把单语言权重变成多语言权重。语言支持、提示取值、流式能力、对齐和依赖版本应按<a href="https://www.funasr.com/docs/model-zoo.html">模型仓库</a>及精确模型指南确认，不要跨模型照搬语言数量或安装版本。</p>
 <span data-legacy-doc-anchor="6-进入具体工作流" id="scenarios"></span><span data-legacy-doc-anchor="6-进入具体工作流" id="streaming"></span><span data-legacy-doc-anchor="6-进入具体工作流" id="emotion"></span><span data-legacy-doc-anchor="6-进入具体工作流" id="deploy-agent"></span><span data-legacy-doc-anchor="6-进入具体工作流" id="faq"></span><h2 id="6-进入具体工作流">6. 进入具体工作流</h2>
 <ul>
-<li><strong>结构化音频判断：</strong><a href="https://github.com/modelscope/FunASR/blob/main/examples/qwen_audio_jev/README_zh.md">用 Jev-Tiny 为公开音频选择乐器标签</a>。</li>
+<li><strong>结构化音频判断：</strong><a href="https://www.funasr.com/docs/qwen-audio-jev.html">用 Jev-Tiny 为公开音频选择乐器标签</a>。</li>
 <li><strong>流式识别：</strong><a href="https://github.com/modelscope/FunASR/blob/main/examples/industrial_data_pretraining/paraformer_streaming/demo.py">Paraformer 流式示例</a>。每个音频流维护独立 <code>cache={}</code>，最后一块设置 <code>is_final=True</code>。16 kHz 下 <code>[0, 10, 5]</code> 的 600 ms 对应 <strong>9600 个采样点</strong>，不是 960；分块时长不代表端到端延时。流式 VAD 可能返回 <code>[start, -1]</code>、<code>[-1, end]</code>、完整区间或空区间，单位为毫秒。</li>
 <li><strong>标点与对齐：</strong><a href="https://github.com/modelscope/FunASR/blob/main/examples/industrial_data_pretraining/ct_transformer/demo.py">标点示例</a>与<a href="https://github.com/modelscope/FunASR/blob/main/examples/industrial_data_pretraining/monotonic_aligner/demo.py">时间戳预测示例</a>。对齐需要对应的文本输入，不等同于语音识别。</li>
 <li><strong>其他模型系列：</strong><a href="https://github.com/modelscope/FunASR/blob/main/examples/industrial_data_pretraining/sense_voice/README_zh.md">SenseVoice</a>、<a href="https://github.com/modelscope/FunASR/blob/main/examples/industrial_data_pretraining/fun_asr_nano/README_zh.md">Fun-ASR-Nano</a>、<a href="https://www.funasr.com/docs/moss-transcribe-diarize.html">第三方 OpenMOSS 集成</a>。更多入口统一在模型仓库查找。</li>
