@@ -426,6 +426,7 @@ instead of blindly installing the latest release.</p>
 </tr>
 </tbody>
 </table>
+<p>For Choice, Noul (yes/no), and Score audio decisions, <code>AutoModelVLLM.generate</code> returns a <code>key</code> and a <code>decision</code> for each request. See the <a href="https://github.com/modelscope/FunASR/blob/main/examples/qwen_audio_jev/README.md#use-the-funasr-vllm-split-engine">Qwen-Audio-Jev split engine example</a>.</p>
 <h3 id="key-implementation-details">Key Implementation Details</h3>
 <ol>
 <li><strong>Weight separation</strong>: LLM weights are extracted from <code>model.pt</code> and converted to HuggingFace format for vLLM loading</li>
