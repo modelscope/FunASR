@@ -3,8 +3,48 @@ import os
 from pathlib import Path
 from unittest.mock import patch
 
+import torch
+
 from funasr import AutoModel
 from funasr.register import tables
+
+
+class JevRequestKeyTests(unittest.TestCase):
+    def setUp(self):
+        self.auto = AutoModel.__new__(AutoModel)
+        self.auto.kwargs = {"model": "Qwen-Audio-Jev", "disable_pbar": True}
+        self.auto.vad_model = self.auto.punc_model = None
+        self.auto.model = torch.nn.Linear(1, 1)
+        self.calls = []
+
+        def record(data_in, key, **kwargs):
+            self.calls.append(len(data_in))
+            return [{"key": k, "request": r["question_id"]} for k, r in zip(key, data_in)], {}
+
+        self.auto.model.inference = record
+        self.requests = [{"question_id": x} for x in ("first", "second", "third")]
+
+    def test_batch_keys_follow_requests_across_internal_batches(self):
+        keys = ("third-file", "first-file", "second-file")
+        result = self.auto.generate(input=self.requests, key=keys, batch_size=2)
+        self.assertEqual(self.calls, [2, 1])
+        self.assertEqual([(r["key"], r["request"]) for r in result],
+                         list(zip(keys, ("first", "second", "third"))))
+
+    def test_malformed_keys_are_rejected_before_the_first_worker(self):
+        for keys in ("", 42, [], ["one"], ["a", "b", "c", "d"], ["a", 1, "c"], ["a", "", "c"]):
+            with self.subTest(keys=keys), self.assertRaisesRegex(ValueError, "key"):
+                self.auto.generate(input=self.requests, key=keys)
+        self.assertEqual(self.calls, [])
+
+    def test_single_and_generated_keys_keep_their_existing_contract(self):
+        self.assertEqual(self.auto.generate(input=self.requests[0], key="one")[0]["key"], "one")
+        shared = self.auto.generate(input=self.requests, key="group")
+        self.assertEqual([r["key"] for r in shared], ["group"] * len(self.requests))
+        self.assertEqual(self.auto.generate(input=self.requests[:1], key=["one"])[0]["key"], "one")
+        keys = [r["key"] for r in self.auto.generate(input=self.requests)]
+        self.assertTrue(all(isinstance(k, str) and k for k in keys))
+        self.assertEqual(len(set(keys)), len(self.requests))
 
 
 class JevAdapterTests(unittest.TestCase):
