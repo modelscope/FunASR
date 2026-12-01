@@ -10,6 +10,7 @@ on:
       - 'training.html'
       - 'docs/**/*.md'
       - 'examples/openai_api/**/*.md'
+      - 'examples/qwen_audio_jev/README*.md'
       - 'runtime/**/*.md'
       - 'web-pages/product-site/**'
       - 'model_zoo/**'

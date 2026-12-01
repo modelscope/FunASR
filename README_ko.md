@@ -90,7 +90,7 @@ FunASR는 툴킷입니다. 작업, checkpoint, 런타임을 각각 선택해야 
 
 | 작업 | Checkpoint 또는 파이프라인 | 런타임 진입점 | 주요 제한 |
 |---|---|---|---|
-| 녹음에 대해 미리 정한 질문에 답하기 | Qwen-Audio-Jev / Jev-Tiny | [로컬 Python SDK(CUDA)](./examples/qwen_audio_jev/README.md) | 전사문이나 타임스탬프가 아닌 판단 결과를 반환합니다. |
+| 녹음에 대해 미리 정한 질문에 답하기 | Qwen-Audio-Jev / Jev-Tiny | [로컬 Python SDK(CUDA)](./examples/qwen_audio_jev/README.md) · [vLLM 배치 추론(영문)](./examples/qwen_audio_jev/README.md#jev-vllm) | 전사문이나 타임스탬프가 아닌 판단 결과를 반환합니다. |
 | 파일 전사와 감정/이벤트 태그 | SenseVoiceSmall | Python `AutoModel`, CPU 또는 GPU | 5개 언어 checkpoint이며 태그는 화자 신원을 나타내지 않습니다. |
 | LLM 기반 파일 전사 | Fun-ASR-Nano | `AutoModel`, 또는 문서의 GPU 분리 엔진 `AutoModelVLLM` | 기본 Nano는 중/영/일 및 중국어 방언/억양을 지원하며 timestamp는 checkpoint와 경로에 따라 다릅니다. |
 | 더 많은 언어의 파일 전사 | Fun-ASR-MLT-Nano | Python `AutoModel` | 별도의 31개 언어 checkpoint이며 기본 Nano에 같은 범위를 적용하지 않습니다. |

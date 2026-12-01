@@ -26,7 +26,7 @@ Which instrument is playing? Rather than transcribing the clip, Jev chooses from
 
 Start with [Jev-Tiny](https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny), the smaller checkpoint; it also supports decisions every 160 ms on one file. Use [full Jev](https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev) for whole-clip decisions. Both use the same FunASR registry name, `Qwen-Audio-Jev`, with different local checkpoints. Use a FunASR source checkout containing the adapter and one visible CUDA GPU; it is not a transcription HTTP endpoint.
 
-[Make your first JSON decision](../examples/qwen_audio_jev/README.md) · [Demo](https://qwenaudio.github.io/qwen-audio-jev/#demos) · [QwenAudio](https://github.com/QwenAudio/Qwen-Audio-Jev)
+[Make your first JSON decision](../examples/qwen_audio_jev/README.md) · [Batch decisions with `AutoModelVLLM`](../examples/qwen_audio_jev/README.md#jev-vllm) · [Demo](https://qwenaudio.github.io/qwen-audio-jev/#demos) · [QwenAudio](https://github.com/QwenAudio/Qwen-Audio-Jev)
 
 ## Model Usage
 

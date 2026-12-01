@@ -6,6 +6,8 @@
 
 **怎么选：** FunASR 是调用模型的工具包。要逐字稿，选适合语言和录音条件的 ASR 模型（如 Fun-ASR）；要转写及 SenseVoice 支持的语音、事件标签，看 [SenseVoice](https://github.com/QwenAudio/SenseVoice)；要按转写文字剪视频，看 [FunClip](https://github.com/modelscope/FunClip)。当**问题和允许的答案事先已知**时，再考虑 Jev。它既不回答自由聊天，也不返回逐字稿、说话人或事件的起止时间。
 
+同一张 CUDA GPU 上需要连续处理多个问题时，可直接跳到[使用常驻 vLLM 引擎批量判断](#jev-vllm)。
+
 ## 准备一次
 
 需要 Linux、Git、Python 3.12、FFmpeg，以及一张空闲、支持 BF16 的 NVIDIA GPU。先用[官方说明](https://pytorch.org/get-started/locally/)准备能被当前 Python 导入、与驱动匹配的 CUDA 版 PyTorch 和 TorchAudio；不要在共享环境升级它们。下面假设你在新目录中使用 Bash，并已获准下载源码和依赖。FunASR 源码提供适配器，Jev 源码提供推理程序，**两者都不包含权重**。使用包含此示例的 FunASR 源码版本，不要用一次无版本约束的 PyPI 安装代替。
@@ -52,5 +54,63 @@ python -c 'import json; r=json.load(open("decision.json")); print(r["decision"][
 - SDK：`AutoModel(model="Qwen-Audio-Jev", jev_checkpoint=本地快照路径, device="cuda:0", disable_update=True)`。大小两个版本用同一注册名，差别在快照。本文使用官方推理程序及其固定的 Transformers 5.3.0，不依赖 Transformers 原生集成 PR。完整模型的对应[权重版本](https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev/tree/b75807fcec42050ab711902df7d75e9ecf4c0f95)须另行获准下载。
 - `generate(input=request, key="instrument-demo", jev_base_dir=...)`：`request` 是字典而非音频 URL；示例中的 `audio` 是相对路径列表，基准是官方仓库的 `examples/`。只接受应用已获准读取的本地文件。用 `question_id` 取 `rows[0]["decision"]["answers"][question_id]`，不要读 ASR 的 `text`，也不要把模型答案当成操作授权。
 - 多选用 `choice`，二元判断用 `noul`，有序量表用 `score`；各自的[请求示例](https://github.com/QwenAudio/Qwen-Audio-Jev/tree/d8b50fd5b5f68356b8e96b9e5b4386071ae21f39/examples)定义选项和输出，不共用一个“置信度阈值”。仅 Tiny 支持文件上的逐步判断：每步 160 毫秒，末段不足一步须显式选择补齐。这不是实时麦克风服务。
-- 适配器对每个请求启动一个本地子进程；列表按顺序处理，不是常驻批量服务。生产应用应限制并发，并按请求保存成功或失败；列表中一项失败，不会返回之前各项的部分结果。不要把 Jev 配到语音转写 WebSocket 或 `/audio/transcriptions`。
+- 此 `AutoModel` 适配器对每个请求启动一个本地子进程；列表按顺序处理，不是常驻批量服务。生产应用应限制并发，并按请求保存成功或失败；列表中一项失败，不会返回之前各项的部分结果。不要把 Jev 配到语音转写 WebSocket 或 `/audio/transcriptions`。
 - 脚本的参数都是路径；输出文件必须不存在，其父目录须可写。缺少文件或输出已存在时先改正路径，参数检查退出 2；运行时失败返回非零，不消费输出。遇到 CUDA 可见卡数量错误，请在启动 Python **前**只暴露一张卡；快照不全，请核查导出文件，不要由 Agent 自动下载。OOM 先释放自己占用的显存或缩短输入，同样参数不循环重试。需要排错时才设置私有 `jev_work_dir`，不要公开其中的音频、中间结果或日志。
+
+<a id="jev-vllm"></a>
+
+## 使用 FunASR vLLM 分离式引擎
+
+`AutoModelVLLM` 从完整的 Jev 或 Jev-Tiny 快照加载模型。FunASR 运行音频编码器与适配层，把音频和文本嵌入交给 vLLM 的 Qwen3.5 文本骨干，再取出决策位置的隐藏状态，计算 Choice、Noul 和 Score。
+
+在 Linux 上准备 Git、Python 3.12、FFmpeg 和一张支持 BF16 的 NVIDIA GPU，再进入新目录。以下命令创建独立环境，固定包含该引擎和 CLI 的两个仓库版本。把 `CUDA_VISIBLE_DEVICES` 设为分配给你的卡号。默认参考精度使用 IEEE FP32 矩阵乘法。
+
+```bash
+python3.12 -m venv .venv-jev-vllm
+. .venv-jev-vllm/bin/activate
+git clone https://github.com/QwenAudio/Qwen-Audio-Jev.git Jev-vllm
+git -C Jev-vllm checkout --detach 6b076c1a3ed148116f1ee66ee387e3a197f70b2e
+export JEV_SOURCE="$PWD/Jev-vllm"
+export CUDA_VISIBLE_DEVICES=0
+unset TORCH_ALLOW_TF32_CUBLAS_OVERRIDE
+python -m pip install "vllm==0.19.1" "torch==2.10.0" "torchaudio==2.10.0" \
+    "transformers==5.5.4" "openai-whisper==20250625"
+python -m pip install "funasr @ git+https://github.com/modelscope/FunASR.git@7f3736a451c719c06eb5c2d33ea3ad44dabf2ac9" -e "$JEV_SOURCE"
+python -m pip check
+```
+
+运行 `export JEV_CHECKPOINT=/绝对路径/jev-tiny`，将路径替换为上文准备好的完整 Tiny 快照。首次加载会逐分片提取文本权重。请在快照之外为缓存预留 Tiny 约 1.4 GiB 或完整版约 63.6 GiB，另加分词器和配置文件。默认缓存位于 `$XDG_CACHE_HOME/funasr/jev-backbone`，未设置 `XDG_CACHE_HOME` 时位于 `~/.cache/funasr/jev-backbone`。可通过构造参数 `backbone_cache_dir` 指定目录。
+
+下面在同一引擎里运行两个官方请求，按输入顺序返回。首个请求的 `instrument_family` 是官方问题 ID，`choice` 是选中的乐器。
+
+```python
+import json
+import os
+from pathlib import Path
+
+from funasr.auto.auto_model_vllm import AutoModelVLLM
+
+
+def main():
+    examples = Path(os.environ["JEV_SOURCE"]) / "examples"
+    names = ["choice", "noul"]
+    requests = [json.loads((examples / f"{name}.json").read_text()) for name in names]
+    engine = AutoModelVLLM(model=os.environ["JEV_CHECKPOINT"], max_model_len=2048,
+                           max_num_seqs=2, gpu_memory_utilization=0.30)
+    rows = engine.generate(requests, key=names, batch_size=2, jev_base_dir=examples)
+    print(rows[0]["decision"]["answers"]["instrument_family"]["choice"])
+
+
+if __name__ == "__main__":
+    main()
+```
+
+后续批次可以复用 `engine` 实例。`batch_size` 控制每批请求数，上限为 worker 的 `max_num_seqs`。Tiny 还支持按 160 毫秒返回一个决策的文件请求。也可以通过官方 CLI 用同一引擎运行 Choice 示例。
+
+```bash
+qwen-audio-jev --backend vllm --gpu-memory-utilization 0.30 --input "$JEV_SOURCE/examples/choice.json"
+```
+
+单张 L20Z（81,559 MiB）验证时，Tiny 与完整版均使用 `max_model_len=2048`、`max_num_seqs=2`，`gpu_memory_utilization` 分别为 `0.30` 和 `0.88`。使用完整版时，请将 `JEV_CHECKPOINT` 指向对应快照，并调整显存配额。
+
+默认 `jev_precision="reference"` 保留官方计算顺序。官方 9 个请求在单条和双请求批次中各覆盖 126 个决策位置，决策隐藏状态、三个头的原始 logits 和完整 JSON 都与参考实现一致。选择 `jev_precision="native"`（CLI 参数 `--vllm-precision native`）会使用优化算子，其 BF16 概率和分数可能随批次组成变化。两种模式共用缓存和请求格式。[GPU 对照测试](../../tests/test_qwen_audio_jev_vllm_precision.py)

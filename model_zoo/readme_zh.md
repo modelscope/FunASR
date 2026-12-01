@@ -25,7 +25,7 @@
 
 先用 [Jev-Tiny](https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny) 跑通流程。它是较小的版本，也可在一个文件上每 160 毫秒给一次判断。[完整 Jev](https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev) 用于整段音频判断。两者共用注册名 `Qwen-Audio-Jev`，通过不同的本地权重目录选择；请使用含适配器的 FunASR 源码版，并只暴露一张 CUDA GPU，不是语音转写 HTTP 接口。
 
-[用公开音频生成第一个 JSON](../examples/qwen_audio_jev/README_zh.md) · [Demo](https://qwenaudio.github.io/qwen-audio-jev/#demos) · [QwenAudio](https://github.com/QwenAudio/Qwen-Audio-Jev)
+[用公开音频生成第一个 JSON](../examples/qwen_audio_jev/README_zh.md) · [用 `AutoModelVLLM` 批量判断](../examples/qwen_audio_jev/README_zh.md#jev-vllm) · [Demo](https://qwenaudio.github.io/qwen-audio-jev/#demos) · [QwenAudio](https://github.com/QwenAudio/Qwen-Audio-Jev)
 
 ## 模型用法
 
