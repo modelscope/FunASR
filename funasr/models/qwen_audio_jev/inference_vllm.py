@@ -11,7 +11,7 @@ class JevVLLMEngine:
     def __init__(
         self, model_dir, device="cuda:0", dtype="bf16", tensor_parallel_size=1,
         gpu_memory_utilization=0.8, max_model_len=4096, enforce_eager=True,
-        backbone_cache_dir=None, **engine_kwargs,
+        backbone_cache_dir=None, jev_precision="reference", **engine_kwargs,
     ):
         if dtype not in ("bf16", "bfloat16", torch.bfloat16):
             raise ValueError("Qwen-Audio-Jev requires BF16")
@@ -19,6 +19,25 @@ class JevVLLMEngine:
             raise ValueError("Qwen-Audio-Jev requires tensor and pipeline parallel size 1")
         if device not in ("cuda", "cuda:0") or torch.cuda.device_count() != 1:
             raise ValueError("Qwen-Audio-Jev requires exactly one visible CUDA GPU; select cuda:0")
+
+        if jev_precision not in ("reference", "native"):
+            raise ValueError("jev_precision must be 'reference' or 'native'")
+        if jev_precision == "reference":
+            if not enforce_eager or engine_kwargs.get("enable_prefix_caching") or engine_kwargs.get("enable_chunked_prefill"):
+                raise ValueError("Jev reference precision requires eager execution with complete uncached prefixes")
+            budget = engine_kwargs.get("max_num_batched_tokens")
+            if budget is None:
+                engine_kwargs["max_num_batched_tokens"] = max_model_len
+            elif budget < max_model_len:
+                raise ValueError("max_num_batched_tokens must cover max_model_len for Jev reference precision")
+            engine_kwargs["enable_prefix_caching"] = False
+            engine_kwargs["enable_chunked_prefill"] = False
+            overrides = engine_kwargs.get("hf_overrides")
+            if overrides is None:
+                overrides = {}
+            if not isinstance(overrides, dict) or "architectures" in overrides:
+                raise ValueError("Jev reference precision selects the text pooling architecture")
+            engine_kwargs["hf_overrides"] = {**overrides, "architectures": ["JevReferenceTextForPooling"]}
 
         from vllm import LLM, PoolingParams
         from vllm.config import PoolerConfig
@@ -40,6 +59,7 @@ class JevVLLMEngine:
             pooler_config=PoolerConfig(task="token_embed", tok_pooling_type="ALL",
                                        use_activation=False), **engine_kwargs,
         )
+        self.max_num_seqs = self.vllm_engine.llm_engine.vllm_config.scheduler_config.max_num_seqs
         self.pooling_params = PoolingParams(use_activation=False)
         self._lock = Lock()
 
@@ -50,9 +70,10 @@ class JevVLLMEngine:
         if not requests or not all(isinstance(request, dict) for request in requests):
             raise ValueError("Pass a Jev decision request dictionary or a nonempty list of dictionaries")
         if batch_size is None:
-            batch_size = len(requests)
+            batch_size = self.max_num_seqs
         if not isinstance(batch_size, int) or isinstance(batch_size, bool) or batch_size <= 0:
             raise ValueError("batch_size must be a positive integer")
+        batch_size = min(batch_size, self.max_num_seqs)
         if key is None:
             keys = [f"sample_{idx}" for idx in range(len(requests))]
         elif isinstance(key, str):

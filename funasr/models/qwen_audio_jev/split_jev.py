@@ -131,6 +131,7 @@ class JevSplitFrontend:
         from qwen_audio_jev.hf.audio_jev import JevAudioAdaptor, JevAudioEncoder, JevTinyAudioEncoder
         from qwen_audio_jev.hf.modeling_jev import JevDecisionHeads
         from funasr.frontends.whisper_frontend import WhisperFrontend
+        from .vllm_heads import SingleMarkerProjection
 
         root = Path(checkpoint).expanduser().resolve()
         self.device = torch.device(device)
@@ -143,8 +144,16 @@ class JevSplitFrontend:
         config = self.config
         encoder = JevTinyAudioEncoder if config.variant == "tiny" else JevAudioEncoder
         self.audio_encoder = encoder(config.audio_config)
+        if config.variant == "tiny":
+            from .vllm_audio_norm import install_jev_audio_norm
+
+            install_jev_audio_norm(self.audio_encoder)
         self.audio_adaptor = JevAudioAdaptor(config.audio_config, config.hidden_size)
         self.decision_heads = JevDecisionHeads(config)
+        # The release adds the choice bias to the FP32 accumulator. Its smaller
+        # score projection stores the BF16 dot product before adding its bias.
+        self.decision_heads.choice = SingleMarkerProjection(self.decision_heads.choice, round_before_bias=False)
+        self.decision_heads.score = SingleMarkerProjection(self.decision_heads.score, round_before_bias=True)
         modules = {"audio_encoder": self.audio_encoder, "audio_adaptor": self.audio_adaptor,
                    "jev_decision_head": self.decision_heads}
         weights = _weight_map(root)

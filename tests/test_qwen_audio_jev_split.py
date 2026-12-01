@@ -12,6 +12,26 @@ import torch
 
 
 class JevSplitTests(unittest.TestCase):
+    @unittest.skipUnless(torch.cuda.is_available(), "requires CUDA BF16 projections")
+    def test_single_marker_head_bias_rounding(self):
+        from funasr.models.qwen_audio_jev.vllm_heads import SingleMarkerProjection
+
+        generator = torch.Generator().manual_seed(93)
+        hidden = torch.randn(1, 1024, generator=generator).bfloat16().cuda()
+        for width, round_first in [(64, False), (10, True)]:
+            linear = torch.nn.Linear(1024, width).bfloat16().cuda()
+            with torch.no_grad():
+                linear.weight.copy_(torch.randn(width, 1024, generator=generator) * .01)
+                linear.bias.copy_(torch.randn(width, generator=generator) * .03)
+            head = SingleMarkerProjection(linear, round_before_bias=round_first)
+            with torch.inference_mode():
+                acc = torch.mm(hidden, linear.weight.t(), out_dtype=torch.float32)
+                expected = ((acc.bfloat16() if round_first else acc) + linear.bias).bfloat16()
+                for markers in (hidden, hidden.unsqueeze(0)):
+                    self.assertTrue(torch.equal(head(markers).reshape_as(expected), expected))
+                stream = hidden.unsqueeze(0).expand(1, 3, -1).contiguous()
+                self.assertTrue(torch.equal(head(stream), linear(stream)))
+
     def test_float_pcm_keeps_resolution_and_trims_after_resampling(self):
         from funasr.utils.load_utils import load_audio
 

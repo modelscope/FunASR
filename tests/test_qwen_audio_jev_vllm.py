@@ -83,7 +83,7 @@ def test_unsupported_precision_or_sharding_fails_before_loading(options):
         JevVLLMEngine("unused", **options)
 
 
-@pytest.mark.parametrize(("options", "backend"), [({}, "triton"), ({"gdn_prefill_backend": "flashinfer"}, "flashinfer")])
+@pytest.mark.parametrize(("options", "backend"), [({}, "triton"), ({"max_num_batched_tokens": None, "enable_prefix_caching": None}, "triton"), ({"jev_precision": "native", "gdn_prefill_backend": "flashinfer"}, "flashinfer")])
 def test_split_engine_initializes_one_text_only_pooling_model(tmp_path, options, backend):
     llm = Mock()
     frontend = Mock()
@@ -104,6 +104,12 @@ def test_split_engine_initializes_one_text_only_pooling_model(tmp_path, options,
     register.assert_called_once_with()
     prepare.assert_called_once_with(str(tmp_path), cache_dir=backbone.parent)
     frontend.assert_called_once_with(str(tmp_path), device="cuda:0", dtype=torch.bfloat16, seq_length=1024)
+    if options.get("jev_precision") == "native":
+        assert "hf_overrides" not in llm.call_args.kwargs
+    else:
+        assert llm.call_args.kwargs["hf_overrides"]["architectures"] == ["JevReferenceTextForPooling"]
+        assert not llm.call_args.kwargs["enable_chunked_prefill"]
+        assert llm.call_args.kwargs["max_num_batched_tokens"] == 1024
     options = llm.call_args.kwargs
     assert options["model"] == str(backbone) and options["runner"] == "pooling"
     assert options["gdn_prefill_backend"] == backend
@@ -112,11 +118,22 @@ def test_split_engine_initializes_one_text_only_pooling_model(tmp_path, options,
     assert not options["pooler_config"].use_activation and not engine.pooling_params.use_activation
 
 
-def test_split_engine_batches_embeddings_and_gathers_marker_positions(tmp_path):
+@pytest.mark.parametrize("options", [
+    {"jev_precision": "unknown"}, {"max_num_batched_tokens": 16},
+    {"enable_prefix_caching": True}, {"enable_chunked_prefill": True},
+])
+def test_reference_precision_rejects_incompatible_scheduling(options):
+    with patch("torch.cuda.device_count", return_value=1), pytest.raises(ValueError):
+        JevVLLMEngine("unused", max_model_len=1024, **options)
+
+
+@pytest.mark.parametrize("batch_size", [None, 2, 100])
+def test_split_engine_batches_embeddings_and_gathers_marker_positions(tmp_path, batch_size):
     from threading import Lock
 
     engine = JevVLLMEngine.__new__(JevVLLMEngine)
     engine._lock = Lock()
+    engine.max_num_seqs = 2
     engine.pooling_params = object()
     engine.vllm_engine = Mock()
     engine.frontend = Mock()
@@ -140,7 +157,7 @@ def test_split_engine_batches_embeddings_and_gathers_marker_positions(tmp_path):
         ]
 
     engine.vllm_engine.encode.side_effect = encode
-    rows = engine.generate(requests, key=["A", "B", "C"], batch_size=2, jev_base_dir=tmp_path)
+    rows = engine.generate(requests, key=["A", "B", "C"], batch_size=batch_size, jev_base_dir=tmp_path)
     assert [len(call.args[0]) for call in engine.vllm_engine.encode.call_args_list] == [2, 1]
     assert [call.args[0] for call in engine.frontend.prepare.call_args_list] == requests
     assert all(call.kwargs["base_dir"] == tmp_path for call in engine.frontend.prepare.call_args_list)

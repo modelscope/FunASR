@@ -110,8 +110,8 @@ if __name__ == "__main__":
     main()
 ```
 
-Each call batches the requests into one pooling operation by default. Pass
-`batch_size` to limit the number per operation. Keep the model instance for
+FunASR prepares at most the worker’s `max_num_seqs` requests per pooling call.
+Pass `batch_size` for smaller batches. Keep the model instance for
 subsequent calls. Tiny also accepts the file-based streaming request described
 above.
 
@@ -131,10 +131,24 @@ model = AutoModelVLLM(
 )
 ```
 
-The six Tiny examples (including all 25, 22 and 73 streaming steps) and the
-three full-model examples matched the official choice labels, binary decisions
-and highest-probability score levels. The choice example's input embeddings
-matched exactly on both checkpoints. Decision hidden states and raw logits
-differed. The largest absolute logit differences across the three heads were
-1.421 for Tiny and 1.258 for the full model. Probabilities and weighted scores
-can therefore differ from the default Jev runner.
+Both Jev modes use eager execution. The default `jev_precision="reference"` evaluates each complete text prefix in
+its original accumulation order inside the vLLM pooling worker. FunASR groups
+requests for scheduling and gathers every decision marker before applying the
+three output heads. Use IEEE FP32 matmuls for this mode. If a CUDA environment
+sets `TORCH_ALLOW_TF32_CUBLAS_OVERRIDE=1`, unset it before launching Python.
+
+For optimized vLLM attention and fused experts, pass `jev_precision="native"`
+to `AutoModelVLLM`. Its BF16 probabilities and scores can vary with batch
+composition. Both modes use the same checkpoint cache and request format.
+
+On the tested GPU, the default mode matched the release reference for the
+complete decoder inputs, decision hidden states, all three raw heads, and
+response JSON across Tiny choice, noul, score and the three streaming files
+(25, 22 and 73 steps), plus the three offline base examples. Each batch size
+(1 and 2) covers 126 decision positions. The full model's score example
+returns the reference expected index of 3.61118.
+
+The paired GPU test in
+[`tests/test_qwen_audio_jev_vllm_precision.py`](../../tests/test_qwen_audio_jev_vllm_precision.py)
+regenerates the reference from the local public checkpoints. Its module
+docstring lists the environment variables for the two Python installations.
