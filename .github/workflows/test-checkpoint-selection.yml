@@ -7,8 +7,10 @@ on:
       - "funasr/datasets/audio_datasets/datasets.py"
       - "funasr/datasets/audio_datasets/samplers.py"
       - "funasr/datasets/kws_datasets/datasets.py"
+      - "funasr/schedulers/lambdalr_cus.py"
       - "funasr/train_utils/**"
       - "tests/test_ctc_dropout_eval.py"
+      - "tests/test_custom_lambdalr.py"
       - "tests/test_dataset_index_is_training.py"
       - "tests/test_dynamic_batch_samplers.py"
       - "tests/test_checkpoint_metric_*.py"
@@ -24,8 +26,10 @@ on:
       - "funasr/datasets/audio_datasets/datasets.py"
       - "funasr/datasets/audio_datasets/samplers.py"
       - "funasr/datasets/kws_datasets/datasets.py"
+      - "funasr/schedulers/lambdalr_cus.py"
       - "funasr/train_utils/**"
       - "tests/test_ctc_dropout_eval.py"
+      - "tests/test_custom_lambdalr.py"
       - "tests/test_dataset_index_is_training.py"
       - "tests/test_dynamic_batch_samplers.py"
       - "tests/test_checkpoint_metric_*.py"
@@ -65,6 +69,7 @@ jobs:
         run: |
           python -m pytest -q \
             tests/test_ctc_dropout_eval.py \
+            tests/test_custom_lambdalr.py \
             tests/test_dataset_index_is_training.py \
             tests/test_dynamic_batch_samplers.py \
             tests/test_checkpoint_metric_presence.py \
