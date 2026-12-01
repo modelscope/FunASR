@@ -4,12 +4,13 @@
 #  MIT License  (https://opensource.org/licenses/MIT)
 
 """
-Generic vLLM inference wrapper for ALL LLM-based ASR models in FunASR.
+vLLM inference wrapper for supported FunASR speech models and Jev audio decisions.
 
 Applicable models (any model with audio_encoder + adaptor + LLM architecture):
     - FunASRNano (Fun-ASR-Nano-2512, Fun-ASR-MLT-Nano-2512)
     - LLMASR (Whisper + Qwen/Vicuna/LLaMA)
     - GLMASR (GLM-ASR-Nano)
+    - Qwen-Audio-Jev (structured decisions from decoder hidden states)
 
 NOT applicable (these models don't use autoregressive LLM decoding):
     - Paraformer (non-autoregressive CIF predictor + attention decoder)
@@ -54,6 +55,7 @@ dtype_map = {"bf16": torch.bfloat16, "fp16": torch.float16, "fp32": torch.float3
 
 # Models that use LLM and can benefit from vLLM
 _LLM_BASED_MODELS = {"FunASRNano", "LLMASR", "LLMASRNAR", "GLMASR", "QwenAudioWarp"}
+_JEV_MODEL = "Qwen-Audio-Jev"
 
 # Models that CANNOT use vLLM (no autoregressive LLM)
 _NON_LLM_MODELS = {
@@ -77,13 +79,12 @@ def check_vllm_applicable(model_name: str) -> bool:
     Raises:
         ValueError: If model explicitly cannot use vLLM, with explanation.
     """
-    if model_name in _LLM_BASED_MODELS:
+    if model_name in _LLM_BASED_MODELS or model_name == _JEV_MODEL:
         return True
     for non_llm, reason in _NON_LLM_MODELS.items():
         if non_llm in model_name:
             raise ValueError(
-                f"Model '{model_name}' cannot use vLLM: {reason}\n"
-                f"vLLM only accelerates autoregressive LLM decoding. "
+                f"Model '{model_name}' has no AutoModelVLLM engine: {reason}\n"
                 f"Use the standard FunASR AutoModel for this model."
             )
     return False
@@ -179,13 +180,14 @@ def prepare_vllm_weights(model_dir: str, output_dir: str = None) -> str:
 
 
 class AutoModelVLLM:
-    """Generic vLLM wrapper for LLM-based ASR models.
+    """vLLM wrapper for FunASR transcription and structured audio decisions.
 
     Automatically detects model architecture, extracts LLM weights,
     loads audio components in PyTorch, and uses vLLM for generation.
 
     Works for: FunASRNano, LLMASR, GLMASR, and any model with
     audio_encoder + audio_adaptor + LLM architecture.
+    Qwen-Audio-Jev uses the text decoder for token pooling and returns decisions.
 
     Args:
         model: Model name (hub) or local directory path.
@@ -210,34 +212,63 @@ class AutoModelVLLM:
         tensor_parallel_size: int = 1,
         gpu_memory_utilization: float = 0.8,
         max_model_len: int = 4096,
-        enforce_eager: bool = False,
+        enforce_eager: Optional[bool] = None,
         **kwargs,
     ):
-        # Resolve model directory
+        # Resolve one snapshot for the frontend and text engine.
+        revision = kwargs.pop("revision", None)
         if os.path.isdir(model):
             self.model_dir = model
         else:
             if hub in ("ms", "modelscope"):
                 from modelscope.hub.snapshot_download import snapshot_download
-                self.model_dir = snapshot_download(model, revision=kwargs.get("revision", "master"))
+                self.model_dir = snapshot_download(model, revision=revision or "master")
             elif hub in ("hf", "huggingface"):
                 from huggingface_hub import snapshot_download
-                self.model_dir = snapshot_download(model)
+                self.model_dir = snapshot_download(model, revision=revision)
             else:
                 raise ValueError(f"Unsupported hub: {hub}")
 
         # Check model type
         from omegaconf import OmegaConf
-        config = OmegaConf.load(os.path.join(self.model_dir, "config.yaml"))
-        self.model_type = config.get("model", "unknown")
+        yaml_path = os.path.join(self.model_dir, "config.yaml")
+        hf_config_path = os.path.join(self.model_dir, "config.json")
+        if os.path.isfile(yaml_path):
+            config = OmegaConf.load(yaml_path)
+            self.model_type = config.get("model", "unknown")
+        else:
+            if not os.path.isfile(hf_config_path):
+                raise FileNotFoundError(f"Expected {yaml_path} or {hf_config_path}")
+            self.model_type = _JEV_MODEL
+        if self.model_type == _JEV_MODEL:
+            with open(hf_config_path, encoding="utf-8") as config_file:
+                hf_config = json.load(config_file)
+            if not isinstance(hf_config, dict) or hf_config.get("model_type") != "qwen_audio_jev":
+                raise ValueError("Expected a FunASR config.yaml or a Qwen-Audio-Jev config.json")
+            architectures = hf_config.get("architectures")
+            if "architectures" in hf_config and (
+                not isinstance(architectures, list) or "JevForAudioDecision" not in architectures
+            ):
+                raise ValueError("Expected JevForAudioDecision in Qwen-Audio-Jev config.json architectures")
         check_vllm_applicable(self.model_type)
+        if enforce_eager is None:
+            enforce_eager = self.model_type == _JEV_MODEL
 
         self.device = device
         self.dtype = dtype
         self.torch_dtype = dtype_map.get(dtype, torch.bfloat16)
 
         # Use the specialized implementation if available
-        if self.model_type == "FunASRNano":
+        if self.model_type == _JEV_MODEL:
+            from funasr.models.qwen_audio_jev.inference_vllm import JevVLLMEngine
+
+            self._engine = JevVLLMEngine(
+                model_dir=self.model_dir, device=device, dtype=dtype,
+                tensor_parallel_size=tensor_parallel_size,
+                gpu_memory_utilization=gpu_memory_utilization,
+                max_model_len=max_model_len, enforce_eager=enforce_eager, **kwargs,
+            )
+        elif self.model_type == "FunASRNano":
             from funasr.models.fun_asr_nano.inference_vllm import FunASRNanoVLLM
             self._engine = FunASRNanoVLLM(
                 model_dir=self.model_dir, device=device, dtype=dtype,
@@ -287,16 +318,17 @@ class AutoModelVLLM:
         )
 
     def generate(self, inputs, **kwargs):
-        """Run ASR inference.
+        """Transcribe audio, or return structured decisions for Jev requests.
 
         Args:
-            inputs: Audio file path(s), numpy arrays, or tensors.
+            inputs: ASR audio inputs, or a Jev request dictionary or list of dictionaries.
             **kwargs: Model-specific parameters (language, hotwords, etc.)
 
         Returns:
-            List of result dicts with "key" and "text" fields.
+            List of result dicts with "key" and either "text" or "decision".
         """
-        self._warn_if_audio_too_long(inputs)
+        if self.model_type != _JEV_MODEL:
+            self._warn_if_audio_too_long(inputs)
         return self._engine.generate(inputs, **kwargs)
 
     def _warn_if_audio_too_long(self, inputs, max_safe_sec=40.0):
@@ -343,6 +375,7 @@ class AutoModelVLLM:
         info = {}
         for m in _LLM_BASED_MODELS:
             info[m] = {"supported": True, "reason": "LLM-based, autoregressive generation"}
+        info[_JEV_MODEL] = {"supported": True, "reason": "Token pooling for structured audio decisions"}
         for m, reason in _NON_LLM_MODELS.items():
             info[m] = {"supported": False, "reason": reason}
         return info

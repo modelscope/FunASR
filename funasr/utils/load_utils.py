@@ -458,6 +458,24 @@ def extract_fbank(data, data_len=None, data_type: str = "sound", frontend=None, 
     return data.to(torch.float32), data_len.to(torch.int32)
 
 
+def load_audio(path, *, duration=-1):
+    """Decode the first audio stream as mono 16 kHz float PCM for JevProcessor."""
+    command = ["ffmpeg", "-nostdin", "-threads", "1", "-i", os.fspath(path), "-map", "0:a:0"]
+    if duration >= 0:
+        command.extend(["-t", str(duration + 1)])
+    command.extend(["-f", "f32le", "-acodec", "pcm_f32le", "-ac", "1", "-ar", "16000", "-"])
+    try:
+        raw = run(command, capture_output=True, check=True, timeout=10).stdout
+    except (OSError, subprocess.SubprocessError) as exc:
+        raise ValueError(f"FFmpeg could not decode audio file {path}") from exc
+    samples = np.frombuffer(raw, dtype=np.float32)
+    if duration >= 0:
+        samples = samples[:int(duration * 16000)]
+    if not samples.size:
+        raise ValueError(f"No audio samples in {path}")
+    return torch.from_numpy(samples.copy())
+
+
 def _load_audio_ffmpeg(file, sr: int = 16000):
     """
     Open an audio file and read as mono waveform, resampling as necessary
