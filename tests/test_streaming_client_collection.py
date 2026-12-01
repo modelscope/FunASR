@@ -10,12 +10,14 @@ import subprocess
 import sys
 import wave
 
+import numpy as np
 import pytest
 from websockets.legacy.server import serve
 
 
 ROOT = Path(__file__).resolve().parents[1]
 CLIENT = ROOT / "examples/industrial_data_pretraining/fun_asr_nano/client_test.py"
+PYTHON_CLIENT = CLIENT.with_name("client_python.py")
 
 
 @pytest.mark.parametrize("import_mode", ["prepend", "append", "importlib"])
@@ -104,3 +106,57 @@ def test_manual_client_checks_real_loopback_protocol(tmp_path, hotwords, missing
     assert ("RESULTS: 0 passed, 3 failed" if missing_final else "RESULTS: 3 passed, 0 failed") in output
     assert sessions == ([pcm, b"\0" * 1600, pcm] if missing_final else [pcm, b"\0" * 1600, pcm, pcm])
     assert received_hotwords == ([hotwords] if hotwords else [])
+
+
+@pytest.mark.parametrize("client", [CLIENT, PYTHON_CLIENT], ids=lambda path: path.name)
+@pytest.mark.parametrize("sample_rate", [8000, 16000, 44100, 48000])
+def test_clients_send_one_channel_of_stereo_audio_at_16khz(tmp_path, client, sample_rate):
+    audio_path = tmp_path / "stereo.wav"
+    time = np.arange(sample_rate) / sample_rate
+    left = np.sin(2 * np.pi * 440 * time) * 12000
+    right = np.sin(2 * np.pi * 880 * time) * 24000
+    with wave.open(str(audio_path), "wb") as audio:
+        audio.setnchannels(2)
+        audio.setsampwidth(2)
+        audio.setframerate(sample_rate)
+        audio.writeframes(np.column_stack([left, right]).astype("<i2").tobytes())
+
+    async def run():
+        sessions = []
+
+        async def handler(ws, path=None):
+            chunks = []
+            async for message in ws:
+                if message == "START":
+                    chunks = []
+                    await ws.send(json.dumps({"event": "started"}))
+                elif isinstance(message, bytes):
+                    chunks.append(message)
+                elif message == "STOP":
+                    sessions.append(b"".join(chunks))
+                    await ws.send(json.dumps({"is_final": True, "sentences": [
+                        {"text": "local protocol", "start": 0, "end": 1000},
+                    ]}))
+                    await ws.send(json.dumps({"event": "stopped"}))
+
+        async with serve(handler, "127.0.0.1", 0) as server:
+            port = server.sockets[0].getsockname()[1]
+            process = await asyncio.create_subprocess_exec(
+                sys.executable, str(client), "--server", f"ws://127.0.0.1:{port}",
+                "--file", str(audio_path), cwd=client.parent,
+                stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
+            )
+            try:
+                stdout, stderr = await asyncio.wait_for(process.communicate(), timeout=60)
+            finally:
+                if process.returncode is None:
+                    process.kill()
+                    await process.wait()
+        return process.returncode, stdout.decode(), stderr.decode(), sessions
+
+    code, output, errors, sessions = asyncio.run(run())
+    assert code == 0, output + errors
+    sent = np.frombuffer(sessions[0], dtype="<i2")
+    assert len(sent) == 16000
+    assert np.abs(np.fft.rfft(sent)).argmax() == 440
+    assert abs(int(np.abs(sent[4000:12000]).max()) - 12000) < 200

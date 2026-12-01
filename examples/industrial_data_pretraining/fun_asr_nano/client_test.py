@@ -33,6 +33,9 @@ SAMPLE_RATE = 16000
 
 def load_audio(file_path):
     audio, sr = sf.read(file_path)
+    # soundfile returns (frames, channels), librosa resamples the last axis
+    if audio.ndim > 1:
+        audio = audio[:, 0]
     if sr != SAMPLE_RATE:
         try:
             import librosa
@@ -40,8 +43,6 @@ def load_audio(file_path):
         except ImportError:
             print(f"ERROR: Audio is {sr}Hz. Install librosa for resampling.")
             sys.exit(1)
-    if audio.ndim > 1:
-        audio = audio[:, 0]
     return audio.astype(np.float32)
 
 
