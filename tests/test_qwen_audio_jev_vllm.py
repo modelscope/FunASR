@@ -12,10 +12,12 @@ from funasr.auto.auto_model_vllm import AutoModelVLLM, check_vllm_applicable
 from funasr.models.qwen_audio_jev.inference_vllm import JevVLLMEngine
 
 
-def test_vllm_factory_dispatches_jev_text_pooling(tmp_path):
+@pytest.mark.parametrize("options", [{}, {"enforce_eager": False}])
+def test_vllm_factory_dispatches_jev_text_pooling(tmp_path, options):
     (tmp_path / "config.json").write_text(json.dumps({"model_type": "qwen_audio_jev"}))
     with patch("funasr.models.qwen_audio_jev.inference_vllm.JevVLLMEngine") as engine:
-        model = AutoModelVLLM(model=str(tmp_path), max_model_len=1024, gpu_memory_utilization=0.7)
+        model = AutoModelVLLM(model=str(tmp_path), max_model_len=1024,
+                              gpu_memory_utilization=0.7, **options)
         assert model.model_type == "Qwen-Audio-Jev"
         assert check_vllm_applicable(model.model_type)
         assert "pooling" in model.supported_models()[model.model_type]["reason"]

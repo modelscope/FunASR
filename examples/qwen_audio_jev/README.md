@@ -67,8 +67,9 @@ Use a separate Python 3.12 environment with FFmpeg and one visible BF16-capable
 NVIDIA GPU. The split engine uses vLLM 0.19.1, PyTorch and torchaudio 2.10.0,
 and Transformers 5.5.4. Install this version of FunASR and the official Jev checkout.
 Installing FunASR registers its text model with vLLM’s worker processes.
-Jev uses vLLM’s Triton Gated DeltaNet prefill backend by default. To select
-FlashInfer, pass `gdn_prefill_backend="flashinfer"` to `AutoModelVLLM`.
+The Jev split engine always uses eager execution. Its default Gated DeltaNet
+prefill backend is Triton. To select FlashInfer, pass
+`gdn_prefill_backend="flashinfer"` to `AutoModelVLLM`.
 
 ```bash
 python -m pip install "vllm==0.19.1" "torch==2.10.0" "torchaudio==2.10.0" \
@@ -127,7 +128,6 @@ model = AutoModelVLLM(
     max_model_len=2048,
     max_num_seqs=2,
     gpu_memory_utilization=0.88,
-    enforce_eager=True,
 )
 ```
 

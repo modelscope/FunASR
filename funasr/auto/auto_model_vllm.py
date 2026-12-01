@@ -43,7 +43,7 @@ import os
 import re
 import shutil
 import time
-from typing import List, Optional, Union
+from typing import List, Union
 
 import numpy as np
 import torch
@@ -212,7 +212,7 @@ class AutoModelVLLM:
         tensor_parallel_size: int = 1,
         gpu_memory_utilization: float = 0.8,
         max_model_len: int = 4096,
-        enforce_eager: Optional[bool] = None,
+        enforce_eager: bool = False,
         **kwargs,
     ):
         # Resolve one snapshot for the frontend and text engine.
@@ -251,8 +251,6 @@ class AutoModelVLLM:
             ):
                 raise ValueError("Expected JevForAudioDecision in Qwen-Audio-Jev config.json architectures")
         check_vllm_applicable(self.model_type)
-        if enforce_eager is None:
-            enforce_eager = self.model_type == _JEV_MODEL
 
         self.device = device
         self.dtype = dtype
@@ -266,7 +264,7 @@ class AutoModelVLLM:
                 model_dir=self.model_dir, device=device, dtype=dtype,
                 tensor_parallel_size=tensor_parallel_size,
                 gpu_memory_utilization=gpu_memory_utilization,
-                max_model_len=max_model_len, enforce_eager=enforce_eager, **kwargs,
+                max_model_len=max_model_len, enforce_eager=True, **kwargs,
             )
         elif self.model_type == "FunASRNano":
             from funasr.models.fun_asr_nano.inference_vllm import FunASRNanoVLLM
