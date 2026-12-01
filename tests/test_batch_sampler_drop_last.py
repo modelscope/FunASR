@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import patch
 
 from funasr.datasets.audio_datasets.samplers import (
     CustomDistributedBatchSampler,
@@ -57,6 +58,47 @@ class TestBatchSamplerDropLast(unittest.TestCase):
             _Dataset(3), batch_size=4, drop_last=True, shuffle=False, sort_size=1024
         )
         self.assertEqual(list(sampler), [])
+
+
+class _AlternatingLengths(_Dataset):
+    short_parity = 0
+
+    def get_source_len(self, index):
+        return 1 if index % 2 == self.short_parity else 10
+
+
+class TestFilteredExampleShards(unittest.TestCase):
+    def _rank(self, cls, dataset, rank, drop, cutoff=4):
+        with patch("torch.distributed.get_rank", return_value=rank), patch(
+            "torch.distributed.get_world_size", return_value=2
+        ):
+            return cls(dataset, batch_size=2, drop_last=drop, shuffle=False, max_token_length=cutoff)
+
+    def test_length_filter_balances_eligible_examples_across_ranks(self):
+        for cls in (CustomDistributedBatchSampler, CustomDistributedBufferBatchSampler):
+            for drop, expected in (
+                (True, [[[0, 4]], [[2, 6]]]),
+                (False, [[[0, 4], [8, 2]], [[2, 6], [0, 4]]]),
+            ):
+                with self.subTest(sampler=cls.__name__, drop=drop):
+                    ranks = [self._rank(cls, _AlternatingLengths(10), i, drop) for i in range(2)]
+                    self.assertEqual([list(s) for s in ranks], expected)
+                    self.assertEqual([len(s) for s in ranks], list(map(len, expected)))
+
+    def test_all_filtered_gives_zero_length_and_no_batches(self):
+        for cls in (CustomDistributedBatchSampler, CustomDistributedBufferBatchSampler):
+            for drop in (True, False):
+                for rank in range(2):
+                    sampler = self._rank(cls, _AlternatingLengths(8), rank, drop, cutoff=0)
+                    self.assertEqual((len(sampler), list(sampler)), (0, []))
+
+    def test_set_epoch_refreshes_filtered_indices(self):
+        data = _AlternatingLengths(8)
+        sampler = self._rank(CustomDistributedBatchSampler, data, 0, True)
+        self.assertEqual(list(sampler), [[0, 4]])
+        data.short_parity = 1
+        sampler.set_epoch(1)
+        self.assertEqual(list(sampler), [[1, 5]])
 
 
 if __name__ == "__main__":
