@@ -22637,6 +22637,8 @@
         ret_dict = OrderedDict()
         for one_line in f.readlines():
             one_line = one_line.strip()
+            if not one_line:
+                continue
             pos = one_line.find(kv_sep)
             key, value = one_line[:pos], one_line[pos + 1 :]
             if value_type == "list":
@@ -22644,7 +22646,7 @@
             ret_dict[key] = value
         return ret_dict
 </code></pre></details></div>
-<div class="api-detail" id="e400" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>load_scp_as_list(scp_path, value_type="str", kv_sep=" ")</code></h2><div class="dmod">funasr.utils.misc · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/misc.py#L70" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Load scp as list.</p>
+<div class="api-detail" id="e400" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>load_scp_as_list(scp_path, value_type="str", kv_sep=" ")</code></h2><div class="dmod">funasr.utils.misc · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/misc.py#L72" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Load scp as list.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>scp_path</code> — TODO.</li>
@@ -22663,6 +22665,8 @@
         ret_dict = []
         for one_line in f.readlines():
             one_line = one_line.strip()
+            if not one_line:
+                continue
             pos = one_line.find(kv_sep)
             key, value = one_line[:pos], one_line[pos + 1 :]
             if value_type == "list":
@@ -22670,7 +22674,7 @@
             ret_dict.append((key, value))
         return ret_dict
 </code></pre></details></div>
-<div class="api-detail" id="e401" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>deep_update(original, update)</code></h2><div class="dmod">funasr.utils.misc · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/misc.py#L90" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Recursively merge update dict into original dict (in-place).</p>
+<div class="api-detail" id="e401" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>deep_update(original, update)</code></h2><div class="dmod">funasr.utils.misc · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/misc.py#L94" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Recursively merge update dict into original dict (in-place).</p>
 <p>For nested dicts, merges recursively. For other types, overwrites.</p>
 <h4>Args:</h4>
 <ul>
@@ -22695,7 +22699,7 @@
         else:
             original[key] = value
 </code></pre></details></div>
-<div class="api-detail" id="e402" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>prepare_model_dir(**kwargs)</code></h2><div class="dmod">funasr.utils.misc · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/misc.py#L109" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Prepare model dir.</p>
+<div class="api-detail" id="e402" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>prepare_model_dir(**kwargs)</code></h2><div class="dmod">funasr.utils.misc · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/misc.py#L113" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Prepare model dir.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>**kwargs</code> — Additional keyword arguments.</li>
@@ -22722,7 +22726,7 @@
                 config_json, os.path.join(kwargs.get("output_dir", "./"), "configuration.json")
             )
 </code></pre></details></div>
-<div class="api-detail" id="e403" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>extract_filename_without_extension(file_path)</code></h2><div class="dmod">funasr.utils.misc · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/misc.py#L132" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>从给定的文件路径中提取文件名（不包含路径和扩展名）</p>
+<div class="api-detail" id="e403" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>extract_filename_without_extension(file_path)</code></h2><div class="dmod">funasr.utils.misc · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/misc.py#L136" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>从给定的文件路径中提取文件名（不包含路径和扩展名）</p>
 <p>:param file_path: 完整的文件路径</p>
 <p>:return: 文件名（不含路径和扩展名）</p>
 </div><details class="src-block"><summary>Source code</summary><pre><code>def extract_filename_without_extension(file_path):
@@ -22738,7 +22742,7 @@
     # 返回不包含扩展名的文件名
     return filename
 </code></pre></details></div>
-<div class="api-detail" id="e404" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>smart_remove(path)</code></h2><div class="dmod">funasr.utils.misc · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/misc.py#L146" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Intelligently removes files, empty directories, and non-empty directories recursively.</p>
+<div class="api-detail" id="e404" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>smart_remove(path)</code></h2><div class="dmod">funasr.utils.misc · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/misc.py#L150" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Intelligently removes files, empty directories, and non-empty directories recursively.</p>
 </div><details class="src-block"><summary>Source code</summary><pre><code>def smart_remove(path):
     """Intelligently removes files, empty directories, and non-empty directories recursively."""
     # Check if the provided path exists
