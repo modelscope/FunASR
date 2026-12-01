@@ -224,6 +224,8 @@ pip install -e ./
 
 ## 使用示例
 
+要的是标签而不是逐字稿？[用 Qwen-Audio-Jev 判断一段录音里的乐器](./examples/qwen_audio_jev/README_zh.md)，生成一份本地 JSON 结果。
+
 > [Python 教程](./docs/tutorial/README_zh.md) · [SDK 参数与输出](./docs/python_api_zh.md) · [训练与微调](./docs/training_zh.md) · [模型注册](./docs/model_registration_zh.md)
 
 ```python

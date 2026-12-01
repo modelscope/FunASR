@@ -41,6 +41,7 @@ SenseVoice 生成转写和富文本标签；`fsmn-vad` 定位语音，`cam++` �
 
 | 需求 | 优先尝试 | 原因 | 下一步文档 |
 |---|---|---|---|
+| 对一段音频回答预设问题 | Qwen-Audio-Jev-Tiny 或 Jev | 本地 CUDA 推理，返回选项、二元判断或量表分数，不生成逐字稿 | [乐器判断示例](../examples/qwen_audio_jev/README_zh.md) |
 | 快速多语种私有转写 | SenseVoice-Small | 兼顾 ASR、情感标签、音频事件标签和 CPU 可用性。 | [README 快速开始](../README_zh.md#快速开始) |
 | 中文生产 ASR | Paraformer-Large | 成熟中文 ASR 路径，可组合 VAD 和标点。 | [教程](./tutorial/README_zh.md) |
 | OpenAI API 示例中的英文路由 | `paraformer-en` alias | 适合在 OpenAI 风格客户端里验证较轻量英文路径。 | [OpenAI API 示例](../examples/openai_api/README_zh.md) |

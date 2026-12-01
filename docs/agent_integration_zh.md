@@ -2,6 +2,8 @@
 
 [English](agent_integration.md)
 
+如果 Agent 要判断音频而不是转写文字，使用 [Jev 本地 Python 契约](../examples/qwen_audio_jev/README_zh.md#接到应用里)。按问题 ID 取结果，不要按 HTTP 转写响应解析。
+
 按应用需要选择接口：HTTP 文件转写、本地 MCP 工具、桌面录音或本地字幕流水线。
 这些路径的模型、选项和输出字段并不完全相同。直接在进程内推理请使用
 [Python SDK](python_api_zh.md)。
