@@ -139,27 +139,36 @@
 <p>FunASR is the toolkit, not the checkpoint. Use an ASR model such as Fun-ASR for words, <a href="https://github.com/QwenAudio/SenseVoice">SenseVoice</a> for transcription and its supported speech/event labels, or <a href="https://github.com/modelscope/FunClip">FunClip</a> for transcript-based editing. Choose Jev when you can specify the question and the allowed answers. A decision is not free-form chat, a transcript, diarization or an event timestamp.</p>
 <p>For repeated requests on one CUDA GPU, <a href="#jev-vllm">reuse a vLLM engine across batches</a>.</p>
 <h2 id="prepare-the-environment-and-checkpoint">Prepare the environment and checkpoint</h2>
-<p>Use Bash on Linux with Git, Python 3.12, FFmpeg and one allocated BF16-capable NVIDIA GPU. Start from a Python with a working CUDA build of PyTorch and matching TorchAudio (<a href="https://pytorch.org/get-started/locally/">PyTorch installation</a>). Do not upgrade a shared environment. From a new directory, with permission to fetch source and dependencies:</p>
+<p>Use Bash on Linux with Git, Python 3.12, FFmpeg and one allocated BF16-capable NVIDIA GPU. Start in a new working directory. Use <strong>one dedicated Python virtual environment</strong> for the CUDA libraries, FunASR, Jev and the example. Creating another venv after checking CUDA can silently select the system's PyTorch instead.</p>
+<p>For x86-64 Linux with glibc 2.28+ and a CUDA 12.8-compatible NVIDIA driver, this is one way to prepare the pair. These downloads include large GPU libraries, not model weights. For a different driver, use the <a href="https://pytorch.org/get-started/locally/">official PyTorch installation instructions</a> inside the new venv. If you already activated a dedicated Python 3.12 venv with a working CUDA pair for this tutorial, skip this first block. Never install into a shared environment.</p>
 <pre id="code-0"><code class="language-bash">set -eu
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install --index-url https://download.pytorch.org/whl/cu128 torch==2.10.0 torchaudio==2.10.0
+</code></pre>
+<p>In that same shell, with permission to fetch source and dependencies:</p>
+<pre id="code-1"><code class="language-bash">set -eu
+export CUDA_VISIBLE_DEVICES=0  # replace with the one physical GPU allocated to you
+python -c 'import sys; assert sys.prefix != sys.base_prefix and sys.version_info[:2] == (3, 12), "Activate a dedicated Python 3.12 venv"'
+python -c 'import torch, torchaudio; assert torch.version.cuda and torch.cuda.device_count() == 1 and torch.cuda.is_bf16_supported(), "Check the CUDA pair and allocated GPU"'
+ffmpeg -version
 git clone https://github.com/modelscope/FunASR.git
 git clone https://github.com/QwenAudio/Qwen-Audio-Jev.git
 export FUNASR_SOURCE="$PWD/FunASR" JEV_SOURCE="$PWD/Qwen-Audio-Jev"
 git -C "$JEV_SOURCE" switch --detach d8b50fd5b5f68356b8e96b9e5b4386071ae21f39
-export CUDA_VISIBLE_DEVICES=0  # replace with the one physical GPU allocated to you
-python3.12 -c 'import torch, torchaudio; assert torch.cuda.device_count() == 1 and torch.cuda.is_bf16_supported()'
-python3.12 "$JEV_SOURCE/scripts/setup_hf.py" --venv "$PWD/.venv"
-source "$PWD/.venv/bin/activate"
-python -m pip install -e "$FUNASR_SOURCE" -r "$JEV_SOURCE/requirements/hf.txt"
+torch_pin=$(python -c 'from importlib.metadata import version; print(version("torch"))')
+audio_pin=$(python -c 'from importlib.metadata import version; print(version("torchaudio"))')
+python -m pip install "torch==$torch_pin" "torchaudio==$audio_pin" \
+  -r "$JEV_SOURCE/requirements/hf.txt" -e "$JEV_SOURCE" -e "$FUNASR_SOURCE"
 python -m pip check
-ffmpeg -version
 </code></pre>
 <p>Use a FunASR checkout containing this example. An unpinned PyPI install is not a substitute for that checkout. The Jev checkout supplies the runner and the public clip, not the weights. If a complete Tiny export is already available, set <code>export JEV_CHECKPOINT=/absolute/path/to/snapshot</code>. Otherwise, only with permission for a first-time weight download, run:</p>
-<pre id="code-1"><code class="language-bash">export JEV_CHECKPOINT="$PWD/weights/jev-tiny"
+<pre id="code-2"><code class="language-bash">export JEV_CHECKPOINT="$PWD/weights/jev-tiny"
 python -c 'import os; from huggingface_hub import snapshot_download; snapshot_download("FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny", revision="63057b786f90c0faf5a98ffaa285e05c9bb76a5d", local_dir=os.environ["JEV_CHECKPOINT"])'
 </code></pre>
 <h2 id="make-and-read-the-decision">Make and read the decision</h2>
 <p>In the same shell, run the <a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/d8b50fd5b5f68356b8e96b9e5b4386071ae21f39/examples/choice.json">official instrument question</a> on the bundled <code>examples/audios/choice.wav</code>. Inference can run offline once the code, dependencies and complete checkpoint are present. No microphone, upload or hosted service is needed.</p>
-<pre id="code-2"><code class="language-bash">export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
+<pre id="code-3"><code class="language-bash">export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
 python "$FUNASR_SOURCE/examples/qwen_audio_jev/classify_instrument.py" \
   --jev-source "$JEV_SOURCE" --checkpoint "$JEV_CHECKPOINT" --output decision.json
 python -c 'import json; r=json.load(open("decision.json")); print(r["decision"]["answers"]["instrument_family"]["choice"])'
@@ -186,7 +195,7 @@ Choice, Noul and Score heads.</p>
 BF16-capable NVIDIA GPU. This environment pins the FunASR and Jev source revisions that
 include the split engine and its CLI. Select the GPU allocated to you in
 <code>CUDA_VISIBLE_DEVICES</code>. The default reference mode uses IEEE FP32 matmuls.</p>
-<pre id="code-3"><code class="language-bash">python3.12 -m venv .venv-jev-vllm
+<pre id="code-4"><code class="language-bash">python3.12 -m venv .venv-jev-vllm
 . .venv-jev-vllm/bin/activate
 git clone https://github.com/QwenAudio/Qwen-Audio-Jev.git Jev-vllm
 git -C Jev-vllm checkout --detach 6b076c1a3ed148116f1ee66ee387e3a197f70b2e
@@ -205,7 +214,7 @@ plus the tokenizer and configuration files. The default cache
 is <code>$XDG_CACHE_HOME/funasr/jev-backbone</code>, or <code>~/.cache/funasr/jev-backbone</code>
 when <code>XDG_CACHE_HOME</code> is unset. Set <code>backbone_cache_dir</code> on the constructor to
 choose another directory outside the original checkpoint.</p>
-<pre id="code-4"><code class="language-python">import json
+<pre id="code-5"><code class="language-python">import json
 import os
 from pathlib import Path
 
@@ -229,13 +238,13 @@ if __name__ == "__main__":
 Pass <code>batch_size</code> for smaller batches. Keep the model instance for
 subsequent calls. Tiny also accepts the file-based streaming request described
 above. To run the Choice example with the same engine from the official CLI, use</p>
-<pre id="code-5"><code class="language-bash">qwen-audio-jev --backend vllm --gpu-memory-utilization 0.30 --input "$JEV_SOURCE/examples/choice.json"
+<pre id="code-6"><code class="language-bash">qwen-audio-jev --backend vllm --gpu-memory-utilization 0.30 --input "$JEV_SOURCE/examples/choice.json"
 </code></pre>
 <h3 id="reproduce-the-two-request-validation">Reproduce the two-request validation</h3>
 <p>On one NVIDIA L20Z with 81,559 MiB of memory, the following settings ran the
 public Jev examples with two requests per batch. Use the same <code>generate</code> call
 as above and set <code>JEV_CHECKPOINT</code> to the matching local export.</p>
-<pre id="code-6"><code class="language-python"># For Jev-Tiny use gpu_memory_utilization=0.30. This configuration is for the full model.
+<pre id="code-7"><code class="language-python"># For Jev-Tiny use gpu_memory_utilization=0.30. This configuration is for the full model.
 model = AutoModelVLLM(
     model=os.environ["JEV_CHECKPOINT"],
     max_model_len=2048,
