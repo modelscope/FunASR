@@ -127,6 +127,7 @@ class Qwen3ASR(nn.Module):
         max_inference_batch_size = kwargs.get("max_inference_batch_size", 32)
         forced_aligner = kwargs.get("forced_aligner", None)
         forced_aligner_kwargs = kwargs.get("forced_aligner_kwargs", None)
+        attn_implementation = kwargs.get("attn_implementation", None)
 
         self._dtype_map = {"bf16": torch.bfloat16, "fp16": torch.float16, "fp32": torch.float32}
         self._device = device
@@ -152,6 +153,10 @@ class Qwen3ASR(nn.Module):
             fa_kwargs = forced_aligner_kwargs or {}
             fa_kwargs.setdefault("dtype", torch_dtype)
             fa_kwargs.setdefault("device_map", device)
+        # Forward only when set, so qwen-asr keeps choosing its own default otherwise.
+        extra_kwargs = {}
+        if attn_implementation is not None:
+            extra_kwargs["attn_implementation"] = attn_implementation
 
         self.qwen3_asr_model = Qwen3ASRModel.from_pretrained(
             model_path,
@@ -161,6 +166,7 @@ class Qwen3ASR(nn.Module):
             forced_aligner_kwargs=fa_kwargs,
             max_inference_batch_size=max_inference_batch_size,
             max_new_tokens=max_new_tokens,
+            **extra_kwargs,
         )
         logging.info(f"Qwen3ASR model loaded from {model_path}")
 
