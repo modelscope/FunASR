@@ -156,6 +156,10 @@ class Qwen3ASR(nn.Module):
         # Forward only when set, so qwen-asr keeps choosing its own default otherwise.
         extra_kwargs = {}
         if attn_implementation is not None:
+            from transformers import AutoConfig
+
+            # Apply the selection after qwen-asr's nested configs exist.
+            extra_kwargs["config"] = AutoConfig.from_pretrained(model_path)
             extra_kwargs["attn_implementation"] = attn_implementation
 
         self.qwen3_asr_model = Qwen3ASRModel.from_pretrained(
