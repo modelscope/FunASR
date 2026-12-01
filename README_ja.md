@@ -26,6 +26,16 @@
 
 ---
 
+## 最新情報
+
+- **新モデル Qwen-Audio-Jev：** この録音ではどの楽器が鳴っている？ 音声と選択肢を渡すと、文字起こしではなく該当する項目を返します。 [ソース版で Tiny を試す（英語）](./examples/qwen_audio_jev/README.md) · [音声デモ](https://qwenaudio.github.io/qwen-audio-jev/#demos)
+- **MOSS-Transcribe-Diarize：** 長い録音から文字起こし、タイムスタンプ、匿名の話者ラベルをまとめて取得できます。 [導入ガイド（英語）](./docs/moss_transcribe_diarize.md)
+- **Fun-ASR-Nano が Transformers に対応：** Hugging Face のネイティブ重みでローカルの音声を文字起こしできます。 [使い方（英語）](./docs/transformers_native.md)
+
+[リリース履歴](https://github.com/modelscope/FunASR/releases)
+
+---
+
 <a name="クイックスタート"></a>
 
 ## クイックスタート
@@ -81,6 +91,7 @@ FunASR はツールキットです。タスク、checkpoint、ランタイムを
 
 | タスク | Checkpoint またはパイプライン | ランタイムの入口 | 主な制約 |
 |---|---|---|---|
+| 録音に関する所定の質問に答える | Qwen-Audio-Jev / Jev-Tiny | [ローカル Python SDK（CUDA）](./examples/qwen_audio_jev/README.md) | 判定結果を返します。文字起こしやタイムスタンプは返しません。 |
 | ファイル認識と感情・イベントタグ | SenseVoiceSmall | Python `AutoModel`、CPU または GPU | 5言語の checkpoint。タグは話者の身元を示しません。 |
 | LLM によるファイル認識 | Fun-ASR-Nano | `AutoModel`、または文書化された GPU 分離エンジン `AutoModelVLLM` | 基本 Nano は中・英・日と中国語方言・アクセント。timestamp は checkpoint と経路に依存します。 |
 | より多くの言語のファイル認識 | Fun-ASR-MLT-Nano | Python `AutoModel` | 独立した31言語 checkpoint。その対応言語を基本 Nano に当てはめないでください。 |
@@ -109,34 +120,13 @@ CER/WER をそろえて比較してください。オフラインのスループ
 
 ---
 
-## 最新情報
-
-- **MOSS-Transcribe-Diarize** を FunASR service、Docker、Kubernetes、vLLM/SGLang workflow、FunClip に統合し、長時間 ASR、timestamp、匿名 speaker label を一度に処理できます。[MOSS をデプロイ ->](./docs/moss_transcribe_diarize.md)
-- **FunASR 1.4.29** は、テキスト区間をまたいで SenseVoice のイベント重複排除状態を保持し、最後の CIF フレームで複数回の発火が必要な場合も各トークンの timestamp を復元します。[#3931](https://github.com/modelscope/FunASR/pull/3931)、[#3935](https://github.com/modelscope/FunASR/pull/3935)。`python -m pip install -U "funasr==1.4.29"`。このルートパッケージのリリースは、独立した ONNX・Torch・WebSocket runtime パッケージを更新しません。[リリースと検証範囲 ->](https://github.com/modelscope/FunASR/releases/tag/v1.4.29)
-  **FunASR 1.4.28** は、長さの異なる音声を含む Whisper フロントエンドのバッチで各音声の特徴量長を保持し、コアの文後処理で記号トークンのタイムスタンプを正しく対応付けます。[#3918](https://github.com/modelscope/FunASR/pull/3918)、[#3929](https://github.com/modelscope/FunASR/pull/3929)。`python -m pip install -U "funasr==1.4.28"`。このルートパッケージのリリースは、独立した ONNX・Torch パッケージを更新しません。[リリースと検証範囲 ->](https://github.com/modelscope/FunASR/releases/tag/v1.4.28)
-  **FunASR 1.4.27** は int16 と multichannel の NumPy 音声配列を受け付け、ゼロ長の VAD 結果を処理し、句読点がない場合も文の timestamp を保持し、分割辞書の blank 行をスキップします。[#3890](https://github.com/modelscope/FunASR/pull/3890)、[#3891](https://github.com/modelscope/FunASR/pull/3891)、[#3896](https://github.com/modelscope/FunASR/pull/3896)、[#3898](https://github.com/modelscope/FunASR/pull/3898)、[#3903](https://github.com/modelscope/FunASR/pull/3903)。`python -m pip install -U "funasr==1.4.27"`。[リリースと検証範囲 ->](https://github.com/modelscope/FunASR/releases/tag/v1.4.27)
-  **FunASR 1.4.26** は英語・韓国語の VAD セグメント間の単語区切りを保持し、HTTP `response_format=text` でプレーンテキストを返します。 [#3874](https://github.com/modelscope/FunASR/pull/3874), [#3883](https://github.com/modelscope/FunASR/pull/3883). `python -m pip install -U "funasr==1.4.26"`. [Release / 验证范围](https://github.com/modelscope/FunASR/releases/tag/v1.4.26)
-  **FunASR 1.4.25** は Python 3.12 の真偽値引数を `distutils` なしで解析し、正規化されたエラーメッセージを維持します。ラテン文字で始まる文のタイムスタンプ出力から余分な先頭空白を除き、時刻境界と原文を保持します。[修正 #3863](https://github.com/modelscope/FunASR/pull/3863)、[修正 #3866](https://github.com/modelscope/FunASR/pull/3866)。`python -m pip install -U "funasr==1.4.25"` でインストールできます。[リリースと検証範囲 ->](https://github.com/modelscope/FunASR/releases/tag/v1.4.25)
-  **FunASR 1.4.24** は空の非言語記号によるトークナイザーの無限ループ、パディングを含む分散正規化、発火回数ゼロのサンプルを含む混合バッチでの CIF クラッシュを修正します。[修正 #3852](https://github.com/modelscope/FunASR/pull/3852)、[修正 #3853](https://github.com/modelscope/FunASR/pull/3853)、[修正 #3854](https://github.com/modelscope/FunASR/pull/3854)。`norm_means=True` と `norm_vars=True` の両方で学習した checkpoint は正規化特徴が変わるため、認識品質の再評価が必要です。既定値は引き続き `norm_vars=False` です。`python -m pip install -U "funasr==1.4.24"` でインストールできます。[リリースと検証範囲 ->](https://github.com/modelscope/FunASR/releases/tag/v1.4.24)
-  **FunASR 1.4.23** は `lfr_m=lfr_n=1` のオンライン特徴抽出のフレーム位置と、オフライン VAD の余分な空の最終チャンクを修正します。`token_list` 指定時の SentencePiece `ids2tokens` はモデルのピースを返し、テキストへの変換には `tokens2text` を使います。未指定時の従来のテキスト復号は維持します。[修正 #3849](https://github.com/modelscope/FunASR/pull/3849)、[修正 #3783](https://github.com/modelscope/FunASR/pull/3783)。[リリースと検証範囲 ->](https://github.com/modelscope/FunASR/releases/tag/v1.4.23)
-  **FunASR 1.4.22** は呼び出しごとの `merge_length_s` を反映し、現在の発話区間の長さに基づいて動的 VAD 無音しきい値をフレーム単位で更新します。固定しきい値モードも維持します。[修正 #3841](https://github.com/modelscope/FunASR/pull/3841)、[修正 #3833](https://github.com/modelscope/FunASR/pull/3833)。[リリースと検証範囲 ->](https://github.com/modelscope/FunASR/releases/tag/v1.4.22)
-  **FunASR 1.4.21** はストリーミング句読点処理の空入力で cache を保持します。非空推論は変更されません。[修正 #3824](https://github.com/modelscope/FunASR/pull/3824)。[リリースと検証範囲 ->](https://github.com/modelscope/FunASR/releases/tag/v1.4.21)
-  **FunASR 1.4.20** は `spk_model` 指定時に任意の話者依存モジュールを読み込めない場合、元の例外を連鎖した `ImportError` で報告します。ASR のみの構築は引き続き利用できます。[修正 #3819](https://github.com/modelscope/FunASR/pull/3819)。[リリースと検証範囲 ->](https://github.com/modelscope/FunASR/releases/tag/v1.4.20)
-  **FunASR 1.4.19** は Paraformer の空 token batch を処理し、自動クラスタリングの `max_speakers` 上限を適用します。リアルタイム WebSocket サービスには JSON object を検証する `--hf_overrides` を追加しました。[リリースと検証範囲 ->](https://github.com/modelscope/FunASR/releases/tag/v1.4.19)
-  前のリリース **FunASR 1.4.18** は中国語とラテン文字が混在する hotword の誤置換、特殊 token 除去後の timestamp 対応、中国語 VAD 分割での文と話者のずれを修正しました。[リリースと検証範囲 ->](https://github.com/modelscope/FunASR/releases/tag/v1.4.18)
-  以前のリリース **FunASR 1.4.17** は明示的な PCM16 入力を追加し、timestamp、hotword、speaker sample rate、長い segment の streaming 処理を改善しました。[リリースと検証範囲 ->](https://github.com/modelscope/FunASR/releases/tag/v1.4.17)
-  以前のリリース **FunASR 1.4.16** は複数回の推論でも VAD、句読点、話者モデルの明示的な device 配置を保持し、テスト済みのネイティブ Transformers 導入ガイドを追加しました。[リリースと検証範囲 ->](https://github.com/modelscope/FunASR/releases/tag/v1.4.16)
-- **ネイティブ Transformers：** 正式版 **5.17.0** が Fun-ASR-Nano に対応。公式 `-hf` checkpoint、CPU サンプル、Notebook：[導入ガイド（英語） ->](./docs/transformers_native.md)
-
-> 完全な変更履歴と download asset は [GitHub Releases](https://github.com/modelscope/FunASR/releases) を参照してください。
-
----
-
 ## インストール
 
 ```bash
-pip install funasr
+python -m pip install -U "funasr==1.4.29"
 ```
+
+[パッケージのリリースノート](https://github.com/modelscope/FunASR/releases/tag/v1.4.29)
 
 要件：Python ≥ 3.8、PyTorch ≥ 1.13、torchaudio
 
@@ -153,6 +143,8 @@ FunASR はアダプターを提供します。統合経路はオフラインで�
 
 | モデル | タスク | 言語 | パラメータ | リンク |
 |--------|--------|------|-----------|--------|
+| **Qwen-Audio-3.1-Jev** | 音声の選択問題・二択判定・段階評価 | — | ≈ 636M エンコーダー + 35B MoE 言語モデル | [HF](https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev) · [ModelScope](https://modelscope.cn/models/FunAudioLLM/Qwen-Audio-3.1-Jev) |
+| **Qwen-Audio-3.1-Jev-Tiny** | 最初の試用向け。ファイル上で 160 ms ごとの判定にも対応 | — | ≈ 160M エンコーダー + 0.8B 密な言語モデル | [HF](https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny) · [ModelScope](https://modelscope.cn/models/FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny) |
 | **Fun-ASR-Nano** | 認識 | 中/英/日 + 中国語方言 | 800M | [⭐](https://www.modelscope.cn/models/FunAudioLLM/Fun-ASR-Nano-2512) [HF / Transformers](https://huggingface.co/FunAudioLLM/Fun-ASR-Nano-2512-hf) · [HF / FunASR](https://huggingface.co/FunAudioLLM/Fun-ASR-Nano-2512) [GGUF](https://huggingface.co/FunAudioLLM/Fun-ASR-Nano-GGUF) |
 | **Fun-ASR-MLT-Nano** | 認識 | 31言語 | 800M | [⭐](https://www.modelscope.cn/models/FunAudioLLM/Fun-ASR-MLT-Nano-2512) [🤗](https://huggingface.co/FunAudioLLM/Fun-ASR-MLT-Nano-2512) |
 | **SenseVoiceSmall** | 認識 + 感情 + イベント | 中/英/日/韓/粤 | 234M | [⭐](https://www.modelscope.cn/models/iic/SenseVoiceSmall) [🤗](https://huggingface.co/FunAudioLLM/SenseVoiceSmall) [GGUF](https://huggingface.co/FunAudioLLM/SenseVoiceSmall-GGUF) |

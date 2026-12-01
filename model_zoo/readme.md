@@ -9,6 +9,7 @@ listed here is not automatically supported by every server or export backend.
 
 | Task | Model family | Important boundary |
 | --- | --- | --- |
+| Label a clip, judge a yes/no question or score it on a rubric | [Qwen-Audio-Jev / Tiny](../examples/qwen_audio_jev/README.md) | The caller defines the question and allowed answers. No transcript. |
 | Context-aware file transcription | [Fun-ASR-Nano](https://huggingface.co/FunAudioLLM/Fun-ASR-Nano-2512) | The base checkpoint and native vLLM-converted checkpoint are different artifacts. |
 | Broader multilingual file transcription | [Fun-ASR-MLT-Nano](https://huggingface.co/FunAudioLLM/Fun-ASR-MLT-Nano-2512) | Separate checkpoint; do not attribute its language coverage to the base Nano model. |
 | Transcription with emotion and audio-event tags | [SenseVoiceSmall](https://huggingface.co/FunAudioLLM/SenseVoiceSmall) | Tags are model outputs, not speaker identity. Speaker-aware pipelines need the documented companion components. |
@@ -18,6 +19,14 @@ listed here is not automatically supported by every server or export backend.
 Use the [selection guide](../docs/model_selection.md) for workload choices,
 the [SDK contract](../docs/python_api.md) for parameters and return values, and
 the [deployment matrix](../docs/deployment_matrix.md) for serving options.
+
+## Audio decisions: Qwen-Audio-Jev
+
+Which instrument is playing? Rather than transcribing the clip, Jev chooses from the options you supply. It can also answer a binary question or score a clip against your rubric. A forced choice can be wrong if none of the options fits.
+
+Start with [Jev-Tiny](https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny), the smaller checkpoint; it also supports decisions every 160 ms on one file. Use [full Jev](https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev) for whole-clip decisions. Both use the same FunASR registry name, `Qwen-Audio-Jev`, with different local checkpoints. Use a FunASR source checkout containing the adapter and one visible CUDA GPU; it is not a transcription HTTP endpoint.
+
+[Make your first JSON decision](../examples/qwen_audio_jev/README.md) · [Demo](https://qwenaudio.github.io/qwen-audio-jev/#demos) · [QwenAudio](https://github.com/QwenAudio/Qwen-Audio-Jev)
 
 ## Model Usage
 
