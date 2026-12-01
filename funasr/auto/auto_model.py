@@ -950,10 +950,18 @@ class AutoModel:
             requests = input if isinstance(input, (list, tuple)) else [input]
             if not requests or not all(isinstance(item, dict) for item in requests):
                 raise ValueError("Pass a Jev decision request dictionary or a nonempty list of dictionaries")
-        key_list, data_list = prepare_data_iterator(
-            input, input_len=input_len, data_type=kwargs.get("data_type", None), key=key,
-            input_format=kwargs.get("input_format", "auto"),
-        )
+            if key is None:
+                key_list, data_list = prepare_data_iterator(requests)
+            else:
+                keys = key if isinstance(key, (list, tuple)) else [key] * len(requests)
+                if len(keys) != len(requests) or not all(isinstance(k, str) and k for k in keys):
+                    raise ValueError("Expected a nonempty string key for each Jev request")
+                key_list, data_list = list(keys), requests
+        else:
+            key_list, data_list = prepare_data_iterator(
+                input, input_len=input_len, data_type=kwargs.get("data_type", None), key=key,
+                input_format=kwargs.get("input_format", "auto"),
+            )
 
         speed_stats = {}
         asr_result_list = []
