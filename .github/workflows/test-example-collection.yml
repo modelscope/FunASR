@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - "examples/qwen_audio_jev/classify_instrument.py"
+      - "examples/qwen_audio_jev/README*.md"
+      - "tests/test_jev_setup_guide.py"
       - "tests/test_jev_example_output.py"
       - "examples/mcp_server/**"
       - "examples/openai_api/**"
@@ -17,6 +19,8 @@ on:
     branches: [main]
     paths:
       - "examples/qwen_audio_jev/classify_instrument.py"
+      - "examples/qwen_audio_jev/README*.md"
+      - "tests/test_jev_setup_guide.py"
       - "tests/test_jev_example_output.py"
       - "examples/mcp_server/**"
       - "examples/openai_api/**"
@@ -52,6 +56,7 @@ jobs:
           git rev-parse HEAD > source-commit.txt
           python -m pip freeze > resolved-dependencies.txt
           python -m pytest -q \
+            tests/test_jev_setup_guide.py \
             tests/test_jev_example_output.py \
             tests/test_example_smoke_collection.py \
             tests/test_streaming_client_collection.py \
