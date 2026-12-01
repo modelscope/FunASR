@@ -161,6 +161,9 @@ async def run_file(args):
         sys.exit(1)
 
     audio, sr = sf.read(args.file)
+    # soundfile returns (frames, channels), librosa resamples the last axis
+    if audio.ndim > 1:
+        audio = audio[:, 0]
     if sr != SAMPLE_RATE:
         try:
             import librosa
@@ -168,8 +171,6 @@ async def run_file(args):
         except ImportError:
             print(f"Audio is {sr}Hz, need 16kHz. Install librosa: pip install librosa")
             sys.exit(1)
-    if audio.ndim > 1:
-        audio = audio[:, 0]
     audio = audio.astype(np.float32)
 
     duration = len(audio) / SAMPLE_RATE
