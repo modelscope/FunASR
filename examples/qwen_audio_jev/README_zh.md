@@ -2,6 +2,8 @@
 
 [English](README.md)
 
+如需用自己的标注音频训练 Jev，可使用 [FunASR 微调配方](finetune/README.md)。
+
 你拿到一段没有歌词的音乐，想给它加上“贝斯”或“吉他”这样的标签。转写模型回答的是“说了什么”，并不负责从一组乐器名中选一个。这里用 FunASR 的 Python 接口调用 **Qwen-Audio-Jev-Tiny**，让它从十个乐器类别中选一个，最后生成应用能读取的 `decision.json`。
 
 **怎么选：** FunASR 是调用模型的工具包。要逐字稿，选适合语言和录音条件的 ASR 模型（如 Fun-ASR）；要转写及 SenseVoice 支持的语音、事件标签，看 [SenseVoice](https://github.com/QwenAudio/SenseVoice)；要按转写文字剪视频，看 [FunClip](https://github.com/modelscope/FunClip)。当**问题和允许的答案事先已知**时，再考虑 Jev。它既不回答自由聊天，也不返回逐字稿、说话人或事件的起止时间。
