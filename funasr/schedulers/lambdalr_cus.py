@@ -36,7 +36,7 @@ class CustomLambdaLR(_LRScheduler):
             """
         self.warmup_steps = warmup_steps
         self.total_steps = total_steps
-        super().__init__(optimizer, last_epoch, verbose)
+        super().__init__(optimizer, last_epoch)
 
     def get_lr(self):
 
