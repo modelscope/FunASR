@@ -218,6 +218,8 @@ FunASR's vLLM integration splits the ASR model into two independently running co
 | Paraformer | No LLM | — | ✗ Non-autoregressive |
 | SenseVoice | No LLM | — | ✗ Encoder-decoder |
 
+For Choice, Noul (yes/no), and Score audio decisions, `AutoModelVLLM.generate` returns a `key` and a `decision` for each request. See the [Qwen-Audio-Jev split engine example](../examples/qwen_audio_jev/README.md#use-the-funasr-vllm-split-engine).
+
 ### Key Implementation Details
 
 1. **Weight separation**: LLM weights are extracted from `model.pt` and converted to HuggingFace format for vLLM loading

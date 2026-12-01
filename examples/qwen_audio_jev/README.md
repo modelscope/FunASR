@@ -54,3 +54,101 @@ The demo was exercised with the public Tiny revision above on one NVIDIA L20Z, P
 - Use `choice` for named alternatives, `noul` for a binary judgment and `score` for an ordered rubric. See the [task-specific fixtures](https://github.com/QwenAudio/Qwen-Audio-Jev/tree/d8b50fd5b5f68356b8e96b9e5b4386071ae21f39/examples); the outputs are not interchangeable confidence scores. Tiny alone supports step-by-step decisions on one file, every 160 ms. Set `pad_final_chunk=True` to accept an incomplete last step. This is not a microphone session.
 - A list is processed in order with a fresh local worker per request. It is not a warm batched server; if a request raises, the list is not partially returned. Bound concurrency and track each request separately in an application. The ASR WebSocket and transcription endpoint do not serve this contract.
 - All script arguments are filesystem paths. The output must be new and its parent writable. Preflight rejects a missing example/checkpoint path or an existing output with exit 2. A runner failure exits nonzero: do not consume the output. Set GPU visibility **before** starting Python; check snapshot completeness or address memory pressure before retrying. Do not automatically fetch weights or resubmit unchanged invalid inputs. Set a private `jev_work_dir` only for diagnosis; it may retain audio and worker logs.
+
+## Use the FunASR vLLM split engine
+
+`AutoModelVLLM` recognizes a local Jev or Jev-Tiny export from its
+`config.json`. FunASR runs the official audio encoder and adaptor, then passes
+the assembled prompt embeddings to vLLM’s Qwen3.5 text decoder. FunASR selects
+the decision positions from the returned token hidden states and runs Jev’s
+Choice, Noul and Score heads.
+
+Use a separate Python 3.12 environment with FFmpeg and one visible BF16-capable
+NVIDIA GPU. The split engine uses vLLM 0.19.1, PyTorch and torchaudio 2.10.0,
+and Transformers 5.5.4. Install this version of FunASR and the official Jev checkout.
+Installing FunASR registers its text model with vLLM’s worker processes.
+The Jev split engine always uses eager execution. Its default Gated DeltaNet
+prefill backend is Triton. To select FlashInfer, pass
+`gdn_prefill_backend="flashinfer"` to `AutoModelVLLM`.
+
+```bash
+python -m pip install "vllm==0.19.1" "torch==2.10.0" "torchaudio==2.10.0" \
+    "transformers==5.5.4" "openai-whisper==20250625"
+python -m pip install -e /path/to/FunASR -e /path/to/Qwen-Audio-Jev
+```
+
+For the Tiny example below, set `JEV_CHECKPOINT` to the local Jev-Tiny
+checkpoint and `JEV_SOURCE` to the Jev checkout. The first load copies the
+text-backbone weights shard by shard into
+a reusable cache. Allow about 1.4 GiB for Tiny or 63.6 GiB for the full model,
+plus the tokenizer and configuration files. The default cache
+is `$XDG_CACHE_HOME/funasr/jev-backbone`, or `~/.cache/funasr/jev-backbone`
+when `XDG_CACHE_HOME` is unset. Set `backbone_cache_dir` on the constructor to
+choose another directory outside the original checkpoint.
+
+```python
+import os
+from pathlib import Path
+
+from funasr.auto.auto_model_vllm import AutoModelVLLM
+
+
+def main():
+    model = AutoModelVLLM(model=os.environ["JEV_CHECKPOINT"])
+    requests = [
+        {"audio": "audios/choice.wav", "task": "choice", "question": "What do you hear?",
+         "criteria": ["speech", "music"]},
+        {"audio": "audios/choice.wav", "task": "noul", "question": "Is there speech?"},
+    ]
+    rows = model.generate(requests, key=["sound", "speech"], batch_size=2,
+                          jev_base_dir=Path(os.environ["JEV_SOURCE"]) / "examples")
+    for row in rows:
+        print(row["key"], row["decision"])
+
+
+if __name__ == "__main__":
+    main()
+```
+
+FunASR prepares at most the worker’s `max_num_seqs` requests per pooling call.
+Pass `batch_size` for smaller batches. Keep the model instance for
+subsequent calls. Tiny also accepts the file-based streaming request described
+above.
+
+### Reproduce the two-request validation
+
+On one NVIDIA L20Z with 81,559 MiB of memory, the following settings ran the
+public Jev examples with two requests per batch. Use the same `generate` call
+as above and set `JEV_CHECKPOINT` to the matching local export.
+
+```python
+# For Jev-Tiny use gpu_memory_utilization=0.30. This configuration is for the full model.
+model = AutoModelVLLM(
+    model=os.environ["JEV_CHECKPOINT"],
+    max_model_len=2048,
+    max_num_seqs=2,
+    gpu_memory_utilization=0.88,
+)
+```
+
+Both Jev modes use eager execution. The default `jev_precision="reference"` evaluates each complete text prefix in
+its original accumulation order inside the vLLM pooling worker. FunASR groups
+requests for scheduling and gathers every decision marker before applying the
+three output heads. Use IEEE FP32 matmuls for this mode. If a CUDA environment
+sets `TORCH_ALLOW_TF32_CUBLAS_OVERRIDE=1`, unset it before launching Python.
+
+For optimized vLLM attention and fused experts, pass `jev_precision="native"`
+to `AutoModelVLLM`. Its BF16 probabilities and scores can vary with batch
+composition. Both modes use the same checkpoint cache and request format.
+
+On the tested GPU, the default mode matched the release reference for the
+complete decoder inputs, decision hidden states, all three raw heads, and
+response JSON across Tiny choice, noul, score and the three streaming files
+(25, 22 and 73 steps), plus the three offline base examples. Each batch size
+(1 and 2) covers 126 decision positions. The full model's score example
+returns the reference expected index of 3.61118.
+
+The paired GPU test in
+[`tests/test_qwen_audio_jev_vllm_precision.py`](../../tests/test_qwen_audio_jev_vllm_precision.py)
+regenerates the reference from the local public checkpoints. Its module
+docstring lists the environment variables for the two Python installations.

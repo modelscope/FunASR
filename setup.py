@@ -151,6 +151,7 @@ setup(
     long_description_content_type="text/markdown",
     license="The MIT License",
     packages=find_packages(include=["funasr*"]),
+    py_modules=["funasr_jev_vllm_plugin"],
     package_data={
         "funasr": [
             "version.txt",
@@ -186,6 +187,9 @@ setup(
         "Topic :: Software Development :: Libraries :: Python Modules",
     ],
     entry_points={
+        "vllm.general_plugins": [
+            "funasr_jev = funasr_jev_vllm_plugin:register_jev_vllm_text",
+        ],
         "console_scripts": [
             "funasr = funasr.cli:main",
             "funasr-hydra = funasr.bin.inference:main_hydra",
