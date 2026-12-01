@@ -24200,19 +24200,20 @@
     speech_lengths_pad = torch.Tensor(speech_lengths_list).int()
     return feats_pad, speech_lengths_pad
 </code></pre></details></div>
-<div class="api-detail" id="e455" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>slice_padding_audio_samples(speech, speech_lengths, vad_segments)</code></h2><div class="dmod">funasr.utils.vad_utils · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/vad_utils.py#L28" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Slice audio into VAD segments with proper padding.</p>
+<div class="api-detail" id="e455" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>slice_padding_audio_samples(speech, speech_lengths, vad_segments, sample_rate=16000)</code></h2><div class="dmod">funasr.utils.vad_utils · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/vad_utils.py#L28" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Slice audio into VAD segments with proper padding.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>speech (Tensor)</code> — Full audio tensor.</li>
 <li><code>speech_lengths (int)</code> — Total audio length.</li>
 <li><code>vad_segments (list)</code> — List of (segment_info, original_index) tuples,</li>
 <li class="sub">where segment_info is [start_ms, end_ms].</li>
+<li><code>sample_rate (int)</code> — Rate in Hz of the supplied (already resampled) waveform.</li>
 </ul>
 <h4>Returns:</h4>
 <ul>
 <li><code>tuple</code> — (speech_list, speech_lengths_list) - lists of numpy arrays and their lengths.</li>
 </ul>
-</div><details class="src-block"><summary>Source code</summary><pre><code>def slice_padding_audio_samples(speech, speech_lengths, vad_segments):
+</div><details class="src-block"><summary>Source code</summary><pre><code>def slice_padding_audio_samples(speech, speech_lengths, vad_segments, sample_rate=16000):
 
     """Slice audio into VAD segments with proper padding.
 
@@ -24221,6 +24222,7 @@
         speech_lengths (int): Total audio length.
         vad_segments (list): List of (segment_info, original_index) tuples,
             where segment_info is [start_ms, end_ms].
+        sample_rate (int): Rate in Hz of the supplied (already resampled) waveform.
 
     Returns:
         tuple: (speech_list, speech_lengths_list) - lists of numpy arrays and their lengths.
@@ -24228,12 +24230,11 @@
     speech_list = []
     speech_lengths_list = []
     for i, segment in enumerate(vad_segments):
-        bed_idx = int(segment[0][0] * 16)
-        end_idx = min(int(segment[0][1] * 16), speech_lengths)
+        bed_idx = int(segment[0][0] * sample_rate / 1000)
+        end_idx = min(int(segment[0][1] * sample_rate / 1000), speech_lengths)
         speech_i = speech[bed_idx:end_idx]
-        speech_lengths_i = end_idx - bed_idx
         speech_list.append(speech_i)
-        speech_lengths_list.append(speech_lengths_i)
+        speech_lengths_list.append(len(speech_i))
 
     return speech_list, speech_lengths_list
 </code></pre></details></div>
