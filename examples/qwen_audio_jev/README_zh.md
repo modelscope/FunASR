@@ -57,7 +57,8 @@ python -c 'import json; r=json.load(open("decision.json")); print(r["decision"][
 - `generate(input=request, key="instrument-demo", jev_base_dir=...)`：`request` 是字典而非音频 URL；示例中的 `audio` 是相对路径列表，基准是官方仓库的 `examples/`。只接受应用已获准读取的本地文件。用 `question_id` 取 `rows[0]["decision"]["answers"][question_id]`，不要读 ASR 的 `text`，也不要把模型答案当成操作授权。
 - 多选用 `choice`，二元判断用 `noul`，有序量表用 `score`；各自的[请求示例](https://github.com/QwenAudio/Qwen-Audio-Jev/tree/d8b50fd5b5f68356b8e96b9e5b4386071ae21f39/examples)定义选项和输出，不共用一个“置信度阈值”。仅 Tiny 支持文件上的逐步判断：每步 160 毫秒，末段不足一步须显式选择补齐。这不是实时麦克风服务。
 - 此 `AutoModel` 适配器对每个请求启动一个本地子进程；列表按顺序处理，不是常驻批量服务。生产应用应限制并发，并按请求保存成功或失败；列表中一项失败，不会返回之前各项的部分结果。不要把 Jev 配到语音转写 WebSocket 或 `/audio/transcriptions`。
-- 脚本的参数都是路径；输出文件必须不存在，其父目录须可写。缺少文件或输出已存在时先改正路径，参数检查退出 2；运行时失败返回非零，不消费输出。遇到 CUDA 可见卡数量错误，请在启动 Python **前**只暴露一张卡；快照不全，请核查导出文件，不要由 Agent 自动下载。OOM 先释放自己占用的显存或缩短输入，同样参数不循环重试。需要排错时才设置私有 `jev_work_dir`，不要公开其中的音频、中间结果或日志。
+- 把 `decision.json` 写到**权重目录之外**的新路径。父目录须已存在、可写并支持硬链接（一般的 Linux 本地文件系统即可）。如果输出已存在、是悬空符号链接，或位于权重目录内，脚本会在推理前以状态码 2 退出。磁盘写满等写入错误不会留下一份只有半截的判断结果，也不会覆盖其他进程已写好的文件。
+- 运行时失败返回非零，不消费输出。遇到 CUDA 可见卡数量错误，请在启动 Python **前**只暴露一张卡；快照不全，请核查导出文件，不要由 Agent 自动下载。OOM 先释放自己占用的显存或缩短输入，同样参数不循环重试。需要排错时才设置私有 `jev_work_dir`，不要公开其中的音频、中间结果或日志。
 
 <a id="jev-vllm"></a>
 
