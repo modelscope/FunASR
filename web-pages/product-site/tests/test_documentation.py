@@ -65,6 +65,19 @@ def test_bilingual_docs_have_navigation_and_real_source_content(output):
         assert moss.select_one('[data-source-link]')['href'].endswith('.md')
 
 
+@pytest.mark.parametrize(('language', 'prefix', 'source_suffix'), [('zh', '', '_zh'), ('en', 'en/', '')])
+def test_jev_vllm_guide_is_searchable_from_the_model_and_engine_guides(output, language, prefix, source_suffix):
+    route = f'/{prefix}docs/qwen-audio-jev.html'
+    jev = BeautifulSoup((output / route.lstrip('/')).read_text(), 'html.parser')
+    assert jev.select_one('[data-source-link]')['href'].endswith(f'/examples/qwen_audio_jev/README{source_suffix}.md')
+    assert jev.select_one('.docs-article #jev-vllm')
+    for slug in ('model-selection', 'vllm'):
+        page = BeautifulSoup((output / prefix / f'docs/{slug}.html').read_text(), 'html.parser')
+        assert page.select_one(f'.docs-article a[href="{route}#jev-vllm"]')
+    search = json.loads((output / f'search-{language}.json').read_text())
+    assert any(row['url'] == route and 'vLLM' in row['title'] for row in search)
+
+
 def test_official_native_record_has_local_language_links_and_search(output):
     for language, prefix, suffix in (('zh', '', '_zh'), ('en', 'en/', '')):
         route = '/' + prefix + 'docs/official-native-vllm.html'

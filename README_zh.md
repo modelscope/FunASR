@@ -134,7 +134,7 @@ FunASR 是工具箱，需要分别选择任务、checkpoint 和运行时。
 
 | 任务 | Checkpoint 或 pipeline | 运行时入口 | 主要边界 |
 |---|---|---|---|
-| 对录音回答预设问题 | Qwen-Audio-Jev / Jev-Tiny | [本地 Python SDK（CUDA）](./examples/qwen_audio_jev/README_zh.md) | 返回判断，不返回逐字稿或时间戳。 |
+| 对录音回答预设问题 | Qwen-Audio-Jev / Jev-Tiny | [本地 Python SDK（CUDA）](./examples/qwen_audio_jev/README_zh.md) · [vLLM 批量推理](./examples/qwen_audio_jev/README_zh.md#jev-vllm) | 返回判断，不返回逐字稿或时间戳。 |
 | 文件转写及情感/事件标签 | SenseVoiceSmall | Python `AutoModel`，CPU 或 GPU | 五语种 checkpoint；标签不代表说话人身份。 |
 | LLM 文件转写 | Fun-ASR-Nano | `AutoModel`；文档指定的 GPU 拆分引擎 `AutoModelVLLM` | 基础 Nano 覆盖中/英/日及中文方言/口音；时间戳取决于 checkpoint 和路径。 |
 | 更多语种的文件转写 | Fun-ASR-MLT-Nano | Python `AutoModel` | 独立的 31 语种 checkpoint，不能把其覆盖范围归给基础 Nano。 |
