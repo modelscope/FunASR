@@ -455,3 +455,41 @@ def test_speaker_rate_override_preserves_caller_config(monkeypatch):
         assert wrapper.spk_model.calls[-1]["fs"] == 16000
         assert caller_config == original
         assert wrapper._base_kwargs_map["spk_kwargs"]["fs"] == 48000
+
+
+@pytest.mark.parametrize("source_fs,frontend_fs", [
+    (8000, 8000), (16000, 8000), (48000, 16000), (16000, 22050), (24000, 24000),
+])
+def test_vad_crop_and_speaker_padding_use_asr_frontend_rate(source_fs, frontend_fs):
+    class Speaker(_RecordingModel):
+        def inference(self, data_in, key, **kwargs):
+            self.calls.append((data_in, kwargs))
+            return [{"key": k, "spk_embedding": torch.ones(1, 4)} for k in key], {}
+
+    wrapper = _wrapper(vad=True)
+    wrapper.kwargs.update(frontend=SimpleNamespace(fs=frontend_fs), return_spk_res=False)
+    wrapper.vad_model.segments = [[121, 375]]
+    wrapper.spk_model = Speaker()
+    wrapper.spk_kwargs = {"device": "cpu"}
+    wrapper._store_base_configs()
+    audio = np.linspace(-0.75, 0.75, source_fs, dtype=np.float32)
+    resampled = load_utils.load_audio_text_image_video(audio, fs=frontend_fs, audio_fs=source_fs)
+    expected = np.asarray(resampled)[121 * frontend_fs // 1000 : 375 * frontend_fs // 1000]
+
+    result = wrapper.generate(input=audio, fs=source_fs)
+    assert len(result) == 1
+    (asr_clips, asr_kwargs), = wrapper.model.calls
+    (speaker_clips, speaker_kwargs), = wrapper.spk_model.calls
+    assert asr_kwargs["fs"] == speaker_kwargs["fs"] == frontend_fs
+    np.testing.assert_array_equal(asr_clips[0], expected)
+    padded = np.pad(expected, (0, 3 * frontend_fs // 2 - len(expected)))
+    np.testing.assert_array_equal(speaker_clips[0], padded)
+
+
+def test_vad_audio_slice_default_rate_and_eof_lengths():
+    from funasr.utils.vad_utils import slice_padding_audio_samples
+
+    audio = np.arange(16000, dtype=np.float32)
+    clips, lengths = slice_padding_audio_samples(audio, len(audio), [([900, 1100], 0), ([1200, 1300], 1)])
+    np.testing.assert_array_equal(clips[0], audio[14400:])
+    assert lengths == [len(clips[0]), len(clips[1])] == [1600, 0]

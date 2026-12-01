@@ -10,6 +10,8 @@ on:
       - "funasr/bin/tokenize_text.py"
       - "tests/test_tokenize_text_field2slice.py"
       - "funasr/auto/auto_model.py"
+      - "funasr/utils/vad_utils.py"
+      - "tests/test_merge_vad_length.py"
       - "tests/test_qwen_audio_jev.py"
       - "funasr/download/download_model_from_hub.py"
       - "tests/test_download_from_hf_model_path.py"
@@ -73,6 +75,8 @@ on:
       - "funasr/bin/tokenize_text.py"
       - "tests/test_tokenize_text_field2slice.py"
       - "funasr/auto/auto_model.py"
+      - "funasr/utils/vad_utils.py"
+      - "tests/test_merge_vad_length.py"
       - "tests/test_qwen_audio_jev.py"
       - "funasr/download/download_model_from_hub.py"
       - "tests/test_download_from_hf_model_path.py"
@@ -186,6 +190,7 @@ jobs:
             tests/test_batch_sampler_drop_last.py \
             tests/test_text_cleaner_korean.py \
             tests/test_pcm_input_format.py \
+            tests/test_merge_vad_length.py \
             tests/test_realtime_ws_service.py \
             tests/test_realtime_ws_hf_overrides.py \
             tests/test_load_audio_bytes.py \

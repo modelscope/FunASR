@@ -1114,7 +1114,7 @@ class AutoModel:
 
             beg_idx = 0
             beg_asr_total = time.time()
-            time_speech_total_per_sample = speech_lengths / 16000
+            time_speech_total_per_sample = speech_lengths / fs
             time_speech_total_all_samples += time_speech_total_per_sample
 
             # pbar_sample = tqdm(colour="blue", total=n, dynamic_ncols=True)
@@ -1137,7 +1137,7 @@ class AutoModel:
                     continue
 
                 speech_j, speech_lengths_j = slice_padding_audio_samples(
-                    speech, speech_lengths, sorted_data[beg_idx:end_idx]
+                    speech, speech_lengths, sorted_data[beg_idx:end_idx], sample_rate=fs
                 )
                 results = self.inference(
                     speech_j, input_len=None, model=model, kwargs=kwargs, **{**cfg, "fs": fs}
@@ -1152,7 +1152,7 @@ class AutoModel:
                                 np.array(speech_j[_b]),
                             ]
                         ]
-                        segments = sv_chunk(vad_segments)
+                        segments = sv_chunk(vad_segments, fs=fs)
                         all_segments.extend(segments)
                         speech_b = [i[2] for i in segments]
                         spk_res = self.inference(
