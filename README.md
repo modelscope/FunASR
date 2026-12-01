@@ -196,6 +196,8 @@ known-person identification. Model licenses are separate from the toolkit's MIT 
 
 ## Usage
 
+Need a label rather than a transcript? [Identify an instrument with Qwen-Audio-Jev](./examples/qwen_audio_jev/README.md) and get a local JSON decision.
+
 > [Python tutorial](./docs/tutorial/README.md) · [SDK parameters and outputs](./docs/python_api.md) · [Training](./docs/training.md) · [Model registration](./docs/model_registration.md)
 
 ```python
