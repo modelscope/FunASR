@@ -329,7 +329,8 @@ class SeacoParaformer(BiCifParaformer, Paraformer):
                 token_pad_mask = token_pad_mask[:, :, None].to(hotword_scores.device)
                 hotword_scores = hotword_scores.sum(1).masked_fill(token_pad_mask, 0).sum(1)
                 # hotword_scores /= torch.sqrt(torch.tensor(hw_lengths)[:-1].float()).to(hotword_scores.device)
-                dec_filter = torch.topk(hotword_scores, min(nfilter, num_hot_word - 1))[1]
+                # Reserve the final no-bias entry; only genuine hotwords compete for top-k.
+                dec_filter = hotword_scores[:, :-1].topk(nfilter, dim=-1).indices
                 no_bias = dec_filter.new_full((dec_filter.shape[0], 1), len(hw_list_pad) - 1)
                 # filter hotword embedding
                 contextual_info = selected[torch.cat([dec_filter, no_bias], dim=1)]
