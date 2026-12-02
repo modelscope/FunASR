@@ -61,7 +61,18 @@ class JevVLLMEngine:
         )
         self.max_num_seqs = self.vllm_engine.llm_engine.vllm_config.scheduler_config.max_num_seqs
         self.pooling_params = PoolingParams(use_activation=False)
+        self.jev_precision = jev_precision
         self._lock = Lock()
+
+    def streaming_session(self, **question):
+        """Open a live Jev-Tiny session on this native-precision engine."""
+        if self.frontend.config.variant != "tiny" or self.jev_precision != "native":
+            raise ValueError("Live vLLM sessions require Jev-Tiny and jev_precision='native'")
+        if self.vllm_engine.llm_engine.vllm_config.cache_config.enable_prefix_caching:
+            raise ValueError("Live Jev-Tiny pooling requires enable_prefix_caching=False")
+        from .vllm_streaming import open_session
+
+        return open_session(self, **question)
 
     @torch.inference_mode()
     def generate(self, inputs, *, jev_base_dir=None, batch_size=None, key=None):

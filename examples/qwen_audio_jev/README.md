@@ -142,6 +142,38 @@ above. To run the Choice example with the same engine from the official CLI, use
 qwen-audio-jev --backend vllm --gpu-memory-utilization 0.30 --input "$JEV_SOURCE/examples/choice.json"
 ```
 
+<a id="jev-live"></a>
+
+### Receive live Jev-Tiny waveform packets
+
+In the environment above, install this FunASR checkout with
+`python -m pip install --no-deps -e /path/to/FunASR`. The file example pins an earlier engine.
+Pass an iterable that supplies mono float waveforms at 16 kHz as audio arrives.
+
+```python
+import os
+from funasr.auto.auto_model_vllm import AutoModelVLLM
+
+
+def detect_speech(packets):
+    engine = AutoModelVLLM(model=os.environ["JEV_CHECKPOINT"], jev_precision="native",
+                           max_model_len=2048, gpu_memory_utilization=0.30)
+    session = engine.streaming_session(task="noul", question="Is human speech active now?",
+                                       question_id="vad")
+    for packet in packets:
+        yield from session.push(packet)
+    yield from session.finish(pad_final_chunk=True)
+```
+
+One complete 2,560-sample window produces one decision. The session holds smaller packets
+until a window is complete. A partial final window requires explicit padding and reports the
+actual audio end. Each recording has its own session. The engine serializes its GPU calls.
+
+The native engine encodes each acoustic window once and submits its growing causal text prefix
+to vLLM for pooling. The context limit includes the question and two positions per window.
+Check VAD thresholds and score calibration on this path. BF16 probabilities and labels can
+differ from reference inference and from complete-file batches.
+
 ### Reproduce the two-request validation
 
 On one NVIDIA L20Z with 81,559 MiB of memory, the following settings ran the
