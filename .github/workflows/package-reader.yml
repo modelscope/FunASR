@@ -16,6 +16,11 @@ on:
       - 'pyproject.toml'
       - 'tests/test_pypi_description.py'
       - 'tests/test_release_version_contract.py'
+      - 'scripts/upload_release_packages.py'
+      - 'scripts/update_release_runtime_downloads.py'
+      - 'tests/test_upload_release_packages.py'
+      - 'tests/test_release_runtime_downloads.py'
+      - '.github/workflows/release-on-tag.yml'
       - '.github/workflows/package-reader.yml'
   push:
     branches: [main]
@@ -29,6 +34,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -36,3 +44,5 @@ jobs:
         run: python -m pip install build setuptools wheel numpy pytest-runner pytest 'readme-renderer[md]==46.0'
       - name: Verify the release links and rendered distribution metadata
         run: python -m pytest -v tests/test_release_version_contract.py tests/test_pypi_description.py
+      - name: Verify non-destructive package and runtime asset handling
+        run: python -m pytest -v tests/test_upload_release_packages.py tests/test_release_runtime_downloads.py
