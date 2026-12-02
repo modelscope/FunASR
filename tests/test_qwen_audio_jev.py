@@ -3,6 +3,7 @@ import os
 from pathlib import Path
 from unittest.mock import patch
 
+import numpy as np
 import torch
 
 from funasr import AutoModel
@@ -30,6 +31,14 @@ class JevRequestKeyTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "batch_size must be a positive integer"):
                     self.auto.generate(input=self.requests, batch_size=size)
                 self.assertEqual(self.calls, [])
+
+    def test_positive_numpy_batch_sizes_preserve_request_order(self):
+        for size in (np.int64(2), np.uint64(2)):
+            with self.subTest(size=size):
+                self.calls.clear()
+                rows = self.auto.generate(input=self.requests, batch_size=size)
+                self.assertEqual(self.calls, [2, 1])
+                self.assertEqual([row["request"] for row in rows], ["first", "second", "third"])
 
     def test_batch_keys_follow_requests_across_internal_batches(self):
         keys = ("third-file", "first-file", "second-file")
