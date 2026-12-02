@@ -194,7 +194,7 @@ FunASR 的 vLLM 集成将 ASR 模型拆分为两部分独立运行：
 | Paraformer | 无 LLM | — | ✗ 非自回归 |
 | SenseVoice | 无 LLM | — | ✗ encoder-decoder |
 
-Jev 的 `AutoModelVLLM.generate` 接收判断请求字典。FunASR 对 vLLM 返回的隐藏状态应用 Choice、Noul（是/否）或 Score 输出头，每项结果包含请求的 `key` 和对应的 `decision`。Jev-Tiny 还支持对同一个文件每 160 ms 输出一次判断。
+Jev 的 `AutoModelVLLM.generate` 接收判断请求字典。FunASR 对 vLLM 返回的隐藏状态应用 Choice、Noul（是/否）或 Score 输出头，每项结果包含请求的 `key` 和对应的 `decision`。Jev-Tiny 可返回文件中每个 160 ms 窗的判断。实时到达的波形可使用 [native 逐包会话](../examples/qwen_audio_jev/README_zh.md#jev-live)。
 
 ### 关键实现细节
 
