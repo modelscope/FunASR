@@ -8,9 +8,11 @@ import pytest
 import sentencepiece as spm
 import torch
 
+from funasr.models.e_paraformer.model import EParaformer
 from funasr.models.paraformer.model import Paraformer
 from funasr.tokenizer.build_tokenizer import build_tokenizer
 from funasr.tokenizer.sentencepiece_tokenizer import SentencepiecesTokenizer
+from funasr.utils.timestamp_tools import cif_wo_hidden, ts_prediction_lfr6_standard
 
 
 @pytest.fixture(scope="module")
@@ -209,3 +211,45 @@ def test_paraformer_word_timestamps_line_up_with_decoded_text(bpe_model, with_un
     assert words[0] == "he"
     assert words[-1] == "think"
     assert len(results[0]["timestamp"]) == len(words) == (5 if with_unk else 4)
+
+
+@pytest.mark.parametrize("model", [Paraformer, EParaformer])
+@pytest.mark.parametrize("vocab", ["native", "listed", "reordered"])
+def test_acoustic_piece_boundaries(bpe_model, model, vocab):
+    pieces_by_id = vocabulary(bpe_model, reordered=False)
+    if vocab == "reordered":
+        pieces_by_id[3:] = reversed(pieces_by_id[3:])
+    tokenizer = SentencepiecesTokenizer(
+        bpe_model, token_list=None if vocab == "native" else pieces_by_id
+    )
+    words = ["hello", "there"]
+    groups = [tokenizer.text2tokens(w) for w in words]
+    pieces = sum(groups, [])
+    ids = [pieces_by_id.index(p) for p in pieces]
+    assert min(ids) > 2 and pieces == tokenizer.text2tokens(" ".join(words))
+    assert all(group[0].startswith("\u2581") and group[0] != "\u2581" for group in groups)
+    assert len(pieces) < len(" ".join(words))
+
+    # Distinct, exactly representable masses: one real CIF fire per group of frames.
+    widths = [[4, 8, 2][i % 3] for i in range(len(ids) + 1)]
+    alphas = torch.cat([torch.full((w,), 1.0 / w) for w in widths])[None, :]
+    peaks = cif_wo_hidden(alphas.clone(), threshold=1.0 - 1e-4)
+    assert (peaks >= 1.0 - 1e-4).sum() == len(ids) + 1
+    _, spans = ts_prediction_lfr6_standard(alphas.clone(), peaks.clone(), pieces, upsample_rate=1)
+    n = len(groups[0])
+    expected = [[spans[0][0], spans[n - 1][1]], [spans[n][0], spans[-1][1]]]
+    speech = torch.zeros(1, alphas.shape[1], 2)
+    lengths = torch.tensor([alphas.shape[1]])
+    scores = torch.full((1, len(ids), len(pieces_by_id)), -10.0)
+    scores[0, torch.arange(len(ids)), ids] = 10.0
+    state = SimpleNamespace(
+        beam_search=None, blank_id=0, sos=1, eos=2,
+        encode=lambda *args: (speech, lengths),
+        calc_predictor=lambda *args: (speech, torch.tensor([float(len(ids))]), alphas, peaks),
+        cal_decoder_with_predictor=lambda *args: (scores, torch.tensor([len(ids)])),
+    )
+    rows, _ = model.inference(
+        state, speech, data_lengths=lengths[:, None], key=["utt"], tokenizer=tokenizer,
+        data_type="fbank", device="cpu", pred_timestamp=True,
+    )
+    assert rows == [{"key": "utt", "text": " ".join(words), "timestamp": expected}]

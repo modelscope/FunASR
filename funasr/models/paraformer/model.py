@@ -676,7 +676,8 @@ class Paraformer(torch.nn.Module):
 
                 if tokenizer is not None:
                     # Change integer-ids to tokens
-                    token = tokenizer.ids2tokens(token_int)
+                    ids_to_pieces = getattr(tokenizer, "ids2pieces", tokenizer.ids2tokens)
+                    token = ids_to_pieces(token_int)
                     text_postprocessed = tokenizer.tokens2text(token)
                     
                     if pred_timestamp:

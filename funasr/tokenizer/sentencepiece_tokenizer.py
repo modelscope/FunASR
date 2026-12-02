@@ -81,6 +81,13 @@ class SentencepiecesTokenizer(BaseTokenizer):
         """Get vocab size."""
         return self.sp.GetPieceSize()
 
+    def ids2pieces(self, ids) -> List[str]:
+        """Return one piece per acoustic ID, using the model vocabulary when supplied."""
+        if getattr(self, "token_list", None) is not None:
+            return super().ids2tokens(ids)
+        self._build_sentence_piece_processor()
+        return [self.sp.id_to_piece(int(i)) for i in ids]
+
     def ids2tokens(self, line, **kwargs):
         """Return model-vocabulary pieces, or legacy decoded text without a token list."""
         if getattr(self, "token_list", None) is not None:
