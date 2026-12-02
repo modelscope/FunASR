@@ -67,6 +67,12 @@ class TestSeacoHotwordFilterBatch(unittest.TestCase):
         self.assertEqual(_candidates([short, long]), alone)
         self.assertEqual(_candidates([long, short]), alone[::-1])
 
+    def test_no_bias_does_not_consume_a_real_hotword_slot(self):
+        # Entry 5 is no-bias. It ranks first, but is appended separately.
+        first = [5, 5, 5, 1, 0]
+        second = [5, 5, 2, 3]
+        self.assertEqual(_candidates([first, second]), [[0, 1, 5], [2, 3, 5]])
+
 
 if __name__ == "__main__":
     unittest.main()
