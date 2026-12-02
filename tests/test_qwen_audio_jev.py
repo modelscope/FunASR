@@ -24,6 +24,13 @@ class JevRequestKeyTests(unittest.TestCase):
         self.auto.model.inference = record
         self.requests = [{"question_id": x} for x in ("first", "second", "third")]
 
+    def test_invalid_batch_size_fails_before_processing_requests(self):
+        for size in (-1, 0, True, False, 1.5, "2"):
+            with self.subTest(size=size):
+                with self.assertRaisesRegex(ValueError, "batch_size must be a positive integer"):
+                    self.auto.generate(input=self.requests, batch_size=size)
+                self.assertEqual(self.calls, [])
+
     def test_batch_keys_follow_requests_across_internal_batches(self):
         keys = ("third-file", "first-file", "second-file")
         result = self.auto.generate(input=self.requests, key=keys, batch_size=2)

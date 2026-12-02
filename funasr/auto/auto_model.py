@@ -947,6 +947,8 @@ class AutoModel:
         #     batch_size = 1
 
         if kwargs.get("model") == "Qwen-Audio-Jev":
+            if isinstance(batch_size, bool) or not isinstance(batch_size, (int, np.integer)) or batch_size <= 0:
+                raise ValueError("batch_size must be a positive integer")
             requests = input if isinstance(input, (list, tuple)) else [input]
             if not requests or not all(isinstance(item, dict) for item in requests):
                 raise ValueError("Pass a Jev decision request dictionary or a nonempty list of dictionaries")
