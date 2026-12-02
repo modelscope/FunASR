@@ -134,7 +134,7 @@
 <header class="docs-title"><h1>Qwen-Audio-Jev 音频决策与 vLLM 推理</h1><a class="source-link" data-source-link="" href="https://github.com/modelscope/FunASR/blob/main/examples/qwen_audio_jev/README_zh.md">查看 / 编辑源文档 ↗</a></header>
 <article class="docs-article"><div class="source-title-anchor" id="用-funasr-判断一段录音里的乐器"></div>
 <p><a href="https://www.funasr.com/en/docs/qwen-audio-jev.html">English</a></p>
-<p>如需用自己的标注音频训练 Jev，可使用 <a href="https://github.com/modelscope/FunASR/blob/main/examples/qwen_audio_jev/finetune/README.md">FunASR 微调配方</a>。</p>
+<p>如需用自己的标注音频训练 Jev，可使用 <a href="https://github.com/modelscope/FunASR/blob/main/examples/qwen_audio_jev/finetune/README_zh.md">FunASR 微调配方</a>。</p>
 <p>你拿到一段没有歌词的音乐，想给它加上“贝斯”或“吉他”这样的标签。转写模型回答的是“说了什么”，并不负责从一组乐器名中选一个。这里用 FunASR 的 Python 接口调用 <strong>Qwen-Audio-Jev-Tiny</strong>，让它从十个乐器类别中选一个，最后生成应用能读取的 <code>decision.json</code>。</p>
 <p><strong>怎么选：</strong> FunASR 是调用模型的工具包。要逐字稿，选适合语言和录音条件的 ASR 模型（如 Fun-ASR）；要转写及 SenseVoice 支持的语音、事件标签，看 <a href="https://github.com/QwenAudio/SenseVoice">SenseVoice</a>；要按转写文字剪视频，看 <a href="https://github.com/modelscope/FunClip">FunClip</a>。当<strong>问题和允许的答案事先已知</strong>时，再考虑 Jev。它既不回答自由聊天，也不返回逐字稿、说话人或事件的起止时间。</p>
 <p>同一张 CUDA GPU 上需要连续处理多个问题时，可直接跳到<a href="#jev-vllm">使用常驻 vLLM 引擎批量判断</a>。</p>

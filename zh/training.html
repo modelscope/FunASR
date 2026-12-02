@@ -188,6 +188,11 @@
 <td>工业数据微调脚本显式使用 <code>AudioDataset</code> / <code>IndexDSJsonl</code>。Paraformer LoRA 是独立 recipe，不能套用 Nano 的适配器配置。</td>
 </tr>
 <tr>
+<td>Qwen-Audio-Jev / Jev-Tiny</td>
+<td><a href="https://github.com/modelscope/FunASR/blob/main/examples/qwen_audio_jev/finetune/README_zh.md">单卡微调</a>、<a href="https://github.com/modelscope/FunASR/blob/main/examples/qwen_audio_jev/finetune/task-guide_zh.md">业务数据和评测</a></td>
+<td>使用独立的训练和验证清单训练音频决策头。Tiny 还支持每 160 ms 一步的监督。</td>
+</tr>
+<tr>
 <td>MOSS-Transcribe-Diarize</td>
 <td><a href="https://github.com/modelscope/FunASR/blob/main/funasr/models/moss_transcribe_diarize/model.py">FunASR 适配器源码</a></td>
 <td>属于第三方 OpenMOSS 模型。该适配器的 <code>forward</code> 明确抛出仅支持推理的异常；本指南不覆盖 MOSS 训练。</td>
@@ -196,7 +201,7 @@
 </table>
 <p>FunASR 软件采用 MIT 许可证；模型权重、上游代码、数据集和派生 checkpoint 可能采用不同条款。训练、分发前请检查各项许可和数据授权。</p>
 <span data-legacy-doc-anchor="准备数据" id="data"></span><h2 id="准备数据">准备数据</h2>
-<p>训练集、验证集和最终测试集应分开，尽量按说话人、录音会话划分，而非只按句子划分。检查重复 ID、音频与文本 ID 对齐、文件可读性、解码后的时长与采样率、文本规整方式及语言覆盖。音频相对路径按进程工作目录解析，不会自动按 JSONL 所在目录解析。需要可复现或隐私保护时优先使用稳定的本地音频路径。</p>
+<p>训练集、验证集和最终测试集应分开，尽量按说话人、录音会话划分，而非只按句子划分。检查重复 ID、音频与文本 ID 对齐、文件可读性、解码后的时长与采样率、文本规整方式及语言覆盖。下文转写配方中的音频相对路径按进程工作目录解析。Jev 的 <code>request.audio</code> 按标注清单所在目录解析。需要可复现或隐私保护时优先使用稳定的本地音频路径。</p>
 <h3 id="paraformer音频与文本-jsonl">Paraformer：音频与文本 JSONL</h3>
 <p><a href="https://github.com/modelscope/FunASR/blob/main/funasr/datasets/audio_datasets/scp2jsonl.py">转换器</a>按 utterance ID 合并 SCP 和文本；输入每行是 <code>utterance_id value</code>，文本可以包含空格。以下为两秒音频的结构示例：</p>
 <pre id="code-0"><code class="language-json">{"key":"utt001","source":"data/audio/utt001.wav","source_len":200,"target":"hello world","target_len":2}

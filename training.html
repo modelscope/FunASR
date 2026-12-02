@@ -188,6 +188,11 @@
 <td>The industrial recipe explicitly selects <code>AudioDataset</code> / <code>IndexDSJsonl</code>. Paraformer LoRA is a separate recipe, not Nano's adapter configuration.</td>
 </tr>
 <tr>
+<td>Qwen-Audio-Jev / Jev-Tiny</td>
+<td><a href="https://github.com/modelscope/FunASR/blob/main/examples/qwen_audio_jev/finetune/README.md">Single-GPU fine-tuning</a>, <a href="https://github.com/modelscope/FunASR/blob/main/examples/qwen_audio_jev/finetune/task-guide.md">labelled data and evaluation</a></td>
+<td>Trains audio decision heads with separate train and validation manifests. Tiny also supports supervision every 160 ms.</td>
+</tr>
+<tr>
 <td>MOSS-Transcribe-Diarize</td>
 <td><a href="https://github.com/modelscope/FunASR/blob/main/funasr/models/moss_transcribe_diarize/model.py">FunASR adapter source</a></td>
 <td>Third-party OpenMOSS model. This adapter's <code>forward</code> raises an inference-only error; MOSS training is not covered here.</td>
@@ -196,7 +201,7 @@
 </table>
 <p>FunASR software is MIT-licensed; model weights, upstream code, datasets and derived checkpoints can have different licenses. Check each asset's terms and data consent before training or redistribution.</p>
 <span data-legacy-doc-anchor="prepare-the-dataset" id="data"></span><h2 id="prepare-the-dataset">Prepare the Dataset</h2>
-<p>Keep training, validation and final test sets separate, ideally split by speaker/session as well as utterance. Check duplicate IDs, matching audio/transcript IDs, file readability, decoded duration/sample rate, transcript normalization and language coverage. Resolve relative audio paths from the process working directory, not implicitly from the JSONL file's directory. Prefer stable local audio paths when reproducibility or privacy matters.</p>
+<p>Keep training, validation and final test sets separate, ideally split by speaker/session as well as utterance. Check duplicate IDs, matching audio/transcript IDs, file readability, decoded duration/sample rate, transcript normalization and language coverage. The transcription recipes below resolve relative audio paths from the process working directory. Jev resolves each path in <code>request.audio</code> from the labelled JSONL file's directory. Prefer stable local audio paths when reproducibility or privacy matters.</p>
 <h3 id="paraformer-audio-and-text-jsonl">Paraformer: Audio and Text JSONL</h3>
 <p>The <a href="https://github.com/modelscope/FunASR/blob/main/funasr/datasets/audio_datasets/scp2jsonl.py">converter</a> joins <code>wav.scp</code> and text by utterance ID. Each input line is <code>utterance_id value</code>; transcript text may contain spaces. For a two-second recording the structural example is:</p>
 <pre id="code-0"><code class="language-json">{"key":"utt001","source":"data/audio/utt001.wav","source_len":200,"target":"hello world","target_len":2}
