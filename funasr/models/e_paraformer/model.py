@@ -746,6 +746,9 @@ class EParaformer(torch.nn.Module):
                         )
                         if not hasattr(tokenizer, "bpemodel"):
                             text_postprocessed, time_stamp_postprocessed, _ = postprocess_utils.sentence_postprocess(token, timestamp)
+                        else:
+                            # SentencePiece text already has its words; give each word one timestamp
+                            time_stamp_postprocessed = postprocess_utils.sentencepiece_word_timestamps(token, timestamp)
                         result_i = {"key": key[i], "text": text_postprocessed, "timestamp": time_stamp_postprocessed,}
                     else:
                         if not hasattr(tokenizer, "bpemodel"):

@@ -45,6 +45,9 @@ on:
       - "tests/test_punc_model_none.py"
       - "tests/test_paraformer_empty_token_batch.py"
       - "tests/test_paraformer_hotword_file.py"
+      - "funasr/models/e_paraformer/model.py"
+      - "funasr/utils/postprocess_utils.py"
+      - "tests/test_paraformer_sentencepiece_timestamps.py"
       - "funasr/models/ct_transformer_streaming/model.py"
       - "tests/test_ct_transformer_streaming_empty_input.py"
       - "tests/test_pcm_input_format.py"
@@ -110,6 +113,9 @@ on:
       - "tests/test_punc_model_none.py"
       - "tests/test_paraformer_empty_token_batch.py"
       - "tests/test_paraformer_hotword_file.py"
+      - "funasr/models/e_paraformer/model.py"
+      - "funasr/utils/postprocess_utils.py"
+      - "tests/test_paraformer_sentencepiece_timestamps.py"
       - "funasr/models/ct_transformer_streaming/model.py"
       - "tests/test_ct_transformer_streaming_empty_input.py"
       - "tests/test_pcm_input_format.py"
@@ -200,6 +206,7 @@ jobs:
             tests/test_punc_model_none.py \
             tests/test_paraformer_empty_token_batch.py \
             tests/test_paraformer_hotword_file.py \
+            tests/test_paraformer_sentencepiece_timestamps.py \
             tests/test_ct_transformer_streaming_empty_input.py \
             tests/test_cli.py \
             tests/test_tokenize_text_field2slice.py \

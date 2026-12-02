@@ -160,3 +160,52 @@ def test_paraformer_inference_uses_model_pieces_and_filters_control_ids(bpe_mode
     assert (tmp_path / "1best_recog" / "token").read_text().strip() == (
         "sample " + " ".join(pieces)
     )
+
+
+@pytest.mark.parametrize("with_unk", [False, True])
+def test_paraformer_word_timestamps_line_up_with_decoded_text(bpe_model, with_unk):
+    tokens = ["<blank>", "<s>", "</s>"] + [
+        p for p in vocabulary(bpe_model) if p not in ("<s>", "</s>")
+    ]
+    tokenizer = SentencepiecesTokenizer(bpe_model, token_list=tokens)
+    pieces = tokenizer.text2tokens("he tried to think")
+    if with_unk:
+        pieces = pieces[:1] + ["<unk>"] + pieces[1:]
+    ids = [tokens.index(p) for p in pieces]
+    scores = torch.full((1, len(ids), len(tokens)), -10.0)
+    scores[0, torch.arange(len(ids)), ids] = 10.0
+    frames = 4 * (len(ids) + 1)
+    speech = torch.zeros(1, frames, 2)
+    lengths = torch.tensor([frames])
+    # flat alphas with no peaks: the real timestamp helper renormalizes them and
+    # places one fire per piece
+    state = SimpleNamespace(
+        beam_search=None,
+        sos=1,
+        eos=2,
+        blank_id=0,
+        encode=lambda *args: (speech, lengths),
+        calc_predictor=lambda *args: (
+            speech,
+            torch.tensor([float(len(ids))]),
+            torch.ones(1, frames),
+            torch.zeros(1, frames),
+        ),
+        cal_decoder_with_predictor=lambda *args: (scores, torch.tensor([len(ids)])),
+    )
+
+    results, _ = Paraformer.inference(
+        state,
+        speech,
+        data_lengths=lengths,
+        key=["sample"],
+        tokenizer=tokenizer,
+        data_type="fbank",
+        device="cpu",
+        output_timestamp=True,
+    )
+
+    words = results[0]["text"].split()
+    assert words[0] == "he"
+    assert words[-1] == "think"
+    assert len(results[0]["timestamp"]) == len(words) == (5 if with_unk else 4)
