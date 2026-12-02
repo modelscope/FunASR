@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-如需用自己的标注音频训练 Jev，可使用 [FunASR 微调配方](finetune/README.md)。
+如需用自己的标注音频训练 Jev，可使用 [FunASR 微调配方](finetune/README_zh.md)。
 
 你拿到一段没有歌词的音乐，想给它加上“贝斯”或“吉他”这样的标签。转写模型回答的是“说了什么”，并不负责从一组乐器名中选一个。这里用 FunASR 的 Python 接口调用 **Qwen-Audio-Jev-Tiny**，让它从十个乐器类别中选一个，最后生成应用能读取的 `decision.json`。
 

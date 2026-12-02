@@ -1,0 +1,79 @@
+# 用自己的音频微调和评估 Jev
+
+[English](task-guide.md) · [先跑通微调示例](README_zh.md)
+
+以客服业务为例，团队可能需要识别来电意图、核验说话人、评估通话音质，或在通话中逐段检测语音。先明确模型能从音频回答什么问题，再约定标签的含义。以下四个例子可用于训练过流式任务的 Jev-Tiny。完整版支持其中三个离线任务。
+
+## 准备数据
+
+把 `train.jsonl`、`validation.jsonl`、独立测试集清单和 `audio/` 放在同一目录下。每条记录中的相对音频路径从清单所在目录解析。**先按来电者、说话人或原始会话划分数据，再切片、做增强或构造音频对。** 核验样本的两段音频应来自同一数据划分，一通电话的不同片段和增强版本也应放在同一划分。不同划分使用不同样本 ID。给相同录音换一个 ID 仍会导致数据泄漏。
+
+下面四条虚构的业务标注用于说明字段含义，独立于快速入门的演示数据。实际训练请替换为有权使用的录音及其真实标注。验证和测试使用相同字段，将 `split` 分别设为 `validation`、`test`。下文约定各任务的测试清单为 `test-intent.jsonl`、`test-speaker.jsonl`、`test-quality.jsonl`、`test-vad.jsonl`。
+
+```jsonl
+{"id":"intent-call034-turn2","task_id":"intent","split":"train","request":{"task":"choice","question":"What is the caller asking about in audio_0?","criteria":{"refund":"Return a payment","delivery":"Track a shipment","billing":"Explain a charge"},"audio":["audio/call034-turn2.wav"]},"target":"delivery"}
+{"id":"speaker-pair058","task_id":"speaker","split":"train","request":{"task":"noul","question":"Are audio_0 and audio_1 spoken by the same person?","audio_roles":["reference","comparison"],"audio":["audio/enroll058.wav","audio/call058.wav"]},"target":1}
+{"id":"quality-call062","task_id":"quality","split":"train","request":{"task":"score","question":"Rate the overall speech quality in audio_0.","criteria":["Bad","Poor","Fair","Good","Excellent"],"score_values":[1,2,3,4,5],"audio":["audio/call062.wav"]},"target":3.25}
+{"id":"vad-call071","task_id":"vad","split":"train","request":{"task":"noul","question":"Is speech active now?","streaming":true,"audio":["audio/call071.wav"]},"target":[-100,0,1,1],"supervision_mask":[0,1,1,1]}
+```
+
+- **来电意图。** 标签必须精确匹配候选键名，例如物流查询填 `delivery`。训练、验证、测试和上线时保持候选键名、定义与排列顺序一致。
+- **说话人核验。** 此处 `1` 表示两段音频是同一个人说的。验证集和测试集都应包含同人对与异人对。训练允许 [0, 1] 的概率标签，官方二元评估器要求每个有效测试位置都使用硬标签 0 或 1。
+- **通话音质。** 在五级量表上，听评员给出的平均 MOS 为 4.25。减去 1 得到原生目标 3.25，训练时第 3 级的权重为 0.75，第 4 级为 0.25，等级从零开始编号。
+- **流式语音活动检测（VAD）。** 示例使用 16 kHz 单声道音频，共 10,240 个采样点，即 640 ms。四次决策的结束时间分别为 160、320、480、640 ms。若第一步标注不可靠，掩码可置 0，余下三步参与训练和评估。若保留不足 160 ms 的尾块，需设置 `pad_final_chunk=true`，并为尾块提供标签和掩码。
+
+## 训练并导出
+
+| `--trainable` | 更新范围 | 适用场景 |
+| --- | --- | --- |
+| `heads` | 训练数据用到的决策头 | 先为新标签或新问题建立微调基线。 |
+| `adaptor` | 上述决策头和音频适配器 | 业务录音与原始音频领域差异较大时，可与只训练决策头的结果比较。 |
+| `all` | 全部模型参数均可训练 | 可先用 Tiny 做全参数实验，选用 Base 前需核对显存。 |
+
+默认每条录音更新一次，使用 AdamW，学习率为 `--learning-rate 0.0001`，梯度范数上限为 1。默认 `--seq-length 8192`，可选值为 2048、4096、8192。比较训练模式时使用同一验证集。
+
+按[微调说明](README_zh.md)准备运行环境和指定版本的公开 Jev 源码。在 FunASR 仓库根目录执行以下命令，`JEV_SOURCE` 指向源码目录，`JEV_CHECKPOINT` 指向本地预训练权重，两个变量均使用绝对路径。示例只更新训练数据用到的决策头，并导出验证损失最低的检查点。
+
+```bash
+RECIPE="$PWD/examples/qwen_audio_jev/finetune"
+DATA="$PWD/support-data"
+WORK="$PWD/runs/support-heads-v1"
+args=(--jev-source "$JEV_SOURCE" --checkpoint "$JEV_CHECKPOINT"
+      --train "$DATA/train.jsonl" --validation "$DATA/validation.jsonl")
+python "$RECIPE/train.py" "${args[@]}" --validate-only
+python "$RECIPE/train.py" "${args[@]}" --output "$WORK/run" --trainable heads --epochs 3
+python "$RECIPE/export.py" --run "$WORK/run" --weights model.pt.best --output "$WORK/export"
+```
+
+## 在独立测试集上比较
+
+用相同的测试清单、问题和候选顺序分别评估预训练权重和导出的微调权重。官方评估器每次只接受一种决策头和一种流式模式。按业务任务分别建清单，也方便定位哪些任务受益。下例评估来电意图。将 `TASK` 改为 `speaker`、`quality` 或 `vad` 即可使用相应清单。每轮使用新的报告目录。
+
+```bash
+export PYTHONPATH="$JEV_SOURCE/src"
+TASK=intent
+TEST="$DATA/test-$TASK.jsonl"
+mkdir -p "$WORK/reports"
+REPORT="$(mktemp -d "$WORK/reports/$TASK.XXXXXXXX")"
+python "$JEV_SOURCE/benchmark/run.py" --data "$TEST" --validate-only
+evaluate_checkpoint() {
+  local name=$1 checkpoint=$2
+  python "$JEV_SOURCE/benchmark/run.py" --data "$TEST" --checkpoint "$checkpoint" \
+    --output "$REPORT/$name.jsonl" &&
+  python "$JEV_SOURCE/benchmark/evaluate.py" --data "$TEST" \
+    --predictions "$REPORT/$name.jsonl" --output "$REPORT/$name.metrics.json"
+}
+evaluate_checkpoint pretrained "$JEV_CHECKPOINT"
+evaluate_checkpoint tuned "$WORK/export"
+```
+
+先确认两份指标文件中的 `data_sha256`、`records` 和 `decisions` 均一致。评估器按 ID 匹配预测，缺失、重复或多余的 ID 都会报错。流式任务的 `decisions` 统计所有掩码有效的时间步，因此较长录音可能在总体指标中占更大权重。
+
+| 业务任务 | 如何解读测试指标 |
+| --- | --- |
+| 来电意图 | 比较准确率和宏平均 F1。所有样本的候选集合一致时才有宏平均 F1。结合 `gold_class_counts` 查看罕见类别的测试样本数。 |
+| 说话人核验 | 召回率衡量同人对被正确接受的比例，F1 综合精确率和召回率。默认阈值为 0.5，也可先在验证集上选定阈值，再用 `evaluate.py --threshold` 将该阈值固定用于测试。ROC-AUC 和等错误率（EER）都需要正负两类标签。 |
+| 通话音质 | 比较 `mae_normalized` 和 `rmse_normalized`。计算时原生预测和目标都除以 K−1。对固定的五分 MOS 量表，归一化 MAE 0.10 相当于平均绝对误差 0.40 个 MOS 分。 |
+| 流式 VAD | 比较有效时间步上的 F1 和召回率。静音占比较高时，结合这两项和准确率判断真正的语音是否被检出。 |
+
+保留预测 JSONL、对应的 `.run.json` 运行记录和指标 JSON，以便追踪本次测试使用的清单与权重。已发表数据集的评测协议和更多任务定义见[官方评测指南](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/f6c15a87550d44c0541837aaf7437f1c14ce3ded/benchmark/README.md)和[任务目录](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/f6c15a87550d44c0541837aaf7437f1c14ce3ded/examples/TASKS.md)。
