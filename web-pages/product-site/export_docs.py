@@ -19,6 +19,7 @@ ALIASES = {
     'training': 'training.html',
     'model-registration': 'model-registration.html',
     'model-selection': 'model-selection.html',
+    'qwen-audio-jev': 'qwen-audio-jev.html',
     'moss-transcribe-diarize': 'moss-transcribe-diarize.html',
     'vllm': 'vllm.html',
     'deployment-matrix': 'deployment-matrix.html',

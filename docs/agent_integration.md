@@ -2,6 +2,8 @@
 
 [中文](agent_integration_zh.md)
 
+For a structured decision rather than a transcript, use the [local Jev Python contract](../examples/qwen_audio_jev/README.md#application-contract). Its output is indexed by question ID; it is not an HTTP transcription response.
+
 Connect a speech application through the interface it actually needs: an HTTP
 file-transcription request, a local MCP tool, desktop recording, or a local
 subtitle pipeline. These paths do not share every model, option, or result field.

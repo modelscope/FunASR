@@ -16,6 +16,7 @@
 | Runtime WebSocket 服务 | 实时字幕、会议、客服流式音频 | [Runtime 服务文档](../runtime/readme_cn.md) | 需要中间结果、断句或长连接音频流时选择。 |
 | ONNX/C++ Runtime | 高并发 CPU 服务或嵌入式实时 ASR | [ONNX Runtime 文档](../runtime/onnxruntime/readme.md) | 如果延迟和并发已经验证，不要轻易替换；固定业务词优先做文本后处理。 |
 | vLLM 加速 | Fun-ASR-Nano 原生文件转写或 split-engine LLM 解码 | [官方原生验证](./vllm_official_native_validation_zh.md)；[split-engine 指南](./vllm_guide_zh.md) | 原生路径固定官方 a4362c94 本地快照、vLLM 0.27.1，仅为既有环境功能验证，不是全新安装或容量验证；不适用于非自回归 Paraformer。 |
+| Jev 音频判断 | 多个批次复用同一 `AutoModelVLLM` 实例，处理本地 Choice、Noul 或 Score 请求 | [Jev vLLM 环境与批量推理示例](../examples/qwen_audio_jev/README_zh.md#jev-vllm) | 需要一张支持 BF16 的 NVIDIA GPU 和完整的 Jev 或 Jev-Tiny 本地权重。Tiny 还支持对音频文件每 160 ms 输出一次判断。 |
 | MOSS-Transcribe-Diarize | 长音频多人转写、时间戳和说话人标签 | [第三方 MOSS 部署指南](./moss_transcribe_diarize.md) | OpenMOSS Apache-2.0 模型，已接入 FunASR `AutoModel`；可选本地 HF（`backend="hf"`）、vLLM（`backend="vllm"`）或 SGLang Omni（`backend="sglang"`）。模型仍由 OpenMOSS 发布和维护。 |
 | MCP 服务 | Claude/Cursor/桌面 Agent 语音工具 | [MCP 示例](../examples/mcp_server/) | 适合把 ASR 结果暴露成一个本地工具。 |
 | 字幕生成 | 从长音频或视频生成 SRT/VTT | [字幕示例](../examples/subtitle/) | 需要可读性时使用 verbose segments 和说话人标签。 |

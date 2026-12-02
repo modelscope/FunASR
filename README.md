@@ -27,7 +27,19 @@
 
 ---
 
+## What's new
+
+- **New model: Qwen-Audio-Jev.** Which instrument is playing? Give Jev a clip and a set of options; it returns a decision, not a transcript. [Try Tiny from source](./examples/qwen_audio_jev/README.md) · [Listen to examples](https://qwenaudio.github.io/qwen-audio-jev/#demos)
+- **MOSS-Transcribe-Diarize** returns a transcript, timestamps and anonymous speaker labels together for long recordings. [Deployment guide](./docs/moss_transcribe_diarize.md)
+- **Fun-ASR-Nano in Transformers:** transcribe locally using the native Hugging Face checkpoint. [Quick start](./docs/transformers_native.md)
+
+[Full release notes](https://github.com/modelscope/FunASR/releases)
+
+---
+
 ## Quick Start
+
+Found FunASR useful? [Star the project](https://github.com/modelscope/FunASR) so more builders can find it.
 
 ### Native Transformers
 
@@ -40,8 +52,6 @@ For Fun-ASR-Nano transcription with the Hugging Face API, start with the [Transf
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/modelscope/FunASR/blob/main/examples/colab/funasr_quickstart.ipynb)
 
 No local setup? Open the [Colab quickstart](./examples/colab/) to transcribe a public sample or upload your own audio in a browser.
-
-Found FunASR useful? [Star the project](https://github.com/modelscope/FunASR) so more builders can find it.
 
 ```bash
 # CPU-only installs can use the default PyPI wheels.
@@ -134,6 +144,7 @@ Support in one model or adapter does not imply support in every serving backend.
 
 | Task | Checkpoint or pipeline | Runtime entrypoint | Important limitation |
 |---|---|---|---|
+| Answer a predefined question about a clip | Qwen-Audio-Jev / Jev-Tiny | [Local Python SDK (CUDA)](./examples/qwen_audio_jev/README.md) · [Batch decisions with vLLM](./examples/qwen_audio_jev/README.md#jev-vllm) | Returns a decision rather than words or timestamps. |
 | File transcription with emotion/event tags | SenseVoiceSmall | Python `AutoModel`, CPU or GPU | Five-language checkpoint; tags do not identify speakers. |
 | LLM-based file transcription | Fun-ASR-Nano | `AutoModel`; split-engine `AutoModelVLLM` for the documented GPU path | Base Nano covers zh/en/ja and Chinese dialects/accents; timestamp support depends on checkpoint and path. |
 | Broader multilingual transcription | Fun-ASR-MLT-Nano | Python `AutoModel` | Separate 31-language checkpoint; do not transfer its coverage to base Nano. |
@@ -153,8 +164,10 @@ Trying FunASR for the first time? Use the [Colab quickstart](./examples/colab/) 
 ## Installation
 
 ```bash
-pip install funasr
+python -m pip install -U "funasr==1.4.29"
 ```
+
+[Package release notes](https://github.com/modelscope/FunASR/releases/tag/v1.4.29)
 
 <details><summary>From source / Requirements</summary>
 
@@ -177,6 +190,8 @@ known-person identification. Model licenses are separate from the toolkit's MIT 
 
 | Model | Task | Languages | Params | Links |
 |-------|------|-----------|--------|-------|
+| **Qwen-Audio-3.1-Jev** | Audio decisions: choose, judge or score a clip | — | ≈ 636M encoder + 35B MoE language model | [HF](https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev) · [ModelScope](https://modelscope.cn/models/FunAudioLLM/Qwen-Audio-3.1-Jev) |
+| **Qwen-Audio-3.1-Jev-Tiny** | Start with Tiny; also supports decisions every 160 ms on a file | — | ≈ 160M encoder + 0.8B dense language model | [HF](https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny) · [ModelScope](https://modelscope.cn/models/FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny) |
 | **Fun-ASR-Nano** | ASR | zh/en/ja + Chinese dialects and accents | 800M | [⭐](https://www.modelscope.cn/models/FunAudioLLM/Fun-ASR-Nano-2512) [HF / Transformers](https://huggingface.co/FunAudioLLM/Fun-ASR-Nano-2512-hf) · [HF / FunASR](https://huggingface.co/FunAudioLLM/Fun-ASR-Nano-2512) [GGUF](https://huggingface.co/FunAudioLLM/Fun-ASR-Nano-GGUF) |
 | **Fun-ASR-MLT-Nano** | ASR | 31 languages | 800M | [⭐](https://www.modelscope.cn/models/FunAudioLLM/Fun-ASR-MLT-Nano-2512) [🤗](https://huggingface.co/FunAudioLLM/Fun-ASR-MLT-Nano-2512) |
 | **SenseVoiceSmall** | ASR + emotion + events | zh/en/ja/ko/yue | 234M | [⭐](https://www.modelscope.cn/models/iic/SenseVoiceSmall) [🤗](https://huggingface.co/FunAudioLLM/SenseVoiceSmall) [GGUF](https://huggingface.co/FunAudioLLM/SenseVoiceSmall-GGUF) [paper](https://arxiv.org/abs/2407.04051) |
@@ -195,6 +210,8 @@ known-person identification. Model licenses are separate from the toolkit's MIT 
 ---
 
 ## Usage
+
+Need a label rather than a transcript? [Identify an instrument with Qwen-Audio-Jev](./examples/qwen_audio_jev/README.md) and get a local JSON decision. For your own labels, [fine-tune Jev with FunASR](./examples/qwen_audio_jev/finetune/README.md).
 
 > [Python tutorial](./docs/tutorial/README.md) · [SDK parameters and outputs](./docs/python_api.md) · [Training](./docs/training.md) · [Model registration](./docs/model_registration.md)
 
@@ -358,29 +375,6 @@ to compare checkpoint/revision, audio set, hardware, batching, warmup, timing
 scope, and CER/WER. Offline throughput is not streaming latency. The
 [migration benchmark example](./examples/migration/) helps measure your own
 recordings with the same evaluation scope.
-
----
-
-## What's new
-
-- **MOSS-Transcribe-Diarize** brings long-form ASR, timestamps, and anonymous speaker labels to FunASR services, Docker, Kubernetes, vLLM/SGLang workflows, and FunClip. [Deploy MOSS ->](./docs/moss_transcribe_diarize.md)
-- **FunASR 1.4.29** preserves SenseVoice event deduplication across text segments and restores one timestamp per token when a final CIF frame must fire multiple times. [#3931](https://github.com/modelscope/FunASR/pull/3931), [#3935](https://github.com/modelscope/FunASR/pull/3935). `python -m pip install -U "funasr==1.4.29"`. This root-package release does not update standalone ONNX, Torch, or WebSocket runtime packages. [Release and verification scope ->](https://github.com/modelscope/FunASR/releases/tag/v1.4.29)
-  **FunASR 1.4.28** preserves each utterance's feature length in mixed-length Whisper frontend batches and keeps symbol-token timestamps aligned in core sentence postprocessing. [#3918](https://github.com/modelscope/FunASR/pull/3918), [#3929](https://github.com/modelscope/FunASR/pull/3929). `python -m pip install -U "funasr==1.4.28"`. This root-package release does not update standalone ONNX or Torch packages. [Release and verification scope ->](https://github.com/modelscope/FunASR/releases/tag/v1.4.28)
-  **FunASR 1.4.27** accepts int16 and multichannel NumPy audio arrays, handles zero-duration VAD results, preserves sentence timestamp output when punctuation is absent, and skips blank segmentation-dictionary lines. [#3890](https://github.com/modelscope/FunASR/pull/3890), [#3891](https://github.com/modelscope/FunASR/pull/3891), [#3896](https://github.com/modelscope/FunASR/pull/3896), [#3898](https://github.com/modelscope/FunASR/pull/3898), [#3903](https://github.com/modelscope/FunASR/pull/3903). `python -m pip install -U "funasr==1.4.27"`. [Release and verification scope ->](https://github.com/modelscope/FunASR/releases/tag/v1.4.27)
-  **FunASR 1.4.26** preserves word spaces between English/Korean VAD segments and returns plain text for HTTP `response_format=text`. [#3874](https://github.com/modelscope/FunASR/pull/3874), [#3883](https://github.com/modelscope/FunASR/pull/3883). `python -m pip install -U "funasr==1.4.26"`. [Release / 验证范围](https://github.com/modelscope/FunASR/releases/tag/v1.4.26)
-  **FunASR 1.4.25** restores Python 3.12 boolean argument parsing without `distutils` and preserves normalized error messages; removes synthetic leading spaces from Latin sentence timestamps while preserving boundaries and raw text. [Fix #3863](https://github.com/modelscope/FunASR/pull/3863), [fix #3866](https://github.com/modelscope/FunASR/pull/3866). Install with `python -m pip install -U "funasr==1.4.25"`. [Release and verification scope ->](https://github.com/modelscope/FunASR/releases/tag/v1.4.25)
-  **FunASR 1.4.24** ignores empty non-linguistic symbols to prevent tokenizer loops, fixes padded variance normalization, and prevents CIF crashes in mixed batches containing zero-fire samples. [Fix #3852](https://github.com/modelscope/FunASR/pull/3852), [fix #3853](https://github.com/modelscope/FunASR/pull/3853), [fix #3854](https://github.com/modelscope/FunASR/pull/3854). A checkpoint trained with both `norm_means=True` and `norm_vars=True` needs recognition-quality reevaluation because normalized features change; `norm_vars=False` remains the default. Install with `python -m pip install -U "funasr==1.4.24"`. [Release and verification scope ->](https://github.com/modelscope/FunASR/releases/tag/v1.4.24)
-  **FunASR 1.4.23** fixes the online frontend cursor for `lfr_m=lfr_n=1` and redundant empty final offline VAD chunks. With a supplied `token_list`, SentencePiece `ids2tokens` returns model pieces; use `tokens2text` for text. Without `token_list`, legacy text decoding is unchanged. [Fix #3849](https://github.com/modelscope/FunASR/pull/3849), [fix #3783](https://github.com/modelscope/FunASR/pull/3783). [Release and verification scope ->](https://github.com/modelscope/FunASR/releases/tag/v1.4.23)
-  **FunASR 1.4.22** honors per-call `merge_length_s` and evaluates dynamic VAD silence thresholds per frame using the current segment duration, preserving the fixed-threshold opt-out. [Fix #3841](https://github.com/modelscope/FunASR/pull/3841), [fix #3833](https://github.com/modelscope/FunASR/pull/3833). [Release and verification scope ->](https://github.com/modelscope/FunASR/releases/tag/v1.4.22)
-  **FunASR 1.4.21** preserves the streaming punctuation cache on empty or whitespace chunks; nonempty inference is unchanged. [Fix #3824](https://github.com/modelscope/FunASR/pull/3824). [Release and verification scope ->](https://github.com/modelscope/FunASR/releases/tag/v1.4.21)
-  **FunASR 1.4.20** preserves the original optional speaker dependency failure in a chained `ImportError` when `spk_model` is requested, while ASR-only construction remains available. [Fix #3819](https://github.com/modelscope/FunASR/pull/3819). [Release and verification scope ->](https://github.com/modelscope/FunASR/releases/tag/v1.4.20)
-  **FunASR 1.4.19** handles empty-token Paraformer batches, enforces `max_speakers` for automatic clustering, and adds validated JSON-object `--hf_overrides` support to realtime WebSocket serving. [Release and verification scope ->](https://github.com/modelscope/FunASR/releases/tag/v1.4.19)
-  Previous release **FunASR 1.4.18** fixes cross-script hotword misreplacement, filtered-token timestamp alignment, and Chinese VAD sentence/speaker drift. [Release and verification scope ->](https://github.com/modelscope/FunASR/releases/tag/v1.4.18)
-  **Earlier release: FunASR 1.4.17** adds explicit PCM16 input and improves timestamp, hotword, speaker-sample-rate, and long-segment streaming handling. [Release and verification scope ->](https://github.com/modelscope/FunASR/releases/tag/v1.4.17)
-  **Earlier release: FunASR 1.4.16** preserves explicit VAD, punctuation, and speaker-model device placement across inference calls, and adds tested native Transformers adoption guides. [Release and verification scope ->](https://github.com/modelscope/FunASR/releases/tag/v1.4.16)
-- **Native Transformers:** Released **5.17.0** supports Fun-ASR-Nano with the official `-hf` checkpoint, CPU examples and a notebook. [Get started ->](./docs/transformers_native.md)
-
-> See [GitHub Releases](https://github.com/modelscope/FunASR/releases) for the complete changelog and downloadable assets.
 
 ---
 

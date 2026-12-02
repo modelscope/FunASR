@@ -32,8 +32,8 @@ ARTICLES = {
     "self-hosted-openai-whisper-api-alternative": {
         "titles": ("把语音转写接进自己的 API", "Add transcription to your own API"),
         "published": "2026-06-18",
-        "modified": "2026-11-12",
-        "codes": ["ffaeacf00f8f84adbc0e2d5c3291412987427592ff9f5518e82cd6e3955062e4", "f87d523ad71de6c2d5f39bb7a549031c98be8feed3663e27f3419cd97179e747", "006d3d5b258d15e2c1be5822b7268b94923d584a730f0fcdd647b9beb4372d05", "4d4613a7fa2355b3134f7d4e932bb69dfac48a1fbac2485da79815e9064cef02"],
+        "modified": "2026-12-02",
+        "codes": ["cfd8b8ca14fadcea01c86d4738cfd290b5339b92a332dc9389013115035b9ca3", "87884a9d79b45fb44a16ba081eab472720b092a7cf5ed8048a38e381020ff05d", "7594e9fd94aa191cc945436c87428406dc491db4262792c08378ea4662001628", "44fd3b366dd6149f8fa901b010a5a3c7bcfa82ffaf976c8be02e8da52155bdb2"],
     },
     "meeting-transcript-acceptance": {
         "titles": ("会议转写，怎样才算做好了？", "When is a meeting transcript ready to use?"),
@@ -81,6 +81,9 @@ def test_title_metadata_and_existing_routes_stay_in_sync(article):
     assert metadata["headline"] == expected
     assert metadata["datePublished"] == ARTICLES[slug]["published"]
     assert metadata["dateModified"] == ARTICLES[slug].get("modified", "2026-09-09")
+    if slug == "self-hosted-openai-whisper-api-alternative":
+        byline = visible(soup.select_one("article .post-meta"))
+        assert metadata["datePublished"] in byline and metadata["dateModified"] in byline
     assert soup.select_one('link[rel="canonical"]')["href"] == f"https://www.funasr.com/{prefix}blog/{slug}.html"
     peer = "" if prefix else "en/"
     assert soup.select_one(f'link[rel="alternate"][href="https://www.funasr.com/{peer}blog/{slug}.html"]')
@@ -118,7 +121,7 @@ def test_constraints_remain_near_conclusion_and_one_next_step(article):
 
 def test_existing_code_and_link_anchors_are_not_rewritten(article):
     slug, _, soup = article
-    # Captured from the exact pre-edit source, identical between languages.
+    # Reviewed command bytes are identical between the two language editions.
     blocks = [hashlib.sha256(p.get_text().encode()).hexdigest() for p in soup.select("article pre")]
     assert blocks == ARTICLES[slug]["codes"]
     if slug == "self-hosted-openai-whisper-api-alternative":

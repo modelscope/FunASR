@@ -673,6 +673,10 @@ class AutoModel:
                 kwargs contains the resolved configuration.
         """
         assert "model" in kwargs
+        if kwargs["model"] == "Qwen-Audio-Jev":
+            if any(kwargs.get(name) for name in ("vad_model", "punc_model", "spk_model")):
+                raise ValueError("Qwen-Audio-Jev returns decisions and cannot use ASR postprocessors")
+            kwargs.setdefault("model_conf", {})
         # Silero VAD is loaded by its optional Python package rather than a
         # FunASR model repository. Supplying model_conf keeps it on the normal
         # AutoModel construction path while bypassing hub config resolution.
@@ -942,10 +946,25 @@ class AutoModel:
         # if kwargs.get("device", "cpu") == "cpu":
         #     batch_size = 1
 
-        key_list, data_list = prepare_data_iterator(
-            input, input_len=input_len, data_type=kwargs.get("data_type", None), key=key,
-            input_format=kwargs.get("input_format", "auto"),
-        )
+        if kwargs.get("model") == "Qwen-Audio-Jev":
+            if isinstance(batch_size, bool) or not isinstance(batch_size, (int, np.integer)) or batch_size <= 0:
+                raise ValueError("batch_size must be a positive integer")
+            batch_size = int(batch_size)
+            requests = input if isinstance(input, (list, tuple)) else [input]
+            if not requests or not all(isinstance(item, dict) for item in requests):
+                raise ValueError("Pass a Jev decision request dictionary or a nonempty list of dictionaries")
+            if key is None:
+                key_list, data_list = prepare_data_iterator(requests)
+            else:
+                keys = key if isinstance(key, (list, tuple)) else [key] * len(requests)
+                if len(keys) != len(requests) or not all(isinstance(k, str) and k for k in keys):
+                    raise ValueError("Expected a nonempty string key for each Jev request")
+                key_list, data_list = list(keys), requests
+        else:
+            key_list, data_list = prepare_data_iterator(
+                input, input_len=input_len, data_type=kwargs.get("data_type", None), key=key,
+                input_format=kwargs.get("input_format", "auto"),
+            )
 
         speed_stats = {}
         asr_result_list = []
@@ -1098,7 +1117,7 @@ class AutoModel:
 
             beg_idx = 0
             beg_asr_total = time.time()
-            time_speech_total_per_sample = speech_lengths / 16000
+            time_speech_total_per_sample = speech_lengths / fs
             time_speech_total_all_samples += time_speech_total_per_sample
 
             # pbar_sample = tqdm(colour="blue", total=n, dynamic_ncols=True)
@@ -1121,7 +1140,7 @@ class AutoModel:
                     continue
 
                 speech_j, speech_lengths_j = slice_padding_audio_samples(
-                    speech, speech_lengths, sorted_data[beg_idx:end_idx]
+                    speech, speech_lengths, sorted_data[beg_idx:end_idx], sample_rate=fs
                 )
                 results = self.inference(
                     speech_j, input_len=None, model=model, kwargs=kwargs, **{**cfg, "fs": fs}
@@ -1136,7 +1155,7 @@ class AutoModel:
                                 np.array(speech_j[_b]),
                             ]
                         ]
-                        segments = sv_chunk(vad_segments)
+                        segments = sv_chunk(vad_segments, fs=fs)
                         all_segments.extend(segments)
                         speech_b = [i[2] for i in segments]
                         spk_res = self.inference(

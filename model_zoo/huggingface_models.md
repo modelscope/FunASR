@@ -14,6 +14,10 @@ For model selection and deployment boundaries, start with the
 ## Model Zoo
 Here we provided several pretrained models on different datasets. The details of models and datasets can be found on [ModelScope](https://www.modelscope.cn/models?page=1&tasks=auto-speech-recognition).
 
+### Audio decisions
+
+[Qwen-Audio-3.1-Jev](https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev) chooses, judges or scores a whole clip. The smaller [Qwen-Audio-3.1-Jev-Tiny](https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny) can also return stepwise decisions on a file. For a transcript use an ASR model below. Load the same local checkpoint with the [FunASR SDK example](../examples/qwen_audio_jev/README.md) or [`AutoModelVLLM` for repeated batches](../examples/qwen_audio_jev/README.md#jev-vllm).
+
 ### Speech Recognition Models
 
 #### Fun-ASR-Nano: choose the checkpoint for your interface
