@@ -1,56 +1,75 @@
 # Fine-tune Qwen-Audio-Jev with FunASR
 
-This single-GPU recipe trains Jev's decision heads, or the heads together with additional model parameters. It uses the FunASR training loop, including validation, checkpoint selection and epoch-level resume. Start with Jev-Tiny and `--trainable heads`.
+[简体中文](README_zh.md) · [Train and evaluate on your own data](task-guide.md)
 
-## Environment
+Train Jev-Tiny to answer “Is this a low or high tone?” FunASR runs the optimizer, validation and checkpointing. Jev supplies the audio processor, decision heads and supervised loss. This single-GPU walkthrough takes four generated WAV files through training, resume, HF export and scoring.
 
-Use Bash on Linux with FFmpeg, one BF16-capable NVIDIA GPU and matching CUDA builds of PyTorch and torchaudio. From a FunASR checkout containing this recipe, clone the tested Jev source into a new sibling directory and point `JEV_CHECKPOINT` at your local HF weights.
+## Set up the two repositories and weights
+
+Use Bash from the root of a FunASR checkout containing this recipe. Start in a Linux Python environment with FFmpeg and matching CUDA builds of PyTorch and torchaudio. Select one BF16-capable GPU. Replace `JEV_CHECKPOINT` with a complete local HF snapshot containing weights, tokenizer and frontend assets. If you already have a Jev source checkout, set `JEV_SOURCE` to that path and select the revision below. [Published Tiny checkpoint](https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny/tree/63057b786f90c0faf5a98ffaa285e05c9bb76a5d)
 
 ```bash
 git clone https://github.com/QwenAudio/Qwen-Audio-Jev.git ../Qwen-Audio-Jev
 export JEV_SOURCE="$(cd ../Qwen-Audio-Jev && pwd)"
 git -C "$JEV_SOURCE" switch --detach f6c15a87550d44c0541837aaf7437f1c14ce3ded
-export JEV_CHECKPOINT=/path/to/local/Jev-Tiny-HF-checkpoint
+export JEV_CHECKPOINT=/absolute/path/to/Jev-Tiny-HF
+export RECIPE="$PWD/examples/qwen_audio_jev/finetune"
 export CUDA_VISIBLE_DEVICES=0
-export RECIPE=examples/qwen_audio_jev/finetune
 python -m pip install -e '.[train]' -r "$JEV_SOURCE/requirements/hf.txt" openai-whisper
 ```
 
-FunASR runs each training and validation step. The Jev checkout supplies the HF processor and model, labelled-manifest reader, decision states and supervised loss. Use the tokenizer, frontend assets and safetensors from the same checkpoint revision. [Jev training and data reference](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/f6c15a87550d44c0541837aaf7437f1c14ce3ded/finetune/README.md)
+## Validate the data
 
-## Prepare labelled data
+Run the following blocks in the same shell. The generator creates one low and one high tone in each split, with different frequencies across splits. The trainer reads audio paths relative to each manifest. The check should print `{"status": "VALID", "active_heads": ["choice"]}`. For a CPU-only manifest check you can omit `--checkpoint`. Supplying it also checks the model variant against the requests.
 
-Create separate `train.jsonl` and `validation.jsonl` manifests with `split` set to `train` and `validation` respectively. Keep each speaker or original recording in one split, and give each example a unique ID. Audio paths resolve relative to the manifest. Example training record:
-
-```json
-{"id":"intent-001","split":"train","request":{"task":"choice","question":"Which intent is expressed in audio_0?","criteria":{"balance":null,"pay_bill":null},"audio":["audio/001.wav"]},"target":"pay_bill"}
+```bash
+mkdir -p runs
+export WORK="$(mktemp -d "$PWD/runs/jev.XXXXXXXX")"
+python "$RECIPE/make_smoke_data.py" "$WORK/data"
+args=(--jev-source "$JEV_SOURCE" --checkpoint "$JEV_CHECKPOINT"
+      --train "$WORK/data/train.jsonl" --validation "$WORK/data/validation.jsonl")
+python "$RECIPE/train.py" "${args[@]}" --validate-only
 ```
-
-| Head | Target |
-| --- | --- |
-| `choice` | Exact key from the ordered candidates in `request.criteria`. |
-| `noul` | Probability in [0, 1] that the question's proposition is true. For paired audio, preserve the order of the two clips. |
-| `score` | Native value from 0 to K−1 for K ordered levels. Fractional values supervise the adjacent levels. A five-level MOS of 4.25 uses `target=3.25`. |
-
-For a streaming-trained Tiny checkpoint, set `"streaming":true` in the request and supply one target per 2,560 samples of 16 kHz mono audio (160 ms). An optional `supervision_mask` list uses 1 for supervised steps and 0 for warm-up or undefined steps. To include a partial final step, set `pad_final_chunk` to true and include its target. The full-size model supports offline requests.
 
 ## Train, resume and export
 
-For a self-contained workflow check, generate four one-second tones. The training and validation sets each contain one low tone and one high tone at different frequencies. For your own task, point the same commands at your labelled manifests.
-
 ```bash
-python "$RECIPE/make_smoke_data.py" ./tone-data
-args=(--jev-source "$JEV_SOURCE" --checkpoint "$JEV_CHECKPOINT" --train tone-data/train.jsonl --validation tone-data/validation.jsonl)
-python "$RECIPE/train.py" "${args[@]}" --validate-only
-python "$RECIPE/train.py" "${args[@]}" --output runs/jev --trainable heads --epochs 1
-
-# Restore model and optimizer from the last completed epoch and train to epoch 2.
-python "$RECIPE/train.py" "${args[@]}" --output runs/jev --trainable heads --epochs 2 --resume
-
-# Export the checkpoint with the lowest validation loss as a complete HF directory.
-python "$RECIPE/export.py" --run runs/jev --weights model.pt.best --output exports/jev-best
+python "$RECIPE/train.py" "${args[@]}" --trainable heads --output "$WORK/run" --epochs 1
+python "$RECIPE/train.py" "${args[@]}" --trainable heads --output "$WORK/run" --epochs 2 --resume
+python "$RECIPE/export.py" --run "$WORK/run" --weights model.pt.best --output "$WORK/export"
 ```
 
-`heads` trains the task heads used by the training set. `adaptor` also trains the audio adaptor. `all` trains the full model and requires enough memory for optimizer state and gradients. For full-parameter training of the Base checkpoint, the recipe checks a lower bound for the memory required by the packed MoE experts. The audio model, other parameters and activations need additional memory.
+`--epochs 2 --resume` restores the model and optimizer from the last completed epoch and stops after epoch 2. Keep the run directory, original base weights, source and manifests together. Keep the original paths, data contents, seed, training mode and optimizer settings when resuming.
 
-The recipe runs one recording per step with AdamW, a fixed learning rate of 1e-4 and gradient norm clipping at 1. It validates and saves after each epoch. Keep the original HF checkpoint and Jev runtime available to resume training or merge a partial checkpoint. Use the exported HF directory as the checkpoint for subsequent inference.
+| Path | How to use it |
+| --- | --- |
+| `$WORK/run/config.yaml` | Recover the base checkpoint, training configuration and manifest fingerprints. |
+| `$WORK/run/model.pt` | Resume from the last completed epoch. |
+| `$WORK/run/model.pt.best` | Export the checkpoint with the lowest validation loss. |
+| `$WORK/export/` | Load this complete HF directory for inference. Export creates a new directory. |
+
+## Score the original and exported models
+
+Use the same two validation clips and question for both checkpoints. The official benchmark writes predictions keyed by recording ID and a metrics report for each checkpoint. Use fresh filenames for a second run.
+
+```bash
+for tag in original tuned; do
+  ckpt="$JEV_CHECKPOINT"
+  if [[ "$tag" == tuned ]]; then ckpt="$WORK/export"; fi
+  PYTHONPATH="$JEV_SOURCE/src" python "$JEV_SOURCE/benchmark/run.py" \
+    --data "$WORK/data/validation.jsonl" --checkpoint "$ckpt" --output "$WORK/$tag.predictions.jsonl"
+  PYTHONPATH="$JEV_SOURCE/src" python "$JEV_SOURCE/benchmark/evaluate.py" \
+    --data "$WORK/data/validation.jsonl" --predictions "$WORK/$tag.predictions.jsonl" --output "$WORK/$tag.metrics.json"
+done
+```
+
+Read `records`, `accuracy` and `macro_f1` in the two `.metrics.json` files. In a run with the linked Tiny weights, both checkpoints classified the two clips correctly (accuracy and macro-F1 of 1.0). The per-clip probabilities changed after training. The tones check the training and export workflow. To measure performance on your task, use a separate test manifest with held-out speakers or recordings. [Label formats, training modes and task metrics](task-guide.md)
+
+## If a step fails
+
+| Symptom | What to check |
+| --- | --- |
+| `lacks the training helpers` | Check the revision in `JEV_SOURCE`. It must contain `src/qwen_audio_jev/training.py` and `data.py`. |
+| Error identifying a manifest row, split or target | Open the reported row. Check the path against the manifest directory, the split name and the target against that request’s candidates or scale. |
+| `Cannot resume with changed …` | Restore the original inputs and settings. For a changed dataset or learning rate, start a new run directory. |
+| Base `all` exceeds device capacity | This recipe uses a single GPU. For the published Base weights, packed experts alone require at least 240 GiB with BF16 weights, gradients and AdamW state. Use `heads` or `adaptor` for partial fine-tuning, or use Tiny for a full-parameter run. |
