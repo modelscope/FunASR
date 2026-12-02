@@ -226,6 +226,24 @@ if __name__ == "__main__":
 <p>后续批次可以复用 <code>engine</code> 实例。<code>batch_size</code> 控制每批请求数，上限为 worker 的 <code>max_num_seqs</code>。Tiny 还支持按 160 毫秒返回一个决策的文件请求。也可以通过官方 CLI 用同一引擎运行 Choice 示例。</p>
 <pre id="code-6"><code class="language-bash">qwen-audio-jev --backend vllm --gpu-memory-utilization 0.30 --input "$JEV_SOURCE/examples/choice.json"
 </code></pre>
+<p><a id="jev-live"></a></p>
+<h3 id="实时送入-jev-tiny-波形">实时送入 Jev-Tiny 波形</h3>
+<p>在上述环境中运行 <code>python -m pip install --no-deps -e /path/to/FunASR</code>，安装包含本功能的 FunASR 源码。前面的整文件示例固定使用较早的引擎版本。音频到达时，通过迭代器提供 16 kHz 单声道浮点波形。</p>
+<pre id="code-7"><code class="language-python">import os
+from funasr.auto.auto_model_vllm import AutoModelVLLM
+
+
+def detect_speech(packets):
+    engine = AutoModelVLLM(model=os.environ["JEV_CHECKPOINT"], jev_precision="native",
+                           max_model_len=2048, gpu_memory_utilization=0.30)
+    session = engine.streaming_session(task="noul", question="Is human speech active now?",
+                                       question_id="vad")
+    for packet in packets:
+        yield from session.push(packet)
+    yield from session.finish(pad_final_chunk=True)
+</code></pre>
+<p>每收齐 2,560 个样本返回一格决策。小包先缓存在会话中，尾包可显式补零，末格时间戳对应真实音频终点。每条录音使用独立会话，多个会话共用引擎时串行执行 GPU 调用。</p>
+<p>native 引擎对每个声学窗口编码一次，随后将增长的因果文本前缀交给 vLLM pooling。上下文包含问题前缀，每格另占两个位置。BF16 概率及判定可能与参考实现或整文件批处理有差别，VAD 阈值和分数校准应使用实际部署路径验证。</p>
 <p>单张 L20Z（81,559 MiB）验证时，Tiny 与完整版均使用 <code>max_model_len=2048</code>、<code>max_num_seqs=2</code>，<code>gpu_memory_utilization</code> 分别为 <code>0.30</code> 和 <code>0.88</code>。使用完整版时，请将 <code>JEV_CHECKPOINT</code> 指向对应快照，并调整显存配额。</p>
 <p>默认 <code>jev_precision="reference"</code> 保留官方计算顺序。官方 9 个请求在单条和双请求批次中各覆盖 126 个决策位置，决策隐藏状态、三个头的原始 logits 和完整 JSON 都与参考实现一致。选择 <code>jev_precision="native"</code>（CLI 参数 <code>--vllm-precision native</code>）会使用优化算子，其 BF16 概率和分数可能随批次组成变化。两种模式共用缓存和请求格式。<a href="https://github.com/modelscope/FunASR/blob/main/tests/test_qwen_audio_jev_vllm_precision.py">GPU 对照测试</a></p></article>
 <nav aria-label="相邻文档" class="docs-next">
@@ -237,7 +255,10 @@ if __name__ == "__main__":
 <li><a href="#准备一次">准备一次</a></li>
 <li><a href="#生成第一份判断">生成第一份判断</a></li>
 <li><a href="#接到应用里">接到应用里</a></li>
-<li><a href="#使用-funasr-vllm-分离式引擎">使用 FunASR vLLM 分离式引擎</a></li>
+<li><a href="#使用-funasr-vllm-分离式引擎">使用 FunASR vLLM 分离式引擎</a><ul>
+<li><a href="#实时送入-jev-tiny-波形">实时送入 Jev-Tiny 波形</a></li>
+</ul>
+</li>
 </ul>
 </li>
 </ul>

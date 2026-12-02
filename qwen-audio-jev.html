@@ -241,11 +241,36 @@ subsequent calls. Tiny also accepts the file-based streaming request described
 above. To run the Choice example with the same engine from the official CLI, use</p>
 <pre id="code-6"><code class="language-bash">qwen-audio-jev --backend vllm --gpu-memory-utilization 0.30 --input "$JEV_SOURCE/examples/choice.json"
 </code></pre>
+<p><a id="jev-live"></a></p>
+<h3 id="receive-live-jev-tiny-waveform-packets">Receive live Jev-Tiny waveform packets</h3>
+<p>In the environment above, install this FunASR checkout with
+<code>python -m pip install --no-deps -e /path/to/FunASR</code>. The file example pins an earlier engine.
+Pass an iterable that supplies mono float waveforms at 16 kHz as audio arrives.</p>
+<pre id="code-7"><code class="language-python">import os
+from funasr.auto.auto_model_vllm import AutoModelVLLM
+
+
+def detect_speech(packets):
+    engine = AutoModelVLLM(model=os.environ["JEV_CHECKPOINT"], jev_precision="native",
+                           max_model_len=2048, gpu_memory_utilization=0.30)
+    session = engine.streaming_session(task="noul", question="Is human speech active now?",
+                                       question_id="vad")
+    for packet in packets:
+        yield from session.push(packet)
+    yield from session.finish(pad_final_chunk=True)
+</code></pre>
+<p>One complete 2,560-sample window produces one decision. The session holds smaller packets
+until a window is complete. A partial final window requires explicit padding and reports the
+actual audio end. Each recording has its own session. The engine serializes its GPU calls.</p>
+<p>The native engine encodes each acoustic window once and submits its growing causal text prefix
+to vLLM for pooling. The context limit includes the question and two positions per window.
+Check VAD thresholds and score calibration on this path. BF16 probabilities and labels can
+differ from reference inference and from complete-file batches.</p>
 <h3 id="reproduce-the-two-request-validation">Reproduce the two-request validation</h3>
 <p>On one NVIDIA L20Z with 81,559 MiB of memory, the following settings ran the
 public Jev examples with two requests per batch. Use the same <code>generate</code> call
 as above and set <code>JEV_CHECKPOINT</code> to the matching local export.</p>
-<pre id="code-7"><code class="language-python"># For Jev-Tiny use gpu_memory_utilization=0.30. This configuration is for the full model.
+<pre id="code-8"><code class="language-python"># For Jev-Tiny use gpu_memory_utilization=0.30. This configuration is for the full model.
 model = AutoModelVLLM(
     model=os.environ["JEV_CHECKPOINT"],
     max_model_len=2048,
@@ -281,6 +306,7 @@ docstring lists the environment variables for the two Python installations.</p><
 <li><a href="#make-and-read-the-decision">Make and read the decision</a></li>
 <li><a href="#application-contract">Application contract</a></li>
 <li><a href="#use-the-funasr-vllm-split-engine">Use the FunASR vLLM split engine</a><ul>
+<li><a href="#receive-live-jev-tiny-waveform-packets">Receive live Jev-Tiny waveform packets</a></li>
 <li><a href="#reproduce-the-two-request-validation">Reproduce the two-request validation</a></li>
 </ul>
 </li>

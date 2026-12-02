@@ -38,8 +38,9 @@
 <a class="l3-item" data-target="e663" href="#e663"><span aria-hidden="true" class="mb badge-f">F</span><span>check_vllm_applicable</span></a>
 <a class="l3-item" data-target="e664" href="#e664"><span aria-hidden="true" class="mb badge-f">F</span><span>prepare_vllm_weights</span></a>
 <a class="l3-item" data-target="e665" href="#e665"><span aria-hidden="true" class="mb badge-c">C</span><span>AutoModelVLLM</span></a>
-<a class="l3-item l3m" data-target="e666" href="#e666"><span aria-hidden="true" class="mb badge-m">M</span><span>.generate()</span></a>
-<a class="l3-item l3m" data-target="e667" href="#e667"><span aria-hidden="true" class="mb badge-m">M</span><span>.supported_models()</span></a>
+<a class="l3-item l3m" data-target="e666" href="#e666"><span aria-hidden="true" class="mb badge-m">M</span><span>.streaming_session()</span></a>
+<a class="l3-item l3m" data-target="e667" href="#e667"><span aria-hidden="true" class="mb badge-m">M</span><span>.generate()</span></a>
+<a class="l3-item l3m" data-target="e668" href="#e668"><span aria-hidden="true" class="mb badge-m">M</span><span>.supported_models()</span></a>
 </div></div>
 </div></div>
 <div class="l1"><button aria-controls="group-1" aria-expanded="true" class="l1-title" type="button"><span>funasr.register</span><span class="cnt">1</span><span aria-hidden="true" class="arr">▸</span></button><div class="l1-children" id="group-1">
@@ -1706,7 +1707,13 @@
         hub: str = "ms",
         device: str = "cuda:0",
         dtype: str = "bf16",
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model_vllm.py#L182" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details><h3 class="mt">Constructor</h3><div class="mblk"><a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model_vllm.py#L206">L206</a><p class="muted">No documentation yet.</p></div><h3 class="mt">Methods</h3><div class="mblk"><code>.generate(inputs, **kwargs)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model_vllm.py#L318" rel="noopener noreferrer" target="_blank">L318</a><div class="mdoc"><p>Transcribe audio, or return structured decisions for Jev requests.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model_vllm.py#L182" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details><h3 class="mt">Constructor</h3><div class="mblk"><a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model_vllm.py#L206">L206</a><p class="muted">No documentation yet.</p></div><h3 class="mt">Methods</h3><div class="mblk"><code>.streaming_session(**question)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model_vllm.py#L318" rel="noopener noreferrer" target="_blank">L318</a><div class="mdoc"><p>Create a Jev-Tiny native vLLM session accepting mono 16 kHz waveform packets.</p>
+</div><details class="src-block"><summary>Source</summary><pre><code>    def streaming_session(self, **question):
+        """Create a Jev-Tiny native vLLM session accepting mono 16 kHz waveform packets."""
+        if self.model_type != _JEV_MODEL:
+            raise ValueError("Live decision sessions require the Qwen-Audio-Jev-Tiny model")
+        return self._engine.streaming_session(**question)
+</code></pre></details></div><div class="mblk"><code>.generate(inputs, **kwargs)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model_vllm.py#L324" rel="noopener noreferrer" target="_blank">L324</a><div class="mdoc"><p>Transcribe audio, or return structured decisions for Jev requests.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>inputs</code> — ASR audio inputs, or a Jev request dictionary or list of dictionaries.</li>
@@ -1727,7 +1734,7 @@
         if self.model_type != _JEV_MODEL:
             self._warn_if_audio_too_long(inputs)
         return self._engine.generate(inputs, **kwargs)
-</code></pre></details></div><div class="mblk"><code>.supported_models()</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model_vllm.py#L371" rel="noopener noreferrer" target="_blank">L371</a><div class="mdoc"><p>Return dict of model types and their vLLM support status.</p>
+</code></pre></details></div><div class="mblk"><code>.supported_models()</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model_vllm.py#L377" rel="noopener noreferrer" target="_blank">L377</a><div class="mdoc"><p>Return dict of model types and their vLLM support status.</p>
 </div><details class="src-block"><summary>Source</summary><pre><code>    def supported_models(cls):
         """Return dict of model types and their vLLM support status."""
         info = {}
@@ -1738,7 +1745,14 @@
             info[m] = {"supported": False, "reason": reason}
         return info
 </code></pre></details></div></div>
-<div class="api-detail" id="e666" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>AutoModelVLLM.generate(inputs, **kwargs)</code></h2><div class="dmod">funasr.auto.auto_model_vllm.AutoModelVLLM · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model_vllm.py#L318" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Transcribe audio, or return structured decisions for Jev requests.</p>
+<div class="api-detail" id="e666" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>AutoModelVLLM.streaming_session(**question)</code></h2><div class="dmod">funasr.auto.auto_model_vllm.AutoModelVLLM · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model_vllm.py#L318" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Create a Jev-Tiny native vLLM session accepting mono 16 kHz waveform packets.</p>
+</div><details class="src-block"><summary>Source code</summary><pre><code>    def streaming_session(self, **question):
+        """Create a Jev-Tiny native vLLM session accepting mono 16 kHz waveform packets."""
+        if self.model_type != _JEV_MODEL:
+            raise ValueError("Live decision sessions require the Qwen-Audio-Jev-Tiny model")
+        return self._engine.streaming_session(**question)
+</code></pre></details></div>
+<div class="api-detail" id="e667" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>AutoModelVLLM.generate(inputs, **kwargs)</code></h2><div class="dmod">funasr.auto.auto_model_vllm.AutoModelVLLM · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model_vllm.py#L324" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Transcribe audio, or return structured decisions for Jev requests.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>inputs</code> — ASR audio inputs, or a Jev request dictionary or list of dictionaries.</li>
@@ -1760,7 +1774,7 @@
             self._warn_if_audio_too_long(inputs)
         return self._engine.generate(inputs, **kwargs)
 </code></pre></details></div>
-<div class="api-detail" id="e667" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>AutoModelVLLM.supported_models()</code></h2><div class="dmod">funasr.auto.auto_model_vllm.AutoModelVLLM · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model_vllm.py#L371" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Return dict of model types and their vLLM support status.</p>
+<div class="api-detail" id="e668" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>AutoModelVLLM.supported_models()</code></h2><div class="dmod">funasr.auto.auto_model_vllm.AutoModelVLLM · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model_vllm.py#L377" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Return dict of model types and their vLLM support status.</p>
 </div><details class="src-block"><summary>Source code</summary><pre><code>    def supported_models(cls):
         """Return dict of model types and their vLLM support status."""
         info = {}

@@ -404,7 +404,7 @@ realtime 任务的模型注册该 WebSocket 端点，<code>FunASRForConditionalG
 </tr>
 </tbody>
 </table>
-<p>Jev 的 <code>AutoModelVLLM.generate</code> 接收判断请求字典。FunASR 对 vLLM 返回的隐藏状态应用 Choice、Noul（是/否）或 Score 输出头，每项结果包含请求的 <code>key</code> 和对应的 <code>decision</code>。Jev-Tiny 还支持对同一个文件每 160 ms 输出一次判断。</p>
+<p>Jev 的 <code>AutoModelVLLM.generate</code> 接收判断请求字典。FunASR 对 vLLM 返回的隐藏状态应用 Choice、Noul（是/否）或 Score 输出头，每项结果包含请求的 <code>key</code> 和对应的 <code>decision</code>。Jev-Tiny 可返回文件中每个 160 ms 窗的判断。实时到达的波形可使用 <a href="https://www.funasr.com/docs/qwen-audio-jev.html#jev-live">native 逐包会话</a>。</p>
 <h3 id="关键实现细节">关键实现细节</h3>
 <ol>
 <li><strong>权重分离</strong>：从 <code>model.pt</code> 提取 LLM 权重，转为 HuggingFace 格式供 vLLM 加载</li>
