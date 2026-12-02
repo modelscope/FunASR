@@ -20,11 +20,13 @@ Usage:
 import asyncio
 import argparse
 import json
+import math
 import sys
 import numpy as np
 
 try:
     import websockets
+    from websockets.exceptions import ConnectionClosed
 except ImportError:
     print("Please install websockets: pip install websockets")
     sys.exit(1)
@@ -48,7 +50,7 @@ def format_time(ms):
     return f"{s:.1f}s"
 
 
-def print_result(data, show_spk=True):
+def print_result(data, show_spk=True, *, recording=True):
     """Print ASR result to terminal."""
     sentences = data.get("sentences", [])
     partial = data.get("partial", "")
@@ -81,7 +83,8 @@ def print_result(data, show_spk=True):
         print(f"\n{GRAY}{'─' * 60}{RESET}")
         print(f"{GREEN}Done.{RESET} {len(sentences)} sentences")
     else:
-        print(f"\n{GRAY}Recording... Press Ctrl+C to stop{RESET}")
+        status = "Recording... Press Ctrl+C to stop" if recording else "Processing file..."
+        print(f"\n{GRAY}{status}{RESET}")
 
     sys.stdout.flush()
 
@@ -161,6 +164,8 @@ async def run_file(args):
         sys.exit(1)
 
     audio, sr = sf.read(args.file)
+    if len(audio) == 0:
+        raise FileSessionError("input contains no audio frames")
     # soundfile returns (frames, channels), librosa resamples the last axis
     if audio.ndim > 1:
         audio = audio[:, 0]
@@ -178,56 +183,116 @@ async def run_file(args):
     print(f"Connecting to {args.server}...")
 
     async with websockets.connect(args.server, ping_interval=None) as ws:
-        await ws.send("START")
-        await ws.recv()
+        async def expect_event(command, expected):
+            await ws.send(command)
+            try:
+                message = await asyncio.wait_for(ws.recv(), args.response_timeout)
+            except asyncio.TimeoutError as exc:
+                raise FileSessionError(f"timed out waiting for {expected}") from exc
+            if file_response(message).get("event") != expected:
+                raise FileSessionError(f"expected {expected} acknowledgement")
 
+        await expect_event("START", "started")
         if args.hotwords:
-            await ws.send(f"HOTWORDS:{args.hotwords}")
-            await ws.recv()
+            await expect_event(f"HOTWORDS:{args.hotwords}", "hotwords_set")
 
         int16 = (audio * 32768).clip(-32768, 32767).astype(np.int16)
 
         chunk_size = CHUNK_SAMPLES
-        total_chunks = (len(int16) + chunk_size - 1) // chunk_size
+        stop_requested = False
 
         async def send_audio():
+            nonlocal stop_requested
             for i in range(0, len(int16), chunk_size):
                 chunk = int16[i:i+chunk_size]
                 await ws.send(chunk.tobytes())
                 await asyncio.sleep(CHUNK_DURATION_MS / 1000 * 0.5)
+            stop_requested = True
             await ws.send("STOP")
 
         async def recv_results():
             async for msg in ws:
-                data = json.loads(msg)
-                if "sentences" in data:
-                    print_result(data, show_spk=args.spk)
-                if data.get("is_final") or data.get("event") == "stopped":
+                data = file_response(msg)
+                if data.get("is_final") is True:
+                    if not stop_requested or not isinstance(data.get("sentences"), list):
+                        raise FileSessionError("unexpected final result")
+                    return data
+                if data.get("event") == "stopped":
                     break
+                if "is_final" in data and data["is_final"] is not False:
+                    raise FileSessionError("invalid is_final flag")
+                if "sentences" in data:
+                    print_result(data, show_spk=args.spk, recording=False)
+            raise FileSessionError("connection ended without a final result")
 
-        await asyncio.gather(send_audio(), recv_results())
+        sender = asyncio.create_task(send_audio())
+        receiver = asyncio.create_task(recv_results())
+        try:
+            # Detect an early termination while sending, but do not count file
+            # upload time against the server's final-response deadline.
+            await asyncio.wait((sender, receiver), return_when=asyncio.FIRST_COMPLETED)
+            if receiver.done():
+                receiver.result()
+            await sender
+            try:
+                final = await asyncio.wait_for(receiver, args.response_timeout)
+            except asyncio.TimeoutError as exc:
+                raise FileSessionError("timed out waiting for a final result") from exc
+            print_result(final, show_spk=args.spk)
+        finally:
+            sender.cancel()
+            receiver.cancel()
+            await asyncio.gather(sender, receiver, return_exceptions=True)
+
+
+class FileSessionError(Exception):
+    pass
+
+
+def file_response(message):
+    try:
+        value = json.loads(message)
+    except ValueError as exc:
+        raise FileSessionError("invalid JSON response") from exc
+    if not isinstance(value, dict):
+        raise FileSessionError("expected a JSON object")
+    return value
+
+
+def positive_seconds(value):
+    seconds = float(value)
+    if not math.isfinite(seconds) or seconds <= 0:
+        raise argparse.ArgumentTypeError("expected a finite positive number of seconds")
+    return seconds
 
 
 def main():
     parser = argparse.ArgumentParser(description="Fun-ASR-Nano Python Client")
     parser.add_argument("--server", type=str, default="ws://localhost:10095")
-    parser.add_argument("--mic", action="store_true", help="Use microphone input")
-    parser.add_argument("--file", type=str, help="Audio file to transcribe")
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("--mic", action="store_true", help="Use microphone input")
+    source.add_argument("--file", type=str, help="Audio file to transcribe")
+    parser.add_argument("--response-timeout", type=positive_seconds, default=60.0, metavar="SECONDS",
+                        help="File mode: wait per acknowledgement and after STOP (default: 60 seconds)")
     parser.add_argument("--hotwords", type=str, default="", help="Hotwords (comma-separated)")
     parser.add_argument("--spk", action="store_true", default=True, help="Show speaker IDs")
     parser.add_argument("--no-spk", dest="spk", action="store_false")
     args = parser.parse_args()
 
-    if not args.mic and not args.file:
-        parser.error("Specify --mic or --file")
-
     try:
         if args.mic:
             asyncio.run(run_mic(args))
         else:
-            asyncio.run(run_file(args))
+            try:
+                asyncio.run(run_file(args))
+            except ConnectionClosed:
+                sys.exit("File session failed: connection closed before completion")
+    except FileSessionError as exc:
+        sys.exit(f"File session failed: {exc}")
     except KeyboardInterrupt:
         print(f"\n{RESET}Interrupted.")
+        if args.file is not None:
+            sys.exit(130)
 
 
 if __name__ == "__main__":

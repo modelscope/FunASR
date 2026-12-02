@@ -10,8 +10,10 @@ on:
       - "examples/mcp_server/**"
       - "examples/openai_api/**"
       - "examples/industrial_data_pretraining/fun_asr_nano/client_python.py"
+      - "examples/industrial_data_pretraining/fun_asr_nano/docs/realtime_demo.md"
       - "examples/industrial_data_pretraining/fun_asr_nano/client_test.py"
       - "tests/test_streaming_client_collection.py"
+      - "tests/test_file_client_session.py"
       - "tests/test_example_smoke_collection.py"
       - "tests/test_mcp_server_example.py"
       - "tests/test_openai_api_docker_validation.py"
@@ -26,8 +28,10 @@ on:
       - "examples/mcp_server/**"
       - "examples/openai_api/**"
       - "examples/industrial_data_pretraining/fun_asr_nano/client_python.py"
+      - "examples/industrial_data_pretraining/fun_asr_nano/docs/realtime_demo.md"
       - "examples/industrial_data_pretraining/fun_asr_nano/client_test.py"
       - "tests/test_streaming_client_collection.py"
+      - "tests/test_file_client_session.py"
       - "tests/test_example_smoke_collection.py"
       - "tests/test_mcp_server_example.py"
       - "tests/test_openai_api_docker_validation.py"
@@ -62,6 +66,7 @@ jobs:
             tests/test_jev_example_output.py \
             tests/test_example_smoke_collection.py \
             tests/test_streaming_client_collection.py \
+            tests/test_file_client_session.py \
             tests/test_mcp_server_example.py \
             tests/test_openai_api_docker_validation.py \
             --junitxml=example-results.xml
