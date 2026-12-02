@@ -1,0 +1,22 @@
+# FunASR
+
+FunASR is a Python toolkit for working with audio. Pick the output you need before choosing a model: a transcript, an answer to a question, and an edited video are different products.
+
+| I want to… | Start here |
+| --- | --- |
+| Turn a speech recording into text | [Transcribe a first clip and inspect the Python result](@DOCS@/README.md#quick-start). The toolkit can combine speech detection, recognition and punctuation. |
+| Choose an instrument label from a fixed set | [Run the Jev-Tiny instrument example](@DOCS@/examples/qwen_audio_jev/README.md) ([中文](@DOCS@/examples/qwen_audio_jev/README_zh.md)). Qwen-Audio-Jev returns a structured decision, not a transcript. The guide uses the official runner, a separate checkpoint and a supported GPU. |
+| Send audio to an application | [Read the Python SDK contract](@DOCS@/docs/python_api.md) or [configure a local HTTP service](@DOCS@/examples/openai_api/README.md). Installing the package does not start a server. |
+| Cut a video by selecting words | Use [FunClip](https://github.com/modelscope/FunClip), a separate application for editing from a transcript. |
+
+Start in a dedicated Python environment with a compatible [PyTorch and TorchAudio pair](https://pytorch.org/get-started/locally/). Then install this version of the toolkit:
+
+```bash
+python -m pip install "funasr==@VERSION@"
+python -m pip check
+funasr --help
+```
+
+The help command lists CLI options; it does not transcribe a clip. The Python package does not contain the model weights. Follow the chosen guide for device requirements, checkpoint downloads and permitted audio inputs. The Jev example script lives in the linked source tree, not in the wheel.
+
+[Compare models](@DOCS@/model_zoo/readme.md) · [中文入门](@DOCS@/README_zh.md) · [日本語](@DOCS@/README_ja.md) · [한국어](@DOCS@/README_ko.md) · [Release notes for this package](https://github.com/modelscope/FunASR/releases/tag/v@VERSION@)

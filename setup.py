@@ -73,6 +73,8 @@ requirements = {
         "pytest-runner",
     ],
     "test": [
+        "build",
+        "readme-renderer[md]",
         "pytest>=3.3.0",
         "pytest-timeouts>=1.2.1",
         "pytest-pythonpath>=0.7.3",
@@ -121,6 +123,9 @@ dirname = os.path.dirname(__file__)
 version_file = os.path.join(dirname, "funasr", "version.txt")
 with open(version_file, "r") as f:
     version = f.read().strip()
+with open(os.path.join(dirname, "docs", "pypi-description.md.in"), encoding="utf-8") as f:
+    description = f.read().replace("@DOCS@", f"https://github.com/modelscope/FunASR/blob/v{version}")
+    description = description.replace("@VERSION@", version)
 setup(
     name="funasr",
     version=version,
@@ -147,7 +152,7 @@ setup(
         "Documentation": "https://modelscope.github.io/FunASR/",
         "Bug Tracker": "https://github.com/modelscope/FunASR/issues",
     },
-    long_description=open(os.path.join(dirname, "README.md"), encoding="utf-8").read(),
+    long_description=description,
     long_description_content_type="text/markdown",
     license="The MIT License",
     packages=find_packages(include=["funasr*"]),
