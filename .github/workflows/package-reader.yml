@@ -1,0 +1,38 @@
+name: Package reader contracts
+
+on:
+  pull_request:
+    paths: &inputs
+      - 'README*.md'
+      - 'docs/pypi-description.md.in'
+      - 'docs/python_api.md'
+      - 'docs/repository_roles*.md'
+      - 'model_zoo/readme.md'
+      - 'examples/openai_api/README.md'
+      - 'examples/qwen_audio_jev/README*.md'
+      - 'funasr/version.txt'
+      - 'MANIFEST.in'
+      - 'setup.py'
+      - 'pyproject.toml'
+      - 'tests/test_pypi_description.py'
+      - 'tests/test_release_version_contract.py'
+      - '.github/workflows/package-reader.yml'
+  push:
+    branches: [main]
+    paths: *inputs
+
+permissions:
+  contents: read
+
+jobs:
+  distributions:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install build and description-test dependencies
+        run: python -m pip install build setuptools wheel numpy pytest-runner pytest 'readme-renderer[md]==46.0'
+      - name: Verify the release links and rendered distribution metadata
+        run: python -m pytest -v tests/test_release_version_contract.py tests/test_pypi_description.py
