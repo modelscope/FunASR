@@ -128,6 +128,31 @@ if __name__ == "__main__":
 qwen-audio-jev --backend vllm --gpu-memory-utilization 0.30 --input "$JEV_SOURCE/examples/choice.json"
 ```
 
+<a id="jev-live"></a>
+
+### 实时送入 Jev-Tiny 波形
+
+在上述环境中运行 `python -m pip install --no-deps -e /path/to/FunASR`，安装包含本功能的 FunASR 源码。前面的整文件示例固定使用较早的引擎版本。音频到达时，通过迭代器提供 16 kHz 单声道浮点波形。
+
+```python
+import os
+from funasr.auto.auto_model_vllm import AutoModelVLLM
+
+
+def detect_speech(packets):
+    engine = AutoModelVLLM(model=os.environ["JEV_CHECKPOINT"], jev_precision="native",
+                           max_model_len=2048, gpu_memory_utilization=0.30)
+    session = engine.streaming_session(task="noul", question="Is human speech active now?",
+                                       question_id="vad")
+    for packet in packets:
+        yield from session.push(packet)
+    yield from session.finish(pad_final_chunk=True)
+```
+
+每收齐 2,560 个样本返回一格决策。小包先缓存在会话中，尾包可显式补零，末格时间戳对应真实音频终点。每条录音使用独立会话，多个会话共用引擎时串行执行 GPU 调用。
+
+native 引擎对每个声学窗口编码一次，随后将增长的因果文本前缀交给 vLLM pooling。上下文包含问题前缀，每格另占两个位置。BF16 概率及判定可能与参考实现或整文件批处理有差别，VAD 阈值和分数校准应使用实际部署路径验证。
+
 单张 L20Z（81,559 MiB）验证时，Tiny 与完整版均使用 `max_model_len=2048`、`max_num_seqs=2`，`gpu_memory_utilization` 分别为 `0.30` 和 `0.88`。使用完整版时，请将 `JEV_CHECKPOINT` 指向对应快照，并调整显存配额。
 
 默认 `jev_precision="reference"` 保留官方计算顺序。官方 9 个请求在单条和双请求批次中各覆盖 126 个决策位置，决策隐藏状态、三个头的原始 logits 和完整 JSON 都与参考实现一致。选择 `jev_precision="native"`（CLI 参数 `--vllm-precision native`）会使用优化算子，其 BF16 概率和分数可能随批次组成变化。两种模式共用缓存和请求格式。[GPU 对照测试](../../tests/test_qwen_audio_jev_vllm_precision.py)

@@ -315,6 +315,12 @@ class AutoModelVLLM:
             **kwargs,
         )
 
+    def streaming_session(self, **question):
+        """Create a Jev-Tiny native vLLM session accepting mono 16 kHz waveform packets."""
+        if self.model_type != _JEV_MODEL:
+            raise ValueError("Live decision sessions require the Qwen-Audio-Jev-Tiny model")
+        return self._engine.streaming_session(**question)
+
     def generate(self, inputs, **kwargs):
         """Transcribe audio, or return structured decisions for Jev requests.
 

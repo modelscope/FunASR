@@ -184,3 +184,61 @@ def test_real_local_jev_vllm_factory():
     assert [r["key"] for r in rows] == ["noul", "choice"]
     assert 0 <= rows[0]["decision"]["answers"]["q1"]["noul"] <= 1
     assert rows[1]["decision"]["answers"]["q1"]["choice"] in requests[1]["criteria"]
+
+
+def test_live_session_reuses_independent_audio_positions_and_retries(monkeypatch):
+    from threading import Lock
+    stream = pytest.importorskip("qwen_audio_jev.hf.streaming_jev")
+
+    engine = JevVLLMEngine.__new__(JevVLLMEngine)
+    engine.jev_precision = "native"
+    engine._lock = Lock()
+    engine.vllm_engine = Mock()
+    engine.vllm_engine.llm_engine.vllm_config.cache_config.enable_prefix_caching = False
+    engine.pooling_params = object()
+    engine.frontend = SimpleNamespace(
+        config=SimpleNamespace(hidden_size=2, variant="tiny"),
+        processor=SimpleNamespace(max_length=12),
+        dtype=torch.float32, device=torch.device("cpu"),
+        embedding=torch.nn.Embedding.from_pretrained(torch.tensor([[0., 0.], [1., 0.], [0., 1.]])),
+        decision_heads=SimpleNamespace(noul=torch.nn.Linear(2, 1, bias=False)),
+    )
+    monkeypatch.setattr(stream, "stream_prefix", lambda *args, **kwargs: ([1], 2))
+    monkeypatch.setattr(stream, "chunk_features", lambda proc, packet: [packet[:2].view(1, 2)])
+    engine.frontend.encode_audio = Mock(side_effect=lambda speech: [speech[0]])
+    prompts = []
+
+    def encode(data, **options):
+        prompt = data[0]["prompt_embeds"].clone()
+        prompts.append(prompt)
+        assert options["pooling_task"] == "token_embed"
+        return [SimpleNamespace(outputs=SimpleNamespace(data=prompt.cumsum(0)))]
+
+    engine.vllm_engine.encode.side_effect = encode
+    model = AutoModelVLLM.__new__(AutoModelVLLM)
+    model.model_type, model._engine = "Qwen-Audio-Jev", engine
+    first = model.streaming_session(task="noul", question="Speech?")
+    second = model.streaming_session(task="noul", question="Speech?")
+    assert first.push(torch.ones(1000)) == []
+    assert len(first.push(torch.ones(4120))) == 2
+    assert len(second.push(torch.zeros(2560))) == 1
+    assert [p.shape[0] for p in prompts] == [3, 5, 3]
+    assert torch.equal(prompts[0], prompts[1][:3])
+    assert not torch.equal(prompts[0], prompts[2])
+    assert all(len(args[0]) == 1 for args, _ in engine.frontend.encode_audio.call_args_list)
+    engine.vllm_engine.encode.side_effect = RuntimeError("injected")
+    with pytest.raises(RuntimeError, match="injected"):
+        first.push(torch.ones(3000))
+    engine.vllm_engine.encode.side_effect = encode
+    step, = first.push(torch.ones(3000))
+    assert step["step"] == 3
+    with pytest.raises(ValueError, match="Partial"):
+        first.finish()
+    tail, = first.finish(pad_final_chunk=True)
+    assert tail["step"] == 4 and tail["end_sample"] == 8120
+    with pytest.raises(ValueError, match="closed"):
+        first.push([])
+    assert second.finish() == []
+    engine.jev_precision = "reference"
+    with pytest.raises(ValueError, match="native"):
+        model.streaming_session(task="noul", question="Speech?")

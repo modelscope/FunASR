@@ -221,7 +221,7 @@ FunASR's vLLM integration splits the ASR model into two independently running co
 | Paraformer | No LLM | — | ✗ Non-autoregressive |
 | SenseVoice | No LLM | — | ✗ Encoder-decoder |
 
-For Jev, pass decision dictionaries to `AutoModelVLLM.generate`. FunASR applies the Choice, Noul (yes/no) or Score head to the hidden states returned by vLLM. Each result contains the request `key` and its `decision`. Jev-Tiny also supports one decision per 160 ms of a file.
+For Jev, pass decision dictionaries to `AutoModelVLLM.generate`. FunASR applies the Choice, Noul (yes/no) or Score head to the hidden states returned by vLLM. Each result contains the request `key` and its `decision`. Jev-Tiny also supports one decision per 160 ms of a file. For incoming waveforms, open a [native Jev-Tiny packet session](../examples/qwen_audio_jev/README.md#jev-live).
 
 ### Key Implementation Details
 
