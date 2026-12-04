@@ -3,6 +3,7 @@ import importlib.util
 import io
 from pathlib import Path
 import struct
+import subprocess
 import sys
 import tempfile
 import types
@@ -223,6 +224,62 @@ class TestLoadAudioBytes(unittest.TestCase):
 
         expected = samples.astype(np.float32) / 32768.0
         np.testing.assert_allclose(actual, expected, atol=1e-6, rtol=0)
+
+    @unittest.skipUnless(LOAD_UTILS.is_ffmpeg_installed(), "ffmpeg is required")
+    def test_ffmpeg_fallback_does_not_double_resample_container(self):
+        samples = _sine_pcm(44100, duration=0.25)
+        with tempfile.TemporaryDirectory() as tmpdir:
+            wav_path = Path(tmpdir) / "tone.wav"
+            m4a_path = Path(tmpdir) / "tone.m4a"
+            wav_path.write_bytes(_wav_bytes(samples, 44100))
+            subprocess.run(
+                ["ffmpeg", "-y", "-v", "error", "-i", str(wav_path), "-c:a", "aac", str(m4a_path)],
+                check=True,
+            )
+
+            for fs, audio_fs in ((8000, 16000), (16000, 8000), (24000, 16000)):
+                with self.subTest(fs=fs, audio_fs=audio_fs):
+                    expected = LOAD_UTILS._load_audio_ffmpeg(str(m4a_path), sr=fs)
+                    actual = LOAD_UTILS.load_audio_text_image_video(
+                        str(m4a_path), fs=fs, audio_fs=audio_fs
+                    )
+                    np.testing.assert_allclose(
+                        actual.detach().cpu().numpy(), expected, atol=1e-6, rtol=0
+                    )
+
+    @unittest.skipUnless(LOAD_UTILS.is_ffmpeg_installed(), "ffmpeg is required")
+    def test_ffmpeg_fallback_resamples_raw_pcm_once(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            for src_sr, dst_sr in ((8000, 16000), (16000, 8000)):
+                with self.subTest(src_sr=src_sr, dst_sr=dst_sr):
+                    pcm_path = Path(tmpdir) / f"tone_{src_sr}.pcm"
+                    pcm_path.write_bytes(_sine_pcm(src_sr, duration=0.1).tobytes())
+
+                    actual = LOAD_UTILS.load_audio_text_image_video(
+                        str(pcm_path), fs=dst_sr, audio_fs=src_sr
+                    )
+
+                    actual_np = actual.detach().cpu().numpy()
+                    self.assertEqual(len(actual_np), round(dst_sr * 0.1))
+                    self.assertTrue(np.isfinite(actual_np).all())
+                    self.assertGreater(float(np.max(np.abs(actual_np))), 0.1)
+
+    @unittest.skipUnless(LOAD_UTILS.is_ffmpeg_installed(), "ffmpeg is required")
+    def test_ffmpeg_fallback_stream_does_not_double_resample_without_torchaudio(self):
+        wav_data = _wav_bytes(_sine_pcm(16000, duration=0.1), 16000)
+        expected = LOAD_UTILS._load_audio_ffmpeg(io.BytesIO(wav_data), sr=8000)
+
+        with (
+            mock.patch.object(LOAD_UTILS, "torchaudio", None),
+            mock.patch("soundfile.read", side_effect=RuntimeError("soundfile failed")),
+        ):
+            actual = LOAD_UTILS.load_audio_text_image_video(
+                io.BytesIO(wav_data), fs=8000, audio_fs=16000
+            )
+
+        np.testing.assert_allclose(
+            actual.detach().cpu().numpy(), expected, atol=1e-6, rtol=0
+        )
 
     def test_corrupt_container_error_is_actionable(self):
         corrupt_wav = b"RIFF\x10\x00\x00\x00WAVEbroken"

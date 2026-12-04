@@ -140,10 +140,13 @@ def load_audio_text_image_video(
                 except:
                     if hasattr(data_or_path_or_list, "seek"):
                         data_or_path_or_list.seek(0)
-                    data_or_path_or_list = _load_audio_ffmpeg(data_or_path_or_list, sr=fs)
+                    data_or_path_or_list = _load_audio_ffmpeg(
+                        data_or_path_or_list, sr=fs, input_sr=audio_fs
+                    )
                     data_or_path_or_list = torch.from_numpy(
                         data_or_path_or_list
                     ).squeeze()  # [n_samples,]
+                    audio_fs = fs
         elif data_type == "text" and tokenizer is not None:
             with open(data_or_path_or_list, "r") as f:
                 data_or_path_or_list = tokenizer.encode(f.read().strip())
@@ -476,7 +479,7 @@ def load_audio(path, *, duration=-1):
     return torch.from_numpy(samples.copy())
 
 
-def _load_audio_ffmpeg(file, sr: int = 16000):
+def _load_audio_ffmpeg(file, sr: int = 16000, input_sr: int = None):
     """
     Open an audio file and read as mono waveform, resampling as necessary
 
@@ -487,6 +490,9 @@ def _load_audio_ffmpeg(file, sr: int = 16000):
 
     sr: int
         The sample rate to resample the audio if necessary
+
+    input_sr: int, optional
+        Source sample rate for headerless ``.pcm`` files. Defaults to ``sr``.
 
     Returns
     -------
@@ -506,9 +512,10 @@ def _load_audio_ffmpeg(file, sr: int = 16000):
     else:
         input_source = os.fspath(file)
     if isinstance(input_source, str) and input_source.lower().endswith('.pcm'):
+        pcm_sr = sr if input_sr is None else input_sr
         pcm_params = [
             "-f", "s16le",
-            "-ar", str(sr),
+            "-ar", str(pcm_sr),
             "-ac", "1"
         ]
 
