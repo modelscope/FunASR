@@ -187,17 +187,16 @@ class KwsCtcPrefixDecoder():
                     if s == 0:  # blank
                         n_pb, n_pnb, nodes = next_hyps[prefix]
                         n_pb = n_pb + pb * ps + pnb * ps
-                        nodes = [dict(n) for n in cur_nodes]
+                        nodes = cur_nodes.copy()
                         next_hyps[prefix] = (n_pb, n_pnb, nodes)
                     elif s == last:
                         if not math.isclose(pnb, 0.0, abs_tol=0.000001):
                             # Update *ss -> *s;
                             n_pb, n_pnb, nodes = next_hyps[prefix]
                             n_pnb = n_pnb + pnb * ps
-                            nodes = [dict(n) for n in cur_nodes]
+                            nodes = cur_nodes.copy()
                             if ps > nodes[-1]['prob']:  # update frame and prob
-                                nodes[-1]['prob'] = ps
-                                nodes[-1]['frame'] = t
+                                nodes[-1] = dict(nodes[-1], prob=ps, frame=t)
                             next_hyps[prefix] = (n_pb, n_pnb, nodes)
 
                         if not math.isclose(pb, 0.0, abs_tol=0.000001):
@@ -205,7 +204,7 @@ class KwsCtcPrefixDecoder():
                             n_prefix = prefix + (s, )
                             n_pb, n_pnb, nodes = next_hyps[n_prefix]
                             n_pnb = n_pnb + pb * ps
-                            nodes = [dict(n) for n in cur_nodes]
+                            nodes = cur_nodes.copy()
                             nodes.append(dict(token=s, frame=t,
                                               prob=ps))  # to record token prob
                             next_hyps[n_prefix] = (n_pb, n_pnb, nodes)
@@ -214,10 +213,9 @@ class KwsCtcPrefixDecoder():
                         n_pb, n_pnb, nodes = next_hyps[n_prefix]
                         if nodes:
                             if ps > nodes[-1]['prob']:  # update frame and prob
-                                nodes[-1]['prob'] = ps
-                                nodes[-1]['frame'] = t
+                                nodes[-1] = dict(nodes[-1], prob=ps, frame=t)
                         else:
-                            nodes = [dict(n) for n in cur_nodes]
+                            nodes = cur_nodes.copy()
                             nodes.append(dict(token=s, frame=t,
                                               prob=ps))  # to record token prob
                         n_pnb = n_pnb + pb * ps + pnb * ps
