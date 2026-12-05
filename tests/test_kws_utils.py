@@ -38,6 +38,20 @@ class KwsUtilsTest(unittest.TestCase):
         self.assertEqual(tokens, ("a", "中"))
         self.assertEqual(token_ids, (1, 2))
 
+    def test_beam_search_keeps_hypothesis_nodes_independent(self):
+        decoder = KwsCtcPrefixDecoder(_IdentityCtc(), "ab", ["<blank>", "a", "b"], {})
+        probs = torch.tensor([[0.3, 0.6, 0.1], [0.1, 0.3, 0.6], [0.08, 0.84, 0.08]])
+        lengths = torch.tensor([len(probs)])
+
+        hyps = decoder.beam_search(probs, lengths, decoder.keywords_idxset)
+        nodes = next(nodes for prefix, _, nodes in hyps if prefix == (1, 2))
+        self.assertEqual([node["frame"] for node in nodes], [0, 1])
+
+        detected, keyword, score = decoder._decode_inside(probs, lengths)
+        self.assertTrue(detected)
+        self.assertEqual(keyword, "ab")
+        self.assertAlmostEqual(score, 0.6)
+
     def test_empty_keyword_entries_do_not_produce_detections(self):
         token_list = ["<blank>", "<unk>", "小", "云"]
         for keywords in ("小云小云,", "小云小云, ,", ",小云小云", "小云小云,!!"):
