@@ -20118,18 +20118,18 @@
         feats_lens = []
         input = input.to(torch.float32)
         for i in range(batch_size):
+            input_len = input_lengths[i]
             if self.do_pad_trim:
                 feat = self.pad_or_trim(input[i], self.pad_samples)
+                input_len = (
+                    torch.clamp(input_len, max=self.pad_samples)
+                    if isinstance(input_len, torch.Tensor)
+                    else min(input_len, self.pad_samples)
+                )
             else:
                 feat = input[i]
-            feat, feat_len = self.log_mel_spectrogram(feat[None, :], input_lengths[i])
+            feat, feat_len = self.log_mel_spectrogram(feat[None, :], input_len)
             feats.append(feat[0])
-            feats_lens.append(feat_len)
-        feats_lens = torch.as_tensor(feats_lens)
-
-        if batch_size == 1:
-            feats_pad = feats[0][None, :, :]
-        else:
 </code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/whisper_frontend.py#L108" rel="noopener noreferrer" target="_blank">View full source →</a></details></div></div>
 <div class="api-detail" id="e319" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>WhisperFrontend.output_size() -&gt; int</code></h2><div class="dmod">funasr.frontends.whisper_frontend.WhisperFrontend · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/whisper_frontend.py#L67" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Output size.</p>
 </div><details class="src-block"><summary>Source code</summary><pre><code>    def output_size(self) -&gt; int:
@@ -20198,18 +20198,18 @@
         feats_lens = []
         input = input.to(torch.float32)
         for i in range(batch_size):
+            input_len = input_lengths[i]
             if self.do_pad_trim:
                 feat = self.pad_or_trim(input[i], self.pad_samples)
+                input_len = (
+                    torch.clamp(input_len, max=self.pad_samples)
+                    if isinstance(input_len, torch.Tensor)
+                    else min(input_len, self.pad_samples)
+                )
             else:
                 feat = input[i]
-            feat, feat_len = self.log_mel_spectrogram(feat[None, :], input_lengths[i])
+            feat, feat_len = self.log_mel_spectrogram(feat[None, :], input_len)
             feats.append(feat[0])
-            feats_lens.append(feat_len)
-        feats_lens = torch.as_tensor(feats_lens)
-
-        if batch_size == 1:
-            feats_pad = feats[0][None, :, :]
-        else:
 </code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/whisper_frontend.py#L108" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
 <div class="api-detail" id="e322" tabindex="-1"><span class="dtag badge-c">class</span><h2><code>SlidingWindow(win_length: int = 400, hop_length: int = 160, channels: int = 1, padding: int = None, fs=None)</code></h2><div class="dmod">funasr.frontends.windowing · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/windowing.py#L12" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Sliding Window.</p>
 <p>Provides a sliding window over a batched continuous raw audio tensor.</p>
