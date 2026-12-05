@@ -22244,7 +22244,7 @@
             probs = ctc_probs[t]  # (vocab_size,)
             # key: prefix, value (pb, pnb), default value(-inf, -inf)
             next_hyps = defaultdict(lambda: (0.0, 0.0, []))
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/kws_utils.py#L130" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.is_sublist(main_list, check_list)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/kws_utils.py#L237" rel="noopener noreferrer" target="_blank">L237</a><div class="mdoc"><p>Is sublist.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/kws_utils.py#L130" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.is_sublist(main_list, check_list)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/kws_utils.py#L235" rel="noopener noreferrer" target="_blank">L235</a><div class="mdoc"><p>Is sublist.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>main_list</code> — TODO.</li>
@@ -22272,7 +22272,7 @@
                     return i
         else:
             return -1
-</code></pre></details></div><div class="mblk"><code>.decode(x: torch.Tensor)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/kws_utils.py#L300" rel="noopener noreferrer" target="_blank">L300</a><div class="mdoc"><p>Get an initial state for decoding.</p>
+</code></pre></details></div><div class="mblk"><code>.decode(x: torch.Tensor)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/kws_utils.py#L298" rel="noopener noreferrer" target="_blank">L298</a><div class="mdoc"><p>Get an initial state for decoding.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>x (torch.Tensor)</code> — The encoded feature tensor</li>
@@ -22335,7 +22335,7 @@
             # key: prefix, value (pb, pnb), default value(-inf, -inf)
             next_hyps = defaultdict(lambda: (0.0, 0.0, []))
 </code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/kws_utils.py#L130" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e388" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>KwsCtcPrefixDecoder.is_sublist(main_list, check_list)</code></h2><div class="dmod">funasr.utils.kws_utils.KwsCtcPrefixDecoder · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/kws_utils.py#L237" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Is sublist.</p>
+<div class="api-detail" id="e388" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>KwsCtcPrefixDecoder.is_sublist(main_list, check_list)</code></h2><div class="dmod">funasr.utils.kws_utils.KwsCtcPrefixDecoder · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/kws_utils.py#L235" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Is sublist.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>main_list</code> — TODO.</li>
@@ -22364,7 +22364,7 @@
         else:
             return -1
 </code></pre></details></div>
-<div class="api-detail" id="e389" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>KwsCtcPrefixDecoder.decode(x: torch.Tensor)</code></h2><div class="dmod">funasr.utils.kws_utils.KwsCtcPrefixDecoder · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/kws_utils.py#L300" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Get an initial state for decoding.</p>
+<div class="api-detail" id="e389" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>KwsCtcPrefixDecoder.decode(x: torch.Tensor)</code></h2><div class="dmod">funasr.utils.kws_utils.KwsCtcPrefixDecoder · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/kws_utils.py#L298" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Get an initial state for decoding.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>x (torch.Tensor)</code> — The encoded feature tensor</li>
