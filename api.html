@@ -18625,11 +18625,11 @@
 <li><code>cmvn_file</code> — TODO.</li>
 <li><code>mc</code> — TODO.</li>
 </ul>
-</div><h3 class="mt">Methods</h3><div class="mblk"><code>.output_size() -&gt; int</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/default.py#L290" rel="noopener noreferrer" target="_blank">L290</a><div class="mdoc"><p>Output size.</p>
+</div><h3 class="mt">Methods</h3><div class="mblk"><code>.output_size() -&gt; int</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/default.py#L293" rel="noopener noreferrer" target="_blank">L293</a><div class="mdoc"><p>Output size.</p>
 </div><details class="src-block"><summary>Source</summary><pre><code>    def output_size(self) -&gt; int:
         """Output size."""
         return self.n_mels
-</code></pre></details></div><div class="mblk"><code>.forward(input: torch.Tensor, input_lengths: torch.Tensor) -&gt; Tuple[torch.Tensor, torch.Tensor]</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/default.py#L294" rel="noopener noreferrer" target="_blank">L294</a><div class="mdoc"><p>Forward pass for training.</p>
+</code></pre></details></div><div class="mblk"><code>.forward(input: torch.Tensor, input_lengths: torch.Tensor) -&gt; Tuple[torch.Tensor, torch.Tensor]</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/default.py#L297" rel="noopener noreferrer" target="_blank">L297</a><div class="mdoc"><p>Forward pass for training.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>input</code> — Input audio/text data.</li>
@@ -18665,13 +18665,13 @@
 
                 else:
                     # Select 1ch randomly
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/default.py#L294" rel="noopener noreferrer" target="_blank">View full source →</a></details></div></div>
-<div class="api-detail" id="e284" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>MultiChannelFrontend.output_size() -&gt; int</code></h2><div class="dmod">funasr.frontends.default.MultiChannelFrontend · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/default.py#L290" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Output size.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/default.py#L297" rel="noopener noreferrer" target="_blank">View full source →</a></details></div></div>
+<div class="api-detail" id="e284" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>MultiChannelFrontend.output_size() -&gt; int</code></h2><div class="dmod">funasr.frontends.default.MultiChannelFrontend · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/default.py#L293" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Output size.</p>
 </div><details class="src-block"><summary>Source code</summary><pre><code>    def output_size(self) -&gt; int:
         """Output size."""
         return self.n_mels
 </code></pre></details></div>
-<div class="api-detail" id="e285" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>MultiChannelFrontend.forward(input: torch.Tensor, input_lengths: torch.Tensor) -&gt; Tuple[torch.Tensor, torch.Tensor]</code></h2><div class="dmod">funasr.frontends.default.MultiChannelFrontend · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/default.py#L294" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Forward pass for training.</p>
+<div class="api-detail" id="e285" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>MultiChannelFrontend.forward(input: torch.Tensor, input_lengths: torch.Tensor) -&gt; Tuple[torch.Tensor, torch.Tensor]</code></h2><div class="dmod">funasr.frontends.default.MultiChannelFrontend · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/default.py#L297" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Forward pass for training.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>input</code> — Input audio/text data.</li>
@@ -18707,7 +18707,7 @@
 
                 else:
                     # Select 1ch randomly
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/default.py#L294" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/default.py#L297" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
 <div class="api-detail" id="e286" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>transform(Y, dtype=np.float32)</code></h2><div class="dmod">funasr.frontends.eend_ola_feature · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/eend_ola_feature.py#L10" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Transform.</p>
 <h4>Args:</h4>
 <ul>
