@@ -66,6 +66,8 @@ def test_log_mel_custom_log_base_preserves_dtype_and_autograd():
         False,
         np.bool_(True),
         torch.tensor(True),
+        torch.tensor(4.0 + 0.0j),
+        torch.tensor(4.0 + 2.0j),
         torch.tensor([2.0, 4.0]),
     ],
 )

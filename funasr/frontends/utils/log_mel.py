@@ -59,7 +59,7 @@ class LogMel(torch.nn.Module):
         self.mel_options = _mel_options
         if log_base is not None:
             if isinstance(log_base, torch.Tensor):
-                if log_base.dtype == torch.bool or log_base.numel() != 1:
+                if log_base.dtype == torch.bool or log_base.is_complex() or log_base.numel() != 1:
                     raise ValueError(
                         f"log_base must be a finite positive scalar != 1, got {log_base}"
                     )
