@@ -139,23 +139,32 @@
 <p>FunASR is the toolkit, not the checkpoint. Use an ASR model such as Fun-ASR for words, <a href="https://github.com/QwenAudio/SenseVoice">SenseVoice</a> for transcription and its supported speech/event labels, or <a href="https://github.com/modelscope/FunClip">FunClip</a> for transcript-based editing. Choose Jev when you can specify the question and the allowed answers. A decision is not free-form chat, a transcript, diarization or an event timestamp.</p>
 <p>For repeated requests on one CUDA GPU, <a href="#jev-vllm">reuse a vLLM engine across batches</a>.</p>
 <h2 id="prepare-the-environment-and-checkpoint">Prepare the environment and checkpoint</h2>
-<p>Use Bash on Linux with Git, Python 3.12, FFmpeg and one allocated BF16-capable NVIDIA GPU. Start in a new working directory. Use <strong>one dedicated Python virtual environment</strong> for the CUDA libraries, FunASR, Jev and the example. Creating another venv after checking CUDA can silently select the system's PyTorch instead.</p>
-<p>For x86-64 Linux with glibc 2.28+ and a CUDA 12.8-compatible NVIDIA driver, this is one way to prepare the pair. These downloads include large GPU libraries, not model weights. For a different driver, use the <a href="https://pytorch.org/get-started/locally/">official PyTorch installation instructions</a> inside the new venv. If you already activated a dedicated Python 3.12 venv with a working CUDA pair for this tutorial, skip this first block. Never install into a shared environment.</p>
+<p>Start in a new directory on x86-64 Linux with Bash, Git, Python 3.12 and FFmpeg. Tiny can run locally on CPU in float32. For full Jev, or to use BF16 with Tiny, select one allocated NVIDIA GPU. CPU support here is for the native Python runner, not vLLM.</p>
+<p>Use <strong>one dedicated environment</strong> throughout. Set <code>JEV_DEVICE</code> below to <code>cpu</code> for Tiny or <code>cuda:0</code> for the single-GPU path. The example installations fetch software, not weights. The CUDA wheels require glibc 2.28+ and a CUDA 12.8-compatible driver; for another driver use the <a href="https://pytorch.org/get-started/locally/">PyTorch instructions</a>.</p>
 <pre id="code-0"><code class="language-bash">set -eu
+export JEV_DEVICE=cpu  # or cuda:0
 python3.12 -m venv .venv
 source .venv/bin/activate
-python -m pip install --index-url https://download.pytorch.org/whl/cu128 torch==2.10.0 torchaudio==2.10.0
+case "$JEV_DEVICE" in
+  cpu)    wheel_index=cpu ;;
+  cuda:0) wheel_index=cu128 ;;
+  *) echo "Choose cpu or cuda:0" &gt;&amp;2; exit 2 ;;
+esac
+python -m pip install --index-url "https://download.pytorch.org/whl/$wheel_index" torch==2.10.0 torchaudio==2.10.0
 </code></pre>
 <p>In that same shell, with permission to fetch source and dependencies:</p>
 <pre id="code-1"><code class="language-bash">set -eu
-export CUDA_VISIBLE_DEVICES=0  # replace with the one physical GPU allocated to you
 python -c 'import sys; assert sys.prefix != sys.base_prefix and sys.version_info[:2] == (3, 12), "Activate a dedicated Python 3.12 venv"'
-python -c 'import torch, torchaudio; assert torch.version.cuda and torch.cuda.device_count() == 1 and torch.cuda.is_bf16_supported(), "Check the CUDA pair and allocated GPU"'
+python -c 'import torch, torchaudio'
+if [ "$JEV_DEVICE" = cuda:0 ]; then
+  export CUDA_VISIBLE_DEVICES=0  # replace with the one physical GPU allocated to you
+  python -c 'import torch; assert torch.version.cuda and torch.cuda.device_count() == 1 and torch.cuda.is_bf16_supported(), "Check the CUDA pair and allocated GPU"'
+fi
 ffmpeg -version
 git clone https://github.com/modelscope/FunASR.git
 git clone https://github.com/QwenAudio/Qwen-Audio-Jev.git
 export FUNASR_SOURCE="$PWD/FunASR" JEV_SOURCE="$PWD/Qwen-Audio-Jev"
-git -C "$JEV_SOURCE" switch --detach d8b50fd5b5f68356b8e96b9e5b4386071ae21f39
+git -C "$JEV_SOURCE" switch --detach d9687862e5fd5af0074fb3c111358bda09b0f116
 torch_pin=$(python -c 'from importlib.metadata import version; print(version("torch"))')
 audio_pin=$(python -c 'from importlib.metadata import version; print(version("torchaudio"))')
 python -m pip install "torch==$torch_pin" "torchaudio==$audio_pin" \
@@ -167,19 +176,20 @@ python -m pip check
 python -c 'import os; from huggingface_hub import snapshot_download; snapshot_download("FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny", revision="63057b786f90c0faf5a98ffaa285e05c9bb76a5d", local_dir=os.environ["JEV_CHECKPOINT"])'
 </code></pre>
 <h2 id="make-and-read-the-decision">Make and read the decision</h2>
-<p>In the same shell, run the <a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/d8b50fd5b5f68356b8e96b9e5b4386071ae21f39/examples/choice.json">official instrument question</a> on the bundled <code>examples/audios/choice.wav</code>. Inference can run offline once the code, dependencies and complete checkpoint are present. No microphone, upload or hosted service is needed.</p>
+<p>In the same shell, run the <a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/d9687862e5fd5af0074fb3c111358bda09b0f116/examples/choice.json">official instrument question</a> on the bundled <code>examples/audios/choice.wav</code>. Inference can run offline once the code, dependencies and complete checkpoint are present. No microphone, upload or hosted service is needed.</p>
 <pre id="code-3"><code class="language-bash">export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
 python "$FUNASR_SOURCE/examples/qwen_audio_jev/classify_instrument.py" \
-  --jev-source "$JEV_SOURCE" --checkpoint "$JEV_CHECKPOINT" --output decision.json
+  --device "$JEV_DEVICE" --jev-source "$JEV_SOURCE" --checkpoint "$JEV_CHECKPOINT" --output decision.json
 python -c 'import json; r=json.load(open("decision.json")); print(r["decision"]["answers"]["instrument_family"]["choice"])'
 </code></pre>
 <p>Success is exit 0 and a new JSON file. The outer <code>key</code> identifies the request (<code>instrument-demo</code>); the inner <code>instrument_family</code> identifies the question. Its <code>choice</code> is a string from the supplied options. Tiny returned <code>bass</code> on this example. This single result is not an accuracy estimate; a forced choice can be wrong even if every candidate is unsuitable.</p>
-<p>The demo was exercised with the public Tiny revision above on one NVIDIA L20Z, Python 3.12.3, an existing environment and a verified local snapshot, with networking disabled. This was not a clean-install test or a benchmark.</p>
+<p>The same Tiny snapshot returned <code>bass</code> on CPU with no visible GPU and on one NVIDIA L20Z. Both runs were offline on x86-64 Linux with Python 3.12.3, CUDA builds of PyTorch/TorchAudio 2.10.0 and Transformers 5.3.0. This checks one clip, not accuracy, speed or a fresh CPU-wheel installation.</p>
 <h2 id="application-contract">Application contract</h2>
+<p>For native CPU inference, pass <code>device="cpu"</code> to <code>AutoModel</code> and use the Tiny checkpoint. Older Jev runners accept only one GPU, so use the source revision in the setup above. Requesting an unavailable CUDA device does not opt into CPU inference. The output keys are the same on both devices; probability values need not be identical.</p>
 <ul>
 <li>Construct <code>AutoModel(model="Qwen-Audio-Jev", jev_checkpoint=local_path, device="cuda:0", disable_update=True)</code>. Both variants use the same registry name. To use full Jev, point to its own <a href="https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev/tree/b75807fcec42050ab711902df7d75e9ecf4c0f95">complete checkpoint</a>. This path uses the official runner with Transformers 5.3.0, not a separate native Transformers PR.</li>
 <li>Call <code>generate(input=request, key="instrument-demo", jev_base_dir=...)</code> with a decision dictionary, not an audio URL. Resolve the example's relative audio paths against the official checkout's <code>examples/</code> directory. Accept only local audio the user authorized. Read <code>rows[0]["decision"]["answers"][question_id]</code>, not the ASR field <code>text</code>. A model answer is not authorization to act.</li>
-<li>Use <code>choice</code> for named alternatives, <code>noul</code> for a binary judgment and <code>score</code> for an ordered rubric. See the <a href="https://github.com/QwenAudio/Qwen-Audio-Jev/tree/d8b50fd5b5f68356b8e96b9e5b4386071ae21f39/examples">task-specific fixtures</a>; the outputs are not interchangeable confidence scores. Tiny alone supports step-by-step decisions on one file, every 160 ms. Set <code>pad_final_chunk=True</code> to accept an incomplete last step. This is not a microphone session.</li>
+<li>Use <code>choice</code> for named alternatives, <code>noul</code> for a binary judgment and <code>score</code> for an ordered rubric. See the <a href="https://github.com/QwenAudio/Qwen-Audio-Jev/tree/d9687862e5fd5af0074fb3c111358bda09b0f116/examples">task-specific fixtures</a>; the outputs are not interchangeable confidence scores. Tiny alone supports step-by-step decisions on one file, every 160 ms. Set <code>pad_final_chunk=True</code> to accept an incomplete last step. This is not a microphone session.</li>
 <li>This <code>AutoModel</code> adapter processes a list in order with a fresh local worker per request. It is not a warm batched server; if a request raises, the list is not partially returned. Bound concurrency and track each request separately in an application. The ASR WebSocket and transcription endpoint do not serve this contract.</li>
 <li>To match decisions to jobs, call <code>generate(input=[request_a, request_b], key=["job-a", "job-b"], jev_base_dir=...)</code>. Each result carries the corresponding string in <code>row["key"]</code>, independently of its inner <code>question_id</code>. Supply one nonempty string per request; a length mismatch fails before the first worker runs. Omitting <code>key</code> generates identifiers; a single string labels every row alike, so don't use it to distinguish jobs.</li>
 <li>Write <code>decision.json</code> to a new path <strong>outside the checkpoint</strong>. Its directory must already exist, be writable, and support hard links (a local Linux filesystem works). An existing output, including a dangling symlink, or a path inside the checkpoint is rejected before inference with exit 2. A write failure such as a full disk does not publish a partial decision; another process's output is never replaced.</li>
