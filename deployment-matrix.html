@@ -38,7 +38,7 @@
 <a href="https://www.funasr.com/en/donors.html">Donors</a>
 </nav>
 <div class="header-actions">
-<a class="icon-link" href="https://www.funasr.com/docs/deployment-matrix.html" title="简体中文">
+<a class="icon-link" href="zh/deployment-matrix.html" title="简体中文">
 <img alt="" src="assets/lucide/languages.ae9048feb2c7.svg"/>
 <span>中文</span>
 </a>
@@ -56,11 +56,11 @@
 <details open="">
 <summary>Get started</summary>
 <nav aria-label="Get started">
-<a href="https://www.funasr.com/en/docs/native-transformers.html">Transformers quickstart</a>
+<a href="native-transformers.html">Transformers quickstart</a>
 <a href="https://www.funasr.com/en/docs/installation.html">Installation &amp; environment checks</a>
-<a href="https://www.funasr.com/en/docs/quickstart.html">Your first transcription</a>
+<a href="tutorial.html">Your first transcription</a>
 <a href="https://www.funasr.com/en/docs/python-api.html">Python SDK: AutoModel</a>
-<a href="https://www.funasr.com/en/docs/model-selection.html">Choose your first model</a>
+<a href="model-selection.html">Choose your first model</a>
 <a href="https://www.funasr.com/en/docs/command-line.html">Command-line transcription</a>
 <a href="https://www.funasr.com/en/docs/migration.html">Migrate from Whisper &amp; cloud APIs</a>
 </nav>
@@ -68,8 +68,8 @@
 <details open="">
 <summary>Models &amp; capabilities</summary>
 <nav aria-label="Models &amp; capabilities">
-<a href="https://www.funasr.com/en/docs/qwen-audio-jev.html">Qwen-Audio-Jev audio decisions and vLLM inference</a>
-<a href="https://www.funasr.com/en/docs/moss-transcribe-diarize.html">MOSS transcription &amp; diarization</a>
+<a href="qwen-audio-jev.html">Qwen-Audio-Jev audio decisions and vLLM inference</a>
+<a href="moss-transcribe-diarize.html">MOSS transcription &amp; diarization</a>
 <a href="https://www.funasr.com/en/docs/model-zoo.html">Model Zoo</a>
 <a href="https://www.funasr.com/en/docs/streaming-vad.html">Streaming voice activity detection</a>
 <a href="https://www.funasr.com/en/docs/keyword-spotting.html">Keyword spotting</a>
@@ -79,8 +79,9 @@
 <details open="">
 <summary>Train &amp; extend</summary>
 <nav aria-label="Train &amp; extend">
-<a href="https://www.funasr.com/en/docs/training.html">Fine-tuning &amp; evaluation</a>
-<a href="https://www.funasr.com/en/docs/model-registration.html">Custom model registration</a>
+<a href="training.html">Fine-tuning &amp; evaluation</a>
+<a href="qwen-audio-jev-finetuning.html">Fine-tune Qwen-Audio-Jev on labeled audio</a>
+<a href="model-registration.html">Custom model registration</a>
 </nav>
 </details>
 <details open="">
@@ -90,8 +91,8 @@
 <a href="https://www.funasr.com/en/docs/runtime-guide.html">Serving entry points</a>
 <a href="https://www.funasr.com/en/docs/http-server.html">Python HTTP service</a>
 <a href="https://www.funasr.com/en/docs/kubernetes.html">Kubernetes deployment</a>
-<a aria-current="page" href="https://www.funasr.com/en/docs/deployment-matrix.html">Runtime &amp; deployment matrix</a>
-<a href="https://www.funasr.com/en/docs/vllm.html">vLLM split-engine inference</a>
+<a aria-current="page" href="deployment-matrix.html">Runtime &amp; deployment matrix</a>
+<a href="vllm.html">vLLM split-engine inference</a>
 <a href="https://www.funasr.com/en/docs/official-native-vllm.html">Official native vLLM functional validation (2026-09-07)</a>
 <a href="https://www.funasr.com/en/docs/native-vllm.html">Historical community native vLLM record (2026-08-13)</a>
 </nav>
@@ -102,14 +103,14 @@
 <a href="https://www.funasr.com/en/docs/troubleshooting.html">Troubleshooting</a>
 <a href="https://www.funasr.com/en/docs/security.html">Service security boundaries</a>
 <a href="https://www.funasr.com/en/docs/benchmark-method.html">Reproducible performance tests</a>
-<a href="https://www.funasr.com/en/docs/historical-asr-benchmark.html">Historical ASR benchmark</a>
+<a href="benchmark.html">Historical ASR benchmark</a>
 <a href="https://www.funasr.com/en/docs/realtime-benchmark.html">Realtime WebSocket benchmarking</a>
 </nav>
 </details>
 <details open="">
 <summary>Applications &amp; ecosystem</summary>
 <nav aria-label="Applications &amp; ecosystem">
-<a href="https://www.funasr.com/en/docs/agent-integration.html">Agent integration</a>
+<a href="agent.html">Agent integration</a>
 <a href="https://www.funasr.com/en/docs/use-cases.html">Use cases &amp; examples</a>
 <a href="https://www.funasr.com/en/docs/community.html">Community integrations</a>
 <a href="https://www.funasr.com/en/docs/repositories.html">Repositories &amp; contribution paths</a>
@@ -148,7 +149,7 @@
 <tr>
 <td>Native Transformers</td>
 <td>First Nano transcript, notebooks and Hugging Face Python applications</td>
-<td><a href="https://www.funasr.com/en/docs/native-transformers.html">Native Fun-ASR-Nano guide</a></td>
+<td><a href="native-transformers.html">Native Fun-ASR-Nano guide</a></td>
 <td>Released <strong>5.17.0</strong>, official <code>-hf</code> checkpoint, CPU examples and batching. Python inference, not an HTTP or realtime server.</td>
 </tr>
 <tr>
@@ -202,19 +203,19 @@
 <tr>
 <td>vLLM acceleration</td>
 <td>Native file transcription or split-engine LLM decoding with Fun-ASR-Nano</td>
-<td><a href="https://www.funasr.com/en/docs/official-native-vllm.html">Official native validation</a>; <a href="https://www.funasr.com/en/docs/vllm.html">split-engine guide</a></td>
+<td><a href="https://www.funasr.com/en/docs/official-native-vllm.html">Official native validation</a>; <a href="vllm.html">split-engine guide</a></td>
 <td>Native: official a4362c94 local snapshot, vLLM 0.27.1, existing-environment functional smoke only, not clean-install or capacity validation. Does not apply to non-autoregressive Paraformer.</td>
 </tr>
 <tr>
 <td>Jev audio decisions</td>
 <td>Reuse <code>AutoModelVLLM</code> across batches of local Choice, Noul or Score requests</td>
-<td><a href="https://www.funasr.com/en/docs/qwen-audio-jev.html#jev-vllm">Jev vLLM setup and batch example</a></td>
+<td><a href="qwen-audio-jev.html#jev-vllm">Jev vLLM setup and batch example</a></td>
 <td>One BF16-capable NVIDIA GPU and a local Jev or Jev-Tiny checkpoint. Tiny also supports 160 ms decisions from an audio file.</td>
 </tr>
 <tr>
 <td>MOSS-Transcribe-Diarize</td>
 <td>Long-form multi-speaker transcription with timestamps and speaker labels</td>
-<td><a href="https://www.funasr.com/en/docs/moss-transcribe-diarize.html">Third-party MOSS deployment guide</a></td>
+<td><a href="moss-transcribe-diarize.html">Third-party MOSS deployment guide</a></td>
 <td>OpenMOSS Apache-2.0 model integrated with FunASR <code>AutoModel</code>; choose local HF (<code>backend="hf"</code>), vLLM (<code>backend="vllm"</code>), or SGLang Omni (<code>backend="sglang"</code>). The model remains published and maintained by OpenMOSS.</td>
 </tr>
 <tr>
@@ -245,7 +246,7 @@
 </table>
 <span data-legacy-doc-anchor="common-choices" id="choices"></span><h2 id="common-choices">Common choices</h2>
 <h3 id="i-want-to-try-funasr-in-five-minutes">I want to try FunASR in five minutes</h3>
-<p>Use the <a href="https://github.com/modelscope/FunASR/blob/main/examples/colab">Colab quickstart</a> when you want a browser-only smoke test, or use the Python API from the README for local work. It is the shortest route for validating installation, model download, device selection, and basic output shape. If you are unsure which model to start with, use the <a href="https://www.funasr.com/en/docs/model-selection.html">model selection guide</a>.</p>
+<p>Use the <a href="https://github.com/modelscope/FunASR/blob/main/examples/colab">Colab quickstart</a> when you want a browser-only smoke test, or use the Python API from the README for local work. It is the shortest route for validating installation, model download, device selection, and basic output shape. If you are unsure which model to start with, use the <a href="model-selection.html">model selection guide</a>.</p>
 <h3 id="i-want-a-local-replacement-for-cloud-transcription">I want a local replacement for cloud transcription</h3>
 <p>Use the OpenAI-compatible API. It exposes <code>/v1/audio/transcriptions</code>, <code>/v1/models</code>, <code>/health</code>, and Swagger docs. Start with <code>sensevoice</code>, run <code>examples/openai_api/smoke_test.sh</code> or <code>examples/openai_api/smoke_test.py</code>, then connect existing SDK or HTTP clients using <a href="https://github.com/modelscope/FunASR/blob/main/examples/openai_api/CLIENTS.md">client recipes</a> and <a href="https://www.funasr.com/en/docs/javascript.html">JavaScript/TypeScript recipes</a>. For browser upload or microphone demos, use the <a href="https://www.funasr.com/en/docs/gradio.html">Gradio browser demo</a>. For Dify, n8n, HTTP nodes, or webhook workers, follow the <a href="https://www.funasr.com/en/docs/workflows.html">workflow recipes</a>. For API gateways, developer portals, and schema-driven imports, use the <a href="https://www.funasr.com/en/docs/service-api.html">OpenAPI spec</a>. Before sharing the service, review the <a href="https://www.funasr.com/en/docs/security.html">security and gateway guide</a>.</p>
 <h3 id="i-already-run-xinference">I already run Xinference</h3>
@@ -311,7 +312,7 @@ and whether hotwords are post-recognition corrections or decoder-time biasing.</
 <span data-legacy-doc-anchor="when-to-open-an-issue" id="help"></span><h2 id="when-to-open-an-issue">When to open an issue</h2>
 <p>Use <a href="https://github.com/modelscope/FunASR/issues/new?template=deployment_help.md">Deployment Help</a> for runtime, Docker, vLLM, Triton, Android, browser, or agent integration problems. Include your deployment path, exact command/config, logs, model, device, and audio characteristics.</p></article>
 <nav aria-label="Adjacent documents" class="docs-next">
-<a href="https://www.funasr.com/en/docs/kubernetes.html">← Kubernetes deployment</a><a href="https://www.funasr.com/en/docs/vllm.html">vLLM split-engine inference →</a> </nav>
+<a href="https://www.funasr.com/en/docs/kubernetes.html">← Kubernetes deployment</a><a href="vllm.html">vLLM split-engine inference →</a> </nav>
 </div>
 <aside class="docs-toc"><strong>On this page</strong><div class="toc">
 <ul>

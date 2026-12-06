@@ -38,7 +38,7 @@
 <a href="https://www.funasr.com/en/donors.html">Donors</a>
 </nav>
 <div class="header-actions">
-<a class="icon-link" href="https://www.funasr.com/docs/training.html" title="简体中文">
+<a class="icon-link" href="zh/training.html" title="简体中文">
 <img alt="" src="assets/lucide/languages.ae9048feb2c7.svg"/>
 <span>中文</span>
 </a>
@@ -56,11 +56,11 @@
 <details open="">
 <summary>Get started</summary>
 <nav aria-label="Get started">
-<a href="https://www.funasr.com/en/docs/native-transformers.html">Transformers quickstart</a>
+<a href="native-transformers.html">Transformers quickstart</a>
 <a href="https://www.funasr.com/en/docs/installation.html">Installation &amp; environment checks</a>
-<a href="https://www.funasr.com/en/docs/quickstart.html">Your first transcription</a>
+<a href="tutorial.html">Your first transcription</a>
 <a href="https://www.funasr.com/en/docs/python-api.html">Python SDK: AutoModel</a>
-<a href="https://www.funasr.com/en/docs/model-selection.html">Choose your first model</a>
+<a href="model-selection.html">Choose your first model</a>
 <a href="https://www.funasr.com/en/docs/command-line.html">Command-line transcription</a>
 <a href="https://www.funasr.com/en/docs/migration.html">Migrate from Whisper &amp; cloud APIs</a>
 </nav>
@@ -68,8 +68,8 @@
 <details open="">
 <summary>Models &amp; capabilities</summary>
 <nav aria-label="Models &amp; capabilities">
-<a href="https://www.funasr.com/en/docs/qwen-audio-jev.html">Qwen-Audio-Jev audio decisions and vLLM inference</a>
-<a href="https://www.funasr.com/en/docs/moss-transcribe-diarize.html">MOSS transcription &amp; diarization</a>
+<a href="qwen-audio-jev.html">Qwen-Audio-Jev audio decisions and vLLM inference</a>
+<a href="moss-transcribe-diarize.html">MOSS transcription &amp; diarization</a>
 <a href="https://www.funasr.com/en/docs/model-zoo.html">Model Zoo</a>
 <a href="https://www.funasr.com/en/docs/streaming-vad.html">Streaming voice activity detection</a>
 <a href="https://www.funasr.com/en/docs/keyword-spotting.html">Keyword spotting</a>
@@ -79,8 +79,9 @@
 <details open="">
 <summary>Train &amp; extend</summary>
 <nav aria-label="Train &amp; extend">
-<a aria-current="page" href="https://www.funasr.com/en/docs/training.html">Fine-tuning &amp; evaluation</a>
-<a href="https://www.funasr.com/en/docs/model-registration.html">Custom model registration</a>
+<a aria-current="page" href="training.html">Fine-tuning &amp; evaluation</a>
+<a href="qwen-audio-jev-finetuning.html">Fine-tune Qwen-Audio-Jev on labeled audio</a>
+<a href="model-registration.html">Custom model registration</a>
 </nav>
 </details>
 <details open="">
@@ -90,8 +91,8 @@
 <a href="https://www.funasr.com/en/docs/runtime-guide.html">Serving entry points</a>
 <a href="https://www.funasr.com/en/docs/http-server.html">Python HTTP service</a>
 <a href="https://www.funasr.com/en/docs/kubernetes.html">Kubernetes deployment</a>
-<a href="https://www.funasr.com/en/docs/deployment-matrix.html">Runtime &amp; deployment matrix</a>
-<a href="https://www.funasr.com/en/docs/vllm.html">vLLM split-engine inference</a>
+<a href="deployment-matrix.html">Runtime &amp; deployment matrix</a>
+<a href="vllm.html">vLLM split-engine inference</a>
 <a href="https://www.funasr.com/en/docs/official-native-vllm.html">Official native vLLM functional validation (2026-09-07)</a>
 <a href="https://www.funasr.com/en/docs/native-vllm.html">Historical community native vLLM record (2026-08-13)</a>
 </nav>
@@ -102,14 +103,14 @@
 <a href="https://www.funasr.com/en/docs/troubleshooting.html">Troubleshooting</a>
 <a href="https://www.funasr.com/en/docs/security.html">Service security boundaries</a>
 <a href="https://www.funasr.com/en/docs/benchmark-method.html">Reproducible performance tests</a>
-<a href="https://www.funasr.com/en/docs/historical-asr-benchmark.html">Historical ASR benchmark</a>
+<a href="benchmark.html">Historical ASR benchmark</a>
 <a href="https://www.funasr.com/en/docs/realtime-benchmark.html">Realtime WebSocket benchmarking</a>
 </nav>
 </details>
 <details open="">
 <summary>Applications &amp; ecosystem</summary>
 <nav aria-label="Applications &amp; ecosystem">
-<a href="https://www.funasr.com/en/docs/agent-integration.html">Agent integration</a>
+<a href="agent.html">Agent integration</a>
 <a href="https://www.funasr.com/en/docs/use-cases.html">Use cases &amp; examples</a>
 <a href="https://www.funasr.com/en/docs/community.html">Community integrations</a>
 <a href="https://www.funasr.com/en/docs/repositories.html">Repositories &amp; contribution paths</a>
@@ -133,7 +134,7 @@
 <nav aria-label="Breadcrumbs" class="breadcrumbs"><a href="https://www.funasr.com/en/">FunASR</a><span>/</span><a href="https://www.funasr.com/en/docs/">Docs</a><span>/</span><span>Fine-tuning &amp; evaluation</span></nav>
 <header class="docs-title"><h1>Fine-tuning &amp; evaluation</h1><a class="source-link" data-source-link="" href="https://github.com/modelscope/FunASR/blob/main/docs/training.md">View / edit source ↗</a></header>
 <article class="docs-article"><div class="source-title-anchor" id="training-and-adaptation"></div>
-<p><a href="https://www.funasr.com/docs/training.html">简体中文</a> | <a href="https://www.funasr.com/en/docs/quickstart.html">Documentation</a> | <a href="https://www.funasr.com/en/docs/model-registration.html">Model registration</a> | <a href="https://www.funasr.com/en/docs/model-selection.html">Model selection</a></p>
+<p><a href="zh/training.html">简体中文</a> | <a href="tutorial.html">Documentation</a> | <a href="model-registration.html">Model registration</a> | <a href="model-selection.html">Model selection</a></p>
 <p>This guide connects the checked-in recipes to their dataset and trainer implementations. Commands assume the repository root and an environment with this checkout and the selected recipe's dependencies installed. They are templates for your own data and reviewed model assets, not evidence that full training, convergence, GPU memory use, or export has been tested.</p>
 <span data-legacy-doc-anchor="choose-the-work" id="overview"></span><h2 id="choose-the-work">Choose the Work</h2>
 <table>
@@ -148,7 +149,7 @@
 <tr>
 <td>Inference</td>
 <td>No weights change; decode existing audio</td>
-<td><a href="https://www.funasr.com/en/docs/quickstart.html">Inference tutorial</a></td>
+<td><a href="tutorial.html">Inference tutorial</a></td>
 </tr>
 <tr>
 <td>Adaptation</td>
@@ -189,7 +190,7 @@
 </tr>
 <tr>
 <td>Qwen-Audio-Jev / Jev-Tiny</td>
-<td><a href="https://github.com/modelscope/FunASR/blob/main/examples/qwen_audio_jev/finetune/README.md">Single-GPU fine-tuning</a>, <a href="https://github.com/modelscope/FunASR/blob/main/examples/qwen_audio_jev/finetune/task-guide.md">labelled data and evaluation</a></td>
+<td><a href="qwen-audio-jev-finetuning.html">Single-GPU fine-tuning</a>, <a href="https://github.com/modelscope/FunASR/blob/main/examples/qwen_audio_jev/finetune/task-guide.md">labelled data and evaluation</a></td>
 <td>Trains audio decision heads with separate train and validation manifests. Tiny also supports supervision every 160 ms.</td>
 </tr>
 <tr>
@@ -286,7 +287,7 @@ print(model.generate(input="data/audio/heldout.wav"))
 <p>Then decode an untouched held-out set with the same normalization and CER/WER unit definition for baseline and adapted weights. Report per-domain/language results as well as aggregate scores, retained-task regressions, data counts and checkpoint identity. Training loss or trainer validation accuracy is not automatically transcription CER/WER. <a href="https://github.com/modelscope/FunASR/blob/main/examples/industrial_data_pretraining/fun_asr_nano/docs/finetune.md">Nano's fine-tuning guide</a> retains the decoding/normalization/scoring references; <a href="https://github.com/modelscope/FunASR/blob/main/examples/industrial_data_pretraining/fun_asr_nano/decode.py">decode.py</a> uses VAD and <code>remote_code="./model.py"</code>, so it assumes the recipe working directory. That <a href="https://github.com/modelscope/FunASR/blob/main/examples/industrial_data_pretraining/fun_asr_nano/model.py">legacy local class</a> can replace the <a href="https://github.com/modelscope/FunASR/blob/main/funasr/models/fun_asr_nano/model.py">built-in Nano class</a>. Do not assume it preserves built-in LoRA support; verify the active class, adapter injection and loaded keys before evaluation.</p>
 <p>Export is a separate compatibility task. <a href="https://github.com/modelscope/FunASR/blob/main/examples/industrial_data_pretraining/sense_voice/export.py">SenseVoice's ONNX example</a>, <a href="https://github.com/modelscope/FunASR/blob/main/examples/industrial_data_pretraining/paraformer/export.py">Paraformer export example</a> and <a href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/export_utils.py">export utility</a> are entry points, not universal support promises. The Paraformer example itself selects a contextual checkpoint; inspect and deliberately choose your model. Model-specific export hooks, tokenizer/frontend assets, dynamic shapes and runtime decoding all need validation. Compare the exported runtime against Python on held-out inputs before deployment. No full training, quality benchmark, real-checkpoint resume, model download or export run was performed for this documentation change.</p></article>
 <nav aria-label="Adjacent documents" class="docs-next">
-<a href="https://www.funasr.com/en/docs/speaker-emotion.html">← Speakers and emotion tags</a><a href="https://www.funasr.com/en/docs/model-registration.html">Custom model registration →</a> </nav>
+<a href="https://www.funasr.com/en/docs/speaker-emotion.html">← Speakers and emotion tags</a><a href="qwen-audio-jev-finetuning.html">Fine-tune Qwen-Audio-Jev on labeled audio →</a> </nav>
 </div>
 <aside class="docs-toc"><strong>On this page</strong><div class="toc">
 <ul>

@@ -38,7 +38,7 @@
 <a href="https://www.funasr.com/en/donors.html">Donors</a>
 </nav>
 <div class="header-actions">
-<a class="icon-link" href="https://www.funasr.com/docs/agent-integration.html" title="简体中文">
+<a class="icon-link" href="zh/agent.html" title="简体中文">
 <img alt="" src="assets/lucide/languages.ae9048feb2c7.svg"/>
 <span>中文</span>
 </a>
@@ -56,11 +56,11 @@
 <details open="">
 <summary>Get started</summary>
 <nav aria-label="Get started">
-<a href="https://www.funasr.com/en/docs/native-transformers.html">Transformers quickstart</a>
+<a href="native-transformers.html">Transformers quickstart</a>
 <a href="https://www.funasr.com/en/docs/installation.html">Installation &amp; environment checks</a>
-<a href="https://www.funasr.com/en/docs/quickstart.html">Your first transcription</a>
+<a href="tutorial.html">Your first transcription</a>
 <a href="https://www.funasr.com/en/docs/python-api.html">Python SDK: AutoModel</a>
-<a href="https://www.funasr.com/en/docs/model-selection.html">Choose your first model</a>
+<a href="model-selection.html">Choose your first model</a>
 <a href="https://www.funasr.com/en/docs/command-line.html">Command-line transcription</a>
 <a href="https://www.funasr.com/en/docs/migration.html">Migrate from Whisper &amp; cloud APIs</a>
 </nav>
@@ -68,8 +68,8 @@
 <details open="">
 <summary>Models &amp; capabilities</summary>
 <nav aria-label="Models &amp; capabilities">
-<a href="https://www.funasr.com/en/docs/qwen-audio-jev.html">Qwen-Audio-Jev audio decisions and vLLM inference</a>
-<a href="https://www.funasr.com/en/docs/moss-transcribe-diarize.html">MOSS transcription &amp; diarization</a>
+<a href="qwen-audio-jev.html">Qwen-Audio-Jev audio decisions and vLLM inference</a>
+<a href="moss-transcribe-diarize.html">MOSS transcription &amp; diarization</a>
 <a href="https://www.funasr.com/en/docs/model-zoo.html">Model Zoo</a>
 <a href="https://www.funasr.com/en/docs/streaming-vad.html">Streaming voice activity detection</a>
 <a href="https://www.funasr.com/en/docs/keyword-spotting.html">Keyword spotting</a>
@@ -79,8 +79,9 @@
 <details open="">
 <summary>Train &amp; extend</summary>
 <nav aria-label="Train &amp; extend">
-<a href="https://www.funasr.com/en/docs/training.html">Fine-tuning &amp; evaluation</a>
-<a href="https://www.funasr.com/en/docs/model-registration.html">Custom model registration</a>
+<a href="training.html">Fine-tuning &amp; evaluation</a>
+<a href="qwen-audio-jev-finetuning.html">Fine-tune Qwen-Audio-Jev on labeled audio</a>
+<a href="model-registration.html">Custom model registration</a>
 </nav>
 </details>
 <details open="">
@@ -90,8 +91,8 @@
 <a href="https://www.funasr.com/en/docs/runtime-guide.html">Serving entry points</a>
 <a href="https://www.funasr.com/en/docs/http-server.html">Python HTTP service</a>
 <a href="https://www.funasr.com/en/docs/kubernetes.html">Kubernetes deployment</a>
-<a href="https://www.funasr.com/en/docs/deployment-matrix.html">Runtime &amp; deployment matrix</a>
-<a href="https://www.funasr.com/en/docs/vllm.html">vLLM split-engine inference</a>
+<a href="deployment-matrix.html">Runtime &amp; deployment matrix</a>
+<a href="vllm.html">vLLM split-engine inference</a>
 <a href="https://www.funasr.com/en/docs/official-native-vllm.html">Official native vLLM functional validation (2026-09-07)</a>
 <a href="https://www.funasr.com/en/docs/native-vllm.html">Historical community native vLLM record (2026-08-13)</a>
 </nav>
@@ -102,14 +103,14 @@
 <a href="https://www.funasr.com/en/docs/troubleshooting.html">Troubleshooting</a>
 <a href="https://www.funasr.com/en/docs/security.html">Service security boundaries</a>
 <a href="https://www.funasr.com/en/docs/benchmark-method.html">Reproducible performance tests</a>
-<a href="https://www.funasr.com/en/docs/historical-asr-benchmark.html">Historical ASR benchmark</a>
+<a href="benchmark.html">Historical ASR benchmark</a>
 <a href="https://www.funasr.com/en/docs/realtime-benchmark.html">Realtime WebSocket benchmarking</a>
 </nav>
 </details>
 <details open="">
 <summary>Applications &amp; ecosystem</summary>
 <nav aria-label="Applications &amp; ecosystem">
-<a aria-current="page" href="https://www.funasr.com/en/docs/agent-integration.html">Agent integration</a>
+<a aria-current="page" href="agent.html">Agent integration</a>
 <a href="https://www.funasr.com/en/docs/use-cases.html">Use cases &amp; examples</a>
 <a href="https://www.funasr.com/en/docs/community.html">Community integrations</a>
 <a href="https://www.funasr.com/en/docs/repositories.html">Repositories &amp; contribution paths</a>
@@ -133,8 +134,8 @@
 <nav aria-label="Breadcrumbs" class="breadcrumbs"><a href="https://www.funasr.com/en/">FunASR</a><span>/</span><a href="https://www.funasr.com/en/docs/">Docs</a><span>/</span><span>Agent integration</span></nav>
 <header class="docs-title"><h1>Agent integration</h1><a class="source-link" data-source-link="" href="https://github.com/modelscope/FunASR/blob/main/docs/agent_integration.md">View / edit source ↗</a></header>
 <article class="docs-article"><div class="source-title-anchor" id="funasr-agent-integration"></div>
-<p><a href="https://www.funasr.com/docs/agent-integration.html">中文</a></p>
-<p>For a structured decision rather than a transcript, use the <a href="https://www.funasr.com/en/docs/qwen-audio-jev.html#application-contract">local Jev Python contract</a>. Its output is indexed by question ID; it is not an HTTP transcription response.</p>
+<p><a href="zh/agent.html">中文</a></p>
+<p>For a structured decision rather than a transcript, use the <a href="qwen-audio-jev.html#application-contract">local Jev Python contract</a>. Its output is indexed by question ID; it is not an HTTP transcription response.</p>
 <p>Connect a speech application through the interface it actually needs: an HTTP
 file-transcription request, a local MCP tool, desktop recording, or a local
 subtitle pipeline. These paths do not share every model, option, or result field.
@@ -175,11 +176,11 @@ have different defaults, aliases, and response schemas. Specify <code>model</cod
 request as well as at startup. <code>paraformer-en</code> is an example-server alias, not a
 built-in packaged-server alias. SenseVoice HTTP display text has rich tags removed;
 it is not a dedicated emotion/event output API. Nano and MLT-Nano language coverage
-and timestamp paths must be selected through the <a href="https://www.funasr.com/en/docs/model-selection.html">model guide</a>,
+and timestamp paths must be selected through the <a href="model-selection.html">model guide</a>,
 not inferred from the HTTP interface. For a custom packaged-server model, use
 <code>--model-path</code> with the appropriate <code>--hub</code> and request <code>model=custom</code>; an
 arbitrary model ID is not automatically a built-in <code>--model</code> alias.</p>
-<p><a href="https://www.funasr.com/en/docs/moss-transcribe-diarize.html">MOSS-Transcribe-Diarize</a> is a third-party OpenMOSS
+<p><a href="moss-transcribe-diarize.html">MOSS-Transcribe-Diarize</a> is a third-party OpenMOSS
 model with its own deployment requirements. Its native anonymous speaker labels
 do not require external VAD or an external speaker model; do not add those stages
 or assume every client exposes all of its output.</p>

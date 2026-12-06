@@ -38,7 +38,7 @@
 <a href="https://www.funasr.com/donors.html">功德榜</a>
 </nav>
 <div class="header-actions">
-<a class="icon-link" href="https://www.funasr.com/en/docs/native-transformers.html" title="English">
+<a class="icon-link" href="../native-transformers.html" title="English">
 <img alt="" src="../assets/lucide/languages.ae9048feb2c7.svg"/>
 <span>EN</span>
 </a>
@@ -56,11 +56,11 @@
 <details open="">
 <summary>开始使用</summary>
 <nav aria-label="开始使用">
-<a aria-current="page" href="https://www.funasr.com/docs/native-transformers.html">Transformers 快速开始</a>
+<a aria-current="page" href="native-transformers.html">Transformers 快速开始</a>
 <a href="https://www.funasr.com/docs/installation.html">安装与环境验证</a>
-<a href="https://www.funasr.com/docs/quickstart.html">第一次转写</a>
+<a href="tutorial.html">第一次转写</a>
 <a href="https://www.funasr.com/docs/python-api.html">Python SDK: AutoModel</a>
-<a href="https://www.funasr.com/docs/model-selection.html">选择第一个模型</a>
+<a href="model-selection.html">选择第一个模型</a>
 <a href="https://www.funasr.com/docs/command-line.html">命令行转写</a>
 <a href="https://www.funasr.com/docs/migration.html">从 Whisper 与云 API 迁移</a>
 </nav>
@@ -68,8 +68,8 @@
 <details open="">
 <summary>模型与能力</summary>
 <nav aria-label="模型与能力">
-<a href="https://www.funasr.com/docs/qwen-audio-jev.html">Qwen-Audio-Jev 音频决策与 vLLM 推理</a>
-<a href="https://www.funasr.com/docs/moss-transcribe-diarize.html">MOSS 转写与说话人分离</a>
+<a href="qwen-audio-jev.html">Qwen-Audio-Jev 音频决策与 vLLM 推理</a>
+<a href="moss-transcribe-diarize.html">MOSS 转写与说话人分离</a>
 <a href="https://www.funasr.com/docs/model-zoo.html">Model Zoo</a>
 <a href="https://www.funasr.com/docs/streaming-vad.html">流式语音活动检测</a>
 <a href="https://www.funasr.com/docs/keyword-spotting.html">关键词检测</a>
@@ -79,8 +79,9 @@
 <details open="">
 <summary>训练与扩展</summary>
 <nav aria-label="训练与扩展">
-<a href="https://www.funasr.com/docs/training.html">微调与评测</a>
-<a href="https://www.funasr.com/docs/model-registration.html">自定义模型注册</a>
+<a href="training.html">微调与评测</a>
+<a href="qwen-audio-jev-finetuning.html">用标注音频微调 Qwen-Audio-Jev</a>
+<a href="model-registration.html">自定义模型注册</a>
 </nav>
 </details>
 <details open="">
@@ -90,8 +91,8 @@
 <a href="https://www.funasr.com/docs/runtime-guide.html">服务部署入口</a>
 <a href="https://www.funasr.com/docs/http-server.html">Python HTTP 服务</a>
 <a href="https://www.funasr.com/docs/kubernetes.html">Kubernetes 部署</a>
-<a href="https://www.funasr.com/docs/deployment-matrix.html">运行时与部署矩阵</a>
-<a href="https://www.funasr.com/docs/vllm.html">vLLM split-engine 推理</a>
+<a href="deployment-matrix.html">运行时与部署矩阵</a>
+<a href="vllm.html">vLLM split-engine 推理</a>
 <a href="https://www.funasr.com/docs/official-native-vllm.html">官方原生 vLLM 功能验证（2026-09-07）</a>
 <a href="https://www.funasr.com/docs/native-vllm.html">社区原生 vLLM 历史记录（2026-08-13）</a>
 </nav>
@@ -102,14 +103,14 @@
 <a href="https://www.funasr.com/docs/troubleshooting.html">安装与推理故障排查</a>
 <a href="https://www.funasr.com/docs/security.html">服务安全边界</a>
 <a href="https://www.funasr.com/docs/benchmark-method.html">可复现性能评测</a>
-<a href="https://www.funasr.com/docs/historical-asr-benchmark.html">历史 ASR 评测</a>
+<a href="benchmark.html">历史 ASR 评测</a>
 <a href="https://www.funasr.com/docs/realtime-benchmark.html">实时 WebSocket 压测</a>
 </nav>
 </details>
 <details open="">
 <summary>应用与生态</summary>
 <nav aria-label="应用与生态">
-<a href="https://www.funasr.com/docs/agent-integration.html">Agent 集成</a>
+<a href="agent.html">Agent 集成</a>
 <a href="https://www.funasr.com/docs/use-cases.html">应用场景与示例</a>
 <a href="https://www.funasr.com/docs/community.html">社区集成</a>
 <a href="https://www.funasr.com/docs/repositories.html">四仓职责与贡献入口</a>
@@ -133,7 +134,7 @@
 <nav aria-label="面包屑" class="breadcrumbs"><a href="https://www.funasr.com/">FunASR</a><span>/</span><a href="https://www.funasr.com/docs/">文档</a><span>/</span><span>Transformers 快速开始</span></nav>
 <header class="docs-title"><h1>Transformers 快速开始</h1><a class="source-link" data-source-link="" href="https://github.com/modelscope/FunASR/blob/main/docs/transformers_native_zh.md">查看 / 编辑源文档 ↗</a></header>
 <article class="docs-article"><div class="source-title-anchor" id="用-transformers-转写-fun-asr-nano"></div>
-<p>简体中文 | <a href="https://www.funasr.com/en/docs/native-transformers.html">English</a></p>
+<p>简体中文 | <a href="../native-transformers.html">English</a></p>
 <p>用 <code>AutoProcessor</code> 和 <code>AutoModelForSpeechSeq2Seq</code> 转写中、英、日语音。
 <strong>正式发布的 Transformers 5.17.0 已包含 Fun-ASR-Nano 原生支持。</strong>
 不需要克隆源码、安装 FunASR 工具库，也不需要执行模型仓库的远程 Python 代码。</p>
@@ -239,7 +240,7 @@ token ID 转成浮点数；输出记录实际设备与精度。测试中出现�
 </tr>
 <tr>
 <td>FunASR 流水线和 HTTP 适配器</td>
-<td><code>FunAudioLLM/Fun-ASR-Nano-2512</code>，<code>funasr.AutoModel</code>；<a href="https://www.funasr.com/docs/deployment-matrix.html">部署矩阵</a></td>
+<td><code>FunAudioLLM/Fun-ASR-Nano-2512</code>，<code>funasr.AutoModel</code>；<a href="deployment-matrix.html">部署矩阵</a></td>
 </tr>
 <tr>
 <td>原生 vLLM</td>
@@ -255,7 +256,7 @@ token ID 转成浮点数；输出记录实际设备与精度。测试中出现�
 服务、队列、流式协议、字级时间戳或说话人身份。该原生导出不包含 CTC 时间戳
 分支。基础 Nano 支持中、英、日及中文方言、口音；<strong>31 语言 MLT 是独立 checkpoint</strong>。</p>
 <p>需要转写、匿名说话人和片段时间戳时，查看第三方 OpenMOSS
-<a href="https://www.funasr.com/docs/moss-transcribe-diarize.html">MOSS 指南</a>；其他任务见
+<a href="moss-transcribe-diarize.html">MOSS 指南</a>；其他任务见
 <a href="https://www.funasr.com/docs/model-zoo.html">Model Zoo</a>。GPU dtype、attention 后端、显存、
 并发和质量都要在实际目标硬件上另行验证。</p>
 <h2 id="不加载权重的排查方法">不加载权重的排查方法</h2>

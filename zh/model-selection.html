@@ -38,7 +38,7 @@
 <a href="https://www.funasr.com/donors.html">功德榜</a>
 </nav>
 <div class="header-actions">
-<a class="icon-link" href="https://www.funasr.com/en/docs/model-selection.html" title="English">
+<a class="icon-link" href="../model-selection.html" title="English">
 <img alt="" src="../assets/lucide/languages.ae9048feb2c7.svg"/>
 <span>EN</span>
 </a>
@@ -56,11 +56,11 @@
 <details open="">
 <summary>开始使用</summary>
 <nav aria-label="开始使用">
-<a href="https://www.funasr.com/docs/native-transformers.html">Transformers 快速开始</a>
+<a href="native-transformers.html">Transformers 快速开始</a>
 <a href="https://www.funasr.com/docs/installation.html">安装与环境验证</a>
-<a href="https://www.funasr.com/docs/quickstart.html">第一次转写</a>
+<a href="tutorial.html">第一次转写</a>
 <a href="https://www.funasr.com/docs/python-api.html">Python SDK: AutoModel</a>
-<a aria-current="page" href="https://www.funasr.com/docs/model-selection.html">选择第一个模型</a>
+<a aria-current="page" href="model-selection.html">选择第一个模型</a>
 <a href="https://www.funasr.com/docs/command-line.html">命令行转写</a>
 <a href="https://www.funasr.com/docs/migration.html">从 Whisper 与云 API 迁移</a>
 </nav>
@@ -68,8 +68,8 @@
 <details open="">
 <summary>模型与能力</summary>
 <nav aria-label="模型与能力">
-<a href="https://www.funasr.com/docs/qwen-audio-jev.html">Qwen-Audio-Jev 音频决策与 vLLM 推理</a>
-<a href="https://www.funasr.com/docs/moss-transcribe-diarize.html">MOSS 转写与说话人分离</a>
+<a href="qwen-audio-jev.html">Qwen-Audio-Jev 音频决策与 vLLM 推理</a>
+<a href="moss-transcribe-diarize.html">MOSS 转写与说话人分离</a>
 <a href="https://www.funasr.com/docs/model-zoo.html">Model Zoo</a>
 <a href="https://www.funasr.com/docs/streaming-vad.html">流式语音活动检测</a>
 <a href="https://www.funasr.com/docs/keyword-spotting.html">关键词检测</a>
@@ -79,8 +79,9 @@
 <details open="">
 <summary>训练与扩展</summary>
 <nav aria-label="训练与扩展">
-<a href="https://www.funasr.com/docs/training.html">微调与评测</a>
-<a href="https://www.funasr.com/docs/model-registration.html">自定义模型注册</a>
+<a href="training.html">微调与评测</a>
+<a href="qwen-audio-jev-finetuning.html">用标注音频微调 Qwen-Audio-Jev</a>
+<a href="model-registration.html">自定义模型注册</a>
 </nav>
 </details>
 <details open="">
@@ -90,8 +91,8 @@
 <a href="https://www.funasr.com/docs/runtime-guide.html">服务部署入口</a>
 <a href="https://www.funasr.com/docs/http-server.html">Python HTTP 服务</a>
 <a href="https://www.funasr.com/docs/kubernetes.html">Kubernetes 部署</a>
-<a href="https://www.funasr.com/docs/deployment-matrix.html">运行时与部署矩阵</a>
-<a href="https://www.funasr.com/docs/vllm.html">vLLM split-engine 推理</a>
+<a href="deployment-matrix.html">运行时与部署矩阵</a>
+<a href="vllm.html">vLLM split-engine 推理</a>
 <a href="https://www.funasr.com/docs/official-native-vllm.html">官方原生 vLLM 功能验证（2026-09-07）</a>
 <a href="https://www.funasr.com/docs/native-vllm.html">社区原生 vLLM 历史记录（2026-08-13）</a>
 </nav>
@@ -102,14 +103,14 @@
 <a href="https://www.funasr.com/docs/troubleshooting.html">安装与推理故障排查</a>
 <a href="https://www.funasr.com/docs/security.html">服务安全边界</a>
 <a href="https://www.funasr.com/docs/benchmark-method.html">可复现性能评测</a>
-<a href="https://www.funasr.com/docs/historical-asr-benchmark.html">历史 ASR 评测</a>
+<a href="benchmark.html">历史 ASR 评测</a>
 <a href="https://www.funasr.com/docs/realtime-benchmark.html">实时 WebSocket 压测</a>
 </nav>
 </details>
 <details open="">
 <summary>应用与生态</summary>
 <nav aria-label="应用与生态">
-<a href="https://www.funasr.com/docs/agent-integration.html">Agent 集成</a>
+<a href="agent.html">Agent 集成</a>
 <a href="https://www.funasr.com/docs/use-cases.html">应用场景与示例</a>
 <a href="https://www.funasr.com/docs/community.html">社区集成</a>
 <a href="https://www.funasr.com/docs/repositories.html">四仓职责与贡献入口</a>
@@ -134,7 +135,7 @@
 <header class="docs-title"><h1>选择第一个模型</h1><a class="source-link" data-source-link="" href="https://github.com/modelscope/FunASR/blob/main/docs/model_selection_zh.md">查看 / 编辑源文档 ↗</a></header>
 <article class="docs-article"><div class="source-title-anchor" id="funasr-模型选择指南"></div>
 <h2 id="先用-transformers-体验-nano">先用 Transformers 体验 Nano</h2>
-<p>通过 Hugging Face API 转写中、英、日语音，先用 <a href="https://www.funasr.com/docs/native-transformers.html">原生 Transformers 5.17.0</a>、官方 <code>FunAudioLLM/Fun-ASR-Nano-2512-hf</code> 权重和 CPU 示例。下文的工具库与服务路径仍独立；原生导出不自动提供时间戳、说话人或 HTTP 接口。</p>
+<p>通过 Hugging Face API 转写中、英、日语音，先用 <a href="native-transformers.html">原生 Transformers 5.17.0</a>、官方 <code>FunAudioLLM/Fun-ASR-Nano-2512-hf</code> 权重和 CPU 示例。下文的工具库与服务路径仍独立；原生导出不自动提供时间戳、说话人或 HTTP 接口。</p>
 <p>当你第一次选择模型、评估是否从 Whisper 或云端 ASR 迁移，或者准备通过 OpenAI 兼容 API 暴露模型别名时，可以先看这份指南。</p>
 <span data-legacy-doc-anchor="默认快速路径" id="default"></span><h2 id="默认快速路径">默认快速路径</h2>
 <p>如果有 GPU，需要评估中文、英文、日语或中文方言和地域口音，可以先试旗舰 <strong>Fun-ASR-Nano</strong>（SenseVoice 编码器 + Qwen3 解码器）。确定生产模型前，请用自己的音频做对比：</p>
@@ -173,7 +174,7 @@ result = model.generate(input="meeting.wav")
 <td>对一段音频回答预设问题</td>
 <td>Qwen-Audio-Jev-Tiny 或 Jev</td>
 <td>返回选项、二元判断或量表分数</td>
-<td><a href="https://www.funasr.com/docs/qwen-audio-jev.html">本地 SDK 乐器判断示例</a> · <a href="https://www.funasr.com/docs/qwen-audio-jev.html#jev-vllm">vLLM 批量推理</a></td>
+<td><a href="qwen-audio-jev.html">本地 SDK 乐器判断示例</a> · <a href="qwen-audio-jev.html#jev-vllm">vLLM 批量推理</a></td>
 </tr>
 <tr>
 <td>快速多语种私有转写</td>
@@ -185,7 +186,7 @@ result = model.generate(input="meeting.wav")
 <td>中文生产 ASR</td>
 <td>Paraformer-Large</td>
 <td>成熟中文 ASR 路径，可组合 VAD 和标点。</td>
-<td><a href="https://www.funasr.com/docs/quickstart.html">教程</a></td>
+<td><a href="tutorial.html">教程</a></td>
 </tr>
 <tr>
 <td>OpenAI API 示例中的英文路由</td>
@@ -203,7 +204,7 @@ result = model.generate(input="meeting.wav")
 <td>离线长音频 ASR 与匿名说话人标签</td>
 <td>MOSS-Transcribe-Diarize</td>
 <td>一次离线请求返回转写、时间戳和录音内匿名说话人标签；不识别已知人物，也不需要外部 VAD 或说话人模型。</td>
-<td><a href="https://www.funasr.com/docs/moss-transcribe-diarize.html">MOSS 部署指南</a></td>
+<td><a href="moss-transcribe-diarize.html">MOSS 部署指南</a></td>
 </tr>
 <tr>
 <td>实时字幕或客服流式音频</td>
@@ -232,7 +233,7 @@ result = model.generate(input="meeting.wav")
 <li><strong><code>paraformer</code></strong> 使用 <code>paraformer-zh</code>，组合 VAD 和标点，适合评估中文转写。</li>
 <li><strong><code>paraformer-en</code></strong> 使用 <code>paraformer-en</code>，组合 VAD，提供 OpenAI 风格客户端的英文转写路径。</li>
 <li><strong><code>fun-asr-nano</code></strong> 使用 <code>FunAudioLLM/Fun-ASR-Nano-2512</code>，评估中文、英文、日语与中文方言/口音覆盖；测试 vLLM 加速时须选择兼容的运行路径。</li>
-<li><strong><code>moss-transcribe-diarize</code></strong> 使用第三方 <code>OpenMOSS-Team/MOSS-Transcribe-Diarize</code>，用于离线转写和录音内匿名说话人标签。先按 <a href="https://www.funasr.com/docs/moss-transcribe-diarize.html">MOSS 指南</a> 准备独立依赖并审查远程代码；需要结构化分段时请求 <code>verbose_json</code>。它不需要外部 VAD/说话人模型，也不识别已知人物。</li>
+<li><strong><code>moss-transcribe-diarize</code></strong> 使用第三方 <code>OpenMOSS-Team/MOSS-Transcribe-Diarize</code>，用于离线转写和录音内匿名说话人标签。先按 <a href="moss-transcribe-diarize.html">MOSS 指南</a> 准备独立依赖并审查远程代码；需要结构化分段时请求 <code>verbose_json</code>。它不需要外部 VAD/说话人模型，也不识别已知人物。</li>
 </ul>
 <p>这些别名属于加载 <code>AutoModel</code> 的<a href="https://github.com/modelscope/FunASR/blob/main/examples/openai_api/server.py">示例服务</a>，
 不会配置原生 vLLM，也不会自动选择 <code>AutoModelVLLM</code>。
@@ -289,7 +290,7 @@ python examples/openai_api/smoke_test.py --base-url http://localhost:8000 --mode
 </tr>
 </tbody>
 </table>
-<p>选择部署方式时可以参考 <a href="https://www.funasr.com/docs/deployment-matrix.html">部署选型表</a>。</p>
+<p>选择部署方式时可以参考 <a href="deployment-matrix.html">部署选型表</a>。</p>
 <p><a id="vllm-checkpoint-paths"></a></p>
 <h2 id="选择-vllm-权重与接口">选择 vLLM 权重与接口</h2>
 <table>
@@ -304,7 +305,7 @@ python examples/openai_api/smoke_test.py --base-url http://localhost:8000 --mode
 <tr>
 <td>FunASR split-engine</td>
 <td>基础 <code>FunAudioLLM/Fun-ASR-Nano-2512</code> 资产，由 <code>AutoModelVLLM</code> 加载；FunASR 处理音频部分，vLLM 处理解码器。</td>
-<td><a href="https://www.funasr.com/docs/vllm.html">Split-engine 准备与边界</a></td>
+<td><a href="vllm.html">Split-engine 准备与边界</a></td>
 </tr>
 <tr>
 <td>官方原生 vLLM</td>

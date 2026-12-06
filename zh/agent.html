@@ -38,7 +38,7 @@
 <a href="https://www.funasr.com/donors.html">功德榜</a>
 </nav>
 <div class="header-actions">
-<a class="icon-link" href="https://www.funasr.com/en/docs/agent-integration.html" title="English">
+<a class="icon-link" href="../agent.html" title="English">
 <img alt="" src="../assets/lucide/languages.ae9048feb2c7.svg"/>
 <span>EN</span>
 </a>
@@ -56,11 +56,11 @@
 <details open="">
 <summary>开始使用</summary>
 <nav aria-label="开始使用">
-<a href="https://www.funasr.com/docs/native-transformers.html">Transformers 快速开始</a>
+<a href="native-transformers.html">Transformers 快速开始</a>
 <a href="https://www.funasr.com/docs/installation.html">安装与环境验证</a>
-<a href="https://www.funasr.com/docs/quickstart.html">第一次转写</a>
+<a href="tutorial.html">第一次转写</a>
 <a href="https://www.funasr.com/docs/python-api.html">Python SDK: AutoModel</a>
-<a href="https://www.funasr.com/docs/model-selection.html">选择第一个模型</a>
+<a href="model-selection.html">选择第一个模型</a>
 <a href="https://www.funasr.com/docs/command-line.html">命令行转写</a>
 <a href="https://www.funasr.com/docs/migration.html">从 Whisper 与云 API 迁移</a>
 </nav>
@@ -68,8 +68,8 @@
 <details open="">
 <summary>模型与能力</summary>
 <nav aria-label="模型与能力">
-<a href="https://www.funasr.com/docs/qwen-audio-jev.html">Qwen-Audio-Jev 音频决策与 vLLM 推理</a>
-<a href="https://www.funasr.com/docs/moss-transcribe-diarize.html">MOSS 转写与说话人分离</a>
+<a href="qwen-audio-jev.html">Qwen-Audio-Jev 音频决策与 vLLM 推理</a>
+<a href="moss-transcribe-diarize.html">MOSS 转写与说话人分离</a>
 <a href="https://www.funasr.com/docs/model-zoo.html">Model Zoo</a>
 <a href="https://www.funasr.com/docs/streaming-vad.html">流式语音活动检测</a>
 <a href="https://www.funasr.com/docs/keyword-spotting.html">关键词检测</a>
@@ -79,8 +79,9 @@
 <details open="">
 <summary>训练与扩展</summary>
 <nav aria-label="训练与扩展">
-<a href="https://www.funasr.com/docs/training.html">微调与评测</a>
-<a href="https://www.funasr.com/docs/model-registration.html">自定义模型注册</a>
+<a href="training.html">微调与评测</a>
+<a href="qwen-audio-jev-finetuning.html">用标注音频微调 Qwen-Audio-Jev</a>
+<a href="model-registration.html">自定义模型注册</a>
 </nav>
 </details>
 <details open="">
@@ -90,8 +91,8 @@
 <a href="https://www.funasr.com/docs/runtime-guide.html">服务部署入口</a>
 <a href="https://www.funasr.com/docs/http-server.html">Python HTTP 服务</a>
 <a href="https://www.funasr.com/docs/kubernetes.html">Kubernetes 部署</a>
-<a href="https://www.funasr.com/docs/deployment-matrix.html">运行时与部署矩阵</a>
-<a href="https://www.funasr.com/docs/vllm.html">vLLM split-engine 推理</a>
+<a href="deployment-matrix.html">运行时与部署矩阵</a>
+<a href="vllm.html">vLLM split-engine 推理</a>
 <a href="https://www.funasr.com/docs/official-native-vllm.html">官方原生 vLLM 功能验证（2026-09-07）</a>
 <a href="https://www.funasr.com/docs/native-vllm.html">社区原生 vLLM 历史记录（2026-08-13）</a>
 </nav>
@@ -102,14 +103,14 @@
 <a href="https://www.funasr.com/docs/troubleshooting.html">安装与推理故障排查</a>
 <a href="https://www.funasr.com/docs/security.html">服务安全边界</a>
 <a href="https://www.funasr.com/docs/benchmark-method.html">可复现性能评测</a>
-<a href="https://www.funasr.com/docs/historical-asr-benchmark.html">历史 ASR 评测</a>
+<a href="benchmark.html">历史 ASR 评测</a>
 <a href="https://www.funasr.com/docs/realtime-benchmark.html">实时 WebSocket 压测</a>
 </nav>
 </details>
 <details open="">
 <summary>应用与生态</summary>
 <nav aria-label="应用与生态">
-<a aria-current="page" href="https://www.funasr.com/docs/agent-integration.html">Agent 集成</a>
+<a aria-current="page" href="agent.html">Agent 集成</a>
 <a href="https://www.funasr.com/docs/use-cases.html">应用场景与示例</a>
 <a href="https://www.funasr.com/docs/community.html">社区集成</a>
 <a href="https://www.funasr.com/docs/repositories.html">四仓职责与贡献入口</a>
@@ -133,8 +134,8 @@
 <nav aria-label="面包屑" class="breadcrumbs"><a href="https://www.funasr.com/">FunASR</a><span>/</span><a href="https://www.funasr.com/docs/">文档</a><span>/</span><span>Agent 集成</span></nav>
 <header class="docs-title"><h1>Agent 集成</h1><a class="source-link" data-source-link="" href="https://github.com/modelscope/FunASR/blob/main/docs/agent_integration_zh.md">查看 / 编辑源文档 ↗</a></header>
 <article class="docs-article"><div class="source-title-anchor" id="funasr-agent-集成"></div>
-<p><a href="https://www.funasr.com/en/docs/agent-integration.html">English</a></p>
-<p>如果 Agent 要判断音频而不是转写文字，使用 <a href="https://www.funasr.com/docs/qwen-audio-jev.html#接到应用里">Jev 本地 Python 契约</a>。按问题 ID 取结果，不要按 HTTP 转写响应解析。</p>
+<p><a href="../agent.html">English</a></p>
+<p>如果 Agent 要判断音频而不是转写文字，使用 <a href="qwen-audio-jev.html#接到应用里">Jev 本地 Python 契约</a>。按问题 ID 取结果，不要按 HTTP 转写响应解析。</p>
 <p>按应用需要选择接口：HTTP 文件转写、本地 MCP 工具、桌面录音或本地字幕流水线。
 这些路径的模型、选项和输出字段并不完全相同。直接在进程内推理请使用
 <a href="https://www.funasr.com/docs/python-api.html">Python SDK</a>。</p>
@@ -170,11 +171,11 @@ Swagger UI 位于 <code>/docs</code>。这个服务的 <code>/docs</code> 不是
 具有不同的默认值、别名和响应结构。启动和请求时都应显式指定 <code>model</code>。
 <code>paraformer-en</code> 是示例服务的注册别名，不是打包服务内置别名。
 SenseVoice 的 HTTP 展示文本已清除富标签，不是专用的情感或事件输出 API。
-Nano 与 MLT-Nano 的语种和时间戳能力应按<a href="https://www.funasr.com/docs/model-selection.html">模型选择指南</a>
+Nano 与 MLT-Nano 的语种和时间戳能力应按<a href="model-selection.html">模型选择指南</a>
 及实际运行路径区分，不能从 HTTP 接口名称推断。打包服务的自定义模型应通过
 <code>--model-path</code> 配合正确的 <code>--hub</code> 加载，并在请求中指定 <code>model=custom</code>；
 任意模型 ID 不会自动成为内置 <code>--model</code> 别名。</p>
-<p><a href="https://www.funasr.com/docs/moss-transcribe-diarize.html">MOSS-Transcribe-Diarize</a> 是 OpenMOSS 的第三方模型，
+<p><a href="moss-transcribe-diarize.html">MOSS-Transcribe-Diarize</a> 是 OpenMOSS 的第三方模型，
 有独立部署要求。其原生匿名说话人标签不需要外接 VAD 或说话人模型，不要叠加这些阶段，
 也不要假设所有客户端都能呈现其全部输出。</p>
 <p>本地服务不会认证下方 SDK 的占位 key。对外提供网络访问前，按

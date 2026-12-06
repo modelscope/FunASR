@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<title>用标注音频微调 Qwen-Audio-Jev - FunASR</title>
+<meta content="用标注音频微调 Qwen-Audio-Jev" name="description"/>
+<meta content="#ffffff" name="theme-color"/>
+<link href="https://www.funasr.com/docs/qwen-audio-jev-finetuning.html" rel="canonical"/>
+<link href="https://www.funasr.com/en/docs/qwen-audio-jev-finetuning.html" hreflang="en" rel="alternate"/>
+<link href="https://www.funasr.com/docs/qwen-audio-jev-finetuning.html" hreflang="zh-CN" rel="alternate"/>
+<meta content="website" property="og:type"/>
+<meta content="用标注音频微调 Qwen-Audio-Jev - FunASR" property="og:title"/>
+<meta content="用标注音频微调 Qwen-Audio-Jev" property="og:description"/>
+<meta content="https://www.funasr.com/docs/qwen-audio-jev-finetuning.html" property="og:url"/>
+<link href="../assets/css/site.7be954c8e106.css" rel="stylesheet"/>
+<link href="../assets/css/experience.34d6e632686e.css" rel="stylesheet"/>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "applicationCategory": "DeveloperApplication", "codeRepository": "https://github.com/modelscope/FunASR", "dateModified": "2026-09-01", "license": "https://github.com/modelscope/FunASR/blob/main/LICENSE", "name": "FunASR", "operatingSystem": "Linux, macOS, Windows", "url": "https://www.funasr.com/docs/qwen-audio-jev-finetuning.html"}</script></head>
+<body data-copy-icon="../assets/lucide/copy.ea80e566c7a1.svg" data-language="zh" data-route="/docs/qwen-audio-jev-finetuning.html">
+<a class="skip-link" href="#main">跳到主要内容</a>
+<header class="site-header">
+<a aria-label="FunASR 首页" class="brand" href="https://www.funasr.com/">
+<span aria-hidden="true" class="brand-mark">F</span>
+<span>FunASR</span>
+</a>
+<button aria-controls="primary-navigation" aria-expanded="false" class="icon-button menu-button" data-menu-toggle="" title="打开目录" type="button">
+<img alt="" src="../assets/lucide/menu.90a31b3ab1cf.svg"/>
+</button>
+<nav aria-label="主目录" class="primary-navigation" data-primary-nav="" id="primary-navigation">
+<a href="https://www.funasr.com/">产品</a>
+<a href="https://www.funasr.com/deploy/">部署</a>
+<a href="https://www.funasr.com/models.html">模型</a>
+<a href="https://www.funasr.com/benchmarks.html">性能</a>
+<a href="https://www.funasr.com/ecosystem.html">生态</a>
+<a href="https://www.funasr.com/blog/">博客</a>
+<a href="https://www.funasr.com/docs/">文档</a>
+<a href="https://www.funasr.com/donors.html">功德榜</a>
+</nav>
+<div class="header-actions">
+<a class="icon-link" href="../qwen-audio-jev-finetuning.html" title="English">
+<img alt="" src="../assets/lucide/languages.ae9048feb2c7.svg"/>
+<span>EN</span>
+</a>
+<a aria-label="GitHub" class="icon-button" href="https://www.funasr.com/go/github" title="GitHub">
+<img alt="" src="../assets/lucide/github.793554449a30.svg"/>
+</a>
+</div>
+</header>
+<main id="main">
+<div class="docs-layout">
+<aside class="docs-sidebar">
+<a class="docs-home" href="https://www.funasr.com/docs/">文档中心</a>
+<details class="docs-navigation" open="">
+<summary class="docs-navigation-toggle">浏览目录</summary>
+<details open="">
+<summary>开始使用</summary>
+<nav aria-label="开始使用">
+<a href="native-transformers.html">Transformers 快速开始</a>
+<a href="https://www.funasr.com/docs/installation.html">安装与环境验证</a>
+<a href="tutorial.html">第一次转写</a>
+<a href="https://www.funasr.com/docs/python-api.html">Python SDK: AutoModel</a>
+<a href="model-selection.html">选择第一个模型</a>
+<a href="https://www.funasr.com/docs/command-line.html">命令行转写</a>
+<a href="https://www.funasr.com/docs/migration.html">从 Whisper 与云 API 迁移</a>
+</nav>
+</details>
+<details open="">
+<summary>模型与能力</summary>
+<nav aria-label="模型与能力">
+<a href="qwen-audio-jev.html">Qwen-Audio-Jev 音频决策与 vLLM 推理</a>
+<a href="moss-transcribe-diarize.html">MOSS 转写与说话人分离</a>
+<a href="https://www.funasr.com/docs/model-zoo.html">Model Zoo</a>
+<a href="https://www.funasr.com/docs/streaming-vad.html">流式语音活动检测</a>
+<a href="https://www.funasr.com/docs/keyword-spotting.html">关键词检测</a>
+<a href="https://www.funasr.com/docs/speaker-emotion.html">说话人与情感标签</a>
+</nav>
+</details>
+<details open="">
+<summary>训练与扩展</summary>
+<nav aria-label="训练与扩展">
+<a href="training.html">微调与评测</a>
+<a aria-current="page" href="qwen-audio-jev-finetuning.html">用标注音频微调 Qwen-Audio-Jev</a>
+<a href="model-registration.html">自定义模型注册</a>
+</nav>
+</details>
+<details open="">
+<summary>部署与接口</summary>
+<nav aria-label="部署与接口">
+<a href="https://www.funasr.com/docs/docker.html">容器环境与镜像选择</a>
+<a href="https://www.funasr.com/docs/runtime-guide.html">服务部署入口</a>
+<a href="https://www.funasr.com/docs/http-server.html">Python HTTP 服务</a>
+<a href="https://www.funasr.com/docs/kubernetes.html">Kubernetes 部署</a>
+<a href="deployment-matrix.html">运行时与部署矩阵</a>
+<a href="vllm.html">vLLM split-engine 推理</a>
+<a href="https://www.funasr.com/docs/official-native-vllm.html">官方原生 vLLM 功能验证（2026-09-07）</a>
+<a href="https://www.funasr.com/docs/native-vllm.html">社区原生 vLLM 历史记录（2026-08-13）</a>
+</nav>
+</details>
+<details open="">
+<summary>评测与运维</summary>
+<nav aria-label="评测与运维">
+<a href="https://www.funasr.com/docs/troubleshooting.html">安装与推理故障排查</a>
+<a href="https://www.funasr.com/docs/security.html">服务安全边界</a>
+<a href="https://www.funasr.com/docs/benchmark-method.html">可复现性能评测</a>
+<a href="benchmark.html">历史 ASR 评测</a>
+<a href="https://www.funasr.com/docs/realtime-benchmark.html">实时 WebSocket 压测</a>
+</nav>
+</details>
+<details open="">
+<summary>应用与生态</summary>
+<nav aria-label="应用与生态">
+<a href="agent.html">Agent 集成</a>
+<a href="https://www.funasr.com/docs/use-cases.html">应用场景与示例</a>
+<a href="https://www.funasr.com/docs/community.html">社区集成</a>
+<a href="https://www.funasr.com/docs/repositories.html">四仓职责与贡献入口</a>
+<a href="https://www.funasr.com/docs/javascript.html">JavaScript 客户端</a>
+<a href="https://www.funasr.com/docs/gradio.html">Gradio 浏览器客户端</a>
+<a href="https://www.funasr.com/docs/workflows.html">工作流集成</a>
+</nav>
+</details>
+<details open="">
+<summary>协议与参考</summary>
+<nav aria-label="协议与参考">
+<a href="https://www.funasr.com/docs/service-api.html">HTTP API 契约</a>
+<a href="https://www.funasr.com/docs/websocket-protocol.html">C++ WebSocket 协议</a>
+<a href="https://www.funasr.com/docs/onnx-output.html">ONNX 二进制输出契约</a>
+</nav>
+</details>
+<a href="https://www.funasr.com/deploy/">部署手册 →</a>
+</details>
+</aside>
+<div class="docs-body">
+<nav aria-label="面包屑" class="breadcrumbs"><a href="https://www.funasr.com/">FunASR</a><span>/</span><a href="https://www.funasr.com/docs/">文档</a><span>/</span><span>用标注音频微调 Qwen-Audio-Jev</span></nav>
+<header class="docs-title"><h1>用标注音频微调 Qwen-Audio-Jev</h1><a class="source-link" data-source-link="" href="https://github.com/modelscope/FunASR/blob/main/examples/qwen_audio_jev/finetune/README_zh.md">查看 / 编辑源文档 ↗</a></header>
+<article class="docs-article"><div class="source-title-anchor" id="用-funasr-微调-qwen-audio-jev"></div>
+<p><a href="../qwen-audio-jev-finetuning.html">English</a> · <a href="https://github.com/modelscope/FunASR/blob/main/examples/qwen_audio_jev/finetune/task-guide_zh.md">用业务数据训练和评测</a></p>
+<p>这个示例训练 Jev-Tiny 判断一段音频是低音还是高音。FunASR 负责优化器、验证和断点保存，Jev 提供音频处理器、决策头和监督损失。用单张 GPU 和四段自动生成的 WAV 音频，可以依次跑通训练、续训、HF 导出和评分。</p>
+<p>ESC-10 示例用十类环境音微调 Choice 决策头。用第 1–3 折的 240 段录音训练，在第 4 折的 80 段录音上选择检查点，再用留出的第 5 折 80 段录音对比微调模型和原版 Tiny。<a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/finetune/esc10.ipynb">运行 Notebook</a> · <a href="https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny-ESC10">下载微调权重</a> · <a href="https://huggingface.co/spaces/FunAudioLLM/qwen-audio-jev">在 Environmental sounds (ESC-10) 标签页试玩</a></p>
+<h2 id="准备源码和权重">准备源码和权重</h2>
+<p>使用 Bash 和 Python 3.10–3.12，从新的工作目录开始。如果已有包含这份配方的 FunASR 源码，请进入其根目录并跳过第一组命令。</p>
+<pre id="code-0"><code class="language-bash">git clone --depth 1 https://github.com/modelscope/FunASR.git
+cd FunASR
+</code></pre>
+<p>获取训练器使用的 Jev 源码。如果已有下方版本的 Jev 源码，可直接将 <code>JEV_SOURCE</code> 设为其绝对路径。后续命令都在同一 Bash 会话中运行。</p>
+<pre id="code-1"><code class="language-bash">git clone https://github.com/QwenAudio/Qwen-Audio-Jev.git ../Qwen-Audio-Jev
+export JEV_SOURCE="$(cd ../Qwen-Audio-Jev &amp;&amp; pwd)"
+git -C "$JEV_SOURCE" switch --detach d26fb1c0de7ab24f44f146932f8ce49e627ba843
+</code></pre>
+<h3 id="校验数据">校验数据</h3>
+<p>安装训练依赖和下载权重之前，就可以在 CPU 上校验数据。生成器为训练集和验证集各创建一段低音和一段高音，两组使用不同频率。训练器按每份清单所在目录解析音频路径。校验成功会打印 <code>{"status": "VALID", "active_heads": ["choice"]}</code>。</p>
+<pre id="code-2"><code class="language-bash">export RECIPE="$PWD/examples/qwen_audio_jev/finetune"
+mkdir -p runs
+export WORK="$(mktemp -d "$PWD/runs/jev.XXXXXXXX")"
+python "$RECIPE/make_smoke_data.py" "$WORK/data"
+args=(--jev-source "$JEV_SOURCE" --train "$WORK/data/train.jsonl"
+      --validation "$WORK/data/validation.jsonl")
+python "$RECIPE/train.py" "${args[@]}" --validate-only
+</code></pre>
+<h3 id="安装训练依赖并获取-tiny-权重">安装训练依赖并获取 Tiny 权重</h3>
+<p>训练需要 Linux、FFmpeg、版本匹配的 CUDA 版 PyTorch 和 torchaudio，以及一张支持 BF16 的 GPU。</p>
+<pre id="code-3"><code class="language-bash">export CUDA_VISIBLE_DEVICES=0
+python -m pip install -e '.[train]' -r "$JEV_SOURCE/requirements/hf.txt" openai-whisper
+</code></pre>
+<p>下载包含权重、分词器和前端文件的<a href="https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny/tree/63057b786f90c0faf5a98ffaa285e05c9bb76a5d">官方 Tiny 快照</a>。Hub 会复用本地缓存。如果已备好该版本的完整快照，可将 <code>JEV_CHECKPOINT</code> 设为其绝对路径并跳过下载命令。</p>
+<pre id="code-4"><code class="language-bash">JEV_CHECKPOINT=$(python -c 'from huggingface_hub import snapshot_download; print(snapshot_download("FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny", revision="63057b786f90c0faf5a98ffaa285e05c9bb76a5d"))')
+</code></pre>
+<p>在启动优化器前，校验权重目录以及模型版本与任务的兼容性。</p>
+<pre id="code-5"><code class="language-bash">export JEV_CHECKPOINT
+args+=(--checkpoint "$JEV_CHECKPOINT")
+python "$RECIPE/train.py" "${args[@]}" --validate-only
+</code></pre>
+<h2 id="训练续训和导出">训练、续训和导出</h2>
+<pre id="code-6"><code class="language-bash">python "$RECIPE/train.py" "${args[@]}" --trainable heads --output "$WORK/run" --epochs 1
+python "$RECIPE/train.py" "${args[@]}" --trainable heads --output "$WORK/run" --epochs 2 --resume
+python "$RECIPE/export.py" --run "$WORK/run" --weights model.pt.best --output "$WORK/export"
+</code></pre>
+<p><code>--epochs 2 --resume</code> 从上个已完成的 epoch 恢复模型和优化器，训练到第 2 个 epoch 便结束。请保留运行目录、原始权重、源码和清单。续训时沿用原路径、数据内容、种子、训练模式和优化器设置。</p>
+<table>
+<thead>
+<tr>
+<th>路径</th>
+<th>用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>$WORK/run/config.yaml</code></td>
+<td>查看基础权重、训练配置和清单指纹。</td>
+</tr>
+<tr>
+<td><code>$WORK/run/model.pt</code></td>
+<td>从最近完成的 epoch 继续训练。</td>
+</tr>
+<tr>
+<td><code>$WORK/run/model.pt.best</code></td>
+<td>导出验证损失最低的 checkpoint。</td>
+</tr>
+<tr>
+<td><code>$WORK/export/</code></td>
+<td>推理时加载这个完整 HF 目录。每次导出使用新目录。</td>
+</tr>
+</tbody>
+</table>
+<h2 id="对比原模型与导出模型">对比原模型与导出模型</h2>
+<p>用相同的两段验证音频和相同的问题分别运行两个模型。官方评测脚本按录音 ID 写出预测，并为每个模型生成指标文件。再次运行时换一组新的输出文件名。</p>
+<pre id="code-7"><code class="language-bash">for tag in original tuned; do
+  ckpt="$JEV_CHECKPOINT"
+  if [[ "$tag" == tuned ]]; then ckpt="$WORK/export"; fi
+  PYTHONPATH="$JEV_SOURCE/src" python "$JEV_SOURCE/benchmark/run.py" \
+    --data "$WORK/data/validation.jsonl" --checkpoint "$ckpt" --output "$WORK/$tag.predictions.jsonl"
+  PYTHONPATH="$JEV_SOURCE/src" python "$JEV_SOURCE/benchmark/evaluate.py" \
+    --data "$WORK/data/validation.jsonl" --predictions "$WORK/$tag.predictions.jsonl" --output "$WORK/$tag.metrics.json"
+done
+</code></pre>
+<p>对照两份 <code>.metrics.json</code> 里的 <code>records</code>、<code>accuracy</code> 和 <code>macro_f1</code>。用上方 Tiny 权重实测，两个模型均答对了这两段音频，准确率和宏平均 F1 均为 1.0。训练后每条预测的候选概率发生了变化。合成音频用于检验训练和导出流程。要衡量业务效果，请用留出说话人或录音的独立测试集。<a href="https://github.com/modelscope/FunASR/blob/main/examples/qwen_audio_jev/finetune/task-guide_zh.md">标签格式、训练模式与任务指标</a></p>
+<h2 id="遇到错误时">遇到错误时</h2>
+<table>
+<thead>
+<tr>
+<th>现象</th>
+<th>排查方法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>lacks the training helpers</code></td>
+<td>核对 <code>JEV_SOURCE</code> 的版本。目录中应有 <code>src/qwen_audio_jev/training.py</code> 和 <code>data.py</code>。</td>
+</tr>
+<tr>
+<td>报错指出清单某行、split 或 target</td>
+<td>打开报错行。按该清单的目录核对音频路径，再检查 split 及目标标签是否符合该问题的候选项或量表。</td>
+</tr>
+<tr>
+<td><code>Cannot resume with changed …</code></td>
+<td>恢复原输入和配置。若更换了训练数据或学习率，使用新运行目录。</td>
+</tr>
+<tr>
+<td>Base 的 <code>all</code> 模式超过显存容量</td>
+<td>此配方使用单卡。按公开 Base 权重计算，仅打包专家参数的 BF16 权重、梯度和 AdamW 状态就至少需要 240 GiB。可以用 <code>heads</code> 或 <code>adaptor</code> 做部分参数微调，或在 Tiny 上做全参数训练。</td>
+</tr>
+</tbody>
+</table></article>
+<nav aria-label="相邻文档" class="docs-next">
+<a href="training.html">← 微调与评测</a><a href="model-registration.html">自定义模型注册 →</a> </nav>
+</div>
+<aside class="docs-toc"><strong>本页目录</strong><div class="toc">
+<ul>
+<li><a href="#用-funasr-微调-qwen-audio-jev">用 FunASR 微调 Qwen-Audio-Jev</a><ul>
+<li><a href="#准备源码和权重">准备源码和权重</a><ul>
+<li><a href="#校验数据">校验数据</a></li>
+<li><a href="#安装训练依赖并获取-tiny-权重">安装训练依赖并获取 Tiny 权重</a></li>
+</ul>
+</li>
+<li><a href="#训练续训和导出">训练、续训和导出</a></li>
+<li><a href="#对比原模型与导出模型">对比原模型与导出模型</a></li>
+<li><a href="#遇到错误时">遇到错误时</a></li>
+</ul>
+</li>
+</ul>
+</div>
+</aside></div>
+</main>
+<footer class="site-footer">
+<div>
+<strong>FunASR</strong>
+<p>面向生产部署的开源语音基础设施。</p>
+</div>
+<nav aria-label="官方仓库" class="footer-repositories" data-footer-repositories="">
+<strong>官方仓库</strong>
+<div class="footer-links">
+<a href="https://www.funasr.com/go/fun-asr">Fun-ASR</a>
+<a href="https://www.funasr.com/go/sensevoice">SenseVoice</a>
+<a href="https://www.funasr.com/go/funclip">FunClip</a>
+</div>
+</nav>
+<div class="footer-links">
+<a href="https://www.funasr.com/deploy/">部署</a>
+<a href="https://www.funasr.com/docs/">文档</a>
+<a href="https://www.funasr.com/go/releases">发布</a>
+<a href="https://www.funasr.com/donors.html">功德榜</a>
+</div>
+</footer>
+<script defer="" src="../assets/js/site.d446f5fbcfe2.js"></script>
+<script defer="" src="../assets/js/experience.3f688a12942a.js"></script>
+</body>
+</html>

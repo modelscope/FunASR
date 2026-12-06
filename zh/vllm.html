@@ -38,7 +38,7 @@
 <a href="https://www.funasr.com/donors.html">功德榜</a>
 </nav>
 <div class="header-actions">
-<a class="icon-link" href="https://www.funasr.com/en/docs/vllm.html" title="English">
+<a class="icon-link" href="../vllm.html" title="English">
 <img alt="" src="../assets/lucide/languages.ae9048feb2c7.svg"/>
 <span>EN</span>
 </a>
@@ -56,11 +56,11 @@
 <details open="">
 <summary>开始使用</summary>
 <nav aria-label="开始使用">
-<a href="https://www.funasr.com/docs/native-transformers.html">Transformers 快速开始</a>
+<a href="native-transformers.html">Transformers 快速开始</a>
 <a href="https://www.funasr.com/docs/installation.html">安装与环境验证</a>
-<a href="https://www.funasr.com/docs/quickstart.html">第一次转写</a>
+<a href="tutorial.html">第一次转写</a>
 <a href="https://www.funasr.com/docs/python-api.html">Python SDK: AutoModel</a>
-<a href="https://www.funasr.com/docs/model-selection.html">选择第一个模型</a>
+<a href="model-selection.html">选择第一个模型</a>
 <a href="https://www.funasr.com/docs/command-line.html">命令行转写</a>
 <a href="https://www.funasr.com/docs/migration.html">从 Whisper 与云 API 迁移</a>
 </nav>
@@ -68,8 +68,8 @@
 <details open="">
 <summary>模型与能力</summary>
 <nav aria-label="模型与能力">
-<a href="https://www.funasr.com/docs/qwen-audio-jev.html">Qwen-Audio-Jev 音频决策与 vLLM 推理</a>
-<a href="https://www.funasr.com/docs/moss-transcribe-diarize.html">MOSS 转写与说话人分离</a>
+<a href="qwen-audio-jev.html">Qwen-Audio-Jev 音频决策与 vLLM 推理</a>
+<a href="moss-transcribe-diarize.html">MOSS 转写与说话人分离</a>
 <a href="https://www.funasr.com/docs/model-zoo.html">Model Zoo</a>
 <a href="https://www.funasr.com/docs/streaming-vad.html">流式语音活动检测</a>
 <a href="https://www.funasr.com/docs/keyword-spotting.html">关键词检测</a>
@@ -79,8 +79,9 @@
 <details open="">
 <summary>训练与扩展</summary>
 <nav aria-label="训练与扩展">
-<a href="https://www.funasr.com/docs/training.html">微调与评测</a>
-<a href="https://www.funasr.com/docs/model-registration.html">自定义模型注册</a>
+<a href="training.html">微调与评测</a>
+<a href="qwen-audio-jev-finetuning.html">用标注音频微调 Qwen-Audio-Jev</a>
+<a href="model-registration.html">自定义模型注册</a>
 </nav>
 </details>
 <details open="">
@@ -90,8 +91,8 @@
 <a href="https://www.funasr.com/docs/runtime-guide.html">服务部署入口</a>
 <a href="https://www.funasr.com/docs/http-server.html">Python HTTP 服务</a>
 <a href="https://www.funasr.com/docs/kubernetes.html">Kubernetes 部署</a>
-<a href="https://www.funasr.com/docs/deployment-matrix.html">运行时与部署矩阵</a>
-<a aria-current="page" href="https://www.funasr.com/docs/vllm.html">vLLM split-engine 推理</a>
+<a href="deployment-matrix.html">运行时与部署矩阵</a>
+<a aria-current="page" href="vllm.html">vLLM split-engine 推理</a>
 <a href="https://www.funasr.com/docs/official-native-vllm.html">官方原生 vLLM 功能验证（2026-09-07）</a>
 <a href="https://www.funasr.com/docs/native-vllm.html">社区原生 vLLM 历史记录（2026-08-13）</a>
 </nav>
@@ -102,14 +103,14 @@
 <a href="https://www.funasr.com/docs/troubleshooting.html">安装与推理故障排查</a>
 <a href="https://www.funasr.com/docs/security.html">服务安全边界</a>
 <a href="https://www.funasr.com/docs/benchmark-method.html">可复现性能评测</a>
-<a href="https://www.funasr.com/docs/historical-asr-benchmark.html">历史 ASR 评测</a>
+<a href="benchmark.html">历史 ASR 评测</a>
 <a href="https://www.funasr.com/docs/realtime-benchmark.html">实时 WebSocket 压测</a>
 </nav>
 </details>
 <details open="">
 <summary>应用与生态</summary>
 <nav aria-label="应用与生态">
-<a href="https://www.funasr.com/docs/agent-integration.html">Agent 集成</a>
+<a href="agent.html">Agent 集成</a>
 <a href="https://www.funasr.com/docs/use-cases.html">应用场景与示例</a>
 <a href="https://www.funasr.com/docs/community.html">社区集成</a>
 <a href="https://www.funasr.com/docs/repositories.html">四仓职责与贡献入口</a>
@@ -208,7 +209,7 @@
 </ol>
 <hr/>
 <span data-legacy-doc-anchor="1-安装与环境" id="install"></span><h2 id="1-安装与环境">1. 安装与环境</h2>
-<p>使用 Jev 或 Jev-Tiny 时，请按 <a href="https://www.funasr.com/docs/qwen-audio-jev.html#jev-vllm">Jev 环境与批量推理示例</a>安装音频判断所需的 FunASR worker 插件和 Jev SDK。下文的安装命令用于 Nano 语音转写示例。</p>
+<p>使用 Jev 或 Jev-Tiny 时，请按 <a href="qwen-audio-jev.html#jev-vllm">Jev 环境与批量推理示例</a>安装音频判断所需的 FunASR worker 插件和 Jev SDK。下文的安装命令用于 Nano 语音转写示例。</p>
 <p>本指南的 SDK、离线与 WebSocket 服务使用 <strong>FunASR 拆分引擎</strong>；不要把它的环境与下文原生 <code>vllm serve</code> 的验证环境混用。先选定 vLLM 版本和对应的 GPU wheel，再在独立虚拟环境中安装。<code>nvidia-smi</code> 的 CUDA 数字是驱动支持的上限，不是已安装的 CUDA runtime，也不能仅凭“12.x / 13.x”判断 wheel 是否兼容。</p>
 <p>下面以拆分引擎使用过的 <code>vllm==0.19.1</code> 和固定 FunASR 源码为起点。它固定了两个项目的版本，但<strong>不是完整依赖锁文件，也不是所有 GPU 的干净安装验收</strong>。GPU 构建与驱动要求请核对该版本的 <a href="https://github.com/vllm-project/vllm/blob/v0.19.1/docs/getting_started/installation/gpu.md">vLLM 安装文档</a>。</p>
 <pre id="code-0"><code class="language-bash">python3.12 -m venv .venv-funasr-vllm
@@ -382,7 +383,7 @@ realtime 任务的模型注册该 WebSocket 端点，<code>FunASRForConditionalG
 <td><strong>Qwen-Audio-Jev / Jev-Tiny</strong></td>
 <td>Qwen3.5 MoE / 稠密</td>
 <td>Jev 音频编码器</td>
-<td><a href="https://www.funasr.com/docs/qwen-audio-jev.html#jev-vllm">单卡拆分引擎</a></td>
+<td><a href="qwen-audio-jev.html#jev-vllm">单卡拆分引擎</a></td>
 </tr>
 <tr>
 <td>LLMASR</td>
@@ -404,7 +405,7 @@ realtime 任务的模型注册该 WebSocket 端点，<code>FunASRForConditionalG
 </tr>
 </tbody>
 </table>
-<p>Jev 的 <code>AutoModelVLLM.generate</code> 接收判断请求字典。FunASR 对 vLLM 返回的隐藏状态应用 Choice、Noul（是/否）或 Score 输出头，每项结果包含请求的 <code>key</code> 和对应的 <code>decision</code>。Jev-Tiny 可返回文件中每个 160 ms 窗的判断。实时到达的波形可使用 <a href="https://www.funasr.com/docs/qwen-audio-jev.html#jev-live">native 逐包会话</a>。</p>
+<p>Jev 的 <code>AutoModelVLLM.generate</code> 接收判断请求字典。FunASR 对 vLLM 返回的隐藏状态应用 Choice、Noul（是/否）或 Score 输出头，每项结果包含请求的 <code>key</code> 和对应的 <code>decision</code>。Jev-Tiny 可返回文件中每个 160 ms 窗的判断。实时到达的波形可使用 <a href="qwen-audio-jev.html#jev-live">native 逐包会话</a>。</p>
 <h3 id="关键实现细节">关键实现细节</h3>
 <ol>
 <li><strong>权重分离</strong>：从 <code>model.pt</code> 提取 LLM 权重，转为 HuggingFace 格式供 vLLM 加载</li>
@@ -1258,7 +1259,7 @@ print(segments[0]["value"])
   VAD 或音频读取问题。</li>
 </ul></article>
 <nav aria-label="相邻文档" class="docs-next">
-<a href="https://www.funasr.com/docs/deployment-matrix.html">← 运行时与部署矩阵</a><a href="https://www.funasr.com/docs/official-native-vllm.html">官方原生 vLLM 功能验证（2026-09-07） →</a> </nav>
+<a href="deployment-matrix.html">← 运行时与部署矩阵</a><a href="https://www.funasr.com/docs/official-native-vllm.html">官方原生 vLLM 功能验证（2026-09-07） →</a> </nav>
 </div>
 <aside class="docs-toc"><strong>本页目录</strong><div class="toc">
 <ul>

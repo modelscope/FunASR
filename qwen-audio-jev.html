@@ -38,7 +38,7 @@
 <a href="https://www.funasr.com/en/donors.html">Donors</a>
 </nav>
 <div class="header-actions">
-<a class="icon-link" href="https://www.funasr.com/docs/qwen-audio-jev.html" title="简体中文">
+<a class="icon-link" href="zh/qwen-audio-jev.html" title="简体中文">
 <img alt="" src="assets/lucide/languages.ae9048feb2c7.svg"/>
 <span>中文</span>
 </a>
@@ -56,11 +56,11 @@
 <details open="">
 <summary>Get started</summary>
 <nav aria-label="Get started">
-<a href="https://www.funasr.com/en/docs/native-transformers.html">Transformers quickstart</a>
+<a href="native-transformers.html">Transformers quickstart</a>
 <a href="https://www.funasr.com/en/docs/installation.html">Installation &amp; environment checks</a>
-<a href="https://www.funasr.com/en/docs/quickstart.html">Your first transcription</a>
+<a href="tutorial.html">Your first transcription</a>
 <a href="https://www.funasr.com/en/docs/python-api.html">Python SDK: AutoModel</a>
-<a href="https://www.funasr.com/en/docs/model-selection.html">Choose your first model</a>
+<a href="model-selection.html">Choose your first model</a>
 <a href="https://www.funasr.com/en/docs/command-line.html">Command-line transcription</a>
 <a href="https://www.funasr.com/en/docs/migration.html">Migrate from Whisper &amp; cloud APIs</a>
 </nav>
@@ -68,8 +68,8 @@
 <details open="">
 <summary>Models &amp; capabilities</summary>
 <nav aria-label="Models &amp; capabilities">
-<a aria-current="page" href="https://www.funasr.com/en/docs/qwen-audio-jev.html">Qwen-Audio-Jev audio decisions and vLLM inference</a>
-<a href="https://www.funasr.com/en/docs/moss-transcribe-diarize.html">MOSS transcription &amp; diarization</a>
+<a aria-current="page" href="qwen-audio-jev.html">Qwen-Audio-Jev audio decisions and vLLM inference</a>
+<a href="moss-transcribe-diarize.html">MOSS transcription &amp; diarization</a>
 <a href="https://www.funasr.com/en/docs/model-zoo.html">Model Zoo</a>
 <a href="https://www.funasr.com/en/docs/streaming-vad.html">Streaming voice activity detection</a>
 <a href="https://www.funasr.com/en/docs/keyword-spotting.html">Keyword spotting</a>
@@ -79,8 +79,9 @@
 <details open="">
 <summary>Train &amp; extend</summary>
 <nav aria-label="Train &amp; extend">
-<a href="https://www.funasr.com/en/docs/training.html">Fine-tuning &amp; evaluation</a>
-<a href="https://www.funasr.com/en/docs/model-registration.html">Custom model registration</a>
+<a href="training.html">Fine-tuning &amp; evaluation</a>
+<a href="qwen-audio-jev-finetuning.html">Fine-tune Qwen-Audio-Jev on labeled audio</a>
+<a href="model-registration.html">Custom model registration</a>
 </nav>
 </details>
 <details open="">
@@ -90,8 +91,8 @@
 <a href="https://www.funasr.com/en/docs/runtime-guide.html">Serving entry points</a>
 <a href="https://www.funasr.com/en/docs/http-server.html">Python HTTP service</a>
 <a href="https://www.funasr.com/en/docs/kubernetes.html">Kubernetes deployment</a>
-<a href="https://www.funasr.com/en/docs/deployment-matrix.html">Runtime &amp; deployment matrix</a>
-<a href="https://www.funasr.com/en/docs/vllm.html">vLLM split-engine inference</a>
+<a href="deployment-matrix.html">Runtime &amp; deployment matrix</a>
+<a href="vllm.html">vLLM split-engine inference</a>
 <a href="https://www.funasr.com/en/docs/official-native-vllm.html">Official native vLLM functional validation (2026-09-07)</a>
 <a href="https://www.funasr.com/en/docs/native-vllm.html">Historical community native vLLM record (2026-08-13)</a>
 </nav>
@@ -102,14 +103,14 @@
 <a href="https://www.funasr.com/en/docs/troubleshooting.html">Troubleshooting</a>
 <a href="https://www.funasr.com/en/docs/security.html">Service security boundaries</a>
 <a href="https://www.funasr.com/en/docs/benchmark-method.html">Reproducible performance tests</a>
-<a href="https://www.funasr.com/en/docs/historical-asr-benchmark.html">Historical ASR benchmark</a>
+<a href="benchmark.html">Historical ASR benchmark</a>
 <a href="https://www.funasr.com/en/docs/realtime-benchmark.html">Realtime WebSocket benchmarking</a>
 </nav>
 </details>
 <details open="">
 <summary>Applications &amp; ecosystem</summary>
 <nav aria-label="Applications &amp; ecosystem">
-<a href="https://www.funasr.com/en/docs/agent-integration.html">Agent integration</a>
+<a href="agent.html">Agent integration</a>
 <a href="https://www.funasr.com/en/docs/use-cases.html">Use cases &amp; examples</a>
 <a href="https://www.funasr.com/en/docs/community.html">Community integrations</a>
 <a href="https://www.funasr.com/en/docs/repositories.html">Repositories &amp; contribution paths</a>
@@ -133,8 +134,8 @@
 <nav aria-label="Breadcrumbs" class="breadcrumbs"><a href="https://www.funasr.com/en/">FunASR</a><span>/</span><a href="https://www.funasr.com/en/docs/">Docs</a><span>/</span><span>Qwen-Audio-Jev audio decisions and vLLM inference</span></nav>
 <header class="docs-title"><h1>Qwen-Audio-Jev audio decisions and vLLM inference</h1><a class="source-link" data-source-link="" href="https://github.com/modelscope/FunASR/blob/main/examples/qwen_audio_jev/README.md">View / edit source ↗</a></header>
 <article class="docs-article"><div class="source-title-anchor" id="identify-an-instrument-with-funasr-and-qwen-audio-jev"></div>
-<p><a href="https://www.funasr.com/docs/qwen-audio-jev.html">简体中文</a></p>
-<p>To train Jev on your own labelled audio, see the <a href="https://github.com/modelscope/FunASR/blob/main/examples/qwen_audio_jev/finetune/README.md">FunASR fine-tuning recipe</a>.</p>
+<p><a href="zh/qwen-audio-jev.html">简体中文</a></p>
+<p>To train Jev on your own labelled audio, see the <a href="qwen-audio-jev-finetuning.html">FunASR fine-tuning recipe</a>.</p>
 <p>Suppose you are tagging a four-second music clip. A transcript answers "what was said?" Here the question is "which of these ten instruments do I hear?" Use the FunASR Python SDK to ask Jev-Tiny the latter question and write one machine-readable <code>decision.json</code>.</p>
 <p>FunASR is the toolkit, not the checkpoint. Use an ASR model such as Fun-ASR for words, <a href="https://github.com/QwenAudio/SenseVoice">SenseVoice</a> for transcription and its supported speech/event labels, or <a href="https://github.com/modelscope/FunClip">FunClip</a> for transcript-based editing. Choose Jev when you can specify the question and the allowed answers. A decision is not free-form chat, a transcript, diarization or an event timestamp.</p>
 <p>For repeated requests on one CUDA GPU, <a href="#jev-vllm">reuse a vLLM engine across batches</a>.</p>
@@ -307,7 +308,7 @@ returns the reference expected index of 3.61118.</p>
 regenerates the reference from the local public checkpoints. Its module
 docstring lists the environment variables for the two Python installations.</p></article>
 <nav aria-label="Adjacent documents" class="docs-next">
-<a href="https://www.funasr.com/en/docs/migration.html">← Migrate from Whisper &amp; cloud APIs</a><a href="https://www.funasr.com/en/docs/moss-transcribe-diarize.html">MOSS transcription &amp; diarization →</a> </nav>
+<a href="https://www.funasr.com/en/docs/migration.html">← Migrate from Whisper &amp; cloud APIs</a><a href="moss-transcribe-diarize.html">MOSS transcription &amp; diarization →</a> </nav>
 </div>
 <aside class="docs-toc"><strong>On this page</strong><div class="toc">
 <ul>

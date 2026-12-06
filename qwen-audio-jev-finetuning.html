@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<title>Fine-tune Qwen-Audio-Jev on labeled audio - FunASR</title>
+<meta content="Fine-tune Qwen-Audio-Jev on labeled audio" name="description"/>
+<meta content="#ffffff" name="theme-color"/>
+<link href="https://www.funasr.com/en/docs/qwen-audio-jev-finetuning.html" rel="canonical"/>
+<link href="https://www.funasr.com/docs/qwen-audio-jev-finetuning.html" hreflang="zh-CN" rel="alternate"/>
+<link href="https://www.funasr.com/en/docs/qwen-audio-jev-finetuning.html" hreflang="en" rel="alternate"/>
+<meta content="website" property="og:type"/>
+<meta content="Fine-tune Qwen-Audio-Jev on labeled audio - FunASR" property="og:title"/>
+<meta content="Fine-tune Qwen-Audio-Jev on labeled audio" property="og:description"/>
+<meta content="https://www.funasr.com/en/docs/qwen-audio-jev-finetuning.html" property="og:url"/>
+<link href="assets/css/site.7be954c8e106.css" rel="stylesheet"/>
+<link href="assets/css/experience.34d6e632686e.css" rel="stylesheet"/>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "applicationCategory": "DeveloperApplication", "codeRepository": "https://github.com/modelscope/FunASR", "dateModified": "2026-09-01", "license": "https://github.com/modelscope/FunASR/blob/main/LICENSE", "name": "FunASR", "operatingSystem": "Linux, macOS, Windows", "url": "https://www.funasr.com/en/docs/qwen-audio-jev-finetuning.html"}</script></head>
+<body data-copy-icon="assets/lucide/copy.ea80e566c7a1.svg" data-language="en" data-route="/en/docs/qwen-audio-jev-finetuning.html">
+<a class="skip-link" href="#main">Skip to main content</a>
+<header class="site-header">
+<a aria-label="FunASR home" class="brand" href="https://www.funasr.com/en/">
+<span aria-hidden="true" class="brand-mark">F</span>
+<span>FunASR</span>
+</a>
+<button aria-controls="primary-navigation" aria-expanded="false" class="icon-button menu-button" data-menu-toggle="" title="Open navigation" type="button">
+<img alt="" src="assets/lucide/menu.90a31b3ab1cf.svg"/>
+</button>
+<nav aria-label="Primary navigation" class="primary-navigation" data-primary-nav="" id="primary-navigation">
+<a href="https://www.funasr.com/en/">Product</a>
+<a href="https://www.funasr.com/en/deploy/">Deploy</a>
+<a href="https://www.funasr.com/en/models.html">Models</a>
+<a href="https://www.funasr.com/en/benchmarks.html">Benchmarks</a>
+<a href="https://www.funasr.com/en/ecosystem.html">Ecosystem</a>
+<a href="https://www.funasr.com/en/blog/">Blog</a>
+<a href="https://www.funasr.com/en/docs/">Docs</a>
+<a href="https://www.funasr.com/en/donors.html">Donors</a>
+</nav>
+<div class="header-actions">
+<a class="icon-link" href="zh/qwen-audio-jev-finetuning.html" title="简体中文">
+<img alt="" src="assets/lucide/languages.ae9048feb2c7.svg"/>
+<span>中文</span>
+</a>
+<a aria-label="GitHub" class="icon-button" href="https://www.funasr.com/go/github" title="GitHub">
+<img alt="" src="assets/lucide/github.793554449a30.svg"/>
+</a>
+</div>
+</header>
+<main id="main">
+<div class="docs-layout">
+<aside class="docs-sidebar">
+<a class="docs-home" href="https://www.funasr.com/en/docs/">Documentation</a>
+<details class="docs-navigation" open="">
+<summary class="docs-navigation-toggle">Browse topics</summary>
+<details open="">
+<summary>Get started</summary>
+<nav aria-label="Get started">
+<a href="native-transformers.html">Transformers quickstart</a>
+<a href="https://www.funasr.com/en/docs/installation.html">Installation &amp; environment checks</a>
+<a href="tutorial.html">Your first transcription</a>
+<a href="https://www.funasr.com/en/docs/python-api.html">Python SDK: AutoModel</a>
+<a href="model-selection.html">Choose your first model</a>
+<a href="https://www.funasr.com/en/docs/command-line.html">Command-line transcription</a>
+<a href="https://www.funasr.com/en/docs/migration.html">Migrate from Whisper &amp; cloud APIs</a>
+</nav>
+</details>
+<details open="">
+<summary>Models &amp; capabilities</summary>
+<nav aria-label="Models &amp; capabilities">
+<a href="qwen-audio-jev.html">Qwen-Audio-Jev audio decisions and vLLM inference</a>
+<a href="moss-transcribe-diarize.html">MOSS transcription &amp; diarization</a>
+<a href="https://www.funasr.com/en/docs/model-zoo.html">Model Zoo</a>
+<a href="https://www.funasr.com/en/docs/streaming-vad.html">Streaming voice activity detection</a>
+<a href="https://www.funasr.com/en/docs/keyword-spotting.html">Keyword spotting</a>
+<a href="https://www.funasr.com/en/docs/speaker-emotion.html">Speakers and emotion tags</a>
+</nav>
+</details>
+<details open="">
+<summary>Train &amp; extend</summary>
+<nav aria-label="Train &amp; extend">
+<a href="training.html">Fine-tuning &amp; evaluation</a>
+<a aria-current="page" href="qwen-audio-jev-finetuning.html">Fine-tune Qwen-Audio-Jev on labeled audio</a>
+<a href="model-registration.html">Custom model registration</a>
+</nav>
+</details>
+<details open="">
+<summary>Deploy &amp; integrate</summary>
+<nav aria-label="Deploy &amp; integrate">
+<a href="https://www.funasr.com/en/docs/docker.html">Containers &amp; image selection</a>
+<a href="https://www.funasr.com/en/docs/runtime-guide.html">Serving entry points</a>
+<a href="https://www.funasr.com/en/docs/http-server.html">Python HTTP service</a>
+<a href="https://www.funasr.com/en/docs/kubernetes.html">Kubernetes deployment</a>
+<a href="deployment-matrix.html">Runtime &amp; deployment matrix</a>
+<a href="vllm.html">vLLM split-engine inference</a>
+<a href="https://www.funasr.com/en/docs/official-native-vllm.html">Official native vLLM functional validation (2026-09-07)</a>
+<a href="https://www.funasr.com/en/docs/native-vllm.html">Historical community native vLLM record (2026-08-13)</a>
+</nav>
+</details>
+<details open="">
+<summary>Evaluate &amp; operate</summary>
+<nav aria-label="Evaluate &amp; operate">
+<a href="https://www.funasr.com/en/docs/troubleshooting.html">Troubleshooting</a>
+<a href="https://www.funasr.com/en/docs/security.html">Service security boundaries</a>
+<a href="https://www.funasr.com/en/docs/benchmark-method.html">Reproducible performance tests</a>
+<a href="benchmark.html">Historical ASR benchmark</a>
+<a href="https://www.funasr.com/en/docs/realtime-benchmark.html">Realtime WebSocket benchmarking</a>
+</nav>
+</details>
+<details open="">
+<summary>Applications &amp; ecosystem</summary>
+<nav aria-label="Applications &amp; ecosystem">
+<a href="agent.html">Agent integration</a>
+<a href="https://www.funasr.com/en/docs/use-cases.html">Use cases &amp; examples</a>
+<a href="https://www.funasr.com/en/docs/community.html">Community integrations</a>
+<a href="https://www.funasr.com/en/docs/repositories.html">Repositories &amp; contribution paths</a>
+<a href="https://www.funasr.com/en/docs/javascript.html">JavaScript clients</a>
+<a href="https://www.funasr.com/en/docs/gradio.html">Gradio browser client</a>
+<a href="https://www.funasr.com/en/docs/workflows.html">Workflow integrations</a>
+</nav>
+</details>
+<details open="">
+<summary>Protocols &amp; reference</summary>
+<nav aria-label="Protocols &amp; reference">
+<a href="https://www.funasr.com/en/docs/service-api.html">HTTP API contract</a>
+<a href="https://www.funasr.com/en/docs/websocket-protocol.html">C++ WebSocket protocol</a>
+<a href="https://www.funasr.com/en/docs/onnx-output.html">ONNX binary output contract</a>
+</nav>
+</details>
+<a href="https://www.funasr.com/en/deploy/">Deployment guides →</a>
+</details>
+</aside>
+<div class="docs-body">
+<nav aria-label="Breadcrumbs" class="breadcrumbs"><a href="https://www.funasr.com/en/">FunASR</a><span>/</span><a href="https://www.funasr.com/en/docs/">Docs</a><span>/</span><span>Fine-tune Qwen-Audio-Jev on labeled audio</span></nav>
+<header class="docs-title"><h1>Fine-tune Qwen-Audio-Jev on labeled audio</h1><a class="source-link" data-source-link="" href="https://github.com/modelscope/FunASR/blob/main/examples/qwen_audio_jev/finetune/README.md">View / edit source ↗</a></header>
+<article class="docs-article"><div class="source-title-anchor" id="fine-tune-qwen-audio-jev-with-funasr"></div>
+<p><a href="zh/qwen-audio-jev-finetuning.html">简体中文</a> · <a href="https://github.com/modelscope/FunASR/blob/main/examples/qwen_audio_jev/finetune/task-guide.md">Train and evaluate on your own data</a></p>
+<p>Train Jev-Tiny to answer “Is this a low or high tone?” FunASR runs the optimizer, validation and checkpointing. Jev supplies the audio processor, decision heads and supervised loss. This single-GPU walkthrough takes four generated WAV files through training, resume, HF export and scoring.</p>
+<p>The ESC-10 example uses the Choice head to classify ten environmental sounds. It trains on 240 clips from folds 1–3, selects the checkpoint on 80 clips from fold 4, and compares it with the original Tiny on 80 held-out clips from fold 5. <a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/finetune/esc10.ipynb">Run the notebook</a> · <a href="https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny-ESC10">Download the trained checkpoint</a> · <a href="https://huggingface.co/spaces/FunAudioLLM/qwen-audio-jev">Try the Environmental sounds (ESC-10) tab</a></p>
+<h2 id="set-up-the-two-repositories-and-weights">Set up the two repositories and weights</h2>
+<p>Use Bash and Python 3.10–3.12. Start in a new working directory. If you already have a FunASR checkout with this recipe, start in its root and skip the first block.</p>
+<pre id="code-0"><code class="language-bash">git clone --depth 1 https://github.com/modelscope/FunASR.git
+cd FunASR
+</code></pre>
+<p>Get the Jev source used by the trainer. You can also set <code>JEV_SOURCE</code> to an existing checkout at the revision below. Run the remaining blocks in the same shell.</p>
+<pre id="code-1"><code class="language-bash">git clone https://github.com/QwenAudio/Qwen-Audio-Jev.git ../Qwen-Audio-Jev
+export JEV_SOURCE="$(cd ../Qwen-Audio-Jev &amp;&amp; pwd)"
+git -C "$JEV_SOURCE" switch --detach d26fb1c0de7ab24f44f146932f8ce49e627ba843
+</code></pre>
+<h3 id="validate-the-data">Validate the data</h3>
+<p>The following CPU check runs before installing training dependencies or downloading weights. The generator creates one low and one high tone in each split, with different frequencies across splits. The trainer resolves audio paths relative to each manifest. Expect <code>{"status": "VALID", "active_heads": ["choice"]}</code>.</p>
+<pre id="code-2"><code class="language-bash">export RECIPE="$PWD/examples/qwen_audio_jev/finetune"
+mkdir -p runs
+export WORK="$(mktemp -d "$PWD/runs/jev.XXXXXXXX")"
+python "$RECIPE/make_smoke_data.py" "$WORK/data"
+args=(--jev-source "$JEV_SOURCE" --train "$WORK/data/train.jsonl"
+      --validation "$WORK/data/validation.jsonl")
+python "$RECIPE/train.py" "${args[@]}" --validate-only
+</code></pre>
+<h3 id="install-training-dependencies-and-get-the-tiny-checkpoint">Install training dependencies and get the Tiny checkpoint</h3>
+<p>For training, use Linux with FFmpeg, matching CUDA builds of PyTorch and torchaudio, and one BF16-capable GPU.</p>
+<pre id="code-3"><code class="language-bash">export CUDA_VISIBLE_DEVICES=0
+python -m pip install -e '.[train]' -r "$JEV_SOURCE/requirements/hf.txt" openai-whisper
+</code></pre>
+<p>Download the complete <a href="https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny/tree/63057b786f90c0faf5a98ffaa285e05c9bb76a5d">official Tiny snapshot</a>. The Hub reuses files in its local cache. If you already have the complete snapshot at this revision, set <code>JEV_CHECKPOINT</code> to its absolute path and skip the download block.</p>
+<pre id="code-4"><code class="language-bash">JEV_CHECKPOINT=$(python -c 'from huggingface_hub import snapshot_download; print(snapshot_download("FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny", revision="63057b786f90c0faf5a98ffaa285e05c9bb76a5d"))')
+</code></pre>
+<p>Check the checkpoint and its task compatibility before starting the optimizer.</p>
+<pre id="code-5"><code class="language-bash">export JEV_CHECKPOINT
+args+=(--checkpoint "$JEV_CHECKPOINT")
+python "$RECIPE/train.py" "${args[@]}" --validate-only
+</code></pre>
+<h2 id="train-resume-and-export">Train, resume and export</h2>
+<pre id="code-6"><code class="language-bash">python "$RECIPE/train.py" "${args[@]}" --trainable heads --output "$WORK/run" --epochs 1
+python "$RECIPE/train.py" "${args[@]}" --trainable heads --output "$WORK/run" --epochs 2 --resume
+python "$RECIPE/export.py" --run "$WORK/run" --weights model.pt.best --output "$WORK/export"
+</code></pre>
+<p><code>--epochs 2 --resume</code> restores the model and optimizer from the last completed epoch and stops after epoch 2. Keep the run directory, original base weights, source and manifests together. Keep the original paths, data contents, seed, training mode and optimizer settings when resuming.</p>
+<table>
+<thead>
+<tr>
+<th>Path</th>
+<th>How to use it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>$WORK/run/config.yaml</code></td>
+<td>Recover the base checkpoint, training configuration and manifest fingerprints.</td>
+</tr>
+<tr>
+<td><code>$WORK/run/model.pt</code></td>
+<td>Resume from the last completed epoch.</td>
+</tr>
+<tr>
+<td><code>$WORK/run/model.pt.best</code></td>
+<td>Export the checkpoint with the lowest validation loss.</td>
+</tr>
+<tr>
+<td><code>$WORK/export/</code></td>
+<td>Load this complete HF directory for inference. Export creates a new directory.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="score-the-original-and-exported-models">Score the original and exported models</h2>
+<p>Use the same two validation clips and question for both checkpoints. The official benchmark writes predictions keyed by recording ID and a metrics report for each checkpoint. Use fresh filenames for a second run.</p>
+<pre id="code-7"><code class="language-bash">for tag in original tuned; do
+  ckpt="$JEV_CHECKPOINT"
+  if [[ "$tag" == tuned ]]; then ckpt="$WORK/export"; fi
+  PYTHONPATH="$JEV_SOURCE/src" python "$JEV_SOURCE/benchmark/run.py" \
+    --data "$WORK/data/validation.jsonl" --checkpoint "$ckpt" --output "$WORK/$tag.predictions.jsonl"
+  PYTHONPATH="$JEV_SOURCE/src" python "$JEV_SOURCE/benchmark/evaluate.py" \
+    --data "$WORK/data/validation.jsonl" --predictions "$WORK/$tag.predictions.jsonl" --output "$WORK/$tag.metrics.json"
+done
+</code></pre>
+<p>Read <code>records</code>, <code>accuracy</code> and <code>macro_f1</code> in the two <code>.metrics.json</code> files. In a run with the linked Tiny weights, both checkpoints classified the two clips correctly (accuracy and macro-F1 of 1.0). The per-clip probabilities changed after training. The tones check the training and export workflow. To measure performance on your task, use a separate test manifest with held-out speakers or recordings. <a href="https://github.com/modelscope/FunASR/blob/main/examples/qwen_audio_jev/finetune/task-guide.md">Label formats, training modes and task metrics</a></p>
+<h2 id="if-a-step-fails">If a step fails</h2>
+<table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>What to check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>lacks the training helpers</code></td>
+<td>Check the revision in <code>JEV_SOURCE</code>. It must contain <code>src/qwen_audio_jev/training.py</code> and <code>data.py</code>.</td>
+</tr>
+<tr>
+<td>Error identifying a manifest row, split or target</td>
+<td>Open the reported row. Check the path against the manifest directory, the split name and the target against that request’s candidates or scale.</td>
+</tr>
+<tr>
+<td><code>Cannot resume with changed …</code></td>
+<td>Restore the original inputs and settings. For a changed dataset or learning rate, start a new run directory.</td>
+</tr>
+<tr>
+<td>Base <code>all</code> exceeds device capacity</td>
+<td>This recipe uses a single GPU. For the published Base weights, packed experts alone require at least 240 GiB with BF16 weights, gradients and AdamW state. Use <code>heads</code> or <code>adaptor</code> for partial fine-tuning, or use Tiny for a full-parameter run.</td>
+</tr>
+</tbody>
+</table></article>
+<nav aria-label="Adjacent documents" class="docs-next">
+<a href="training.html">← Fine-tuning &amp; evaluation</a><a href="model-registration.html">Custom model registration →</a> </nav>
+</div>
+<aside class="docs-toc"><strong>On this page</strong><div class="toc">
+<ul>
+<li><a href="#fine-tune-qwen-audio-jev-with-funasr">Fine-tune Qwen-Audio-Jev with FunASR</a><ul>
+<li><a href="#set-up-the-two-repositories-and-weights">Set up the two repositories and weights</a><ul>
+<li><a href="#validate-the-data">Validate the data</a></li>
+<li><a href="#install-training-dependencies-and-get-the-tiny-checkpoint">Install training dependencies and get the Tiny checkpoint</a></li>
+</ul>
+</li>
+<li><a href="#train-resume-and-export">Train, resume and export</a></li>
+<li><a href="#score-the-original-and-exported-models">Score the original and exported models</a></li>
+<li><a href="#if-a-step-fails">If a step fails</a></li>
+</ul>
+</li>
+</ul>
+</div>
+</aside></div>
+</main>
+<footer class="site-footer">
+<div>
+<strong>FunASR</strong>
+<p>Open speech infrastructure for production deployment.</p>
+</div>
+<nav aria-label="Official repositories" class="footer-repositories" data-footer-repositories="">
+<strong>Official repositories</strong>
+<div class="footer-links">
+<a href="https://www.funasr.com/go/fun-asr">Fun-ASR</a>
+<a href="https://www.funasr.com/go/sensevoice">SenseVoice</a>
+<a href="https://www.funasr.com/go/funclip">FunClip</a>
+</div>
+</nav>
+<div class="footer-links">
+<a href="https://www.funasr.com/en/deploy/">Deploy</a>
+<a href="https://www.funasr.com/en/docs/">Docs</a>
+<a href="https://www.funasr.com/go/releases">Releases</a>
+<a href="https://www.funasr.com/en/donors.html">Donors</a>
+</div>
+</footer>
+<script defer="" src="assets/js/site.d446f5fbcfe2.js"></script>
+<script defer="" src="assets/js/experience.3f688a12942a.js"></script>
+</body>
+</html>

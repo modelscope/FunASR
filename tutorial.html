@@ -38,7 +38,7 @@
 <a href="https://www.funasr.com/en/donors.html">Donors</a>
 </nav>
 <div class="header-actions">
-<a class="icon-link" href="https://www.funasr.com/docs/quickstart.html" title="简体中文">
+<a class="icon-link" href="zh/tutorial.html" title="简体中文">
 <img alt="" src="assets/lucide/languages.ae9048feb2c7.svg"/>
 <span>中文</span>
 </a>
@@ -56,11 +56,11 @@
 <details open="">
 <summary>Get started</summary>
 <nav aria-label="Get started">
-<a href="https://www.funasr.com/en/docs/native-transformers.html">Transformers quickstart</a>
+<a href="native-transformers.html">Transformers quickstart</a>
 <a href="https://www.funasr.com/en/docs/installation.html">Installation &amp; environment checks</a>
-<a aria-current="page" href="https://www.funasr.com/en/docs/quickstart.html">Your first transcription</a>
+<a aria-current="page" href="tutorial.html">Your first transcription</a>
 <a href="https://www.funasr.com/en/docs/python-api.html">Python SDK: AutoModel</a>
-<a href="https://www.funasr.com/en/docs/model-selection.html">Choose your first model</a>
+<a href="model-selection.html">Choose your first model</a>
 <a href="https://www.funasr.com/en/docs/command-line.html">Command-line transcription</a>
 <a href="https://www.funasr.com/en/docs/migration.html">Migrate from Whisper &amp; cloud APIs</a>
 </nav>
@@ -68,8 +68,8 @@
 <details open="">
 <summary>Models &amp; capabilities</summary>
 <nav aria-label="Models &amp; capabilities">
-<a href="https://www.funasr.com/en/docs/qwen-audio-jev.html">Qwen-Audio-Jev audio decisions and vLLM inference</a>
-<a href="https://www.funasr.com/en/docs/moss-transcribe-diarize.html">MOSS transcription &amp; diarization</a>
+<a href="qwen-audio-jev.html">Qwen-Audio-Jev audio decisions and vLLM inference</a>
+<a href="moss-transcribe-diarize.html">MOSS transcription &amp; diarization</a>
 <a href="https://www.funasr.com/en/docs/model-zoo.html">Model Zoo</a>
 <a href="https://www.funasr.com/en/docs/streaming-vad.html">Streaming voice activity detection</a>
 <a href="https://www.funasr.com/en/docs/keyword-spotting.html">Keyword spotting</a>
@@ -79,8 +79,9 @@
 <details open="">
 <summary>Train &amp; extend</summary>
 <nav aria-label="Train &amp; extend">
-<a href="https://www.funasr.com/en/docs/training.html">Fine-tuning &amp; evaluation</a>
-<a href="https://www.funasr.com/en/docs/model-registration.html">Custom model registration</a>
+<a href="training.html">Fine-tuning &amp; evaluation</a>
+<a href="qwen-audio-jev-finetuning.html">Fine-tune Qwen-Audio-Jev on labeled audio</a>
+<a href="model-registration.html">Custom model registration</a>
 </nav>
 </details>
 <details open="">
@@ -90,8 +91,8 @@
 <a href="https://www.funasr.com/en/docs/runtime-guide.html">Serving entry points</a>
 <a href="https://www.funasr.com/en/docs/http-server.html">Python HTTP service</a>
 <a href="https://www.funasr.com/en/docs/kubernetes.html">Kubernetes deployment</a>
-<a href="https://www.funasr.com/en/docs/deployment-matrix.html">Runtime &amp; deployment matrix</a>
-<a href="https://www.funasr.com/en/docs/vllm.html">vLLM split-engine inference</a>
+<a href="deployment-matrix.html">Runtime &amp; deployment matrix</a>
+<a href="vllm.html">vLLM split-engine inference</a>
 <a href="https://www.funasr.com/en/docs/official-native-vllm.html">Official native vLLM functional validation (2026-09-07)</a>
 <a href="https://www.funasr.com/en/docs/native-vllm.html">Historical community native vLLM record (2026-08-13)</a>
 </nav>
@@ -102,14 +103,14 @@
 <a href="https://www.funasr.com/en/docs/troubleshooting.html">Troubleshooting</a>
 <a href="https://www.funasr.com/en/docs/security.html">Service security boundaries</a>
 <a href="https://www.funasr.com/en/docs/benchmark-method.html">Reproducible performance tests</a>
-<a href="https://www.funasr.com/en/docs/historical-asr-benchmark.html">Historical ASR benchmark</a>
+<a href="benchmark.html">Historical ASR benchmark</a>
 <a href="https://www.funasr.com/en/docs/realtime-benchmark.html">Realtime WebSocket benchmarking</a>
 </nav>
 </details>
 <details open="">
 <summary>Applications &amp; ecosystem</summary>
 <nav aria-label="Applications &amp; ecosystem">
-<a href="https://www.funasr.com/en/docs/agent-integration.html">Agent integration</a>
+<a href="agent.html">Agent integration</a>
 <a href="https://www.funasr.com/en/docs/use-cases.html">Use cases &amp; examples</a>
 <a href="https://www.funasr.com/en/docs/community.html">Community integrations</a>
 <a href="https://www.funasr.com/en/docs/repositories.html">Repositories &amp; contribution paths</a>
@@ -132,10 +133,10 @@
 <div class="docs-body">
 <nav aria-label="Breadcrumbs" class="breadcrumbs"><a href="https://www.funasr.com/en/">FunASR</a><span>/</span><a href="https://www.funasr.com/en/docs/">Docs</a><span>/</span><span>Your first transcription</span></nav>
 <header class="docs-title"><h1>Your first transcription</h1><a class="source-link" data-source-link="" href="https://github.com/modelscope/FunASR/blob/main/docs/tutorial/README.md">View / edit source ↗</a></header>
-<article class="docs-article"><p>(<a href="https://www.funasr.com/docs/quickstart.html">简体中文</a> | English)</p>
+<article class="docs-article"><p>(<a href="zh/tutorial.html">简体中文</a> | English)</p>
 <div class="source-title-anchor" id="python-sdk-tutorial"></div>
 <blockquote>
-<p><strong>Only need native Fun-ASR-Nano transcription?</strong> Start with <a href="https://www.funasr.com/en/docs/native-transformers.html">Transformers 5.17.0</a>. It loads the separate <code>-hf</code> checkpoint without the FunASR toolkit. This page covers the <code>funasr.AutoModel</code> toolkit path; do not mix dependencies, parameters or output contracts.</p>
+<p><strong>Only need native Fun-ASR-Nano transcription?</strong> Start with <a href="native-transformers.html">Transformers 5.17.0</a>. It loads the separate <code>-hf</code> checkpoint without the FunASR toolkit. This page covers the <code>funasr.AutoModel</code> toolkit path; do not mix dependencies, parameters or output contracts.</p>
 </blockquote>
 <p>Start with <a href="https://www.funasr.com/en/docs/installation.html">installation and environment verification</a>. This path covers one transcript, result inspection, VAD, batching, and model-specific options. For model selection, languages, dependencies, and model cards, use the <a href="https://www.funasr.com/en/docs/model-zoo.html">Model Zoo</a>, not a universal capability list. No local setup yet? See the <a href="https://github.com/modelscope/FunASR/blob/main/examples/colab/README.md">Colab quickstart</a>.</p>
 <p>FunASR software uses the <a href="https://github.com/modelscope/FunASR/blob/main/LICENSE">MIT license</a>. Each model weight has its own license: record the full model ID and revision, and follow its model card. The <a href="https://github.com/modelscope/FunASR/blob/main/MODEL_LICENSE">FunASR Model License Agreement</a> applies only when the model card explicitly links to it. Third-party integrations remain third-party models; for example, MOSS-Transcribe-Diarize is from OpenMOSS, not a FunASR-trained checkpoint.</p>
@@ -254,10 +255,10 @@ for item in corrected_results:
 <p><code>hotword</code>, <code>hotwords</code>, and <code>language</code> are <strong>not interchangeable universal SDK options</strong>. For example, <a href="https://github.com/modelscope/FunASR/blob/main/examples/industrial_data_pretraining/fun_asr_nano/README.md">Fun-ASR-Nano</a> reads plural <code>hotwords</code> and a model-specific language hint. Changing a hint does not turn a monolingual checkpoint into a multilingual one. Use the <a href="https://www.funasr.com/en/docs/model-zoo.html">Model Zoo</a> and the exact checkpoint guide for supported languages, accepted hint values, streaming, alignment, and dependency versions. Avoid copying language counts or installation pins between model families.</p>
 <span data-legacy-doc-anchor="6-continue-with-a-specific-workflow" id="scenarios"></span><span data-legacy-doc-anchor="6-continue-with-a-specific-workflow" id="streaming"></span><span data-legacy-doc-anchor="6-continue-with-a-specific-workflow" id="emotion"></span><span data-legacy-doc-anchor="6-continue-with-a-specific-workflow" id="deploy-agent"></span><span data-legacy-doc-anchor="6-continue-with-a-specific-workflow" id="faq"></span><h2 id="6-continue-with-a-specific-workflow">6. Continue with a specific workflow</h2>
 <ul>
-<li><strong>Structured audio decisions:</strong> <a href="https://www.funasr.com/en/docs/qwen-audio-jev.html">Classify a public clip with Jev-Tiny</a>.</li>
+<li><strong>Structured audio decisions:</strong> <a href="qwen-audio-jev.html">Classify a public clip with Jev-Tiny</a>.</li>
 <li><strong>Streaming:</strong> <a href="https://github.com/modelscope/FunASR/blob/main/examples/industrial_data_pretraining/paraformer_streaming/demo.py">Paraformer streaming example</a>. Keep a separate <code>cache={}</code> per stream and set <code>is_final=True</code> for the final chunk. For <code>[0, 10, 5]</code> at 16 kHz, 600 ms is <strong>9600 samples</strong>, not 960; chunk duration is not an end-to-end latency guarantee. Streaming VAD may return <code>[start, -1]</code>, <code>[-1, end]</code>, complete spans, or no spans, in milliseconds.</li>
 <li><strong>Punctuation and alignment:</strong> <a href="https://github.com/modelscope/FunASR/blob/main/examples/industrial_data_pretraining/ct_transformer/demo.py">punctuation example</a> and <a href="https://github.com/modelscope/FunASR/blob/main/examples/industrial_data_pretraining/monotonic_aligner/demo.py">timestamp prediction example</a>. Alignment needs the corresponding text input; it is not equivalent to ASR.</li>
-<li><strong>Other model families:</strong> <a href="https://github.com/modelscope/FunASR/blob/main/examples/industrial_data_pretraining/sense_voice/README.md">SenseVoice</a>, <a href="https://github.com/modelscope/FunASR/blob/main/examples/industrial_data_pretraining/fun_asr_nano/README.md">Fun-ASR-Nano</a>, and <a href="https://www.funasr.com/en/docs/moss-transcribe-diarize.html">third-party OpenMOSS integration</a>. Discover further entries through the Model Zoo.</li>
+<li><strong>Other model families:</strong> <a href="https://github.com/modelscope/FunASR/blob/main/examples/industrial_data_pretraining/sense_voice/README.md">SenseVoice</a>, <a href="https://github.com/modelscope/FunASR/blob/main/examples/industrial_data_pretraining/fun_asr_nano/README.md">Fun-ASR-Nano</a>, and <a href="moss-transcribe-diarize.html">third-party OpenMOSS integration</a>. Discover further entries through the Model Zoo.</li>
 <li><strong>CLI and services:</strong> <a href="https://www.funasr.com/en/docs/command-line.html">CLI reference</a>, <a href="https://www.funasr.com/en/docs/runtime-guide.html">runtime overview</a>, and <a href="https://www.funasr.com/en/docs/docker.html">Docker</a>. Python options do not imply an identical server request schema.</li>
 </ul>
 <p><a id="Training" name="Training"></a></p>
