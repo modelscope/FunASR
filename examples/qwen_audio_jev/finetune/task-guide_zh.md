@@ -49,22 +49,32 @@ python "$RECIPE/export.py" --run "$WORK/run" --weights model.pt.best --output "$
 
 用相同的测试清单、问题和候选顺序分别评估预训练权重和导出的微调权重。官方评估器每次只接受一种决策头和一种流式模式。按业务任务分别建清单，也方便定位哪些任务受益。下例评估来电意图。将 `TASK` 改为 `speaker`、`quality` 或 `vad` 即可使用相应清单。每轮使用新的报告目录。
 
+若在 CPU 上评估 Tiny，请先按[原生 CPU 环境说明](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/dc8282335ed561a653f3aa175999f0297117f698/docs/environment.md#run-jev-tiny-on-cpu)安装依赖，再在运行下方评测命令之前执行这段可选配置。批量评测代码会检出到独立目录，训练代码仍使用教程固定的版本。默认的单 GPU 评测可跳过这段配置。
+
 ```bash
-export PYTHONPATH="$JEV_SOURCE/src"
+JEV_CPU_EVAL_SOURCE=$(mktemp -d "$WORK/jev-cpu-eval.XXXXXXXX")
+git -C "$JEV_SOURCE" fetch --depth 1 origin dc8282335ed561a653f3aa175999f0297117f698 &&
+  git -C "$JEV_SOURCE" worktree add --detach "$JEV_CPU_EVAL_SOURCE" dc8282335ed561a653f3aa175999f0297117f698
+```
+
+```bash
+eval_source=${JEV_CPU_EVAL_SOURCE:-$JEV_SOURCE}
+eval_args=()
+if [[ -n "${JEV_CPU_EVAL_SOURCE:-}" ]]; then eval_args=(--gpus 0); fi
+export PYTHONPATH="$eval_source/src"
 TASK=intent
 TEST="$DATA/test-$TASK.jsonl"
 mkdir -p "$WORK/reports"
 REPORT="$(mktemp -d "$WORK/reports/$TASK.XXXXXXXX")"
-python "$JEV_SOURCE/benchmark/run.py" --data "$TEST" --validate-only
+python "$eval_source/benchmark/run.py" --data "$TEST" --validate-only
 evaluate_checkpoint() {
   local name=$1 checkpoint=$2
-  python "$JEV_SOURCE/benchmark/run.py" --data "$TEST" --checkpoint "$checkpoint" \
+  python "$eval_source/benchmark/run.py" "${eval_args[@]}" --data "$TEST" --checkpoint "$checkpoint" \
     --output "$REPORT/$name.jsonl" &&
-  python "$JEV_SOURCE/benchmark/evaluate.py" --data "$TEST" \
+  python "$eval_source/benchmark/evaluate.py" --data "$TEST" \
     --predictions "$REPORT/$name.jsonl" --output "$REPORT/$name.metrics.json"
 }
-evaluate_checkpoint pretrained "$JEV_CHECKPOINT"
-evaluate_checkpoint tuned "$WORK/export"
+evaluate_checkpoint pretrained "$JEV_CHECKPOINT" && evaluate_checkpoint tuned "$WORK/export"
 ```
 
 先确认两份指标文件中的 `data_sha256`、`records` 和 `decisions` 均一致。评估器按 ID 匹配预测，缺失、重复或多余的 ID 都会报错。流式任务的 `decisions` 统计所有掩码有效的时间步，因此较长录音可能在总体指标中占更大权重。
