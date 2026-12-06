@@ -6,28 +6,55 @@
 
 ## 准备源码和权重
 
-从包含这份配方的 FunASR 仓库根目录启动 Bash。Linux Python 环境需要 FFmpeg、版本匹配的 CUDA 版 PyTorch 和 torchaudio，以及一张支持 BF16 的 GPU。将 `JEV_CHECKPOINT` 改成本地完整 HF 快照的路径，里面应包含权重、分词器和前端文件。如果已有 Jev 源码，可直接把 `JEV_SOURCE` 指向该目录，并切换到下方版本。[官方 Tiny 权重](https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny/tree/63057b786f90c0faf5a98ffaa285e05c9bb76a5d)
+使用 Bash 和 Python 3.10–3.12，从新的工作目录开始。如果已有包含这份配方的 FunASR 源码，请进入其根目录并跳过第一组命令。
+
+```bash
+git clone --depth 1 https://github.com/modelscope/FunASR.git
+cd FunASR
+```
+
+获取训练器使用的 Jev 源码。如果已有下方版本的 Jev 源码，可直接将 `JEV_SOURCE` 设为其绝对路径。后续命令都在同一 Bash 会话中运行。
 
 ```bash
 git clone https://github.com/QwenAudio/Qwen-Audio-Jev.git ../Qwen-Audio-Jev
 export JEV_SOURCE="$(cd ../Qwen-Audio-Jev && pwd)"
 git -C "$JEV_SOURCE" switch --detach d26fb1c0de7ab24f44f146932f8ce49e627ba843
-export JEV_CHECKPOINT=/absolute/path/to/Jev-Tiny-HF
+```
+
+### 校验数据
+
+安装训练依赖和下载权重之前，就可以在 CPU 上校验数据。生成器为训练集和验证集各创建一段低音和一段高音，两组使用不同频率。训练器按每份清单所在目录解析音频路径。校验成功会打印 `{"status": "VALID", "active_heads": ["choice"]}`。
+
+```bash
 export RECIPE="$PWD/examples/qwen_audio_jev/finetune"
+mkdir -p runs
+export WORK="$(mktemp -d "$PWD/runs/jev.XXXXXXXX")"
+python "$RECIPE/make_smoke_data.py" "$WORK/data"
+args=(--jev-source "$JEV_SOURCE" --train "$WORK/data/train.jsonl"
+      --validation "$WORK/data/validation.jsonl")
+python "$RECIPE/train.py" "${args[@]}" --validate-only
+```
+
+### 安装训练依赖并获取 Tiny 权重
+
+训练需要 Linux、FFmpeg、版本匹配的 CUDA 版 PyTorch 和 torchaudio，以及一张支持 BF16 的 GPU。
+
+```bash
 export CUDA_VISIBLE_DEVICES=0
 python -m pip install -e '.[train]' -r "$JEV_SOURCE/requirements/hf.txt" openai-whisper
 ```
 
-## 校验数据
-
-下面的命令都在同一 Bash 会话运行。生成器会为训练集和验证集各创建一段低音和一段高音，两组使用不同频率。训练器按每份清单所在目录解析音频路径。校验成功时会打印 `{"status": "VALID", "active_heads": ["choice"]}`。只想在 CPU 上校验清单时，可以省略 `--checkpoint`。传入权重目录还能检查模型版本是否支持清单中的请求。
+下载包含权重、分词器和前端文件的[官方 Tiny 快照](https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny/tree/63057b786f90c0faf5a98ffaa285e05c9bb76a5d)。Hub 会复用本地缓存。如果已备好该版本的完整快照，可将 `JEV_CHECKPOINT` 设为其绝对路径并跳过下载命令。
 
 ```bash
-mkdir -p runs
-export WORK="$(mktemp -d "$PWD/runs/jev.XXXXXXXX")"
-python "$RECIPE/make_smoke_data.py" "$WORK/data"
-args=(--jev-source "$JEV_SOURCE" --checkpoint "$JEV_CHECKPOINT"
-      --train "$WORK/data/train.jsonl" --validation "$WORK/data/validation.jsonl")
+JEV_CHECKPOINT=$(python -c 'from huggingface_hub import snapshot_download; print(snapshot_download("FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny", revision="63057b786f90c0faf5a98ffaa285e05c9bb76a5d"))')
+```
+
+在启动优化器前，校验权重目录以及模型版本与任务的兼容性。
+
+```bash
+export JEV_CHECKPOINT
+args+=(--checkpoint "$JEV_CHECKPOINT")
 python "$RECIPE/train.py" "${args[@]}" --validate-only
 ```
 
