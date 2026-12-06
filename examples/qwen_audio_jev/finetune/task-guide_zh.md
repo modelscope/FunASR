@@ -76,4 +76,4 @@ evaluate_checkpoint tuned "$WORK/export"
 | 通话音质 | 比较 `mae_normalized` 和 `rmse_normalized`。计算时原生预测和目标都除以 K−1。对固定的五分 MOS 量表，归一化 MAE 0.10 相当于平均绝对误差 0.40 个 MOS 分。 |
 | 流式 VAD | 比较有效时间步上的 F1 和召回率。静音占比较高时，结合这两项和准确率判断真正的语音是否被检出。 |
 
-保留预测 JSONL、对应的 `.run.json` 运行记录和指标 JSON，以便追踪本次测试使用的清单与权重。已发表数据集的评测协议和更多任务定义见[官方评测指南](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/f6c15a87550d44c0541837aaf7437f1c14ce3ded/benchmark/README.md)和[任务目录](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/f6c15a87550d44c0541837aaf7437f1c14ce3ded/examples/TASKS.md)。
+保留预测 JSONL、对应的 `.run.json` 运行记录和指标 JSON，以便追踪本次测试使用的清单与权重。已发表数据集的评测协议和更多任务定义见[官方评测指南](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/d26fb1c0de7ab24f44f146932f8ce49e627ba843/benchmark/README.md)和[任务目录](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/d26fb1c0de7ab24f44f146932f8ce49e627ba843/examples/TASKS.md)。

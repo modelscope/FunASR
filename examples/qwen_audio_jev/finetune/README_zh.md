@@ -11,7 +11,7 @@
 ```bash
 git clone https://github.com/QwenAudio/Qwen-Audio-Jev.git ../Qwen-Audio-Jev
 export JEV_SOURCE="$(cd ../Qwen-Audio-Jev && pwd)"
-git -C "$JEV_SOURCE" switch --detach f6c15a87550d44c0541837aaf7437f1c14ce3ded
+git -C "$JEV_SOURCE" switch --detach d26fb1c0de7ab24f44f146932f8ce49e627ba843
 export JEV_CHECKPOINT=/absolute/path/to/Jev-Tiny-HF
 export RECIPE="$PWD/examples/qwen_audio_jev/finetune"
 export CUDA_VISIBLE_DEVICES=0
