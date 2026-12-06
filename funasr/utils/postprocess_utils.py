@@ -363,6 +363,37 @@ def sentence_postprocess_sentencepiece(words):
     return sentence, real_word_lists
 
 
+def sentencepiece_word_timestamps(
+    tokens: Union[str, List[str]], time_stamp: List[List]
+) -> List[List]:
+    """Merge per-piece timestamps into one [start, end] per word.
+
+    A piece starting with the SentencePiece marker "\u2581" begins a new word, the same
+    way DecodePieces joins pieces into text, so the result lines up with text.split().
+    """
+    word_time_stamp = []
+    new_word = True
+    for token, (start, end) in zip(tokens, time_stamp):
+        if token == "<unk>":
+            # DecodePieces writes <unk> as " ⁇ ", a word of its own
+            word_time_stamp.append([start, end])
+            new_word = True
+            continue
+        # a space shows up when the tokenizer has no token list and ids2tokens returns decoded text
+        if token[:1] in ("\u2581", " "):
+            new_word = True
+            token = token[1:]
+        if not token:
+            # a bare marker only says that the next piece starts a word
+            continue
+        if new_word or not word_time_stamp:
+            word_time_stamp.append([start, end])
+        else:
+            word_time_stamp[-1][1] = end
+        new_word = False
+    return word_time_stamp
+
+
 emo_dict = {
     "<|HAPPY|>": "😊",
     "<|SAD|>": "😔",
