@@ -54,7 +54,7 @@ class JevFinetune(nn.Module):
 
     def __init__(
         self, jev_checkpoint, jev_source, active_heads=("choice", "noul", "score"),
-        trainable="heads", seq_length=8192, **kwargs,
+        trainable="heads", seq_length=8192, objective="sft", sampling_seed=0, **kwargs,
     ):
         super().__init__()
         if trainable not in {"heads", "adaptor", "all"}:
@@ -66,6 +66,17 @@ class JevFinetune(nn.Module):
         self.active_heads = frozenset(active_heads)
         if not self.active_heads or self.active_heads.difference({"choice", "noul", "score"}):
             raise ValueError("active_heads must select at least one of choice, noul and score")
+        if objective not in {"sft", "rlcd"}:
+            raise ValueError("objective must be sft or rlcd")
+        self.objective = objective
+        if objective == "rlcd":
+            from qwen_audio_jev.training import calibration_loss, rlcd_loss
+
+            self.validation_loss = calibration_loss
+            self.policy_loss = rlcd_loss
+            self.sampling_seed = int(sampling_seed)
+            # Restored with model.pt so a new process continues the sampling sequence.
+            self.register_buffer("rlcd_step", torch.zeros((), dtype=torch.long))
         self.trainable = trainable
         self.jev, self.processor = _load_components(jev_checkpoint, jev_source, seq_length)
 
@@ -101,11 +112,19 @@ class JevFinetune(nn.Module):
         for row in rows:
             request = row["request"]
             logits = self.logits_for_request(request)
-            losses.append(supervised_loss(
-                logits, request, row["target"], row.get("supervision_mask")
-            ))
+            args = logits, request, row["target"], row.get("supervision_mask")
+            if self.objective == "sft":
+                loss = supervised_loss(*args)
+            elif self.training:
+                seed = (self.sampling_seed + self.rlcd_step.item()) % (2**63)
+                generator = torch.Generator(device=logits.device).manual_seed(seed)
+                loss = self.policy_loss(*args, generator=generator)
+                self.rlcd_step.add_(1)
+            else:
+                loss = self.validation_loss(*args)
+            losses.append(loss)
         # Each recording is one example. Its masked streaming steps have already
-        # been averaged by Jev's supervised_loss.
+        # been averaged over the observed windows.
         loss = torch.stack(losses).mean()
         if not torch.isfinite(loss):
             raise ValueError("Nonfinite Jev training loss")

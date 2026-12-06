@@ -21,7 +21,14 @@ def select_weights(run, weights):
     return weights
 
 
-def checked_state(current, state, mode):
+def checked_state(current, state, mode, objective="sft"):
+    if objective == "rlcd":
+        import torch
+
+        step = state.get("rlcd_step")
+        if not isinstance(step, torch.Tensor) or step.dtype != torch.long or step.shape != () or step.item() < 0:
+            raise ValueError("Invalid RLCD sampler state")
+        state = {key: value for key, value in state.items() if key != "rlcd_step"}
     excluded = tuple(checkpoint_excludes(mode))
     expected = {"jev." + key for key in current if not ("jev." + key).startswith(excluded)}
     if expected != state.keys():
@@ -59,7 +66,8 @@ def export(run, output, weights):
     model = JevForAudioDecision.from_pretrained(
         base, dtype=torch.bfloat16, attn_implementation="sdpa", local_files_only=True
     )
-    model.load_state_dict(checked_state(model.state_dict(), state, config.model_conf.trainable),
+    model.load_state_dict(checked_state(model.state_dict(), state, config.model_conf.trainable,
+                                        config.model_conf.get("objective", "sft")),
                           strict=False)
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=output.parent, prefix=".jev-export-") as temporary:

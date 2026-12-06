@@ -20,7 +20,7 @@ Get the Jev source used by the trainer. You can also set `JEV_SOURCE` to an exis
 ```bash
 git clone https://github.com/QwenAudio/Qwen-Audio-Jev.git ../Qwen-Audio-Jev
 export JEV_SOURCE="$(cd ../Qwen-Audio-Jev && pwd)"
-git -C "$JEV_SOURCE" switch --detach d26fb1c0de7ab24f44f146932f8ce49e627ba843
+git -C "$JEV_SOURCE" switch --detach 2379a53f6a5fdb6923d1a557ffa0df808fd963b3
 ```
 
 ### Validate the data
@@ -76,6 +76,21 @@ python "$RECIPE/export.py" --run "$WORK/run" --weights model.pt.best --output "$
 | `$WORK/run/model.pt` | Resume from the last completed epoch. |
 | `$WORK/run/model.pt.best` | Export the checkpoint with the lowest validation loss. |
 | `$WORK/export/` | Load this complete HF directory for inference. Export creates a new directory. |
+
+## Calibrate after supervised training
+
+Start from the exported supervised checkpoint. The `rlcd` objective uses the same labels and masks as SFT. Each question samples 32 decisions from one model forward, mixing in 5% uniform exploration. The example updates only the decision heads. Choose a learning rate and number of epochs on a separate validation set. [Training objective and label conventions](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/2379a53f6a5fdb6923d1a557ffa0df808fd963b3/finetune/README.md#calibrate-a-supervised-checkpoint)
+
+```bash
+rlcd=(--jev-source "$JEV_SOURCE" --checkpoint "$WORK/export" --objective rlcd
+      --train "$WORK/data/train.jsonl" --validation "$WORK/data/validation.jsonl"
+      --trainable heads --learning-rate 0.00005 --output "$WORK/rlcd")
+python "$RECIPE/train.py" "${rlcd[@]}" --epochs 1
+python "$RECIPE/train.py" "${rlcd[@]}" --epochs 2 --resume
+python "$RECIPE/export.py" --run "$WORK/rlcd" --weights model.pt.best --output "$WORK/rlcd-export"
+```
+
+The training log reports a sampled policy-gradient loss that can be negative. Validation uses the exact Brier discrepancy, with an additional normalized ranked-probability term for Score. `model.pt.best` selects the lowest validation discrepancy. Keep the RLCD run directory to resume both the optimizer and the sampling sequence. To measure the effect, evaluate the SFT and RLCD exports on the same held-out recordings. Choice evaluation accepts `--choice-calibration` for Brier and expected calibration error alongside accuracy.
 
 ## Score the original and exported models
 
