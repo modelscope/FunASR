@@ -21,6 +21,7 @@
 | Your task | Guide |
 | --- | --- |
 | Select a recipe, prepare data, train and evaluate | [Fine-tuning](training.md) / [中文](training_zh.md) |
+| Train an audio classifier on your own labels | [Qwen-Audio-Jev fine-tuning](../examples/qwen_audio_jev/finetune/README.md) / [中文](../examples/qwen_audio_jev/finetune/README_zh.md) |
 | Add a custom architecture to AutoModel | [Model registration](model_registration.md) / [中文](model_registration_zh.md) |
 | Locate supported checkpoints and individual licenses | [Model Zoo](../model_zoo/readme.md) / [中文](../model_zoo/readme_zh.md) |
 

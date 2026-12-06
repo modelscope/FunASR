@@ -29,6 +29,7 @@
     {"slug": "keyword-spotting", "group": "models", "zh": "关键词检测", "en": "Keyword spotting", "source_zh": "docs/keyword_spotting_zh.md", "source_en": "docs/keyword_spotting.md"},
     {"slug": "speaker-emotion", "group": "models", "zh": "说话人与情感标签", "en": "Speakers and emotion tags", "source_zh": "docs/speaker_emotion_zh.md", "source_en": "docs/speaker_emotion.md"},
     {"slug": "training", "group": "train", "zh": "微调与评测", "en": "Fine-tuning & evaluation", "source_zh": "docs/training_zh.md", "source_en": "docs/training.md"},
+    {"slug": "qwen-audio-jev-finetuning", "group": "train", "zh": "用标注音频微调 Qwen-Audio-Jev", "en": "Fine-tune Qwen-Audio-Jev on labeled audio", "source_zh": "examples/qwen_audio_jev/finetune/README_zh.md", "source_en": "examples/qwen_audio_jev/finetune/README.md"},
     {"slug": "model-registration", "group": "train", "zh": "自定义模型注册", "en": "Custom model registration", "source_zh": "docs/model_registration_zh.md", "source_en": "docs/model_registration.md"},
     {"slug": "docker", "group": "deploy", "zh": "容器环境与镜像选择", "en": "Containers & image selection", "source_zh": "docs/installation/docker_zh.md", "source_en": "docs/installation/docker.md"},
     {"slug": "runtime-guide", "group": "deploy", "zh": "服务部署入口", "en": "Serving entry points", "source_zh": "runtime/readme_cn.md", "source_en": "runtime/readme.md"},

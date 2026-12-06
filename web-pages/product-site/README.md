@@ -21,8 +21,8 @@ Python build; no browser framework or runtime application server is required.
 - Repository `gh-pages-output/index.html` and `zh/index.html`: GitHub Pages entry
   points. Their existing API/tutorial routes remain available.
 - `export_docs.py`: generates established GitHub Pages guide URLs from the same
-  rendered sources, with canonical navigation to www.funasr.com and a local copy
-  of the fingerprinted assets so publication does not depend on cross-host timing.
+  rendered sources. Links between mirrored guides and their assets stay on GitHub
+  Pages. Other product links open www.funasr.com.
 - Repository `scripts/gen_api_docs.py`: extracts the separate API reference from
   Python source; `gh-pages-output/api-reference.css` owns its responsive layout.
 
