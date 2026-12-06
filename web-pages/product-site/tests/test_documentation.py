@@ -78,6 +78,17 @@ def test_jev_vllm_guide_is_searchable_from_the_model_and_engine_guides(output, l
     assert any(row['url'] == route and 'vLLM' in row['title'] for row in search)
 
 
+@pytest.mark.parametrize(('language', 'prefix'), [('zh', ''), ('en', 'en/')])
+def test_jev_finetuning_is_reachable_from_training_and_search(output, language, prefix):
+    route = f'/{prefix}docs/qwen-audio-jev-finetuning.html'
+    training = BeautifulSoup((output / prefix / 'docs/training.html').read_text(), 'html.parser')
+    assert training.select_one(f'.docs-article a[href="{route}"]')
+    recipe = BeautifulSoup((output / route.lstrip('/')).read_text(), 'html.parser')
+    assert recipe.select_one('.docs-article a[href$="/finetune/esc10.ipynb"]')
+    search = json.loads((output / f'search-{language}.json').read_text())
+    assert any(row['url'] == route for row in search)
+
+
 def test_official_native_record_has_local_language_links_and_search(output):
     for language, prefix, suffix in (('zh', '', '_zh'), ('en', 'en/', '')):
         route = '/' + prefix + 'docs/official-native-vllm.html'
