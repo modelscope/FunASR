@@ -4,6 +4,8 @@
 
 Train Jev-Tiny to answer “Is this a low or high tone?” FunASR runs the optimizer, validation and checkpointing. Jev supplies the audio processor, decision heads and supervised loss. This single-GPU walkthrough takes four generated WAV files through training, resume, HF export and scoring.
 
+The ESC-10 example uses the Choice head to classify ten environmental sounds. It trains on 240 clips from folds 1–3, selects the checkpoint on 80 clips from fold 4, and compares it with the original Tiny on 80 held-out clips from fold 5. [Run the notebook](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/finetune/esc10.ipynb) · [Download the trained checkpoint](https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny-ESC10) · [Try the Environmental sounds (ESC-10) tab](https://huggingface.co/spaces/FunAudioLLM/qwen-audio-jev)
+
 ## Set up the two repositories and weights
 
 Use Bash and Python 3.10–3.12. Start in a new working directory. If you already have a FunASR checkout with this recipe, start in its root and skip the first block.

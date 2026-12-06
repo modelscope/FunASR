@@ -4,6 +4,8 @@
 
 这个示例训练 Jev-Tiny 判断一段音频是低音还是高音。FunASR 负责优化器、验证和断点保存，Jev 提供音频处理器、决策头和监督损失。用单张 GPU 和四段自动生成的 WAV 音频，可以依次跑通训练、续训、HF 导出和评分。
 
+ESC-10 示例用十类环境音微调 Choice 决策头。用第 1–3 折的 240 段录音训练，在第 4 折的 80 段录音上选择检查点，再用留出的第 5 折 80 段录音对比微调模型和原版 Tiny。[运行 Notebook](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/finetune/esc10.ipynb) · [下载微调权重](https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny-ESC10) · [在 Environmental sounds (ESC-10) 标签页试玩](https://huggingface.co/spaces/FunAudioLLM/qwen-audio-jev)
+
 ## 准备源码和权重
 
 使用 Bash 和 Python 3.10–3.12，从新的工作目录开始。如果已有包含这份配方的 FunASR 源码，请进入其根目录并跳过第一组命令。
