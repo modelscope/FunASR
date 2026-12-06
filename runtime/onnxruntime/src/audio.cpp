@@ -1311,8 +1311,8 @@ void Audio::Split(VadModel* vad_obj, int chunk_len, bool input_finished, ASR_TYP
     speech_end += sp_len/seg_sample;
     if(vad_segments.size() == 0){
         if(speech_start != -1){
-            int start = speech_start*seg_sample;
-            int end = speech_end*seg_sample;
+            int64_t start = (int64_t)speech_start*seg_sample;
+            int64_t end = (int64_t)speech_end*seg_sample;
             int buff_len = end-start;
             int step = chunk_len;
 
@@ -1345,8 +1345,8 @@ void Audio::Split(VadModel* vad_obj, int chunk_len, bool input_finished, ASR_TYP
 
             // [1, 100]
             if(speech_start_i != -1 && speech_end_i != -1){
-                int start = speech_start_i*seg_sample;
-                int end = speech_end_i*seg_sample;
+                int64_t start = (int64_t)speech_start_i*seg_sample;
+                int64_t end = (int64_t)speech_end_i*seg_sample;
 
                 if(asr_mode != ASR_OFFLINE){
                     frame = new AudioFrame(end-start);
@@ -1383,8 +1383,8 @@ void Audio::Split(VadModel* vad_obj, int chunk_len, bool input_finished, ASR_TYP
                 speech_start = speech_start_i;
                 speech_offline_start = speech_start_i;
                 
-                int start = speech_start*seg_sample;
-                int end = speech_end*seg_sample;
+                int64_t start = (int64_t)speech_start*seg_sample;
+                int64_t end = (int64_t)speech_end*seg_sample;
                 int buff_len = end-start;
                 int step = chunk_len;
 
@@ -1409,9 +1409,9 @@ void Audio::Split(VadModel* vad_obj, int chunk_len, bool input_finished, ASR_TYP
                     speech_start = 0;
                 }
 
-                int start = speech_start*seg_sample;
-                int offline_start = speech_offline_start*seg_sample;
-                int end = speech_end_i*seg_sample;
+                int64_t start = (int64_t)speech_start*seg_sample;
+                int64_t offline_start = (int64_t)speech_offline_start*seg_sample;
+                int64_t end = (int64_t)speech_end_i*seg_sample;
                 int buff_len = end-start;
                 int step = chunk_len;
 
@@ -1469,7 +1469,7 @@ void Audio::Split(VadModel* vad_obj, int chunk_len, bool input_finished, ASR_TYP
             offset += erase_num;
         }
     }else{
-        int offline_start = speech_offline_start*seg_sample;
+        int64_t offline_start = (int64_t)speech_offline_start*seg_sample;
          if(offline_start-offset > vector_cache){
             int erase_num = offline_start-offset - vector_cache;
             all_samples.erase(all_samples.begin(), all_samples.begin()+erase_num);
