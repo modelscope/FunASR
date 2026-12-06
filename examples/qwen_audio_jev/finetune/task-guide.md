@@ -40,10 +40,14 @@ DATA="$PWD/support-data"
 WORK="$PWD/runs/support-heads-v1"
 args=(--jev-source "$JEV_SOURCE" --checkpoint "$JEV_CHECKPOINT"
       --train "$DATA/train.jsonl" --validation "$DATA/validation.jsonl")
-python "$RECIPE/train.py" "${args[@]}" --validate-only
+python "$RECIPE/train.py" "${args[@]}" --check-inputs
 python "$RECIPE/train.py" "${args[@]}" --output "$WORK/run" --trainable heads --epochs 3
 python "$RECIPE/export.py" --run "$WORK/run" --weights model.pt.best --output "$WORK/export"
 ```
+
+With the training dependencies installed, `--check-inputs` decodes and packs both splits on CPU with the actual checkpoint tokenizer and frontend. It reports the longest packed input and the number of packed decisions in each split, including masked streaming windows. Use the same `--seq-length` for this check and training. Reference and comparison audio share one context, so two clips that fit individually can exceed the budget together. The lightweight `--validate-only` checks paths and labels before installation.
+
+For paired Score, use `audio_roles=["reference","comparison"]`, put the clips in that order, and ask how the comparison differs from the reference. For example, with levels `["much quieter","similar","much louder"]`, a training target of `1.5` gives equal weight to the last two levels.
 
 ## Evaluate on held-out calls
 

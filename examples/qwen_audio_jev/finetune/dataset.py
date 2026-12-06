@@ -31,8 +31,8 @@ class JevDataset:
         return {"rows": rows}
 
 
-def validate_manifests(train_path, validation_path, *, variant=None):
-    """Validate both inputs before allocating the model and select the trainable heads."""
+def load_manifests(train_path, validation_path, *, variant=None):
+    """Read validated training and validation datasets and their active training heads."""
     train = JevDataset(train_path, is_training=True)
     validation = JevDataset(validation_path, is_training=False)
     if variant is not None:
@@ -46,4 +46,8 @@ def validate_manifests(train_path, validation_path, *, variant=None):
     overlap = next((row["id"] for row in validation if row["id"] in train_ids), None)
     if overlap is not None:
         raise ValueError(f"ID {overlap!r} occurs in both training and validation")
-    return sorted({row["request"]["task"] for row in train})
+    return train, validation, sorted({row["request"]["task"] for row in train})
+
+
+def validate_manifests(train_path, validation_path, *, variant=None):
+    return load_manifests(train_path, validation_path, variant=variant)[2]

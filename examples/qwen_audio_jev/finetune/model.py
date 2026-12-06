@@ -8,23 +8,40 @@ from funasr.register import tables
 from qwen_audio_jev.training import decision_states, supervised_loss
 
 
-def _load_components(jev_checkpoint, jev_source, seq_length):
+def load_processor(jev_checkpoint, jev_source, seq_length):
     from funasr.frontends.whisper_frontend import WhisperFrontend
-    from qwen_audio_jev.hf import JevForAudioDecision
     from qwen_audio_jev.hf import processing_jev
-    from qwen_audio_jev.hf_runner import inspect_hf_checkpoint
 
     package = Path(jev_source).expanduser().resolve() / "src" / "qwen_audio_jev"
     if not Path(processing_jev.__file__).resolve().is_relative_to(package):
         raise ValueError("The imported qwen_audio_jev package does not match jev_source")
     checkpoint = Path(jev_checkpoint).expanduser().resolve()
-    inspect_hf_checkpoint(checkpoint)
     processor = processing_jev.JevProcessor.from_pretrained(checkpoint, max_length=seq_length)
     # Bind the training runtime's frontend before the processor tries to import
     # its vendored inference-only FunASR under the same package name.
     processor.frontend = WhisperFrontend(
         n_mels=128, do_pad_trim=False, filters_path=str(processor.mel_filters_path)
     )
+    return processor
+
+
+def pack_request(processor, request):
+    if request.get("streaming"):
+        from qwen_audio_jev.hf.streaming_jev import streaming_inputs
+
+        return streaming_inputs(
+            processor, request, pad_final_chunk=request.get("pad_final_chunk", False)
+        )[0]
+    return processor(request)
+
+
+def _load_components(jev_checkpoint, jev_source, seq_length):
+    from qwen_audio_jev.hf import JevForAudioDecision
+    from qwen_audio_jev.hf_runner import inspect_hf_checkpoint
+
+    checkpoint = Path(jev_checkpoint).expanduser().resolve()
+    inspect_hf_checkpoint(checkpoint)
+    processor = load_processor(checkpoint, jev_source, seq_length)
     jev = JevForAudioDecision.from_pretrained(
         checkpoint, dtype=torch.bfloat16, local_files_only=True, attn_implementation="sdpa"
     )
@@ -70,18 +87,9 @@ class JevFinetune(nn.Module):
         task = request["task"]
         if self.training and task not in self.active_heads:
             raise ValueError(f"Task {task!r} is absent from active_heads")
-        if request.get("streaming"):
-            if self.jev.config.variant != "tiny":
-                raise ValueError("Streaming requires a streaming-trained Tiny checkpoint")
-            from qwen_audio_jev.hf.streaming_jev import streaming_inputs
-
-            inputs, _ = streaming_inputs(
-                self.processor, request, pad_final_chunk=request.get("pad_final_chunk", False)
-            )
-        else:
-            inputs = self.processor(request)
-
-        inputs = inputs.to(next(self.jev.parameters()).device)
+        if request.get("streaming") and self.jev.config.variant != "tiny":
+            raise ValueError("Streaming requires a streaming-trained Tiny checkpoint")
+        inputs = pack_request(self.processor, request).to(next(self.jev.parameters()).device)
         with torch.set_grad_enabled(torch.is_grad_enabled() and self.trainable != "heads"):
             states = decision_states(self.jev, inputs)
         return getattr(self.jev.jev_decision_head, task)(states)
