@@ -123,6 +123,44 @@ class DecisionObjective(unittest.TestCase):
 @unittest.skipUnless(os.environ.get("JEV_SOURCE") and os.environ.get("JEV_CHECKPOINT"),
                      "set JEV_SOURCE and JEV_CHECKPOINT for the reference checks")
 class ReferenceContracts(unittest.TestCase):
+    def test_cpu_check_packs_both_attachments_and_checks_decoded_stream_length(self):
+        from train import check_inputs
+
+        processor = module.load_processor(os.environ["JEV_CHECKPOINT"], os.environ["JEV_SOURCE"], 2048)
+        with tempfile.TemporaryDirectory() as temp:
+            directory = Path(temp)
+            for name, samples in (("reference.wav", 5120), ("comparison.wav", 10240)):
+                with wave.open(str(directory / name), "wb") as wav:
+                    wav.setparams((1, 2, 16000, 0, "NONE", ""))
+                    wav.writeframes(bytes(2 * samples))
+            audio = [str(directory / name) for name in ("reference.wav", "comparison.wav")]
+            request = {"task": "score", "question": "Compare the recordings.", "audio": audio,
+                       "audio_roles": ["reference", "comparison"], "criteria": ["different", "similar"]}
+            row = {"id": "pair", "request": request, "target": 0.5}
+            path = directory / "validation.jsonl"
+
+            def check(example):
+                return check_inputs({"validation": (path, [example])}, processor)["validation"]
+
+            report = check(row)
+            self.assertEqual((report["records"], report["decisions"]), (1, 1))
+            processor.max_length = report["max_tokens"] - 1
+            for file in audio:
+                single = {**request, "audio": [file], "audio_roles": ["input"]}
+                self.assertLessEqual(check({**row, "request": single})["max_tokens"], processor.max_length)
+            with self.assertRaisesRegex(ValueError, r"validation.jsonl: validation example 'pair'.*sequence length"):
+                check(row)
+
+            processor.max_length = 2048
+            stream = {"task": "noul", "question": "Is speech present?", "audio": audio[:1], "streaming": True}
+            self.assertEqual(check({"id": "speech", "request": stream, "target": [0, 0]})["decisions"], 2)
+            with self.assertRaisesRegex(ValueError, "Decoded window count 2 differs from target count 1"):
+                check({"id": "speech", "request": stream, "target": [0]})
+
+            (directory / "comparison.wav").write_bytes(b"damaged audio")
+            with self.assertRaisesRegex(ValueError, r"validation example 'pair'.*audio_1=.*comparison.wav"):
+                check(row)
+
     def test_stereo_resampling_trim_and_checkpoint_mels(self):
         from funasr.frontends.whisper_frontend import WhisperFrontend
         from funasr.utils.load_utils import load_audio

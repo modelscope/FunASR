@@ -7,7 +7,7 @@ from pathlib import Path
 import sys
 import warnings
 
-from dataset import JevDataset, validate_manifests
+from dataset import JevDataset, load_manifests, validate_manifests
 
 
 def use_jev_source(source, *, for_training=False):
@@ -44,6 +44,31 @@ def verify_base_identity(config, actual):
         raise ValueError("The base checkpoint files changed since training; restore its original revision")
 
 
+def check_inputs(datasets, processor):
+    from model import pack_request
+
+    report = {}
+    for split, (path, rows) in datasets.items():
+        max_tokens = 0
+        decision_count = 0
+        for row in rows:
+            request = row["request"]
+            try:
+                packed = pack_request(processor, request)
+                decisions = len(packed["decision_positions"]) if request.get("streaming") else 1
+                if request.get("streaming") and decisions != len(row["target"]):
+                    raise ValueError(
+                        f"Decoded window count {decisions} differs from target count {len(row['target'])}"
+                    )
+            except (ValueError, OSError, RuntimeError, EOFError) as error:
+                files = ", ".join(f"audio_{i}={file}" for i, file in enumerate(request["audio"]))
+                raise ValueError(f"{path}: {split} example {row['id']!r} ({files}): {error}") from error
+            decision_count += decisions
+            max_tokens = max(max_tokens, packed["input_ids"].shape[-1])
+        report[split] = {"records": len(rows), "decisions": decision_count, "max_tokens": max_tokens}
+    return report
+
+
 def train(args):
     source = use_jev_source(args.jev_source, for_training=True)
     from qwen_audio_jev.hf_runner import digest_file, inspect_hf_checkpoint
@@ -51,6 +76,17 @@ def train(args):
     train_path, valid_path = args.train.resolve(), args.validation.resolve()
     checkpoint = args.checkpoint.expanduser().resolve(strict=True) if args.checkpoint else None
     base_info = inspect_hf_checkpoint(checkpoint) if checkpoint else {}
+    if args.check_inputs:
+        if checkpoint is None:
+            raise ValueError("--check-inputs requires --checkpoint for its tokenizer and mel filters")
+        training, validation, heads = load_manifests(train_path, valid_path, variant=base_info["variant"])
+        from model import load_processor
+
+        processor = load_processor(checkpoint, source, args.seq_length)
+        splits = check_inputs({"train": (train_path, training), "validation": (valid_path, validation)},
+                              processor)
+        print(json.dumps({"status": "INPUTS_CHECKED", "active_heads": heads, "splits": splits}))
+        return
     heads = validate_manifests(train_path, valid_path, variant=base_info.get("variant"))
     if args.validate_only:
         print(json.dumps({"status": "VALID", "active_heads": heads}))
@@ -130,7 +166,10 @@ def main():
     parser.add_argument("--learning-rate", type=float, default=1e-4)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--resume", action="store_true")
-    parser.add_argument("--validate-only", action="store_true")
+    checks = parser.add_mutually_exclusive_group()
+    checks.add_argument("--validate-only", action="store_true", help="Check manifest paths, labels and splits")
+    checks.add_argument("--check-inputs", action="store_true",
+                        help="Decode and pack all training and validation audio on CPU, then exit")
     train(parser.parse_args())
 
 

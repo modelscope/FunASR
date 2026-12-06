@@ -40,10 +40,14 @@ DATA="$PWD/support-data"
 WORK="$PWD/runs/support-heads-v1"
 args=(--jev-source "$JEV_SOURCE" --checkpoint "$JEV_CHECKPOINT"
       --train "$DATA/train.jsonl" --validation "$DATA/validation.jsonl")
-python "$RECIPE/train.py" "${args[@]}" --validate-only
+python "$RECIPE/train.py" "${args[@]}" --check-inputs
 python "$RECIPE/train.py" "${args[@]}" --output "$WORK/run" --trainable heads --epochs 3
 python "$RECIPE/export.py" --run "$WORK/run" --weights model.pt.best --output "$WORK/export"
 ```
+
+安装训练依赖后，`--check-inputs` 会在 CPU 上使用实际检查点的分词器和音频前端，逐条解码并打包训练集与验证集，输出每个集合的最长输入 token 数和打包的判断数（包含被掩码的流式窗口）。检查与训练应使用相同的 `--seq-length`。参考录音和对比录音共用一段上下文，两段各自能放下的录音合在一起可能超出长度限制。安装依赖前可用轻量的 `--validate-only` 检查路径和标签。
+
+训练双音频 Score 时，设置 `audio_roles=["reference","comparison"]`，按顺序附上两段录音，在问题中说明要比较哪个属性。例如，音量等级为 `["much quieter","similar","much louder"]` 时，目标值 `1.5` 将权重平分给后两个等级。
 
 ## 在独立测试集上比较
 
