@@ -704,6 +704,9 @@ class AutoModel:
             or kwargs.get("ngpu", 1) == 0
         ):
             if kwargs.get("ngpu", 1) != 0:
+                if kwargs["model"] == "Qwen-Audio-Jev":
+                    raise ValueError(f"Requested device {device!r} is unavailable; "
+                                     "select device='cpu' explicitly for Jev-Tiny")
                 logging.warning(
                     "AutoModel: requested device '%s' is unavailable for model '%s'; "
                     "falling back to CPU. Check your PyTorch build and accelerator "

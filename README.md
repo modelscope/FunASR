@@ -144,7 +144,7 @@ Support in one model or adapter does not imply support in every serving backend.
 
 | Task | Checkpoint or pipeline | Runtime entrypoint | Important limitation |
 |---|---|---|---|
-| Answer a predefined question about a clip | Qwen-Audio-Jev / Jev-Tiny | [Local Python SDK (CUDA)](./examples/qwen_audio_jev/README.md) · [Batch decisions with vLLM](./examples/qwen_audio_jev/README.md#jev-vllm) | Returns a decision rather than words or timestamps. |
+| Answer a predefined question about a clip | Qwen-Audio-Jev / Jev-Tiny | [Local Python SDK (Tiny on CPU, either model on CUDA)](./examples/qwen_audio_jev/README.md) · [Batch decisions with vLLM](./examples/qwen_audio_jev/README.md#jev-vllm) | Returns a decision rather than words or timestamps. |
 | File transcription with emotion/event tags | SenseVoiceSmall | Python `AutoModel`, CPU or GPU | Five-language checkpoint; tags do not identify speakers. |
 | LLM-based file transcription | Fun-ASR-Nano | `AutoModel`; split-engine `AutoModelVLLM` for the documented GPU path | Base Nano covers zh/en/ja and Chinese dialects/accents; timestamp support depends on checkpoint and path. |
 | Broader multilingual transcription | Fun-ASR-MLT-Nano | Python `AutoModel` | Separate 31-language checkpoint; do not transfer its coverage to base Nano. |

@@ -91,7 +91,7 @@ FunASR はツールキットです。タスク、checkpoint、ランタイムを
 
 | タスク | Checkpoint またはパイプライン | ランタイムの入口 | 主な制約 |
 |---|---|---|---|
-| 録音に関する所定の質問に答える | Qwen-Audio-Jev / Jev-Tiny | [ローカル Python SDK（CUDA）](./examples/qwen_audio_jev/README.md) · [vLLM バッチ推論（英語）](./examples/qwen_audio_jev/README.md#jev-vllm) | 判定結果を返します。文字起こしやタイムスタンプは返しません。 |
+| 録音に関する所定の質問に答える | Qwen-Audio-Jev / Jev-Tiny | [ローカル Python SDK（CPU は Tiny のみ、CUDA は両モデル）](./examples/qwen_audio_jev/README.md) · [vLLM バッチ推論（英語）](./examples/qwen_audio_jev/README.md#jev-vllm) | 判定結果を返します。文字起こしやタイムスタンプは返しません。 |
 | ファイル認識と感情・イベントタグ | SenseVoiceSmall | Python `AutoModel`、CPU または GPU | 5言語の checkpoint。タグは話者の身元を示しません。 |
 | LLM によるファイル認識 | Fun-ASR-Nano | `AutoModel`、または文書化された GPU 分離エンジン `AutoModelVLLM` | 基本 Nano は中・英・日と中国語方言・アクセント。timestamp は checkpoint と経路に依存します。 |
 | より多くの言語のファイル認識 | Fun-ASR-MLT-Nano | Python `AutoModel` | 独立した31言語 checkpoint。その対応言語を基本 Nano に当てはめないでください。 |

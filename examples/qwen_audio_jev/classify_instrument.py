@@ -27,6 +27,8 @@ def main():
     parser.add_argument("--jev-source", type=Path, required=True, help="Official Jev checkout")
     parser.add_argument("--checkpoint", type=Path, required=True, help="Complete local Jev or Tiny export")
     parser.add_argument("--output", type=Path, required=True, help="New JSON file; never overwritten")
+    parser.add_argument("--device", choices=("cuda:0", "cpu"), default="cuda:0",
+                        help="One CUDA GPU (default), or native CPU inference for Tiny only")
     args = parser.parse_args()
     examples = args.jev_source.resolve() / "examples"
     fixture = examples / "choice.json"
@@ -46,7 +48,7 @@ def main():
     from funasr import AutoModel
 
     model = AutoModel(model="Qwen-Audio-Jev", jev_checkpoint=str(args.checkpoint.resolve()),
-                      device="cuda:0", disable_update=True, disable_pbar=True)
+                      device=args.device, disable_update=True, disable_pbar=True)
     rows = model.generate(input=request, key="instrument-demo", jev_base_dir=str(examples))
     row, = rows
     answer = row["decision"]["answers"][request["question_id"]]
