@@ -24,7 +24,9 @@ the [deployment matrix](../docs/deployment_matrix.md) for serving options.
 
 Which instrument is playing? Rather than transcribing the clip, Jev chooses from the options you supply. It can also answer a binary question or score a clip against your rubric. A forced choice can be wrong if none of the options fits.
 
-Start with [Jev-Tiny](https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny), the smaller checkpoint; it also supports decisions every 160 ms on one file. Use [full Jev](https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev) for whole-clip decisions. Both use the same FunASR registry name, `Qwen-Audio-Jev`, with different local checkpoints. Use a FunASR source checkout containing the adapter and one visible CUDA GPU; it is not a transcription HTTP endpoint.
+Start with [Jev-Tiny](https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny), the smaller checkpoint; it also supports decisions every 160 ms on one file. Use [full Jev](https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev) for whole-clip decisions. Both use the same FunASR registry name, `Qwen-Audio-Jev`, with different local checkpoints. This local Python adapter returns decisions, not transcripts from an HTTP service.
+
+Using the native runner and source revisions in the guide below, Tiny can run without a GPU: pass `device="cpu"` to `AutoModel`. For either checkpoint on CUDA, expose one GPU and use `device="cuda:0"`. Full Jev does not support this CPU path; the vLLM batch example also requires a GPU.
 
 [Make your first JSON decision](../examples/qwen_audio_jev/README.md) · [Batch decisions with `AutoModelVLLM`](../examples/qwen_audio_jev/README.md#jev-vllm) · [Demo](https://qwenaudio.github.io/qwen-audio-jev/#demos) · [QwenAudio](https://github.com/QwenAudio/Qwen-Audio-Jev)
 
