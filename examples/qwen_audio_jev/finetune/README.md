@@ -6,28 +6,55 @@ Train Jev-Tiny to answer “Is this a low or high tone?” FunASR runs the optim
 
 ## Set up the two repositories and weights
 
-Use Bash from the root of a FunASR checkout containing this recipe. Start in a Linux Python environment with FFmpeg and matching CUDA builds of PyTorch and torchaudio. Select one BF16-capable GPU. Replace `JEV_CHECKPOINT` with a complete local HF snapshot containing weights, tokenizer and frontend assets. If you already have a Jev source checkout, set `JEV_SOURCE` to that path and select the revision below. [Published Tiny checkpoint](https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny/tree/63057b786f90c0faf5a98ffaa285e05c9bb76a5d)
+Use Bash and Python 3.10–3.12. Start in a new working directory. If you already have a FunASR checkout with this recipe, start in its root and skip the first block.
+
+```bash
+git clone --depth 1 https://github.com/modelscope/FunASR.git
+cd FunASR
+```
+
+Get the Jev source used by the trainer. You can also set `JEV_SOURCE` to an existing checkout at the revision below. Run the remaining blocks in the same shell.
 
 ```bash
 git clone https://github.com/QwenAudio/Qwen-Audio-Jev.git ../Qwen-Audio-Jev
 export JEV_SOURCE="$(cd ../Qwen-Audio-Jev && pwd)"
 git -C "$JEV_SOURCE" switch --detach d26fb1c0de7ab24f44f146932f8ce49e627ba843
-export JEV_CHECKPOINT=/absolute/path/to/Jev-Tiny-HF
+```
+
+### Validate the data
+
+The following CPU check runs before installing training dependencies or downloading weights. The generator creates one low and one high tone in each split, with different frequencies across splits. The trainer resolves audio paths relative to each manifest. Expect `{"status": "VALID", "active_heads": ["choice"]}`.
+
+```bash
 export RECIPE="$PWD/examples/qwen_audio_jev/finetune"
+mkdir -p runs
+export WORK="$(mktemp -d "$PWD/runs/jev.XXXXXXXX")"
+python "$RECIPE/make_smoke_data.py" "$WORK/data"
+args=(--jev-source "$JEV_SOURCE" --train "$WORK/data/train.jsonl"
+      --validation "$WORK/data/validation.jsonl")
+python "$RECIPE/train.py" "${args[@]}" --validate-only
+```
+
+### Install training dependencies and get the Tiny checkpoint
+
+For training, use Linux with FFmpeg, matching CUDA builds of PyTorch and torchaudio, and one BF16-capable GPU.
+
+```bash
 export CUDA_VISIBLE_DEVICES=0
 python -m pip install -e '.[train]' -r "$JEV_SOURCE/requirements/hf.txt" openai-whisper
 ```
 
-## Validate the data
-
-Run the following blocks in the same shell. The generator creates one low and one high tone in each split, with different frequencies across splits. The trainer reads audio paths relative to each manifest. The check should print `{"status": "VALID", "active_heads": ["choice"]}`. For a CPU-only manifest check you can omit `--checkpoint`. Supplying it also checks the model variant against the requests.
+Download the complete [official Tiny snapshot](https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny/tree/63057b786f90c0faf5a98ffaa285e05c9bb76a5d). The Hub reuses files in its local cache. If you already have the complete snapshot at this revision, set `JEV_CHECKPOINT` to its absolute path and skip the download block.
 
 ```bash
-mkdir -p runs
-export WORK="$(mktemp -d "$PWD/runs/jev.XXXXXXXX")"
-python "$RECIPE/make_smoke_data.py" "$WORK/data"
-args=(--jev-source "$JEV_SOURCE" --checkpoint "$JEV_CHECKPOINT"
-      --train "$WORK/data/train.jsonl" --validation "$WORK/data/validation.jsonl")
+JEV_CHECKPOINT=$(python -c 'from huggingface_hub import snapshot_download; print(snapshot_download("FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny", revision="63057b786f90c0faf5a98ffaa285e05c9bb76a5d"))')
+```
+
+Check the checkpoint and its task compatibility before starting the optimizer.
+
+```bash
+export JEV_CHECKPOINT
+args+=(--checkpoint "$JEV_CHECKPOINT")
 python "$RECIPE/train.py" "${args[@]}" --validate-only
 ```
 
