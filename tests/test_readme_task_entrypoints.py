@@ -75,6 +75,23 @@ def test_task_table_names_checkpoint_runtime_and_boundaries(name):
     assert all(len(row.find_all("td")) == 4 for row in table.select("tbody tr"))
 
 
+@pytest.mark.parametrize(("name", "cpu_scope", "cuda_scope"), [
+    ("README.md", "Tiny on CPU", "either model on CUDA"),
+    ("README_zh.md", "Tiny 可用 CPU", "两款均支持 CUDA"),
+    ("README_ja.md", "CPU は Tiny のみ", "CUDA は両モデル"),
+    ("README_ko.md", "CPU는 Tiny만", "CUDA는 두 모델 모두"),
+])
+def test_jev_selector_distinguishes_native_devices_from_vllm(name, cpu_scope, cuda_scope):
+    table = section(name, LANGUAGES[name][0]).find("table")
+    row, = [r for r in table.select("tbody tr") if "Qwen-Audio-Jev" in r.get_text()]
+    guide = "./examples/qwen_audio_jev/" + ("README_zh.md" if name == "README_zh.md" else "README.md")
+    sdk, = row.find_all("a", href=guide)
+    label = sdk.get_text(" ", strip=True)
+    assert cpu_scope in label and cuda_scope in label
+    batch, = row.find_all("a", href=guide + "#jev-vllm")
+    assert "vllm" in batch.get_text().lower() and "CPU" not in batch.get_text()
+
+
 @pytest.mark.parametrize("name", LANGUAGES)
 def test_benchmark_links_evidence_instead_of_generalizing_vendor_performance(name):
     body = section(name, LANGUAGES[name][1])

@@ -15,7 +15,8 @@ class QwenAudioJev(torch.nn.Module):
         super().__init__()
         if not jev_checkpoint or not Path(jev_checkpoint).expanduser().is_dir():
             raise ValueError("jev_checkpoint must be an existing local Jev checkpoint directory")
-        if device not in ("cuda", "cuda:0") or torch.cuda.device_count() != 1:
+        self.gpus = 0 if device == "cpu" else 1
+        if self.gpus and (device not in ("cuda", "cuda:0") or torch.cuda.device_count() != 1):
             raise ValueError("Qwen-Audio-Jev requires exactly one visible CUDA GPU; select cuda:0")
         try:
             from qwen_audio_jev.hf_runner import JevModel
@@ -27,13 +28,14 @@ class QwenAudioJev(torch.nn.Module):
         self.work_dir = Path(jev_work_dir).expanduser().resolve() if jev_work_dir else None
         self.seq_length = jev_seq_length
         self.runner = JevModel
-        self.runner(self.checkpoint, seq_length=self.seq_length).preflight()
+        self.runner(self.checkpoint, seq_length=self.seq_length, gpus=self.gpus).preflight()
         # AutoModel tracks the device of its first parameter. Weights belong to the worker.
         self._device_anchor = torch.nn.Parameter(torch.empty(0), requires_grad=False)
 
     def inference(self, data_in, key, jev_base_dir=None, **kwargs):
         def run(directory):
-            runner = self.runner(self.checkpoint, work_dir=directory, seq_length=self.seq_length)
+            runner = self.runner(self.checkpoint, work_dir=directory, seq_length=self.seq_length,
+                                 gpus=self.gpus)
             return [{"key": name, "decision": runner.infer(request, base_dir=jev_base_dir)}
                     for name, request in zip(key, data_in, strict=True)], {}
 

@@ -1,7 +1,9 @@
 import unittest
 import os
 from pathlib import Path
-from unittest.mock import patch
+from tempfile import TemporaryDirectory
+from types import ModuleType
+from unittest.mock import Mock, patch
 
 import numpy as np
 import torch
@@ -64,6 +66,32 @@ class JevRequestKeyTests(unittest.TestCase):
 
 
 class JevAdapterTests(unittest.TestCase):
+    def test_native_device_reaches_preflight_and_each_request(self):
+        module = ModuleType("qwen_audio_jev.hf_runner")
+        module.JevModel = Mock()
+        adapter = tables.model_classes["Qwen-Audio-Jev"]
+        request = {"question_id": "language"}
+        for device, gpus in [("cpu", 0), ("cuda", 1), ("cuda:0", 1)]:
+            with self.subTest(device=device), TemporaryDirectory() as root, patch.dict(
+                "sys.modules", {"qwen_audio_jev.hf_runner": module}
+            ), patch("torch.cuda.device_count", return_value=1) as count:
+                module.JevModel.reset_mock()
+                model = adapter(jev_checkpoint=root, jev_work_dir=root, device=device)
+                rows, _ = model.inference([request], ["clip"], jev_base_dir=root)
+                self.assertEqual([row["key"] for row in rows], ["clip"])
+                self.assertEqual([call.kwargs.get("gpus") for call in module.JevModel.call_args_list],
+                                 [gpus, gpus])
+                module.JevModel.return_value.preflight.assert_called_once_with()
+                module.JevModel.return_value.infer.assert_called_once_with(request, base_dir=root)
+                if device == "cpu":
+                    count.assert_not_called()
+
+    def test_unavailable_cuda_does_not_implicitly_start_cpu_inference(self):
+        with TemporaryDirectory() as root, patch("torch.cuda.is_available", return_value=False):
+            with self.assertRaisesRegex(ValueError, "device='cpu'.*Tiny"):
+                AutoModel(model="Qwen-Audio-Jev", jev_checkpoint=root,
+                          device="cuda:0", disable_update=True)
+
     def test_registry_is_available_without_optional_worker(self):
         self.assertIn("Qwen-Audio-Jev", tables.model_classes)
 
