@@ -20,7 +20,7 @@ cd FunASR
 ```bash
 git clone https://github.com/QwenAudio/Qwen-Audio-Jev.git ../Qwen-Audio-Jev
 export JEV_SOURCE="$(cd ../Qwen-Audio-Jev && pwd)"
-git -C "$JEV_SOURCE" switch --detach d26fb1c0de7ab24f44f146932f8ce49e627ba843
+git -C "$JEV_SOURCE" switch --detach 2379a53f6a5fdb6923d1a557ffa0df808fd963b3
 ```
 
 ### 校验数据
@@ -76,6 +76,21 @@ python "$RECIPE/export.py" --run "$WORK/run" --weights model.pt.best --output "$
 | `$WORK/run/model.pt` | 从最近完成的 epoch 继续训练。 |
 | `$WORK/run/model.pt.best` | 导出验证损失最低的 checkpoint。 |
 | `$WORK/export/` | 推理时加载这个完整 HF 目录。每次导出使用新目录。 |
+
+## 在监督微调后校准概率
+
+从已导出的监督微调权重开始，继续使用原有标签和监督掩码。`rlcd` 模式对每个问题只运行一次模型，混入 5% 的均匀探索后抽取 32 个决策。下例只训练决策头。学习率和训练轮数用独立验证集选择。[训练目标和标签约定](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/2379a53f6a5fdb6923d1a557ffa0df808fd963b3/finetune/README.md#calibrate-a-supervised-checkpoint)
+
+```bash
+rlcd=(--jev-source "$JEV_SOURCE" --checkpoint "$WORK/export" --objective rlcd
+      --train "$WORK/data/train.jsonl" --validation "$WORK/data/validation.jsonl"
+      --trainable heads --learning-rate 0.00005 --output "$WORK/rlcd")
+python "$RECIPE/train.py" "${rlcd[@]}" --epochs 1
+python "$RECIPE/train.py" "${rlcd[@]}" --epochs 2 --resume
+python "$RECIPE/export.py" --run "$WORK/rlcd" --weights model.pt.best --output "$WORK/rlcd-export"
+```
+
+训练日志显示采样策略梯度损失，该值可以为负。验证按确定性的 Brier 差异选取 `model.pt.best`，Score 任务还计入归一化的有序概率误差。保留 RLCD 的运行目录即可恢复优化器并接续上次的采样序列。用同一批留出录音对比 SFT 和 RLCD 的导出模型。Choice 评测传入 `--choice-calibration` 后会同时报告准确率、Brier 和期望校准误差。
 
 ## 对比原模型与导出模型
 

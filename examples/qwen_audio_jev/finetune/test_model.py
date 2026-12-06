@@ -39,7 +39,7 @@ class ModelContract(unittest.TestCase):
         self.request = {"task": "choice", "criteria": {"b": None, "a": None}}
         self.rows = [{"request": self.request, "target": key} for key in ("a", "b")]
 
-    def make(self, mode="heads", variant="tiny"):
+    def make(self, mode="heads", variant="tiny", **options):
         jev = ToyJev()
         jev.config.variant = variant
         processor = Mock(return_value=torch.tensor([[0.4, -0.1]]))
@@ -50,7 +50,42 @@ class ModelContract(unittest.TestCase):
         fixture.start()
         self.addCleanup(fixture.stop)
         with patch.object(module, "_load_components", return_value=(jev, processor)):
-            return module.JevFinetune("checkpoint", "source", active_heads=["choice"], trainable=mode)
+            return module.JevFinetune("checkpoint", "source", active_heads=["choice"], trainable=mode, **options)
+
+    def test_rlcd_validation_and_continued_sampling(self):
+        from qwen_audio_jev.training import calibration_loss
+        options = {"objective": "rlcd", "sampling_seed": 29}
+        model = self.make(**options)
+        loss, _, _ = model(rows=self.rows)
+        loss.backward()
+        self.assertIsNotNone(model.jev.jev_decision_head.choice.weight.grad)
+        self.assertIsNone(model.jev.audio_encoder.weight.grad)
+        self.assertEqual(model.rlcd_step.item(), 2)
+        saved = {name: value.clone() for name, value in model.state_dict().items()}
+        model.eval()
+        logits = model.logits_for_request(self.request)
+        expected = torch.stack([calibration_loss(logits, self.request, row["target"])
+                                for row in self.rows]).mean()
+        torch.testing.assert_close(model(rows=self.rows)[0], expected)
+        self.assertEqual(model.rlcd_step.item(), 2)
+        resumed = self.make(**options)
+        resumed.load_state_dict(saved)
+        torch.testing.assert_close(model.train()(rows=self.rows)[0], resumed(rows=self.rows)[0])
+        self.assertEqual(resumed.rlcd_step.item(), 4)
+
+    def test_export_validates_and_removes_only_the_rlcd_counter(self):
+        from export import checked_state
+
+        name = "jev_decision_head.choice.weight"
+        weight = torch.tensor([0.25])
+        current = {name: weight}
+        state = {"jev." + name: weight, "rlcd_step": torch.tensor(7)}
+        self.assertEqual(checked_state(current, state, "heads", "rlcd"), current)
+        with self.assertRaisesRegex(ValueError, "keys"):
+            checked_state(current, state, "heads", "sft")
+        for bad in (None, torch.tensor(-1), torch.tensor([7]), torch.tensor(7.0)):
+            with self.subTest(counter=bad), self.assertRaisesRegex(ValueError, "sampler"):
+                checked_state(current, {**state, "rlcd_step": bad}, "heads", "rlcd")
 
     def test_heads_gradient_and_batch_mean(self):
         model = self.make().train()

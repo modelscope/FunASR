@@ -114,6 +114,9 @@ def train(args):
 
     model_conf = dict(jev_checkpoint=str(checkpoint), jev_source=str(source),
                       trainable=args.trainable, active_heads=heads, seq_length=args.seq_length)
+    # Preserve the config shape used to resume earlier supervised runs.
+    if args.objective == "rlcd":
+        model_conf.update(objective="rlcd", sampling_seed=args.seed)
     manifest_sha256 = {name: digest_file(path)
                        for name, path in (("train", train_path), ("validation", valid_path))}
     excluded = checkpoint_excludes(args.trainable)
@@ -160,6 +163,8 @@ def main():
     parser.add_argument("--validation", type=Path, required=True)
     parser.add_argument("--checkpoint", type=Path)
     parser.add_argument("--output", type=Path)
+    parser.add_argument("--objective", choices=("sft", "rlcd"), default="sft",
+                        help="Supervised fine-tuning or sampled post-SFT calibration")
     parser.add_argument("--trainable", choices=("heads", "adaptor", "all"), default="heads")
     parser.add_argument("--seq-length", type=int, choices=(2048, 4096, 8192), default=8192)
     parser.add_argument("--epochs", type=int, default=1, help="Total epochs including completed epochs")
