@@ -49,22 +49,32 @@ python "$RECIPE/export.py" --run "$WORK/run" --weights model.pt.best --output "$
 
 Use the same labelled test manifest, question wording and candidate order for the pretrained and exported checkpoints. Each call to the official evaluator accepts a single head and a single streaming mode. Keeping separate manifests for applications also gives you interpretable task-specific results. The example below evaluates intent. Set `TASK` to `speaker`, `quality` or `vad` to evaluate the corresponding manifest. Use a fresh report directory for every run.
 
+For Tiny evaluation on a CPU, use the [native CPU environment](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/dc8282335ed561a653f3aa175999f0297117f698/docs/environment.md#run-jev-tiny-on-cpu) and run this optional setup block before the scoring commands. It checks out the CPU benchmark in a separate directory while the training code stays at its original revision. For the default single-GPU evaluation, skip this block.
+
 ```bash
-export PYTHONPATH="$JEV_SOURCE/src"
+JEV_CPU_EVAL_SOURCE=$(mktemp -d "$WORK/jev-cpu-eval.XXXXXXXX")
+git -C "$JEV_SOURCE" fetch --depth 1 origin dc8282335ed561a653f3aa175999f0297117f698 &&
+  git -C "$JEV_SOURCE" worktree add --detach "$JEV_CPU_EVAL_SOURCE" dc8282335ed561a653f3aa175999f0297117f698
+```
+
+```bash
+eval_source=${JEV_CPU_EVAL_SOURCE:-$JEV_SOURCE}
+eval_args=()
+if [[ -n "${JEV_CPU_EVAL_SOURCE:-}" ]]; then eval_args=(--gpus 0); fi
+export PYTHONPATH="$eval_source/src"
 TASK=intent
 TEST="$DATA/test-$TASK.jsonl"
 mkdir -p "$WORK/reports"
 REPORT="$(mktemp -d "$WORK/reports/$TASK.XXXXXXXX")"
-python "$JEV_SOURCE/benchmark/run.py" --data "$TEST" --validate-only
+python "$eval_source/benchmark/run.py" --data "$TEST" --validate-only
 evaluate_checkpoint() {
   local name=$1 checkpoint=$2
-  python "$JEV_SOURCE/benchmark/run.py" --data "$TEST" --checkpoint "$checkpoint" \
+  python "$eval_source/benchmark/run.py" "${eval_args[@]}" --data "$TEST" --checkpoint "$checkpoint" \
     --output "$REPORT/$name.jsonl" &&
-  python "$JEV_SOURCE/benchmark/evaluate.py" --data "$TEST" \
+  python "$eval_source/benchmark/evaluate.py" --data "$TEST" \
     --predictions "$REPORT/$name.jsonl" --output "$REPORT/$name.metrics.json"
 }
-evaluate_checkpoint pretrained "$JEV_CHECKPOINT"
-evaluate_checkpoint tuned "$WORK/export"
+evaluate_checkpoint pretrained "$JEV_CHECKPOINT" && evaluate_checkpoint tuned "$WORK/export"
 ```
 
 Check that `data_sha256`, `records` and `decisions` match in both metrics files. The evaluator matches predictions by ID and rejects missing, extra or duplicate IDs. For streaming, `decisions` counts all unmasked steps, so a longer recording can contribute more to the aggregate.
