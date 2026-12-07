@@ -46,6 +46,21 @@ def checked_state(current, state, mode, objective="sft"):
     return result
 
 
+def copy_checkpoint_assets(checkpoint, output):
+    """Carry the tokenizer, frontend and optional Hub runtime modules into a full export."""
+    for pattern in (
+        "LICENSE*", "THIRD_PARTY_NOTICES*",
+        "tokenizer*", "vocab*", "merges.txt", "added_tokens.json", "special_tokens_map.json",
+        "mel_filters.npz", "preprocessor_config.json", "processor_config.json",
+        "chat_template.jinja", "configuration_jev.py", "modeling_jev.py",
+        "processing_jev.py", "tokenization_jev.py", "audio_jev.py", "streaming_jev.py",
+        "feature_extraction_jev.py", "pipeline_jev.py", "modeling_jev_decision.py",
+    ):
+        for item in checkpoint.glob(pattern):
+            if item.is_file():
+                shutil.copy2(item, output / item.name)
+
+
 def write_full_export(base, stage, config, state):
     import torch
     from qwen_audio_jev.hf import JevForAudioDecision
@@ -58,16 +73,7 @@ def write_full_export(base, stage, config, state):
                                         config.model_conf.get("objective", "sft")),
                           strict=False)
     model.eval().save_pretrained(stage, max_shard_size="2GB", safe_serialization=True)
-    for pattern in (
-        "LICENSE*", "THIRD_PARTY_NOTICES*",
-        "tokenizer*", "vocab*", "merges.txt", "added_tokens.json", "special_tokens_map.json",
-        "mel_filters.npz", "preprocessor_config.json", "processor_config.json",
-        "chat_template.jinja", "configuration_jev.py", "modeling_jev.py",
-        "processing_jev.py", "tokenization_jev.py", "audio_jev.py", "streaming_jev.py",
-    ):
-        for item in base.glob(pattern):
-            if item.is_file():
-                shutil.copy2(item, stage / item.name)
+    copy_checkpoint_assets(base, stage)
     inspect_hf_checkpoint(stage)
 
 

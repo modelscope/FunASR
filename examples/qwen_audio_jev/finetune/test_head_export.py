@@ -9,8 +9,25 @@ import torch
 from omegaconf import OmegaConf
 from safetensors.torch import save_file
 
-from export import export
+from export import copy_checkpoint_assets, export
 from train import record_base_receipt
+
+
+class FullExportAssetsTests(unittest.TestCase):
+    def test_full_export_copies_the_runtimes_registered_by_the_base(self):
+        with tempfile.TemporaryDirectory() as directory:
+            base = Path(directory) / "base"
+            output = Path(directory) / "full"
+            base.mkdir()
+            output.mkdir()
+            modules = ("feature_extraction_jev.py", "pipeline_jev.py", "modeling_jev_decision.py")
+            for name in modules:
+                (base / name).write_bytes(name.encode("ascii"))
+            (base / "HF_EXPORT_COMPLETE.json").write_bytes(b"original base receipt")
+            copy_checkpoint_assets(base, output)
+            self.assertEqual({path.name for path in output.iterdir()}, set(modules))
+            for name in modules:
+                self.assertEqual((output / name).read_bytes(), (base / name).read_bytes())
 
 
 class CompactExportTests(unittest.TestCase):
