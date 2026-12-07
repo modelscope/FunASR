@@ -91,16 +91,25 @@ def test_small_scaled_dataset_statistics(tmp_path, monkeypatch, scale, total_fra
     }
 
 
-def test_zero_scale_rejects_empty_selection_without_writing_files(tmp_path, monkeypatch):
+@pytest.mark.parametrize(
+    ("scale", "message"),
+    [
+        (0, "scale=0"),
+        (float("nan"), "finite"),
+        (float("inf"), "finite"),
+        (float("-inf"), "finite"),
+    ],
+)
+def test_invalid_scale_rejected_without_writing_files(tmp_path, monkeypatch, scale, message):
     monkeypatch.setitem(tables.dataset_classes, "CmvnTestDataset", _FbankDataset)
     monkeypatch.setitem(tables.batch_sampler_classes, "CmvnTestSampler", _BatchSampler)
 
-    with pytest.raises(ValueError, match="scale=0"):
+    with pytest.raises(ValueError, match=message):
         compute_audio_cmvn.main(
             dataset="CmvnTestDataset",
             dataset_conf={"batch_sampler": "CmvnTestSampler"},
             train_data_set_list="unused.jsonl",
             cmvn_file=str(tmp_path / "cmvn.json"),
-            scale=0,
+            scale=scale,
         )
     assert not list(tmp_path.iterdir())

@@ -1,5 +1,6 @@
 import os
 import json
+import math
 from itertools import islice
 import numpy as np
 import torch
@@ -33,11 +34,18 @@ def main_hydra(kwargs: DictConfig):
 
 
 def main(**kwargs):
-    """Main.
-    
-        Args:
-            **kwargs: Additional keyword arguments.
-        """
+    """Compute feature normalization statistics over the selected audio batches.
+
+    A scale between zero and one selects that fraction of batches, rounded
+    down with a minimum of one for a nonempty loader. Negative scales and
+    scales of one or more consume the full input. Zero and non-finite scales
+    are invalid.
+    """
+    scale = kwargs.get("scale", -1.0)
+    if not math.isfinite(scale):
+        raise ValueError("scale must be finite")
+    if scale == 0:
+        raise ValueError("scale=0 selects no batches; use a positive fraction or -1 for all batches")
     print(kwargs)
     # set random seed
     # tables.print()
@@ -79,9 +87,6 @@ def main(**kwargs):
         dataset_train, collate_fn=dataset_train.collator, **batch_sampler_train
     )
 
-    scale = kwargs.get("scale", -1.0)
-    if scale == 0:
-        raise ValueError("scale=0 selects no batches; use a positive fraction or -1 for all batches")
     num_batches = len(dataloader_train)
     # A positive fraction of a nonempty dataset should select at least one batch.
     limit = min(num_batches, max(1, int(scale * num_batches))) if 0 < scale < 1 else None
