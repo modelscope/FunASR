@@ -27,7 +27,7 @@ Get the Jev source used by the trainer. You can also set `JEV_SOURCE` to an exis
 ```bash
 git clone https://github.com/QwenAudio/Qwen-Audio-Jev.git ../Qwen-Audio-Jev
 export JEV_SOURCE="$(cd ../Qwen-Audio-Jev && pwd)"
-git -C "$JEV_SOURCE" switch --detach 2379a53f6a5fdb6923d1a557ffa0df808fd963b3
+git -C "$JEV_SOURCE" switch --detach 319341a69274244da5ea15256def4a62d47b1f62
 ```
 
 ### Validate the data
@@ -83,6 +83,22 @@ python "$RECIPE/export.py" --run "$WORK/run" --weights model.pt.best --output "$
 | `$WORK/run/model.pt` | Resume from the last completed epoch. |
 | `$WORK/run/model.pt.best` | Export the checkpoint with the lowest validation loss. |
 | `$WORK/export/` | Load this complete HF directory for inference. Export creates a new directory. |
+
+## Export one lightweight decision head
+
+For a run trained with `--trainable heads` and exactly one active task, export the two tensors and a JSON descriptor together. The same method supports Choice, Noul and Score. The following commands use a [single-task Speech Commands training run](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/319341a69274244da5ea15256def4a62d47b1f62/finetune/speech_commands.md). Set `SINGLE_RUN` to its run directory.
+
+```bash
+python "$RECIPE/export.py" --run "$SINGLE_RUN" --weights model.pt.best \
+  --decision-head --output "$WORK/compact"
+PYTHONPATH="$JEV_SOURCE/src" python -m qwen_audio_jev.cli --gpus 0 \
+  --checkpoint "$JEV_CHECKPOINT" --decision-head "$WORK/compact/decision-head.json" \
+  --input "$JEV_SOURCE/examples/tasks/speech_command/demo.json"
+```
+
+Distribute both files in `$WORK/compact` with the training question, ID, criteria order and original base revision. SDK 0.3.0 verifies the descriptor against the local HF base. The exporter reads the six base head tensors and checks both inactive layers against the saved checkpoint. Use the full export above for mixed tasks, adaptor or full-model training, or a base without an HF export receipt.
+
+New single-task runs record the verified base receipt SHA-256 in `config.yaml`. Earlier runs require their original base files and `--base-receipt-sha256` from an independently recorded training revision. A missing training fingerprint or conflicting receipt stops the export. `--jev-source` can point to the SDK 0.3.0 checkout if the training source path is unavailable. Export publishes into a new directory only after both files pass SDK verification. An interrupted export can be retried at the same unused path.
 
 ## Calibrate after supervised training
 

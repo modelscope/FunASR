@@ -18,6 +18,9 @@ on:
       - "tests/test_train_ds_distributed_config.py"
       - "tests/test_sensevoice_continual_finetuning_docs.py"
       - "examples/industrial_data_pretraining/sense_voice/**"
+      - "examples/qwen_audio_jev/finetune/export.py"
+      - "examples/qwen_audio_jev/finetune/train.py"
+      - "examples/qwen_audio_jev/finetune/test_head_export.py"
       - ".github/workflows/test-checkpoint-selection.yml"
   push:
     branches: [main]
@@ -37,6 +40,9 @@ on:
       - "tests/test_train_ds_distributed_config.py"
       - "tests/test_sensevoice_continual_finetuning_docs.py"
       - "examples/industrial_data_pretraining/sense_voice/**"
+      - "examples/qwen_audio_jev/finetune/export.py"
+      - "examples/qwen_audio_jev/finetune/train.py"
+      - "examples/qwen_audio_jev/finetune/test_head_export.py"
       - ".github/workflows/test-checkpoint-selection.yml"
 
 permissions:
@@ -78,6 +84,19 @@ jobs:
             tests/test_train_ds_distributed_config.py \
             tests/test_sensevoice_continual_finetuning_docs.py \
             --junitxml=checkpoint-selection.xml
+      - name: Check out the decision head consumer
+        uses: actions/checkout@v4
+        with:
+          repository: QwenAudio/Qwen-Audio-Jev
+          ref: 319341a69274244da5ea15256def4a62d47b1f62
+          path: jev-sdk
+          persist-credentials: false
+      - name: Export and verify compact Jev heads
+        env:
+          JEV_SOURCE: ${{ github.workspace }}/jev-sdk
+        run: |
+          python -m pip install safetensors omegaconf
+          python -m unittest discover -v -s examples/qwen_audio_jev/finetune -p test_head_export.py
       - name: Save test report
         if: always()
         uses: actions/upload-artifact@v4
