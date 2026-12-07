@@ -6,6 +6,13 @@
 
 ESC-10 示例用十类环境音微调 Choice 决策头。用第 1–3 折的 240 段录音训练，在第 4 折的 80 段录音上选择检查点，再用留出的第 5 折 80 段录音对比微调模型和原版 Tiny。[运行 Notebook](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/finetune/esc10.ipynb) · [下载微调权重](https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny-ESC10) · [在 Environmental sounds (ESC-10) 标签页试玩](https://huggingface.co/spaces/FunAudioLLM/qwen-audio-jev)
 
+## 按标签选择训练任务
+
+数据准备和评分脚本请使用各配方链接对应版本的 Jev 源码。两个示例都用 `--trainable heads` 训练，在验证集上选择 `model.pt.best`，再用同一批留出的录音对比原版 Tiny 和微调结果。
+
+- **英文命令词 · Choice。** `target` 填命令词键名（如 `yes`）、表示其他词的 `unknown`，或表示背景声的 `silence`。训练和评测固定使用 `question_id=speech_command` 和同样的 12 类候选顺序。训练集和验证集按说话人分开，再用官方测试包的 4,890 段录音评测。原版答对 4,046 段，微调后答对 4,411 段。[数据准备、训练与评测](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/255d9a2663a9c6e9587661021b005d87ced508e2/finetune/speech_commands_zh.md) · [完整权重](https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny-Speech-Commands) · [试听一个命令集以外的词](https://huggingface.co/spaces/FunAudioLLM/qwen-audio-jev?demo=command-unknown)
+- **CREMA-D 听众投票 · Noul。** 固定 `listener_vote` 问句，询问听众是否会觉得说话语气开心。`target` 填只听声音的听众中选择“开心”的比例。例如，`1070_TAI_HAP_XX` 有 7 人作答、3 人选开心，标签为 3/7。按演员划分数据。在 9 位留出演员的 128 段录音上，每段等权的均方误差分别为原版 Tiny 0.42363、训练集均值常数基线 0.02650、微调头 0.01578。另一个演员的 8 段演示录音上，常数基线误差更低。[数据准备、训练与评测](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/255d9a2663a9c6e9587661021b005d87ced508e2/finetune/crema_d.md) · [配合指定原版 Tiny 使用的 2,234 字节权重](https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny-CREMA-D-Listener-Joy) · [试听并对照八名听众的投票](https://huggingface.co/spaces/FunAudioLLM/qwen-audio-jev?demo=listener-joy)
+
 ## 准备源码和权重
 
 使用 Bash 和 Python 3.10–3.12，从新的工作目录开始。如果已有包含这份配方的 FunASR 源码，请进入其根目录并跳过第一组命令。

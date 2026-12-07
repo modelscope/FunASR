@@ -6,6 +6,13 @@ Train Jev-Tiny to answer “Is this a low or high tone?” FunASR runs the optim
 
 The ESC-10 example uses the Choice head to classify ten environmental sounds. It trains on 240 clips from folds 1–3, selects the checkpoint on 80 clips from fold 4, and compares it with the original Tiny on 80 held-out clips from fold 5. [Run the notebook](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/finetune/esc10.ipynb) · [Download the trained checkpoint](https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny-ESC10) · [Try the Environmental sounds (ESC-10) tab](https://huggingface.co/spaces/FunAudioLLM/qwen-audio-jev)
 
+## Choose a training target
+
+Use the Jev revision linked in each recipe for its data preparation and scoring scripts. Both examples train with `--trainable heads`, select `model.pt.best` on validation data and evaluate it alongside the original Tiny on the same held-out recordings.
+
+- **English commands · Choice.** Set `target` to a command key such as `yes`, to `unknown` for other words or to `silence` for background. Keep `question_id=speech_command` and the order of all 12 candidates fixed. Train and validate on separate speakers, then use the official 4,890-clip test archive. The original answered 4,046 correctly and the fitted checkpoint answered 4,411. [Prepare, train and score](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/255d9a2663a9c6e9587661021b005d87ced508e2/finetune/speech_commands.md) · [Full checkpoint](https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny-Speech-Commands) · [Try an out-of-vocabulary word](https://huggingface.co/spaces/FunAudioLLM/qwen-audio-jev?demo=command-unknown)
+- **CREMA-D listener votes · Noul.** For the fixed `listener_vote` question about happy delivery, set `target` to the happy-vote fraction among audio-only responses. For example, listeners gave `1070_TAI_HAP_XX` three happy votes out of seven, so its target is 3/7. Split by actor. On 128 clips from nine held-out actors, clip-equal mean squared error was 0.42363 for original Tiny, 0.02650 for the constant training-set mean and 0.01578 for the fitted head. The constant had lower error on a separate eight-clip demo. [Prepare, train and score](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/255d9a2663a9c6e9587661021b005d87ced508e2/finetune/crema_d.md) · [2,234-byte head for the pinned original Tiny](https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny-CREMA-D-Listener-Joy) · [Compare both heads with eight listeners](https://huggingface.co/spaces/FunAudioLLM/qwen-audio-jev?demo=listener-joy)
+
 ## Set up the two repositories and weights
 
 Use Bash and Python 3.10–3.12. Start in a new working directory. If you already have a FunASR checkout with this recipe, start in its root and skip the first block.
