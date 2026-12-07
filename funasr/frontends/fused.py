@@ -1,6 +1,5 @@
 from funasr.frontends.default import DefaultFrontend
 from funasr.frontends.s3prl import S3prlFrontend
-from funasr.models.transformer.utils.nets_utils import make_pad_mask
 import numpy as np
 import torch
 import torch.nn as nn
@@ -156,9 +155,8 @@ class FusedFrontends(nn.Module):
                     for (x, fl), factor in zip(self.feats, self.factors)
                 ]
                 feats_lens = torch.stack(scaled_lens, dim=0).min(dim=0).values.clamp(min=0, max=m)
-                input_feats = input_feats.masked_fill(
-                    make_pad_mask(feats_lens, input_feats, 1), 0.0
-                )
+                pad = torch.arange(m, device=input_feats.device)[None, :] >= feats_lens[:, None]
+                input_feats = input_feats.masked_fill(pad.unsqueeze(-1), 0.0)
             else:
                 feats_lens = input_feats.new_full((input_feats.size(0),), m, dtype=torch.long)
 
