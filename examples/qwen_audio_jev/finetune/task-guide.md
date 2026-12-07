@@ -18,7 +18,7 @@ These four hypothetical training rows illustrate the business schema independent
 ```
 
 - **Intent.** Use the exact candidate key as the target. Keep keys, definitions and display order consistent across train, validation, test and serving.
-- **Speaker verification.** Here `1` means the same speaker. Include same-speaker and different-speaker pairs in validation and test. Training accepts probability labels in [0, 1]. The official binary evaluator requires hard 0/1 labels on every supervised test decision.
+- **Speaker verification.** Here `1` means the same speaker. Include same-speaker and different-speaker pairs in validation and test. Training accepts probability labels in [0, 1]. The default binary evaluator requires a hard 0/1 label for each supervised test decision. For audio-only vote fractions, the [offline Noul scoring recipe](README.md#choose-a-training-target) passes `--noul-vote-baseline train.jsonl` to the Jev evaluator.
 - **Call quality.** In the five-level example the listeners' average is MOS 4.25. Subtract 1 to obtain the native target 3.25. Its training weights are 0.75 at level 3 and 0.25 at level 4, with levels counted from zero.
 - **Streaming VAD.** This example requires 10,240 samples, or 640 ms of 16 kHz mono audio. The four decisions end at 160, 320, 480 and 640 ms. Mask the first step if it has no reliable annotation. The remaining three steps contribute to training and evaluation. For a partial final step set `pad_final_chunk=true` and include its target and mask entry.
 
