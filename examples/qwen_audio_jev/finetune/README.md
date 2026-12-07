@@ -68,6 +68,27 @@ Continue with the Tiny checkpoint and training commands below in the same shell.
 
 For paired recordings, pass `--wav-scp reference.scp comparison.scp` and set `"audio_roles": ["reference", "comparison"]` in the request. Both entries for a pair share its trial ID. Choice targets are exact candidate names, Noul accepts probabilities in `[0, 1]`, and Score accepts fractional level indices from `0` through `K-1` for `K` levels. For a fixed classifier, reuse the same request template for training, validation and inference, including candidate order, descriptions and question ID. [Example request and labels](nano_language)
 
+### Import a Hugging Face Audio dataset
+
+Use this route for downloaded Parquet shards with one embedded recording per row. Prepare a shared Jev `request.json` containing your task, question and criteria in inference order, omitting `audio`. In the commands below, replace `id` and `label` with your top-level column names. Use `--audio-column` if the recording column is named something other than `audio`. Supply your training and validation shards separately.
+
+```bash
+export RECIPE="$PWD/examples/qwen_audio_jev/finetune"
+export WORK="$PWD/runs/jev-parquet"
+python -m pip install pyarrow
+prep=(--jev-source "$JEV_SOURCE" --id-column id --target-column label --request request.json)
+python "$RECIPE/prepare_parquet.py" "${prep[@]}" --parquet data/train-*.parquet \
+    --split train --output "$WORK/data/train.jsonl"
+python "$RECIPE/prepare_parquet.py" "${prep[@]}" --parquet data/validation-*.parquet \
+    --split validation --output "$WORK/data/validation.jsonl"
+args=(--jev-source "$JEV_SOURCE" --train "$WORK/data/train.jsonl" --validation "$WORK/data/validation.jsonl")
+python "$RECIPE/train.py" "${args[@]}" --validate-only
+```
+
+The importer copies the original encoded bytes beside each manifest, into `train.jsonl.audio/` or `validation.jsonl.audio/`. Keep that directory with the JSONL when moving the split. The source filename can be missing. Existing manifests are preserved. After a failed conversion, a retry can reuse complete audio files.
+
+For Choice, a Hugging Face `ClassLabel` maps through the names in each shard's metadata. For example, [MINDS-14 en-US](https://huggingface.co/datasets/PolyAI/minds14/tree/40ce77cb32a384e4d50a568e1ec39ac804019d33/en-US) uses `--id-column path --target-column intent_class`; index 11 means `joint_account`. Plain text labels must already match a criterion. Noul and Score accept the same numeric targets as other Jev manifests. For path-only audio, use the recording indexes above. Once the checkpoint is installed, run `python "$RECIPE/train.py" "${args[@]}" --checkpoint "$JEV_CHECKPOINT" --check-inputs` to decode the recordings before training. [Hugging Face Audio features](https://huggingface.co/docs/datasets/audio_load)
+
 ### Install training dependencies and get the Tiny checkpoint
 
 The Jev trainer uses FFmpeg from `PATH`. If your environment has no FFmpeg executable, install the optional binary with `python -m pip install imageio-ffmpeg==0.6.0`. Install matching PyTorch and torchaudio builds. For a Tiny CPU run on Linux, install the CPU wheels in a fresh environment and select the device for the commands below.

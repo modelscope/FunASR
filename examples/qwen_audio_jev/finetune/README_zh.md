@@ -68,6 +68,27 @@ python "$RECIPE/train.py" "${args[@]}" --validate-only
 
 双录音任务可传入 `--wav-scp reference.scp comparison.scp`，在请求中设置 `"audio_roles": ["reference", "comparison"]`，同一对录音使用相同的试验 ID。Choice 的目标值是完整候选名，Noul 接受 `[0, 1]` 范围内的概率，Score 接受从 `0` 到 `K-1` 的连续档位索引，其中 `K` 为档位数。固定类别的分类任务应在训练、验证和推理时复用同一份请求模板，保留候选顺序、描述和问题 ID。[示例请求和标签](nano_language)
 
+### 导入 Hugging Face Audio 数据集
+
+如果已下载的 Parquet 分片每行内嵌一段音频，可直接导入。准备一份训练和推理共用的 `request.json`，按推理时的顺序填写任务、问题和候选项，省略 `audio`。将命令中的 `id` 和 `label` 换成自己数据的顶层列名。音频列默认是 `audio`，可用 `--audio-column` 指定其他列。训练集、验证集分别传入各自的分片。
+
+```bash
+export RECIPE="$PWD/examples/qwen_audio_jev/finetune"
+export WORK="$PWD/runs/jev-parquet"
+python -m pip install pyarrow
+prep=(--jev-source "$JEV_SOURCE" --id-column id --target-column label --request request.json)
+python "$RECIPE/prepare_parquet.py" "${prep[@]}" --parquet data/train-*.parquet \
+    --split train --output "$WORK/data/train.jsonl"
+python "$RECIPE/prepare_parquet.py" "${prep[@]}" --parquet data/validation-*.parquet \
+    --split validation --output "$WORK/data/validation.jsonl"
+args=(--jev-source "$JEV_SOURCE" --train "$WORK/data/train.jsonl" --validation "$WORK/data/validation.jsonl")
+python "$RECIPE/train.py" "${args[@]}" --validate-only
+```
+
+导入器逐字节保存原始音频，在清单旁生成 `train.jsonl.audio/` 或 `validation.jsonl.audio/`。移动清单时一并携带对应目录。数据中的原始音频文件名可以为空。导入器保留已有清单，失败后重新执行可复用已完整写入的音频。
+
+Choice 会读取各分片的 Hugging Face `ClassLabel` 元数据，将编号还原为候选名称。例如 [MINDS-14 英语分片](https://huggingface.co/datasets/PolyAI/minds14/tree/40ce77cb32a384e4d50a568e1ec39ac804019d33/en-US) 对应 `--id-column path --target-column intent_class`，编号 11 表示 `joint_account`。纯文本标签需与候选名称一致，Noul 和 Score 沿用普通 Jev 清单的数值目标。如果音频列只存放路径，请使用上一节的录音索引。安装权重后可执行 `python "$RECIPE/train.py" "${args[@]}" --checkpoint "$JEV_CHECKPOINT" --check-inputs`，在训练前逐条解码检查。[Hugging Face Audio 格式](https://huggingface.co/docs/datasets/audio_load)
+
 ### 安装训练依赖并获取 Tiny 权重
 
 Jev 训练优先使用 `PATH` 中的 FFmpeg。若环境中没有 FFmpeg 可执行文件，可运行 `python -m pip install imageio-ffmpeg==0.6.0` 安装可选解码器。请安装版本匹配的 PyTorch 和 torchaudio。Tiny 的决策头可以在 CPU 上以 FP32 训练。在新的 Linux CPU 环境中可先安装以下两个包。
