@@ -12,6 +12,8 @@ on:
       - "funasr/auto/auto_model.py"
       - "funasr/utils/datadir_writer.py"
       - "funasr/utils/kws_utils.py"
+      - "funasr/utils/compute_det_ctc.py"
+      - "tests/test_compute_det_ctc_make_pair.py"
       - "tests/test_kws_optional_output.py"
       - "tests/test_kws_streaming_continuity.py"
       - "tests/test_kws_utils.py"
@@ -32,6 +34,8 @@ on:
       - "funasr/auto/auto_model.py"
       - "funasr/utils/datadir_writer.py"
       - "funasr/utils/kws_utils.py"
+      - "funasr/utils/compute_det_ctc.py"
+      - "tests/test_compute_det_ctc_make_pair.py"
       - "tests/test_kws_optional_output.py"
       - "tests/test_kws_streaming_continuity.py"
       - "tests/test_kws_utils.py"
@@ -53,6 +57,8 @@ jobs:
       MKL_NUM_THREADS: "1"
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
@@ -67,6 +73,7 @@ jobs:
             tests/test_kws_optional_output.py \
             tests/test_kws_streaming_continuity.py \
             tests/test_kws_utils.py \
+            tests/test_compute_det_ctc_make_pair.py \
             tests/test_wav_frontend_no_lfr.py \
             tests/test_fsmn_vad_streaming_buffers.py \
             tests/test_dynamic_streaming_vad.py \
