@@ -151,7 +151,7 @@ cd FunASR
 <p>获取训练器使用的 Jev 源码。如果已有下方版本的 Jev 源码，可直接将 <code>JEV_SOURCE</code> 设为其绝对路径。后续命令都在同一 Bash 会话中运行。</p>
 <pre id="code-1"><code class="language-bash">git clone https://github.com/QwenAudio/Qwen-Audio-Jev.git ../Qwen-Audio-Jev
 export JEV_SOURCE="$(cd ../Qwen-Audio-Jev &amp;&amp; pwd)"
-git -C "$JEV_SOURCE" switch --detach 319341a69274244da5ea15256def4a62d47b1f62
+git -C "$JEV_SOURCE" switch --detach a48647ef5c0da4d68a27c73787d0b108ec6af934
 </code></pre>
 <h3 id="校验数据">校验数据</h3>
 <p>安装训练依赖和下载权重之前，就可以在 CPU 上校验数据。生成器为训练集和验证集各创建一段低音和一段高音，两组使用不同频率。训练器按每份清单所在目录解析音频路径。校验成功会打印 <code>{"status": "VALID", "active_heads": ["choice"]}</code>。</p>
@@ -182,7 +182,7 @@ python "$RECIPE/train.py" "${args[@]}" --validate-only
 <p>在同一终端继续执行下面的 Tiny 权重下载和训练命令即可。使用自有数据时，每份录音索引每行填写 <code>ID 路径</code> 或 <code>ID URL</code>，标签文件每行填写 <code>ID 目标值</code>。各文件的 ID 集合须一致，行序可以不同。本地录音的相对路径从各自索引所在目录解析。全是本地文件时可省略 <code>--download-dir</code>，已有下载缓存时可指定其目录。每次转换都写入一份新清单。</p>
 <p>双录音任务可传入 <code>--wav-scp reference.scp comparison.scp</code>，在请求中设置 <code>"audio_roles": ["reference", "comparison"]</code>，同一对录音使用相同的试验 ID。Choice 的目标值是完整候选名，Noul 接受 <code>[0, 1]</code> 范围内的概率，Score 接受从 <code>0</code> 到 <code>K-1</code> 的连续档位索引，其中 <code>K</code> 为档位数。固定类别的分类任务应在训练、验证和推理时复用同一份请求模板，保留候选顺序、描述和问题 ID。<a href="https://github.com/modelscope/FunASR/blob/main/examples/qwen_audio_jev/finetune/nano_language">示例请求和标签</a></p>
 <h3 id="安装训练依赖并获取-tiny-权重">安装训练依赖并获取 Tiny 权重</h3>
-<p>在 Linux 上使用 FFmpeg 和版本匹配的 PyTorch、torchaudio。Tiny 的决策头可以在 CPU 上以 FP32 训练。在新的 Linux CPU 环境中可先安装以下两个包。</p>
+<p>Jev 训练优先使用 <code>PATH</code> 中的 FFmpeg。若环境中没有 FFmpeg 可执行文件，可运行 <code>python -m pip install imageio-ffmpeg==0.6.0</code> 安装可选解码器。请安装版本匹配的 PyTorch 和 torchaudio。Tiny 的决策头可以在 CPU 上以 FP32 训练。在新的 Linux CPU 环境中可先安装以下两个包。</p>
 <pre id="code-4"><code class="language-bash">python -m pip install torch==2.10.0 torchaudio==2.10.0 --index-url https://download.pytorch.org/whl/cpu
 </code></pre>
 <p>GPU 训练默认使用一张支持原生 BF16 的 CUDA 显卡，请为该环境安装匹配的 CUDA 版 PyTorch 和 torchaudio。两种环境都从 FunASR 根目录安装剩余依赖。</p>

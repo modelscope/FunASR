@@ -151,7 +151,7 @@ cd FunASR
 <p>Get the Jev source used by the trainer. You can also set <code>JEV_SOURCE</code> to an existing checkout at the revision below. Run the remaining blocks in the same shell.</p>
 <pre id="code-1"><code class="language-bash">git clone https://github.com/QwenAudio/Qwen-Audio-Jev.git ../Qwen-Audio-Jev
 export JEV_SOURCE="$(cd ../Qwen-Audio-Jev &amp;&amp; pwd)"
-git -C "$JEV_SOURCE" switch --detach 319341a69274244da5ea15256def4a62d47b1f62
+git -C "$JEV_SOURCE" switch --detach a48647ef5c0da4d68a27c73787d0b108ec6af934
 </code></pre>
 <h3 id="validate-the-data">Validate the data</h3>
 <p>The following CPU check runs before installing training dependencies or downloading weights. The generator creates one low and one high tone in each split, with different frequencies across splits. The trainer resolves audio paths relative to each manifest. Expect <code>{"status": "VALID", "active_heads": ["choice"]}</code>.</p>
@@ -182,7 +182,7 @@ python "$RECIPE/train.py" "${args[@]}" --validate-only
 <p>Continue with the Tiny checkpoint and training commands below in the same shell. For your own data, supply one <code>ID path</code> or <code>ID URL</code> per line in each audio index and one <code>ID target</code> per line in the label file. IDs must match across files and may appear in different orders. Local paths resolve from each index’s directory. Omit <code>--download-dir</code> for local files or point it to an existing cache to reuse downloads. Each conversion writes a new manifest.</p>
 <p>For paired recordings, pass <code>--wav-scp reference.scp comparison.scp</code> and set <code>"audio_roles": ["reference", "comparison"]</code> in the request. Both entries for a pair share its trial ID. Choice targets are exact candidate names, Noul accepts probabilities in <code>[0, 1]</code>, and Score accepts fractional level indices from <code>0</code> through <code>K-1</code> for <code>K</code> levels. For a fixed classifier, reuse the same request template for training, validation and inference, including candidate order, descriptions and question ID. <a href="https://github.com/modelscope/FunASR/blob/main/examples/qwen_audio_jev/finetune/nano_language">Example request and labels</a></p>
 <h3 id="install-training-dependencies-and-get-the-tiny-checkpoint">Install training dependencies and get the Tiny checkpoint</h3>
-<p>Install FFmpeg and matching PyTorch and torchaudio builds. For a Tiny CPU run on Linux, install the CPU wheels in a fresh environment and select the device for the commands below.</p>
+<p>The Jev trainer uses FFmpeg from <code>PATH</code>. If your environment has no FFmpeg executable, install the optional binary with <code>python -m pip install imageio-ffmpeg==0.6.0</code>. Install matching PyTorch and torchaudio builds. For a Tiny CPU run on Linux, install the CPU wheels in a fresh environment and select the device for the commands below.</p>
 <pre id="code-4"><code class="language-bash">python -m pip install torch==2.10.0 torchaudio==2.10.0 --index-url https://download.pytorch.org/whl/cpu
 export JEV_TRAIN_DEVICE=cpu
 </code></pre>
