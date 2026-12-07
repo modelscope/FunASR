@@ -1,5 +1,6 @@
 import os
 import json
+from itertools import islice
 import numpy as np
 import torch
 import hydra
@@ -78,15 +79,19 @@ def main(**kwargs):
         dataset_train, collate_fn=dataset_train.collator, **batch_sampler_train
     )
 
+    scale = kwargs.get("scale", -1.0)
+    if scale == 0:
+        raise ValueError("scale=0 selects no batches; use a positive fraction or -1 for all batches")
+    num_batches = len(dataloader_train)
+    # A positive fraction of a nonempty dataset should select at least one batch.
+    limit = min(num_batches, max(1, int(scale * num_batches))) if 0 < scale < 1 else None
+    expected_batches = num_batches if limit is None else limit
+    log_step = max(1, expected_batches // 100)
+
     total_frames = 0
-    for batch_idx, batch in enumerate(dataloader_train):
-        iter_stop = int(kwargs.get("scale", -1.0) * len(dataloader_train))
-        log_step = iter_stop // 100
-        if batch_idx % log_step == 0:
-            logging.info(f"prcessed: {batch_idx}/{iter_stop}")
-        if batch_idx >= iter_stop and iter_stop > 0.0:
-            logging.info(f"prcessed: {iter_stop}/{iter_stop}")
-            break
+    for batch_idx, batch in enumerate(islice(dataloader_train, limit), start=1):
+        if batch_idx % log_step == 0 or batch_idx == expected_batches:
+            logging.info("Processing batch %d/%d", batch_idx, expected_batches)
 
         fbank = batch["speech"].numpy()[0, :, :]
         if total_frames == 0:
