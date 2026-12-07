@@ -151,7 +151,7 @@ cd FunASR
 <p>获取训练器使用的 Jev 源码。如果已有下方版本的 Jev 源码，可直接将 <code>JEV_SOURCE</code> 设为其绝对路径。后续命令都在同一 Bash 会话中运行。</p>
 <pre id="code-1"><code class="language-bash">git clone https://github.com/QwenAudio/Qwen-Audio-Jev.git ../Qwen-Audio-Jev
 export JEV_SOURCE="$(cd ../Qwen-Audio-Jev &amp;&amp; pwd)"
-git -C "$JEV_SOURCE" switch --detach 2379a53f6a5fdb6923d1a557ffa0df808fd963b3
+git -C "$JEV_SOURCE" switch --detach 319341a69274244da5ea15256def4a62d47b1f62
 </code></pre>
 <h3 id="校验数据">校验数据</h3>
 <p>安装训练依赖和下载权重之前，就可以在 CPU 上校验数据。生成器为训练集和验证集各创建一段低音和一段高音，两组使用不同频率。训练器按每份清单所在目录解析音频路径。校验成功会打印 <code>{"status": "VALID", "active_heads": ["choice"]}</code>。</p>
@@ -208,9 +208,19 @@ python "$RECIPE/export.py" --run "$WORK/run" --weights model.pt.best --output "$
 </tr>
 </tbody>
 </table>
+<h2 id="导出单个轻量决策头">导出单个轻量决策头</h2>
+<p>使用 <code>--trainable heads</code> 并且只启用一个任务时，可以一起导出两个张量和一个 JSON 描述文件。Choice、Noul 和 Score 均支持此方式。下例使用<a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/319341a69274244da5ea15256def4a62d47b1f62/finetune/speech_commands_zh.md">单任务 Speech Commands 训练</a>得到的决策头。先将 <code>SINGLE_RUN</code> 设为对应训练目录。</p>
+<pre id="code-7"><code class="language-bash">python "$RECIPE/export.py" --run "$SINGLE_RUN" --weights model.pt.best \
+  --decision-head --output "$WORK/compact"
+PYTHONPATH="$JEV_SOURCE/src" python -m qwen_audio_jev.cli --gpus 0 \
+  --checkpoint "$JEV_CHECKPOINT" --decision-head "$WORK/compact/decision-head.json" \
+  --input "$JEV_SOURCE/examples/tasks/speech_command/demo.json"
+</code></pre>
+<p>分发 <code>$WORK/compact</code> 中的两个文件时，请附上训练问句、问题 ID、选项顺序和原始基座版本。SDK 0.3.0 会对照本地 HF 基座核验。导出器仅读取基座的六个决策头张量，并核对未训练的两层与保存的 checkpoint 一致。混合任务、训练适配器或全模型，以及缺少 HF 导出回执的基座，请使用前文的完整导出。</p>
+<p>新的单任务训练会在 <code>config.yaml</code> 中记录核验过的基座回执 SHA-256。旧训练还需要原始基座文件，并通过 <code>--base-receipt-sha256</code> 提供独立记录的训练版本对应回执哈希。训练指纹缺失或回执冲突会终止导出。如果原训练源码路径已不可用，<code>--jev-source</code> 可指向 SDK 0.3.0 源码。两个文件均通过 SDK 核验后才会发布到新目录。中断后可以使用原先尚未生成的目标路径重试。</p>
 <h2 id="在监督微调后校准概率">在监督微调后校准概率</h2>
 <p>从已导出的监督微调权重开始，继续使用原有标签和监督掩码。<code>rlcd</code> 模式对每个问题只运行一次模型，混入 5% 的均匀探索后抽取 32 个决策。下例只训练决策头。学习率和训练轮数用独立验证集选择。<a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/2379a53f6a5fdb6923d1a557ffa0df808fd963b3/finetune/README.md#calibrate-a-supervised-checkpoint">训练目标和标签约定</a></p>
-<pre id="code-7"><code class="language-bash">rlcd=(--jev-source "$JEV_SOURCE" --checkpoint "$WORK/export" --objective rlcd
+<pre id="code-8"><code class="language-bash">rlcd=(--jev-source "$JEV_SOURCE" --checkpoint "$WORK/export" --objective rlcd
       --train "$WORK/data/train.jsonl" --validation "$WORK/data/validation.jsonl"
       --trainable heads --learning-rate 0.00005 --output "$WORK/rlcd")
 python "$RECIPE/train.py" "${rlcd[@]}" --epochs 1
@@ -220,7 +230,7 @@ python "$RECIPE/export.py" --run "$WORK/rlcd" --weights model.pt.best --output "
 <p>训练日志显示采样策略梯度损失，该值可以为负。验证按确定性的 Brier 差异选取 <code>model.pt.best</code>，Score 任务还计入归一化的有序概率误差。保留 RLCD 的运行目录即可恢复优化器并接续上次的采样序列。用同一批留出录音对比 SFT 和 RLCD 的导出模型。Choice 评测传入 <code>--choice-calibration</code> 后会同时报告准确率、Brier 和期望校准误差。</p>
 <h2 id="对比原模型与导出模型">对比原模型与导出模型</h2>
 <p>用相同的两段验证音频和相同的问题分别运行两个模型。官方评测脚本按录音 ID 写出预测，并为每个模型生成指标文件。再次运行时换一组新的输出文件名。</p>
-<pre id="code-8"><code class="language-bash">for tag in original tuned; do
+<pre id="code-9"><code class="language-bash">for tag in original tuned; do
   ckpt="$JEV_CHECKPOINT"
   if [[ "$tag" == tuned ]]; then ckpt="$WORK/export"; fi
   PYTHONPATH="$JEV_SOURCE/src" python "$JEV_SOURCE/benchmark/run.py" \
@@ -270,6 +280,7 @@ done
 </ul>
 </li>
 <li><a href="#训练续训和导出">训练、续训和导出</a></li>
+<li><a href="#导出单个轻量决策头">导出单个轻量决策头</a></li>
 <li><a href="#在监督微调后校准概率">在监督微调后校准概率</a></li>
 <li><a href="#对比原模型与导出模型">对比原模型与导出模型</a></li>
 <li><a href="#遇到错误时">遇到错误时</a></li>

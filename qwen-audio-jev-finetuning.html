@@ -151,7 +151,7 @@ cd FunASR
 <p>Get the Jev source used by the trainer. You can also set <code>JEV_SOURCE</code> to an existing checkout at the revision below. Run the remaining blocks in the same shell.</p>
 <pre id="code-1"><code class="language-bash">git clone https://github.com/QwenAudio/Qwen-Audio-Jev.git ../Qwen-Audio-Jev
 export JEV_SOURCE="$(cd ../Qwen-Audio-Jev &amp;&amp; pwd)"
-git -C "$JEV_SOURCE" switch --detach 2379a53f6a5fdb6923d1a557ffa0df808fd963b3
+git -C "$JEV_SOURCE" switch --detach 319341a69274244da5ea15256def4a62d47b1f62
 </code></pre>
 <h3 id="validate-the-data">Validate the data</h3>
 <p>The following CPU check runs before installing training dependencies or downloading weights. The generator creates one low and one high tone in each split, with different frequencies across splits. The trainer resolves audio paths relative to each manifest. Expect <code>{"status": "VALID", "active_heads": ["choice"]}</code>.</p>
@@ -208,9 +208,19 @@ python "$RECIPE/export.py" --run "$WORK/run" --weights model.pt.best --output "$
 </tr>
 </tbody>
 </table>
+<h2 id="export-one-lightweight-decision-head">Export one lightweight decision head</h2>
+<p>For a run trained with <code>--trainable heads</code> and exactly one active task, export the two tensors and a JSON descriptor together. The same method supports Choice, Noul and Score. The following commands use a <a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/319341a69274244da5ea15256def4a62d47b1f62/finetune/speech_commands.md">single-task Speech Commands training run</a>. Set <code>SINGLE_RUN</code> to its run directory.</p>
+<pre id="code-7"><code class="language-bash">python "$RECIPE/export.py" --run "$SINGLE_RUN" --weights model.pt.best \
+  --decision-head --output "$WORK/compact"
+PYTHONPATH="$JEV_SOURCE/src" python -m qwen_audio_jev.cli --gpus 0 \
+  --checkpoint "$JEV_CHECKPOINT" --decision-head "$WORK/compact/decision-head.json" \
+  --input "$JEV_SOURCE/examples/tasks/speech_command/demo.json"
+</code></pre>
+<p>Distribute both files in <code>$WORK/compact</code> with the training question, ID, criteria order and original base revision. SDK 0.3.0 verifies the descriptor against the local HF base. The exporter reads the six base head tensors and checks both inactive layers against the saved checkpoint. Use the full export above for mixed tasks, adaptor or full-model training, or a base without an HF export receipt.</p>
+<p>New single-task runs record the verified base receipt SHA-256 in <code>config.yaml</code>. Earlier runs require their original base files and <code>--base-receipt-sha256</code> from an independently recorded training revision. A missing training fingerprint or conflicting receipt stops the export. <code>--jev-source</code> can point to the SDK 0.3.0 checkout if the training source path is unavailable. Export publishes into a new directory only after both files pass SDK verification. An interrupted export can be retried at the same unused path.</p>
 <h2 id="calibrate-after-supervised-training">Calibrate after supervised training</h2>
 <p>Start from the exported supervised checkpoint. The <code>rlcd</code> objective uses the same labels and masks as SFT. Each question samples 32 decisions from one model forward, mixing in 5% uniform exploration. The example updates only the decision heads. Choose a learning rate and number of epochs on a separate validation set. <a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/2379a53f6a5fdb6923d1a557ffa0df808fd963b3/finetune/README.md#calibrate-a-supervised-checkpoint">Training objective and label conventions</a></p>
-<pre id="code-7"><code class="language-bash">rlcd=(--jev-source "$JEV_SOURCE" --checkpoint "$WORK/export" --objective rlcd
+<pre id="code-8"><code class="language-bash">rlcd=(--jev-source "$JEV_SOURCE" --checkpoint "$WORK/export" --objective rlcd
       --train "$WORK/data/train.jsonl" --validation "$WORK/data/validation.jsonl"
       --trainable heads --learning-rate 0.00005 --output "$WORK/rlcd")
 python "$RECIPE/train.py" "${rlcd[@]}" --epochs 1
@@ -220,7 +230,7 @@ python "$RECIPE/export.py" --run "$WORK/rlcd" --weights model.pt.best --output "
 <p>The training log reports a sampled policy-gradient loss that can be negative. Validation uses the exact Brier discrepancy, with an additional normalized ranked-probability term for Score. <code>model.pt.best</code> selects the lowest validation discrepancy. Keep the RLCD run directory to resume both the optimizer and the sampling sequence. To measure the effect, evaluate the SFT and RLCD exports on the same held-out recordings. Choice evaluation accepts <code>--choice-calibration</code> for Brier and expected calibration error alongside accuracy.</p>
 <h2 id="score-the-original-and-exported-models">Score the original and exported models</h2>
 <p>Use the same two validation clips and question for both checkpoints. The official benchmark writes predictions keyed by recording ID and a metrics report for each checkpoint. Use fresh filenames for a second run.</p>
-<pre id="code-8"><code class="language-bash">for tag in original tuned; do
+<pre id="code-9"><code class="language-bash">for tag in original tuned; do
   ckpt="$JEV_CHECKPOINT"
   if [[ "$tag" == tuned ]]; then ckpt="$WORK/export"; fi
   PYTHONPATH="$JEV_SOURCE/src" python "$JEV_SOURCE/benchmark/run.py" \
@@ -270,6 +280,7 @@ done
 </ul>
 </li>
 <li><a href="#train-resume-and-export">Train, resume and export</a></li>
+<li><a href="#export-one-lightweight-decision-head">Export one lightweight decision head</a></li>
 <li><a href="#calibrate-after-supervised-training">Calibrate after supervised training</a></li>
 <li><a href="#score-the-original-and-exported-models">Score the original and exported models</a></li>
 <li><a href="#if-a-step-fails">If a step fails</a></li>
