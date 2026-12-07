@@ -2799,6 +2799,8 @@
                 lines = f.readlines()
                 for line in lines:
                     s = line.strip().split()
+                    if not s:
+                        continue
                     key = s[0]
                     value = s[1:]
                     seg_dict[key] = " ".join(value)
@@ -2807,9 +2809,7 @@
         def seg_tokenize(txt, seg_dict):
             """Seg tokenize.
             
-                Args:
-                    txt: TODO.
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/contextual_paraformer/model.py#L537" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.export(**kwargs)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/contextual_paraformer/model.py#L666" rel="noopener noreferrer" target="_blank">L666</a><div class="mdoc"><p>Export.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/contextual_paraformer/model.py#L537" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.export(**kwargs)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/contextual_paraformer/model.py#L668" rel="noopener noreferrer" target="_blank">L668</a><div class="mdoc"><p>Export.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>**kwargs</code> — Additional keyword arguments.</li>
@@ -3019,6 +3019,8 @@
                 lines = f.readlines()
                 for line in lines:
                     s = line.strip().split()
+                    if not s:
+                        continue
                     key = s[0]
                     value = s[1:]
                     seg_dict[key] = " ".join(value)
@@ -3027,10 +3029,8 @@
         def seg_tokenize(txt, seg_dict):
             """Seg tokenize.
             
-                Args:
-                    txt: TODO.
 </code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/contextual_paraformer/model.py#L537" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e31" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>ContextualParaformer.export(**kwargs)</code></h2><div class="dmod">funasr.models.contextual_paraformer.ContextualParaformer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/models/contextual_paraformer/model.py#L666" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Export.</p>
+<div class="api-detail" id="e31" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>ContextualParaformer.export(**kwargs)</code></h2><div class="dmod">funasr.models.contextual_paraformer.ContextualParaformer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/models/contextual_paraformer/model.py#L668" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Export.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>**kwargs</code> — Additional keyword arguments.</li>
@@ -15216,6 +15216,8 @@
         lines = f.readlines()
         for line in lines:
             s = line.strip().split()
+            if not s:
+                continue
             key = s[0]
             value = s[1:]
             seg_dict[key] = " ".join(value)
