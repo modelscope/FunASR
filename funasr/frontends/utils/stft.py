@@ -130,39 +130,33 @@ class Stft(torch.nn.Module):
                     "support the training mode."
                 )
 
-            # use stft_kwargs to flexibly control different PyTorch versions' kwargs
+            win_length = self.win_length if self.win_length is not None else self.n_fft
+            if window is not None:
+                window_np = window.detach().cpu().numpy()
+            else:
+                window_np = torch.ones(win_length, dtype=input.dtype).numpy()
+
             stft_kwargs = dict(
                 n_fft=self.n_fft,
-                win_length=self.win_length,
+                win_length=win_length,
                 hop_length=self.hop_length,
                 center=self.center,
-                window=window,
+                window=window_np,
+                pad_mode="reflect",
             )
 
-            if window is not None:
-                # pad the given window to n_fft
-                n_pad_left = (self.n_fft - window.shape[0]) // 2
-                n_pad_right = self.n_fft - window.shape[0] - n_pad_left
-                stft_kwargs["window"] = torch.cat(
-                    [torch.zeros(n_pad_left), window, torch.zeros(n_pad_right)], 0
-                ).numpy()
-            else:
-                win_length = self.win_length if self.win_length is not None else self.n_fft
-                stft_kwargs["window"] = torch.ones(win_length)
-
             output = []
-            # iterate over istances in a batch
-            for i, instance in enumerate(input):
-                stft = librosa.stft(input[i].numpy(), **stft_kwargs)
-                output.append(torch.tensor(np.stack([stft.real, stft.imag], -1)))
-            output = torch.stack(output, 0)
+            for instance in input:
+                stft = librosa.stft(instance.detach().cpu().numpy(), **stft_kwargs)
+                output.append(torch.from_numpy(np.stack([stft.real, stft.imag], -1)))
+            output = torch.stack(output, 0).to(device=input.device, dtype=input.dtype)
             if not self.onesided:
                 len_conj = self.n_fft - output.shape[1]
-                conj = output[:, 1 : 1 + len_conj].flip(1)
-                conj[:, :, :, -1].data *= -1
+                conj = output[:, 1 : 1 + len_conj].flip(1).clone()
+                conj[:, :, :, -1] *= -1
                 output = torch.cat([output, conj], 1)
             if self.normalized:
-                output = output * (stft_kwargs["window"].shape[0] ** (-0.5))
+                output = output * (self.n_fft ** (-0.5))
 
         # output: (Batch, Freq, Frames, 2=real_imag)
         # -> (Batch, Frames, Freq, 2=real_imag)
