@@ -7,6 +7,7 @@ import json
 import posixpath
 from pathlib import Path
 import shutil
+from urllib.parse import urlsplit, urlunsplit
 from bs4 import BeautifulSoup
 from jinja2 import Environment, FileSystemLoader, StrictUndefined, select_autoescape
 
@@ -19,6 +20,8 @@ ALIASES = {
     'training': 'training.html',
     'model-registration': 'model-registration.html',
     'model-selection': 'model-selection.html',
+    'qwen-audio-jev': 'qwen-audio-jev.html',
+    'qwen-audio-jev-finetuning': 'qwen-audio-jev-finetuning.html',
     'moss-transcribe-diarize': 'moss-transcribe-diarize.html',
     'vllm': 'vllm.html',
     'deployment-matrix': 'deployment-matrix.html',
@@ -52,8 +55,15 @@ def export_documentation(built: Path, output: Path, aliases: dict | None = None)
     legacy = json.loads((Path(__file__).parent / 'data/legacy_doc_anchors.json').read_text(encoding='utf-8'))
     if (built / 'assets').is_dir():
         shutil.copytree(built / 'assets', output / 'assets', dirs_exist_ok=True)
-    for slug, filename in (ALIASES if aliases is None else aliases).items():
-        for source_prefix, target_prefix in (('en/', ''), ('', 'zh/')):
+    guides = ALIASES if aliases is None else aliases
+    languages = (('en/', ''), ('', 'zh/'))
+    mirrored = {
+        f'/{source_prefix}docs/{slug}.html': target_prefix + filename
+        for slug, filename in guides.items()
+        for source_prefix, target_prefix in languages
+    }
+    for slug, filename in guides.items():
+        for source_prefix, target_prefix in languages:
             source = built / source_prefix / 'docs' / f'{slug}.html'
             soup = BeautifulSoup(source.read_text(encoding='utf-8'), 'html.parser')
             insert_legacy_anchors(soup, legacy['pages'].get(target_prefix + filename, {}))
@@ -61,7 +71,11 @@ def export_documentation(built: Path, output: Path, aliases: dict | None = None)
                 for attribute in ('href', 'src', 'action', 'data-copy-icon'):
                     value = node.get(attribute, '')
                     if isinstance(value, str) and value.startswith('/') and not value.startswith('//'):
-                        if value.startswith('/assets/'):
+                        link = urlsplit(value)
+                        if node.name == 'a' and attribute == 'href' and link.path in mirrored:
+                            relative = posixpath.relpath(mirrored[link.path], target_prefix or '.')
+                            node[attribute] = urlunsplit(('', '', relative, link.query, link.fragment))
+                        elif value.startswith('/assets/'):
                             node[attribute] = ('../' if target_prefix else '') + value.lstrip('/')
                         else:
                             node[attribute] = ORIGIN + value

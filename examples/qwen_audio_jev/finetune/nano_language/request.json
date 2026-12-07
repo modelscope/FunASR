@@ -1,0 +1,9 @@
+{
+  "task": "choice",
+  "question_id": "language",
+  "question": "Which language is spoken in audio_0?",
+  "criteria": {
+    "English": null,
+    "Chinese": null
+  }
+}

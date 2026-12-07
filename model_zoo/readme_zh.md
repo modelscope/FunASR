@@ -9,6 +9,7 @@
 
 | 任务 | 模型系列 | 关键边界 |
 | --- | --- | --- |
+| 给音频打标签、作二元判断或按量表打分 | [Qwen-Audio-Jev / Tiny](../examples/qwen_audio_jev/README_zh.md) | 问题和答案范围由调用方给出；不生成逐字稿。 |
 | 需要上下文能力的文件转写 | [Fun-ASR-Nano](https://huggingface.co/FunAudioLLM/Fun-ASR-Nano-2512) | 原始 checkpoint 与原生 vLLM 转换版是不同产物。 |
 | 更广的多语言文件转写 | [Fun-ASR-MLT-Nano](https://huggingface.co/FunAudioLLM/Fun-ASR-MLT-Nano-2512) | 独立 checkpoint，不能把它的语言覆盖写成基础 Nano 的能力。 |
 | 带情感、音频事件标签的转写 | [SenseVoiceSmall](https://huggingface.co/FunAudioLLM/SenseVoiceSmall) | 标签不等于说话人身份；说话人感知流水线需按文档组合配套组件。 |
@@ -17,6 +18,16 @@
 
 具体场景参见[模型选择](../docs/model_selection_zh.md)，参数与返回值参见
 [SDK 参考](../docs/python_api_zh.md)，服务路径参见[部署矩阵](../docs/deployment_matrix_zh.md)。
+
+## 音频判断：Qwen-Audio-Jev
+
+想知道一段录音里是哪种乐器，而不是里面说了什么？Jev 从你给的候选项中选一个；它也可以作二元判断，或按你给定的量表评分。若录音里的乐器不在选项中，选出的结果也可能是错的。
+
+先用 [Jev-Tiny](https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny) 跑通流程。它是较小的版本，也可在一个文件上每 160 毫秒给一次判断。[完整 Jev](https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev) 用于整段音频判断。两者共用注册名 `Qwen-Audio-Jev`，通过不同的本地权重目录选择。本地 Python 适配器返回判断结果，不是转写 HTTP 服务。
+
+按下方教程准备好源码和原生运行时后，没有 GPU 也能用 Tiny：给 `AutoModel` 传入 `device="cpu"`。在 CUDA 上，两款模型都只暴露一张 GPU，并使用 `device="cuda:0"`。完整版不支持这条 CPU 路径；下方的 vLLM 批量示例同样需要 GPU。
+
+[用公开音频生成第一个 JSON](../examples/qwen_audio_jev/README_zh.md) · [用 `AutoModelVLLM` 批量判断](../examples/qwen_audio_jev/README_zh.md#jev-vllm) · [Demo](https://qwenaudio.github.io/qwen-audio-jev/#demos) · [QwenAudio](https://github.com/QwenAudio/Qwen-Audio-Jev)
 
 ## 模型用法
 

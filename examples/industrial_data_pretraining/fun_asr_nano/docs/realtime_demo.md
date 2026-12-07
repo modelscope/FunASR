@@ -2,7 +2,7 @@
 
 > 完整文档请参见：[FunASR vLLM 推理引擎指南](../../../../docs/vllm_guide.md)
 
-## 30 秒启动
+## 启动服务端
 
 ```bash
 cd examples/industrial_data_pretraining/fun_asr_nano
@@ -80,19 +80,33 @@ POSTPROCESS_HOTWORDS:哈囉=>客製化,哈罗=>客製化
 
 ## 客户端
 
+只想发送文件时，不需要在客户端安装服务端的 PyTorch、vLLM 或模型权重。在仓库根目录打开另一个终端，用 Linux、Python 3.11 和 CPU 即可运行下面的示例。首次安装需要允许下载 Python 包；已经装好依赖、示例录音位于本地且服务可达时，客户端不会主动下载模型。
+
+```bash
+python3.11 -m venv .venv-file-client
+source .venv-file-client/bin/activate
+python -m pip install 'numpy==1.26.4' 'soundfile==0.13.1' 'librosa==0.11.0' 'websockets==16.0'
+cd examples/industrial_data_pretraining/fun_asr_nano
+```
+
 ```bash
 # 浏览器
 open client_mic.html
 
-# Python 麦克风
+# Python 麦克风（需要明确授权；不要同时传 --file）
 python client_python.py --server ws://localhost:10095 --mic
 
-# Python 文件
-python client_python.py --server ws://localhost:10095 --file audio.wav
+# Python 文件：从本示例目录发送仓库自带的六秒录音
+python client_python.py --server ws://127.0.0.1:10095 \
+    --file ../../../runtime/llama.cpp/tests/sample.wav --response-timeout 60
 
 # 自动化测试
 python client_test.py --server ws://localhost:10095 --file audio.wav
 ```
+
+文件客户端在 CPU 上运行。请先确认服务已经启动，且允许把这段音频和可选热词发给它；它不会为你启动服务或下载权重。成功判据是发送完整音频和 `STOP` 后收到 `is_final: true` 及 `sentences` 列表，显示 `Done.` 并以 0 退出。空列表是合法的最终结果，临时文字、单独的 `stopped` 通知或断线不是。这里说的是文件 CLI；上文支持连续 `COMMIT` 的客户端是另一种用法。
+
+`--response-timeout` 的单位是秒，必须为有限正数；默认 60。它分别限制启动确认、可选的热词确认、以及发送 `STOP` 后的最终回复，不是整个文件上传的时间限制。确认失败时不开始发送音频；超时或不完整的会话以非零退出。先检查协议和服务端状态，不要自动重复上传录音。
 
 ## 远程访问
 
@@ -103,7 +117,7 @@ ssh -L 10095:localhost:10095 <server>
 
 ## 功能
 
-- **vLLM 推理引擎**：RTF < 0.08，支持 tensor parallel 多卡加速
+- **vLLM 推理引擎**：支持 tensor parallel 多卡推理；实际速度取决于模型、设备和输入。
 - **流式 VAD 分句**：动态静音阈值，自然断句
 - **说话人分离 (Beta)**：流式 ID 分配 + 最终重聚类
 - **热词定制化**：加载人名、地名等实体词文件

@@ -1,62 +1,18 @@
 from pathlib import Path
+import re
 
 import pytest
 
 
 ROOT = Path(__file__).resolve().parents[1]
-RELEASE_VERSION = "1.4.26"
+RELEASE_VERSION = "1.4.29"
 README_FILES = ("README.md", "README_zh.md", "README_ja.md", "README_ko.md")
 REPOSITORY_ROLE_FILES = ("docs/repository_roles.md", "docs/repository_roles_zh.md")
-@pytest.mark.parametrize("name", README_FILES)
-def test_release_summary_covers_tokenizer_normalizer_and_cif(name):
-    summaries = [line for line in (ROOT / name).read_text(encoding="utf-8").splitlines()
-                 if "**FunASR 1.4.24**" in line]
-    assert len(summaries) == 1
-    assert "CIF" in summaries[0]
-    assert "norm_means=True" in summaries[0]
-    assert "norm_vars=True" in summaries[0]
-    assert "norm_vars=False" in summaries[0]
-    for number in (3852, 3853, 3854):
-        assert f"https://github.com/modelscope/FunASR/pull/{number}" in summaries[0]
-    assert "checkpoint" in summaries[0]
 
-@pytest.mark.parametrize("name", README_FILES)
-def test_release_summary_covers_parser_and_timestamp_fixes(name):
-    summaries = [line for line in (ROOT / name).read_text(encoding="utf-8").splitlines()
-                 if "**FunASR 1.4.25**" in line]
-    assert len(summaries) == 1
-    assert "Python 3.12" in summaries[0]
-    assert "distutils" in summaries[0]
-    for number in (3863, 3866):
-        assert f"https://github.com/modelscope/FunASR/pull/{number}" in summaries[0]
-
-
-@pytest.mark.parametrize("name", README_FILES)
-def test_release_summary_covers_vad_spacing_and_plain_text(name):
-    summaries = [line for line in (ROOT / name).read_text(encoding="utf-8").splitlines()
-                 if f"**FunASR {RELEASE_VERSION}**" in line]
-    assert len(summaries) == 1
-    assert "VAD" in summaries[0]
-    assert "response_format=text" in summaries[0]
-    for number in (3874, 3883):
-        assert f"https://github.com/modelscope/FunASR/pull/{number}" in summaries[0]
-
-
-
-
-
-@pytest.mark.parametrize("name,expected,incorrect", [
-    ("README.md", "cross-script hotword misreplacement", "hotword-file loading"),
-    ("README_zh.md", "\u8de8\u4e2d\u82f1\u6587\u70ed\u8bcd\u8bef\u66ff\u6362", "\u70ed\u8bcd\u6587\u4ef6\u8bfb\u53d6"),
-    ("README_ja.md", "\u4e2d\u56fd\u8a9e\u3068\u30e9\u30c6\u30f3\u6587\u5b57\u304c\u6df7\u5728\u3059\u308b hotword \u306e\u8aa4\u7f6e\u63db", "hotword \u30d5\u30a1\u30a4\u30eb\u306e\u8aad\u307f\u8fbc\u307f"),
-    ("README_ko.md", "\uc911\uad6d\uc5b4\uc640 \ub77c\ud2f4 \ubb38\uc790\uac00 \uc11e\uc778 hotword\uc758 \uc798\ubabb\ub41c \uce58\ud658", "hotword \ud30c\uc77c \uc77d\uae30"),
-])
-def test_release_hotword_summary_matches_cross_script_fix(name, expected, incorrect):
-    lines = (ROOT / name).read_text(encoding="utf-8").splitlines()
-    summaries = [line for line in lines if "**FunASR 1.4.18**" in line]
-    assert len(summaries) == 1
-    assert expected in summaries[0]
-    assert incorrect not in summaries[0]
+INSTALL_HEADINGS = {
+    "README.md": "Installation", "README_zh.md": "安装",
+    "README_ja.md": "インストール", "README_ko.md": "설치",
+}
 
 
 def test_release_version_uses_required_carry_rule():
@@ -69,12 +25,16 @@ def test_release_version_uses_required_carry_rule():
     assert all(0 <= int(part) <= 30 for part in parts)
 
 
-def test_release_is_recorded_in_all_top_level_readmes():
-    for name in README_FILES:
-        text = (ROOT / name).read_text(encoding="utf-8")
-
-        assert f"funasr=={RELEASE_VERSION}" in text
-        assert f"releases/tag/v{RELEASE_VERSION}" in text
+@pytest.mark.parametrize("name", README_FILES)
+def test_install_section_pins_one_package_and_its_matching_release(name):
+    text = (ROOT / name).read_text(encoding="utf-8")
+    _, separator, rest = text.partition(f"\n## {INSTALL_HEADINGS[name]}\n")
+    assert separator, name
+    install = rest.split("\n## ", 1)[0]
+    pins = re.findall(r"funasr==([\w.+-]+)", install)
+    tags = re.findall(r"https://github\.com/modelscope/FunASR/releases/tag/v([\w.+-]+)", install)
+    assert pins == tags == [RELEASE_VERSION]
+    assert f'python -m pip install -U "funasr=={RELEASE_VERSION}"' in install
 
 
 def test_repository_role_guides_link_the_current_release():

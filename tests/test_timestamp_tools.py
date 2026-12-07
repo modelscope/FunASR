@@ -1,6 +1,13 @@
 import pytest
+import torch
 
-from funasr.utils.timestamp_tools import timestamp_sentence, timestamp_sentence_en
+from funasr.utils.postprocess_utils import sentence_postprocess
+from funasr.utils.timestamp_tools import (
+    cif_wo_hidden,
+    timestamp_sentence,
+    timestamp_sentence_en,
+    ts_prediction_lfr6_standard,
+)
 
 
 def test_timestamp_sentence_en_handles_whitespace_only_segment():
@@ -44,8 +51,7 @@ def test_timestamp_sentence_en_preserves_normal_sentence_output():
 def test_timestamp_sentence_en_missing_trailing_timestamp_matches_zh_fallback():
     # timestamp_postprocessed is one entry shorter than punc_id_list/text_postprocessed,
     # the mismatch the function itself warns about. The second sentence ("bar.") has no
-    # timestamp for its only word, so its start must be reported as unknown (None),
-    # not silently reused from the previous, unrelated sentence.
+    # timestamp for its only word, so both boundaries must be unknown.
     punc_id_list = [1, 3, 3]
     timestamp_postprocessed = [[0, 100], [100, 200]]
     text_postprocessed = "hello world bar"
@@ -53,8 +59,10 @@ def test_timestamp_sentence_en_missing_trailing_timestamp_matches_zh_fallback():
     en_result = timestamp_sentence_en(punc_id_list, timestamp_postprocessed, text_postprocessed)
     zh_result = timestamp_sentence(punc_id_list, timestamp_postprocessed, text_postprocessed)
 
-    assert en_result[1]["start"] is None
-    assert en_result[1]["start"] == zh_result[1]["start"]
+    for result in (en_result, zh_result):
+        assert result[0]["end"] == 200
+        assert result[1]["start"] is None
+        assert result[1]["end"] is None
 
 
 def test_timestamp_sentence_does_not_prefix_latin_text_with_a_space():
@@ -143,3 +151,22 @@ def test_timestamp_sentence_without_punctuation_returns_string_text(punc_id_list
     assert en == [
         {"text": "hello world", "start": 0, "end": 200, "timestamp": timestamps, "raw_text": "hello world"}
     ]
+
+
+@pytest.mark.parametrize(
+    "alphas, tokens, expected",
+    [
+        # Captured from a ~120 ms SEACO Paraformer segment (#3934).
+        ([0.0335148, 0.0, 0.0, 0.0, 0.2435439, 1.7229414], ["嗯"], [[70, 120]]),
+        ([0.0, 0.0, 1.0, 0.0, 0.0, 2.0], ["你", "好"], [[10, 70], [70, 120]]),
+        ([0.0, 0.0, 0.0, 0.0, 0.0, 3.0], ["你", "好"], [[70, 95], [95, 120]]),
+    ],
+)
+def test_ts_prediction_times_every_token_when_last_frame_owes_fires(alphas, tokens, expected):
+    alphas = torch.tensor(alphas)
+    peaks = cif_wo_hidden(alphas.unsqueeze(0), threshold=1.0 - 1e-4)[0]
+
+    _, timestamp = ts_prediction_lfr6_standard(alphas, peaks, list(tokens))
+
+    assert timestamp == expected
+    assert sentence_postprocess(list(tokens), timestamp)[1] == expected
