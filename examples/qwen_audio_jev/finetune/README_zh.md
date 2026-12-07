@@ -2,7 +2,7 @@
 
 [English](README.md) · [用业务数据训练和评测](task-guide_zh.md)
 
-这个示例训练 Jev-Tiny 判断一段音频是低音还是高音。FunASR 负责优化器、验证和断点保存，Jev 提供音频处理器、决策头和监督损失。用单张 GPU 和四段自动生成的 WAV 音频，可以依次跑通训练、续训、HF 导出和评分。
+这个示例训练 Jev-Tiny 判断一段音频是低音还是高音。FunASR 负责优化器、验证和断点保存，Jev 提供音频处理器、决策头和监督损失。用 CPU 或单张 GPU 和四段自动生成的 WAV 音频，可以依次跑通训练、续训、HF 导出和评分。
 
 ESC-10 示例用十类环境音微调 Choice 决策头。用第 1–3 折的 240 段录音训练，在第 4 折的 80 段录音上选择检查点，再用留出的第 5 折 80 段录音对比微调模型和原版 Tiny。[运行 Notebook](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/finetune/esc10.ipynb) · [下载微调权重](https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny-ESC10) · [在 Environmental sounds (ESC-10) 标签页试玩](https://huggingface.co/spaces/FunAudioLLM/qwen-audio-jev)
 
@@ -70,10 +70,15 @@ python "$RECIPE/train.py" "${args[@]}" --validate-only
 
 ### 安装训练依赖并获取 Tiny 权重
 
-训练需要 Linux、FFmpeg、版本匹配的 CUDA 版 PyTorch 和 torchaudio，以及一张支持 BF16 的 GPU。
+在 Linux 上使用 FFmpeg 和版本匹配的 PyTorch、torchaudio。Tiny 的决策头可以在 CPU 上以 FP32 训练。在新的 Linux CPU 环境中可先安装以下两个包。
 
 ```bash
-export CUDA_VISIBLE_DEVICES=0
+python -m pip install torch==2.10.0 torchaudio==2.10.0 --index-url https://download.pytorch.org/whl/cpu
+```
+
+GPU 训练默认使用一张支持原生 BF16 的 CUDA 显卡，请为该环境安装匹配的 CUDA 版 PyTorch 和 torchaudio。两种环境都从 FunASR 根目录安装剩余依赖。
+
+```bash
 python -m pip install -e '.[train]' -r "$JEV_SOURCE/requirements/hf.txt" openai-whisper
 ```
 
@@ -93,11 +98,21 @@ python "$RECIPE/train.py" "${args[@]}" --validate-only
 
 ## 训练、续训和导出
 
+在 CPU 上微调 Tiny 时，在同一终端选定设备。下文的训练、续训和评测命令都会读取这个变量。GPU 用户使用默认设备，在多卡主机上设置 `CUDA_VISIBLE_DEVICES=0` 选定一张卡即可。
+
 ```bash
+# Tiny CPU
+export JEV_TRAIN_DEVICE=cpu
+```
+
+```bash
+args+=(--device "${JEV_TRAIN_DEVICE:-cuda}")
 python "$RECIPE/train.py" "${args[@]}" --trainable heads --output "$WORK/run" --epochs 1
 python "$RECIPE/train.py" "${args[@]}" --trainable heads --output "$WORK/run" --epochs 2 --resume
 python "$RECIPE/export.py" --run "$WORK/run" --weights model.pt.best --output "$WORK/export"
 ```
+
+CPU 模式冻结 Tiny 的主干，只更新清单中出现的决策头。续训沿用同一设备模式，原生训练 checkpoint 保留 FP32 参数与优化器状态。完整推理目录与轻量头都按基座精度保存更新的参数，官方 Tiny 权重使用 BF16。很小的 FP32 更新可能被舍入，评测时请实际加载导出结果。
 
 `--epochs 2 --resume` 从上个已完成的 epoch 恢复模型和优化器，训练到第 2 个 epoch 便结束。请保留运行目录、原始权重、源码和清单。续训时沿用原路径、数据内容、种子、训练模式和优化器设置。
 
@@ -140,7 +155,7 @@ PYTHONPATH="$JEV_SOURCE/src" python -m qwen_audio_jev.cli --gpus 0 \
 从已导出的监督微调权重开始，继续使用原有标签和监督掩码。`rlcd` 模式对每个问题只运行一次模型，混入 5% 的均匀探索后抽取 32 个决策。下例只训练决策头。学习率和训练轮数用独立验证集选择。[训练目标和标签约定](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/2379a53f6a5fdb6923d1a557ffa0df808fd963b3/finetune/README.md#calibrate-a-supervised-checkpoint)
 
 ```bash
-rlcd=(--jev-source "$JEV_SOURCE" --checkpoint "$WORK/export" --objective rlcd
+rlcd=(--jev-source "$JEV_SOURCE" --checkpoint "$WORK/export" --objective rlcd --device "${JEV_TRAIN_DEVICE:-cuda}"
       --train "$WORK/data/train.jsonl" --validation "$WORK/data/validation.jsonl"
       --trainable heads --learning-rate 0.00005 --output "$WORK/rlcd")
 python "$RECIPE/train.py" "${rlcd[@]}" --epochs 1
@@ -155,11 +170,13 @@ python "$RECIPE/export.py" --run "$WORK/rlcd" --weights model.pt.best --output "
 用相同的两段验证音频和相同的问题分别运行两个模型。官方评测脚本按录音 ID 写出预测，并为每个模型生成指标文件。再次运行时换一组新的输出文件名。
 
 ```bash
+gpus=1
+if [[ "${JEV_TRAIN_DEVICE:-cuda}" == cpu ]]; then gpus=0; fi
 for tag in original tuned; do
   ckpt="$JEV_CHECKPOINT"
   if [[ "$tag" == tuned ]]; then ckpt="$WORK/export"; fi
   PYTHONPATH="$JEV_SOURCE/src" python "$JEV_SOURCE/benchmark/run.py" \
-    --data "$WORK/data/validation.jsonl" --checkpoint "$ckpt" --output "$WORK/$tag.predictions.jsonl"
+    --gpus "$gpus" --data "$WORK/data/validation.jsonl" --checkpoint "$ckpt" --output "$WORK/$tag.predictions.jsonl"
   PYTHONPATH="$JEV_SOURCE/src" python "$JEV_SOURCE/benchmark/evaluate.py" \
     --data "$WORK/data/validation.jsonl" --predictions "$WORK/$tag.predictions.jsonl" --output "$WORK/$tag.metrics.json"
 done

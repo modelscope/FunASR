@@ -35,7 +35,7 @@ def pack_request(processor, request):
     return processor(request)
 
 
-def _load_components(jev_checkpoint, jev_source, seq_length):
+def _load_components(jev_checkpoint, jev_source, seq_length, dtype):
     from qwen_audio_jev.hf import JevForAudioDecision
     from qwen_audio_jev.hf_runner import inspect_hf_checkpoint
 
@@ -43,7 +43,7 @@ def _load_components(jev_checkpoint, jev_source, seq_length):
     inspect_hf_checkpoint(checkpoint)
     processor = load_processor(checkpoint, jev_source, seq_length)
     jev = JevForAudioDecision.from_pretrained(
-        checkpoint, dtype=torch.bfloat16, local_files_only=True, attn_implementation="sdpa"
+        checkpoint, dtype=dtype, local_files_only=True, attn_implementation="sdpa"
     )
     return jev, processor
 
@@ -54,7 +54,7 @@ class JevFinetune(nn.Module):
 
     def __init__(
         self, jev_checkpoint, jev_source, active_heads=("choice", "noul", "score"),
-        trainable="heads", seq_length=8192, objective="sft", sampling_seed=0, **kwargs,
+        trainable="heads", seq_length=8192, objective="sft", sampling_seed=0, training_device="cuda", **kwargs,
     ):
         super().__init__()
         if trainable not in {"heads", "adaptor", "all"}:
@@ -78,7 +78,8 @@ class JevFinetune(nn.Module):
             # Restored with model.pt so a new process continues the sampling sequence.
             self.register_buffer("rlcd_step", torch.zeros((), dtype=torch.long))
         self.trainable = trainable
-        self.jev, self.processor = _load_components(jev_checkpoint, jev_source, seq_length)
+        dtype = torch.float32 if training_device == "cpu" else torch.bfloat16
+        self.jev, self.processor = _load_components(jev_checkpoint, jev_source, seq_length, dtype)
 
         self.jev.requires_grad_(trainable == "all")
         for task in self.active_heads:
