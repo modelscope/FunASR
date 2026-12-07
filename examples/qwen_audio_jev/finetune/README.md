@@ -2,7 +2,7 @@
 
 [简体中文](README_zh.md) · [Train and evaluate on your own data](task-guide.md)
 
-Train Jev-Tiny to answer “Is this a low or high tone?” FunASR runs the optimizer, validation and checkpointing. Jev supplies the audio processor, decision heads and supervised loss. This single-GPU walkthrough takes four generated WAV files through training, resume, HF export and scoring.
+Train Jev-Tiny to answer “Is this a low or high tone?” FunASR runs the optimizer, validation and checkpointing. Jev supplies the audio processor, decision heads and supervised loss. This walkthrough takes four generated WAV files through training, resume, HF export and scoring on a CPU or one BF16 GPU.
 
 The ESC-10 example uses the Choice head to classify ten environmental sounds. It trains on 240 clips from folds 1–3, selects the checkpoint on 80 clips from fold 4, and compares it with the original Tiny on 80 held-out clips from fold 5. [Run the notebook](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/finetune/esc10.ipynb) · [Download the trained checkpoint](https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny-ESC10) · [Try the Environmental sounds (ESC-10) tab](https://huggingface.co/spaces/FunAudioLLM/qwen-audio-jev)
 
@@ -70,10 +70,16 @@ For paired recordings, pass `--wav-scp reference.scp comparison.scp` and set `"a
 
 ### Install training dependencies and get the Tiny checkpoint
 
-For training, use Linux with FFmpeg, matching CUDA builds of PyTorch and torchaudio, and one BF16-capable GPU.
+Install FFmpeg and matching PyTorch and torchaudio builds. For a Tiny CPU run on Linux, install the CPU wheels in a fresh environment and select the device for the commands below.
 
 ```bash
-export CUDA_VISIBLE_DEVICES=0
+python -m pip install torch==2.10.0 torchaudio==2.10.0 --index-url https://download.pytorch.org/whl/cpu
+export JEV_TRAIN_DEVICE=cpu
+```
+
+On macOS, install the same versions from the default Python package index and set `JEV_TRAIN_DEVICE=cpu`. For a GPU run on Linux, install the CUDA pair for the available BF16-capable GPU and set `CUDA_VISIBLE_DEVICES=0`. The trainer defaults to CUDA. Then install the shared dependencies.
+
+```bash
 python -m pip install -e '.[train]' -r "$JEV_SOURCE/requirements/hf.txt" openai-whisper
 ```
 
@@ -93,13 +99,16 @@ python "$RECIPE/train.py" "${args[@]}" --validate-only
 
 ## Train, resume and export
 
+CPU training (`--device cpu`) loads Tiny in float32 and updates the decision heads selected by the training manifest. On GPU, Tiny and Base keep their existing BF16 training modes. Keep the same device for every epoch of a run.
+
 ```bash
+args+=(--device "${JEV_TRAIN_DEVICE:-cuda}")
 python "$RECIPE/train.py" "${args[@]}" --trainable heads --output "$WORK/run" --epochs 1
 python "$RECIPE/train.py" "${args[@]}" --trainable heads --output "$WORK/run" --epochs 2 --resume
 python "$RECIPE/export.py" --run "$WORK/run" --weights model.pt.best --output "$WORK/export"
 ```
 
-`--epochs 2 --resume` restores the model and optimizer from the last completed epoch and stops after epoch 2. Keep the run directory, original base weights, source and manifests together. Keep the original paths, data contents, seed, training mode and optimizer settings when resuming.
+`--epochs 2 --resume` restores the model and optimizer from the last completed epoch and stops after epoch 2. Keep the run directory, original base weights, source and manifests together. Keep the original paths, data contents, seed, training mode and optimizer settings when resuming. A CPU run keeps the decision weights and optimizer in float32 in its native checkpoint. The full export and the compact export below both store trained heads at the original base precision (BF16 for official Tiny). Evaluate the exported weights to measure deployment performance.
 
 | Path | How to use it |
 | --- | --- |
@@ -142,7 +151,7 @@ Start from the exported supervised checkpoint. The `rlcd` objective uses the sam
 ```bash
 rlcd=(--jev-source "$JEV_SOURCE" --checkpoint "$WORK/export" --objective rlcd
       --train "$WORK/data/train.jsonl" --validation "$WORK/data/validation.jsonl"
-      --trainable heads --learning-rate 0.00005 --output "$WORK/rlcd")
+      --device "${JEV_TRAIN_DEVICE:-cuda}" --trainable heads --learning-rate 0.00005 --output "$WORK/rlcd")
 python "$RECIPE/train.py" "${rlcd[@]}" --epochs 1
 python "$RECIPE/train.py" "${rlcd[@]}" --epochs 2 --resume
 python "$RECIPE/export.py" --run "$WORK/rlcd" --weights model.pt.best --output "$WORK/rlcd-export"
@@ -155,11 +164,12 @@ The training log reports a sampled policy-gradient loss that can be negative. Va
 Use the same two validation clips and question for both checkpoints. The official benchmark writes predictions keyed by recording ID and a metrics report for each checkpoint. Use fresh filenames for a second run.
 
 ```bash
+gpus=1; if [[ "${JEV_TRAIN_DEVICE:-cuda}" == cpu ]]; then gpus=0; fi
 for tag in original tuned; do
   ckpt="$JEV_CHECKPOINT"
   if [[ "$tag" == tuned ]]; then ckpt="$WORK/export"; fi
   PYTHONPATH="$JEV_SOURCE/src" python "$JEV_SOURCE/benchmark/run.py" \
-    --data "$WORK/data/validation.jsonl" --checkpoint "$ckpt" --output "$WORK/$tag.predictions.jsonl"
+    --data "$WORK/data/validation.jsonl" --gpus "$gpus" --checkpoint "$ckpt" --output "$WORK/$tag.predictions.jsonl"
   PYTHONPATH="$JEV_SOURCE/src" python "$JEV_SOURCE/benchmark/evaluate.py" \
     --data "$WORK/data/validation.jsonl" --predictions "$WORK/$tag.predictions.jsonl" --output "$WORK/$tag.metrics.json"
 done

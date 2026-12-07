@@ -35,6 +35,17 @@ def checkpoint_excludes(mode):
     return excluded
 
 
+def device_model_conf(device, variant, trainable):
+    if device == "cpu":
+        from qwen_audio_jev.variants import JEV_TINY
+
+        if variant != JEV_TINY or trainable != "heads":
+            raise ValueError("--device cpu supports Tiny with --trainable heads")
+        return {"training_device": "cpu"}
+    # Preserve the model_conf stored by existing BF16 GPU runs for --resume.
+    return {}
+
+
 def verify_base_identity(config, actual):
     expected = config.get("base_stat_sha256")
     if expected is None:
@@ -115,7 +126,8 @@ def train(args):
     if args.epochs < 1 or not 0 < args.learning_rate < 1:
         raise ValueError("Use a positive epoch count and a learning rate between 0 and 1")
     if int(os.environ.get("WORLD_SIZE", 1)) != 1:
-        raise ValueError("This recipe runs on one GPU per job")
+        raise ValueError("This recipe runs in a single process")
+    device_conf = device_model_conf(args.device, base_info["variant"], args.trainable)
     # Keep the official BF16/SDPA baseline even on hosts that force cuBLAS TF32.
     os.environ.pop("TORCH_ALLOW_TF32_CUBLAS_OVERRIDE", None)
     from capacity import check_base_all_capacity
@@ -132,7 +144,8 @@ def train(args):
         raise ValueError("Use an output directory outside the base checkpoint")
 
     model_conf = dict(jev_checkpoint=str(checkpoint), jev_source=str(source),
-                      trainable=args.trainable, active_heads=heads, seq_length=args.seq_length)
+                      trainable=args.trainable, active_heads=heads, seq_length=args.seq_length,
+                      **device_conf)
     # Preserve the config shape used to resume earlier supervised runs.
     if args.objective == "rlcd":
         model_conf.update(objective="rlcd", sampling_seed=args.seed)
@@ -143,7 +156,7 @@ def train(args):
         model="JevFinetune", model_conf=model_conf, disable_update=True,
         dataset="JevDataset", train_data_set_list=str(train_path), valid_data_set_list=str(valid_path),
         dataset_conf=dict(batch_type="example", batch_size=1, num_workers=0, pin_memory=False),
-        seed=args.seed, device="cuda", enable_tf32=False, output_dir=str(output),
+        seed=args.seed, device=args.device, enable_tf32=False, output_dir=str(output),
         manifest_sha256=manifest_sha256, base_stat_sha256=base_info["stat_sha256"], excludes=excluded,
         optim="adamw", optim_conf=dict(lr=args.learning_rate, weight_decay=0.01),
         scheduler="steplr", scheduler_conf=dict(step_size=1, gamma=1.0),
@@ -188,6 +201,8 @@ def main():
     parser.add_argument("--objective", choices=("sft", "rlcd"), default="sft",
                         help="Supervised fine-tuning or sampled post-SFT calibration")
     parser.add_argument("--trainable", choices=("heads", "adaptor", "all"), default="heads")
+    parser.add_argument("--device", choices=("cuda", "cpu"), default="cuda",
+                        help="Use one BF16 GPU (default), or CPU float32 for Tiny head-only training")
     parser.add_argument("--seq-length", type=int, choices=(2048, 4096, 8192), default=8192)
     parser.add_argument("--epochs", type=int, default=1, help="Total epochs including completed epochs")
     parser.add_argument("--learning-rate", type=float, default=1e-4)
