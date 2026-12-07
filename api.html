@@ -24502,7 +24502,7 @@
         app.add_middleware(
             CORSMiddleware,
 </code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/_server_app.py#L224" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e467" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>main_hydra(kwargs: DictConfig)</code></h2><div class="dmod">funasr.bin.compute_audio_cmvn · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/compute_audio_cmvn.py#L15" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Main hydra.</p>
+<div class="api-detail" id="e467" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>main_hydra(kwargs: DictConfig)</code></h2><div class="dmod">funasr.bin.compute_audio_cmvn · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/compute_audio_cmvn.py#L17" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Main hydra.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>kwargs</code> — Additional keyword arguments.</li>
@@ -24525,17 +24525,24 @@
 
     main(**kwargs)
 </code></pre></details></div>
-<div class="api-detail" id="e468" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>main(**kwargs)</code></h2><div class="dmod">funasr.bin.compute_audio_cmvn · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/compute_audio_cmvn.py#L34" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Main.</p>
-<h4>Args:</h4>
-<ul>
-<li><code>**kwargs</code> — Additional keyword arguments.</li>
-</ul>
+<div class="api-detail" id="e468" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>main(**kwargs)</code></h2><div class="dmod">funasr.bin.compute_audio_cmvn · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/compute_audio_cmvn.py#L36" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Compute feature normalization statistics over the selected audio batches.</p>
+<p>A scale between zero and one selects that fraction of batches, rounded</p>
+<p>down with a minimum of one for a nonempty loader. Negative scales and</p>
+<p>scales of one or more consume the full input. Zero and non-finite scales</p>
+<p>are invalid.</p>
 </div><details class="src-block"><summary>Source code</summary><pre><code>def main(**kwargs):
-    """Main.
-    
-        Args:
-            **kwargs: Additional keyword arguments.
-        """
+    """Compute feature normalization statistics over the selected audio batches.
+
+    A scale between zero and one selects that fraction of batches, rounded
+    down with a minimum of one for a nonempty loader. Negative scales and
+    scales of one or more consume the full input. Zero and non-finite scales
+    are invalid.
+    """
+    scale = kwargs.get("scale", -1.0)
+    if not math.isfinite(scale):
+        raise ValueError("scale must be finite")
+    if scale == 0:
+        raise ValueError("scale=0 selects no batches; use a positive fraction or -1 for all batches")
     print(kwargs)
     # set random seed
     # tables.print()
@@ -24553,14 +24560,7 @@
         frontend = frontend_class(**kwargs["frontend_conf"])
         kwargs["frontend"] = frontend
         kwargs["input_size"] = frontend.output_size()
-
-    # dataset
-    dataset_class = tables.dataset_classes.get(kwargs.get("dataset", "AudioDataset"))
-    dataset_train = dataset_class(
-        kwargs.get("train_data_set_list"),
-        frontend=frontend,
-        tokenizer=None,
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/compute_audio_cmvn.py#L34" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/compute_audio_cmvn.py#L36" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
 <div class="api-detail" id="e469" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>main_hydra(cfg: DictConfig)</code></h2><div class="dmod">funasr.bin.export · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/export.py#L10" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Main hydra.</p>
 <h4>Args:</h4>
 <ul>
