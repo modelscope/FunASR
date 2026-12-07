@@ -137,6 +137,12 @@
 <p><a href="../qwen-audio-jev-finetuning.html">English</a> · <a href="https://github.com/modelscope/FunASR/blob/main/examples/qwen_audio_jev/finetune/task-guide_zh.md">用业务数据训练和评测</a></p>
 <p>这个示例训练 Jev-Tiny 判断一段音频是低音还是高音。FunASR 负责优化器、验证和断点保存，Jev 提供音频处理器、决策头和监督损失。用单张 GPU 和四段自动生成的 WAV 音频，可以依次跑通训练、续训、HF 导出和评分。</p>
 <p>ESC-10 示例用十类环境音微调 Choice 决策头。用第 1–3 折的 240 段录音训练，在第 4 折的 80 段录音上选择检查点，再用留出的第 5 折 80 段录音对比微调模型和原版 Tiny。<a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/finetune/esc10.ipynb">运行 Notebook</a> · <a href="https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny-ESC10">下载微调权重</a> · <a href="https://huggingface.co/spaces/FunAudioLLM/qwen-audio-jev">在 Environmental sounds (ESC-10) 标签页试玩</a></p>
+<h2 id="按标签选择训练任务">按标签选择训练任务</h2>
+<p>数据准备和评分脚本请使用各配方链接对应版本的 Jev 源码。两个示例都用 <code>--trainable heads</code> 训练，在验证集上选择 <code>model.pt.best</code>，再用同一批留出的录音对比原版 Tiny 和微调结果。</p>
+<ul>
+<li><strong>英文命令词 · Choice。</strong> <code>target</code> 填命令词键名（如 <code>yes</code>）、表示其他词的 <code>unknown</code>，或表示背景声的 <code>silence</code>。训练和评测固定使用 <code>question_id=speech_command</code> 和同样的 12 类候选顺序。训练集和验证集按说话人分开，再用官方测试包的 4,890 段录音评测。原版答对 4,046 段，微调后答对 4,411 段。<a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/255d9a2663a9c6e9587661021b005d87ced508e2/finetune/speech_commands_zh.md">数据准备、训练与评测</a> · <a href="https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny-Speech-Commands">完整权重</a> · <a href="https://huggingface.co/spaces/FunAudioLLM/qwen-audio-jev?demo=command-unknown">试听一个命令集以外的词</a></li>
+<li><strong>CREMA-D 听众投票 · Noul。</strong> 固定 <code>listener_vote</code> 问句，询问听众是否会觉得说话语气开心。<code>target</code> 填只听声音的听众中选择“开心”的比例。例如，<code>1070_TAI_HAP_XX</code> 有 7 人作答、3 人选开心，标签为 3/7。按演员划分数据。在 9 位留出演员的 128 段录音上，每段等权的均方误差分别为原版 Tiny 0.42363、训练集均值常数基线 0.02650、微调头 0.01578。另一个演员的 8 段演示录音上，常数基线误差更低。<a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/255d9a2663a9c6e9587661021b005d87ced508e2/finetune/crema_d.md">数据准备、训练与评测</a> · <a href="https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny-CREMA-D-Listener-Joy">配合指定原版 Tiny 使用的 2,234 字节权重</a> · <a href="https://huggingface.co/spaces/FunAudioLLM/qwen-audio-jev?demo=listener-joy">试听并对照八名听众的投票</a></li>
+</ul>
 <h2 id="准备源码和权重">准备源码和权重</h2>
 <p>使用 Bash 和 Python 3.10–3.12，从新的工作目录开始。如果已有包含这份配方的 FunASR 源码，请进入其根目录并跳过第一组命令。</p>
 <pre id="code-0"><code class="language-bash">git clone --depth 1 https://github.com/modelscope/FunASR.git
@@ -257,6 +263,7 @@ done
 <aside class="docs-toc"><strong>本页目录</strong><div class="toc">
 <ul>
 <li><a href="#用-funasr-微调-qwen-audio-jev">用 FunASR 微调 Qwen-Audio-Jev</a><ul>
+<li><a href="#按标签选择训练任务">按标签选择训练任务</a></li>
 <li><a href="#准备源码和权重">准备源码和权重</a><ul>
 <li><a href="#校验数据">校验数据</a></li>
 <li><a href="#安装训练依赖并获取-tiny-权重">安装训练依赖并获取 Tiny 权重</a></li>
