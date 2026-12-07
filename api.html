@@ -19232,7 +19232,7 @@
             mat = kaldi.fbank(
                 waveform,
                 num_mel_bins=self.n_mels,
-                frame_length=min(self.frame_length,waveform_length/self.fs*1000),
+                frame_length=min(self.frame_length, waveform_length / self.fs * 1000),
                 frame_shift=self.frame_shift,
                 dither=self.dither,
                 energy_floor=0.0,
@@ -19258,22 +19258,22 @@
         for i in range(batch_size):
             waveform_length = input_lengths[i]
             waveform = input[i][:waveform_length]
-            waveform = waveform * (1 &lt;&lt; 15)
+            if self.upsacle_samples:
+                waveform = waveform * (1 &lt;&lt; 15)
             waveform = waveform.unsqueeze(0)
             mat = kaldi.fbank(
                 waveform,
                 num_mel_bins=self.n_mels,
-                frame_length=self.frame_length,
+                frame_length=min(self.frame_length, waveform_length / self.fs * 1000),
                 frame_shift=self.frame_shift,
                 dither=self.dither,
                 energy_floor=0.0,
                 window_type=self.window,
                 sample_frequency=self.fs,
+                snip_edges=self.snip_edges,
             )
 
-            feat_length = mat.size(0)
-            feats.append(mat)
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/wav_frontend.py#L200" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.forward_lfr_cmvn(input: torch.Tensor, input_lengths: torch.Tensor) -&gt; Tuple[torch.Tensor, torch.Tensor]</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/wav_frontend.py#L236" rel="noopener noreferrer" target="_blank">L236</a><div class="mdoc"><p>Forward lfr cmvn.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/wav_frontend.py#L200" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.forward_lfr_cmvn(input: torch.Tensor, input_lengths: torch.Tensor) -&gt; Tuple[torch.Tensor, torch.Tensor]</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/wav_frontend.py#L238" rel="noopener noreferrer" target="_blank">L238</a><div class="mdoc"><p>Forward lfr cmvn.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>input</code> — Input audio/text data.</li>
@@ -19342,7 +19342,7 @@
             mat = kaldi.fbank(
                 waveform,
                 num_mel_bins=self.n_mels,
-                frame_length=min(self.frame_length,waveform_length/self.fs*1000),
+                frame_length=min(self.frame_length, waveform_length / self.fs * 1000),
                 frame_shift=self.frame_shift,
                 dither=self.dither,
                 energy_floor=0.0,
@@ -19369,23 +19369,23 @@
         for i in range(batch_size):
             waveform_length = input_lengths[i]
             waveform = input[i][:waveform_length]
-            waveform = waveform * (1 &lt;&lt; 15)
+            if self.upsacle_samples:
+                waveform = waveform * (1 &lt;&lt; 15)
             waveform = waveform.unsqueeze(0)
             mat = kaldi.fbank(
                 waveform,
                 num_mel_bins=self.n_mels,
-                frame_length=self.frame_length,
+                frame_length=min(self.frame_length, waveform_length / self.fs * 1000),
                 frame_shift=self.frame_shift,
                 dither=self.dither,
                 energy_floor=0.0,
                 window_type=self.window,
                 sample_frequency=self.fs,
+                snip_edges=self.snip_edges,
             )
 
-            feat_length = mat.size(0)
-            feats.append(mat)
 </code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/wav_frontend.py#L200" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e305" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>WavFrontend.forward_lfr_cmvn(input: torch.Tensor, input_lengths: torch.Tensor) -&gt; Tuple[torch.Tensor, torch.Tensor]</code></h2><div class="dmod">funasr.frontends.wav_frontend.WavFrontend · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/wav_frontend.py#L236" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Forward lfr cmvn.</p>
+<div class="api-detail" id="e305" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>WavFrontend.forward_lfr_cmvn(input: torch.Tensor, input_lengths: torch.Tensor) -&gt; Tuple[torch.Tensor, torch.Tensor]</code></h2><div class="dmod">funasr.frontends.wav_frontend.WavFrontend · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/wav_frontend.py#L238" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Forward lfr cmvn.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>input</code> — Input audio/text data.</li>
@@ -19417,7 +19417,7 @@
         feats_pad = pad_sequence(feats, batch_first=True, padding_value=0.0)
         return feats_pad, feats_lens
 </code></pre></details></div>
-<div class="api-detail" id="e306" tabindex="-1"><span class="dtag badge-c">class</span><h2><code>WavFrontendOnline(cmvn_file: str = None, fs: int = 16000, window: str = "hamming", n_mels: int = 80, frame_length: int = 25, frame_shift: int = 10, filter_length_min: int = -1, filter_length_max: int = -1, lfr_m: int = 1, lfr_n: int = 1, dither: float = 1.0, snip_edges: bool = True, upsacle_samples: bool = True, **kwargs)</code></h2><div class="dmod">funasr.frontends.wav_frontend · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/wav_frontend.py#L264" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Conventional frontend structure for streaming ASR/VAD.</p>
+<div class="api-detail" id="e306" tabindex="-1"><span class="dtag badge-c">class</span><h2><code>WavFrontendOnline(cmvn_file: str = None, fs: int = 16000, window: str = "hamming", n_mels: int = 80, frame_length: int = 25, frame_shift: int = 10, filter_length_min: int = -1, filter_length_max: int = -1, lfr_m: int = 1, lfr_n: int = 1, dither: float = 1.0, snip_edges: bool = True, upsacle_samples: bool = True, **kwargs)</code></h2><div class="dmod">funasr.frontends.wav_frontend · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/wav_frontend.py#L266" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Conventional frontend structure for streaming ASR/VAD.</p>
 </div><details class="src-block"><summary>Source code</summary><pre><code>class WavFrontendOnline(nn.Module):
     """Conventional frontend structure for streaming ASR/VAD."""
 
@@ -19448,7 +19448,7 @@
                 window: TODO.
                 n_mels: TODO.
                 frame_length: TODO.
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/wav_frontend.py#L264" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details><h3 class="mt">Constructor</h3><div class="mblk"><a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/wav_frontend.py#L269">L269</a><p>Initialize WavFrontendOnline.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/wav_frontend.py#L266" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details><h3 class="mt">Constructor</h3><div class="mblk"><a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/wav_frontend.py#L271">L271</a><p>Initialize WavFrontendOnline.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>cmvn_file</code> — TODO.</li>
@@ -19466,11 +19466,11 @@
 <li><code>upsacle_samples</code> — TODO.</li>
 <li><code>**kwargs</code> — Additional keyword arguments.</li>
 </ul>
-</div><h3 class="mt">Methods</h3><div class="mblk"><code>.output_size() -&gt; int</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/wav_frontend.py#L328" rel="noopener noreferrer" target="_blank">L328</a><div class="mdoc"><p>Output size.</p>
+</div><h3 class="mt">Methods</h3><div class="mblk"><code>.output_size() -&gt; int</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/wav_frontend.py#L330" rel="noopener noreferrer" target="_blank">L330</a><div class="mdoc"><p>Output size.</p>
 </div><details class="src-block"><summary>Source</summary><pre><code>    def output_size(self) -&gt; int:
         """Output size."""
         return self.n_mels * self.lfr_m
-</code></pre></details></div><div class="mblk"><code>.apply_cmvn(inputs: torch.Tensor, cmvn: torch.Tensor) -&gt; torch.Tensor</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/wav_frontend.py#L333" rel="noopener noreferrer" target="_blank">L333</a><div class="mdoc"><p>Apply CMVN with mvn data</p>
+</code></pre></details></div><div class="mblk"><code>.apply_cmvn(inputs: torch.Tensor, cmvn: torch.Tensor) -&gt; torch.Tensor</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/wav_frontend.py#L335" rel="noopener noreferrer" target="_blank">L335</a><div class="mdoc"><p>Apply CMVN with mvn data</p>
 </div><details class="src-block"><summary>Source</summary><pre><code>    def apply_cmvn(inputs: torch.Tensor, cmvn: torch.Tensor) -&gt; torch.Tensor:
         """
         Apply CMVN with mvn data
@@ -19486,7 +19486,7 @@
         inputs *= torch.from_numpy(vars).type(dtype).to(device)
 
         return inputs.type(torch.float32)
-</code></pre></details></div><div class="mblk"><code>.apply_lfr(inputs: torch.Tensor, lfr_m: int, lfr_n: int, is_final: bool = False) -&gt; Tuple[torch.Tensor, torch.Tensor, int]</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/wav_frontend.py#L350" rel="noopener noreferrer" target="_blank">L350</a><div class="mdoc"><p>Apply lfr with data</p>
+</code></pre></details></div><div class="mblk"><code>.apply_lfr(inputs: torch.Tensor, lfr_m: int, lfr_n: int, is_final: bool = False) -&gt; Tuple[torch.Tensor, torch.Tensor, int]</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/wav_frontend.py#L352" rel="noopener noreferrer" target="_blank">L352</a><div class="mdoc"><p>Apply lfr with data</p>
 </div><details class="src-block"><summary>Source</summary><pre><code>    def apply_lfr(
         inputs: torch.Tensor, lfr_m: int, lfr_n: int, is_final: bool = False
     ) -&gt; Tuple[torch.Tensor, torch.Tensor, int]:
@@ -19517,7 +19517,7 @@
                 splice_idx = last_idx
         splice_idx = min(T - 1, splice_idx * lfr_n)
         LFR_outputs = inputs[:splice_idx].as_strided(sizes, strides)
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/wav_frontend.py#L350" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.compute_frame_num(sample_length: int, frame_sample_length: int, frame_shift_sample_length: int) -&gt; int</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/wav_frontend.py#L384" rel="noopener noreferrer" target="_blank">L384</a><div class="mdoc"><p>Compute frame num.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/wav_frontend.py#L352" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.compute_frame_num(sample_length: int, frame_sample_length: int, frame_shift_sample_length: int) -&gt; int</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/wav_frontend.py#L386" rel="noopener noreferrer" target="_blank">L386</a><div class="mdoc"><p>Compute frame num.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>sample_length</code> — TODO.</li>
@@ -19536,7 +19536,7 @@
             """
         frame_num = int((sample_length - frame_sample_length) / frame_shift_sample_length + 1)
         return frame_num if frame_num &gt;= 1 and sample_length &gt;= frame_sample_length else 0
-</code></pre></details></div><div class="mblk"><code>.forward_fbank(input: torch.Tensor, input_lengths: torch.Tensor, cache: dict = None, **kwargs) -&gt; Tuple[torch.Tensor, torch.Tensor, torch.Tensor]</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/wav_frontend.py#L397" rel="noopener noreferrer" target="_blank">L397</a><div class="mdoc"><p>Forward fbank.</p>
+</code></pre></details></div><div class="mblk"><code>.forward_fbank(input: torch.Tensor, input_lengths: torch.Tensor, cache: dict = None, **kwargs) -&gt; Tuple[torch.Tensor, torch.Tensor, torch.Tensor]</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/wav_frontend.py#L399" rel="noopener noreferrer" target="_blank">L399</a><div class="mdoc"><p>Forward fbank.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>input</code> — Input audio/text data.</li>
@@ -19574,7 +19574,7 @@
         waveforms = torch.empty(0)
         feats_pad = torch.empty(0)
         feats_lens = torch.empty(0)
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/wav_frontend.py#L397" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.forward_lfr_cmvn(input: torch.Tensor, input_lengths: torch.Tensor, is_final: bool = False, cache: dict = None, **kwargs)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/wav_frontend.py#L466" rel="noopener noreferrer" target="_blank">L466</a><div class="mdoc"><p>Forward lfr cmvn.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/wav_frontend.py#L399" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.forward_lfr_cmvn(input: torch.Tensor, input_lengths: torch.Tensor, is_final: bool = False, cache: dict = None, **kwargs)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/wav_frontend.py#L468" rel="noopener noreferrer" target="_blank">L468</a><div class="mdoc"><p>Forward lfr cmvn.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>input</code> — Input audio/text data.</li>
@@ -19613,7 +19613,7 @@
                 # update self.lfr_splice_cache in self.apply_lfr
                 # mat, self.lfr_splice_cache[i], lfr_splice_frame_idx = self.apply_lfr(mat, self.lfr_m, self.lfr_n, self.lfr_splice_cache[i],
                 mat, cache["lfr_splice_cache"][i], lfr_splice_frame_idx = self.apply_lfr(
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/wav_frontend.py#L466" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.forward(input: torch.Tensor, input_lengths: torch.Tensor, **kwargs)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/wav_frontend.py#L510" rel="noopener noreferrer" target="_blank">L510</a><div class="mdoc"><p>Forward pass for training.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/wav_frontend.py#L468" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.forward(input: torch.Tensor, input_lengths: torch.Tensor, **kwargs)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/wav_frontend.py#L512" rel="noopener noreferrer" target="_blank">L512</a><div class="mdoc"><p>Forward pass for training.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>input</code> — Input audio/text data.</li>
@@ -19650,7 +19650,7 @@
                 else torch.cat((cache["waveform_buffer"], input), dim=1)
             )
 
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/wav_frontend.py#L510" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.init_cache(cache: dict = None)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/wav_frontend.py#L647" rel="noopener noreferrer" target="_blank">L647</a><div class="mdoc"><p>Init cache.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/wav_frontend.py#L512" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.init_cache(cache: dict = None)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/wav_frontend.py#L649" rel="noopener noreferrer" target="_blank">L649</a><div class="mdoc"><p>Init cache.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>cache</code> — State cache dict for streaming inference.</li>
@@ -19675,12 +19675,12 @@
         cache["fbanks_lens"] = None
         return cache
 </code></pre></details></div></div>
-<div class="api-detail" id="e307" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>WavFrontendOnline.output_size() -&gt; int</code></h2><div class="dmod">funasr.frontends.wav_frontend.WavFrontendOnline · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/wav_frontend.py#L328" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Output size.</p>
+<div class="api-detail" id="e307" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>WavFrontendOnline.output_size() -&gt; int</code></h2><div class="dmod">funasr.frontends.wav_frontend.WavFrontendOnline · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/wav_frontend.py#L330" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Output size.</p>
 </div><details class="src-block"><summary>Source code</summary><pre><code>    def output_size(self) -&gt; int:
         """Output size."""
         return self.n_mels * self.lfr_m
 </code></pre></details></div>
-<div class="api-detail" id="e308" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>WavFrontendOnline.apply_cmvn(inputs: torch.Tensor, cmvn: torch.Tensor) -&gt; torch.Tensor</code></h2><div class="dmod">funasr.frontends.wav_frontend.WavFrontendOnline · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/wav_frontend.py#L333" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Apply CMVN with mvn data</p>
+<div class="api-detail" id="e308" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>WavFrontendOnline.apply_cmvn(inputs: torch.Tensor, cmvn: torch.Tensor) -&gt; torch.Tensor</code></h2><div class="dmod">funasr.frontends.wav_frontend.WavFrontendOnline · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/wav_frontend.py#L335" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Apply CMVN with mvn data</p>
 </div><details class="src-block"><summary>Source code</summary><pre><code>    def apply_cmvn(inputs: torch.Tensor, cmvn: torch.Tensor) -&gt; torch.Tensor:
         """
         Apply CMVN with mvn data
@@ -19697,7 +19697,7 @@
 
         return inputs.type(torch.float32)
 </code></pre></details></div>
-<div class="api-detail" id="e309" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>WavFrontendOnline.apply_lfr(inputs: torch.Tensor, lfr_m: int, lfr_n: int, is_final: bool = False) -&gt; Tuple[torch.Tensor, torch.Tensor, int]</code></h2><div class="dmod">funasr.frontends.wav_frontend.WavFrontendOnline · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/wav_frontend.py#L350" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Apply lfr with data</p>
+<div class="api-detail" id="e309" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>WavFrontendOnline.apply_lfr(inputs: torch.Tensor, lfr_m: int, lfr_n: int, is_final: bool = False) -&gt; Tuple[torch.Tensor, torch.Tensor, int]</code></h2><div class="dmod">funasr.frontends.wav_frontend.WavFrontendOnline · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/wav_frontend.py#L352" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Apply lfr with data</p>
 </div><details class="src-block"><summary>Source code</summary><pre><code>    def apply_lfr(
         inputs: torch.Tensor, lfr_m: int, lfr_n: int, is_final: bool = False
     ) -&gt; Tuple[torch.Tensor, torch.Tensor, int]:
@@ -19728,8 +19728,8 @@
                 splice_idx = last_idx
         splice_idx = min(T - 1, splice_idx * lfr_n)
         LFR_outputs = inputs[:splice_idx].as_strided(sizes, strides)
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/wav_frontend.py#L350" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e310" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>WavFrontendOnline.compute_frame_num(sample_length: int, frame_sample_length: int, frame_shift_sample_length: int) -&gt; int</code></h2><div class="dmod">funasr.frontends.wav_frontend.WavFrontendOnline · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/wav_frontend.py#L384" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Compute frame num.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/wav_frontend.py#L352" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
+<div class="api-detail" id="e310" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>WavFrontendOnline.compute_frame_num(sample_length: int, frame_sample_length: int, frame_shift_sample_length: int) -&gt; int</code></h2><div class="dmod">funasr.frontends.wav_frontend.WavFrontendOnline · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/wav_frontend.py#L386" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Compute frame num.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>sample_length</code> — TODO.</li>
@@ -19749,7 +19749,7 @@
         frame_num = int((sample_length - frame_sample_length) / frame_shift_sample_length + 1)
         return frame_num if frame_num &gt;= 1 and sample_length &gt;= frame_sample_length else 0
 </code></pre></details></div>
-<div class="api-detail" id="e311" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>WavFrontendOnline.forward_fbank(input: torch.Tensor, input_lengths: torch.Tensor, cache: dict = None, **kwargs) -&gt; Tuple[torch.Tensor, torch.Tensor, torch.Tensor]</code></h2><div class="dmod">funasr.frontends.wav_frontend.WavFrontendOnline · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/wav_frontend.py#L397" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Forward fbank.</p>
+<div class="api-detail" id="e311" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>WavFrontendOnline.forward_fbank(input: torch.Tensor, input_lengths: torch.Tensor, cache: dict = None, **kwargs) -&gt; Tuple[torch.Tensor, torch.Tensor, torch.Tensor]</code></h2><div class="dmod">funasr.frontends.wav_frontend.WavFrontendOnline · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/wav_frontend.py#L399" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Forward fbank.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>input</code> — Input audio/text data.</li>
@@ -19787,8 +19787,8 @@
         waveforms = torch.empty(0)
         feats_pad = torch.empty(0)
         feats_lens = torch.empty(0)
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/wav_frontend.py#L397" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e312" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>WavFrontendOnline.forward_lfr_cmvn(input: torch.Tensor, input_lengths: torch.Tensor, is_final: bool = False, cache: dict = None, **kwargs)</code></h2><div class="dmod">funasr.frontends.wav_frontend.WavFrontendOnline · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/wav_frontend.py#L466" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Forward lfr cmvn.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/wav_frontend.py#L399" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
+<div class="api-detail" id="e312" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>WavFrontendOnline.forward_lfr_cmvn(input: torch.Tensor, input_lengths: torch.Tensor, is_final: bool = False, cache: dict = None, **kwargs)</code></h2><div class="dmod">funasr.frontends.wav_frontend.WavFrontendOnline · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/wav_frontend.py#L468" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Forward lfr cmvn.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>input</code> — Input audio/text data.</li>
@@ -19827,8 +19827,8 @@
                 # update self.lfr_splice_cache in self.apply_lfr
                 # mat, self.lfr_splice_cache[i], lfr_splice_frame_idx = self.apply_lfr(mat, self.lfr_m, self.lfr_n, self.lfr_splice_cache[i],
                 mat, cache["lfr_splice_cache"][i], lfr_splice_frame_idx = self.apply_lfr(
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/wav_frontend.py#L466" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e313" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>WavFrontendOnline.forward(input: torch.Tensor, input_lengths: torch.Tensor, **kwargs)</code></h2><div class="dmod">funasr.frontends.wav_frontend.WavFrontendOnline · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/wav_frontend.py#L510" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Forward pass for training.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/wav_frontend.py#L468" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
+<div class="api-detail" id="e313" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>WavFrontendOnline.forward(input: torch.Tensor, input_lengths: torch.Tensor, **kwargs)</code></h2><div class="dmod">funasr.frontends.wav_frontend.WavFrontendOnline · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/wav_frontend.py#L512" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Forward pass for training.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>input</code> — Input audio/text data.</li>
@@ -19865,8 +19865,8 @@
                 else torch.cat((cache["waveform_buffer"], input), dim=1)
             )
 
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/wav_frontend.py#L510" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e314" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>WavFrontendOnline.init_cache(cache: dict = None)</code></h2><div class="dmod">funasr.frontends.wav_frontend.WavFrontendOnline · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/wav_frontend.py#L647" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Init cache.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/wav_frontend.py#L512" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
+<div class="api-detail" id="e314" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>WavFrontendOnline.init_cache(cache: dict = None)</code></h2><div class="dmod">funasr.frontends.wav_frontend.WavFrontendOnline · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/wav_frontend.py#L649" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Init cache.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>cache</code> — State cache dict for streaming inference.</li>
@@ -19891,7 +19891,7 @@
         cache["fbanks_lens"] = None
         return cache
 </code></pre></details></div>
-<div class="api-detail" id="e315" tabindex="-1"><span class="dtag badge-c">class</span><h2><code>WavFrontendMel23(fs: int = 16000, frame_length: int = 25, frame_shift: int = 10, lfr_m: int = 1, lfr_n: int = 1, **kwargs)</code></h2><div class="dmod">funasr.frontends.wav_frontend · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/wav_frontend.py#L668" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Conventional frontend structure for ASR.</p>
+<div class="api-detail" id="e315" tabindex="-1"><span class="dtag badge-c">class</span><h2><code>WavFrontendMel23(fs: int = 16000, frame_length: int = 25, frame_shift: int = 10, lfr_m: int = 1, lfr_n: int = 1, **kwargs)</code></h2><div class="dmod">funasr.frontends.wav_frontend · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/wav_frontend.py#L670" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Conventional frontend structure for ASR.</p>
 </div><details class="src-block"><summary>Source code</summary><pre><code>class WavFrontendMel23(nn.Module):
     """Conventional frontend structure for ASR."""
 
@@ -19922,7 +19922,7 @@
         self.lfr_n = lfr_n
         self.n_mels = 23
 
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/wav_frontend.py#L668" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details><h3 class="mt">Constructor</h3><div class="mblk"><a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/wav_frontend.py#L671">L671</a><p>Initialize WavFrontendMel23.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/wav_frontend.py#L670" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details><h3 class="mt">Constructor</h3><div class="mblk"><a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/wav_frontend.py#L673">L673</a><p>Initialize WavFrontendMel23.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>fs</code> — TODO.</li>
@@ -19932,11 +19932,11 @@
 <li><code>lfr_n</code> — TODO.</li>
 <li><code>**kwargs</code> — Additional keyword arguments.</li>
 </ul>
-</div><h3 class="mt">Methods</h3><div class="mblk"><code>.output_size() -&gt; int</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/wav_frontend.py#L698" rel="noopener noreferrer" target="_blank">L698</a><div class="mdoc"><p>Output size.</p>
+</div><h3 class="mt">Methods</h3><div class="mblk"><code>.output_size() -&gt; int</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/wav_frontend.py#L700" rel="noopener noreferrer" target="_blank">L700</a><div class="mdoc"><p>Output size.</p>
 </div><details class="src-block"><summary>Source</summary><pre><code>    def output_size(self) -&gt; int:
         """Output size."""
         return self.n_mels * (2 * self.lfr_m + 1)
-</code></pre></details></div><div class="mblk"><code>.forward(input: torch.Tensor, input_lengths: torch.Tensor) -&gt; Tuple[torch.Tensor, torch.Tensor]</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/wav_frontend.py#L702" rel="noopener noreferrer" target="_blank">L702</a><div class="mdoc"><p>Forward pass for training.</p>
+</code></pre></details></div><div class="mblk"><code>.forward(input: torch.Tensor, input_lengths: torch.Tensor) -&gt; Tuple[torch.Tensor, torch.Tensor]</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/wav_frontend.py#L704" rel="noopener noreferrer" target="_blank">L704</a><div class="mdoc"><p>Forward pass for training.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>input</code> — Input audio/text data.</li>
@@ -19971,12 +19971,12 @@
         feats_pad = pad_sequence(feats, batch_first=True, padding_value=0.0)
         return feats_pad, feats_lens
 </code></pre></details></div></div>
-<div class="api-detail" id="e316" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>WavFrontendMel23.output_size() -&gt; int</code></h2><div class="dmod">funasr.frontends.wav_frontend.WavFrontendMel23 · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/wav_frontend.py#L698" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Output size.</p>
+<div class="api-detail" id="e316" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>WavFrontendMel23.output_size() -&gt; int</code></h2><div class="dmod">funasr.frontends.wav_frontend.WavFrontendMel23 · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/wav_frontend.py#L700" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Output size.</p>
 </div><details class="src-block"><summary>Source code</summary><pre><code>    def output_size(self) -&gt; int:
         """Output size."""
         return self.n_mels * (2 * self.lfr_m + 1)
 </code></pre></details></div>
-<div class="api-detail" id="e317" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>WavFrontendMel23.forward(input: torch.Tensor, input_lengths: torch.Tensor) -&gt; Tuple[torch.Tensor, torch.Tensor]</code></h2><div class="dmod">funasr.frontends.wav_frontend.WavFrontendMel23 · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/wav_frontend.py#L702" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Forward pass for training.</p>
+<div class="api-detail" id="e317" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>WavFrontendMel23.forward(input: torch.Tensor, input_lengths: torch.Tensor) -&gt; Tuple[torch.Tensor, torch.Tensor]</code></h2><div class="dmod">funasr.frontends.wav_frontend.WavFrontendMel23 · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/frontends/wav_frontend.py#L704" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Forward pass for training.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>input</code> — Input audio/text data.</li>
