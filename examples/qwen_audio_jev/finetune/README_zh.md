@@ -8,10 +8,11 @@ ESC-10 示例用十类环境音微调 Choice 决策头。用第 1–3 折的 240
 
 ## 按标签选择训练任务
 
-数据准备和评分脚本请使用各配方链接对应版本的 Jev 源码。两个示例都用 `--trainable heads` 训练，在验证集上选择 `model.pt.best`，再用同一批留出的录音对比原版 Tiny 和微调结果。
+数据准备和评分脚本请使用各配方链接对应版本的 Jev 源码。这些示例都用 `--trainable heads` 训练，在验证集上选择 `model.pt.best`，再用同一批留出的录音对比原版 Tiny 和微调结果。
 
 - **英文命令词 · Choice。** `target` 填命令词键名（如 `yes`）、表示其他词的 `unknown`，或表示背景声的 `silence`。训练和评测固定使用 `question_id=speech_command` 和同样的 12 类候选顺序。训练集和验证集按说话人分开，再用官方测试包的 4,890 段录音评测。原版答对 4,046 段，微调后答对 4,411 段。[数据准备、训练与评测](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/255d9a2663a9c6e9587661021b005d87ced508e2/finetune/speech_commands_zh.md) · [完整权重](https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny-Speech-Commands) · [试听一个命令集以外的词](https://huggingface.co/spaces/FunAudioLLM/qwen-audio-jev?demo=command-unknown)
 - **CREMA-D 听众投票 · Noul。** 固定 `listener_vote` 问句，询问听众是否会觉得说话语气开心。`target` 填只听声音的听众中选择“开心”的比例。例如，`1070_TAI_HAP_XX` 有 7 人作答、3 人选开心，标签为 3/7。按演员划分数据。在 9 位留出演员的 128 段录音上，每段等权的均方误差分别为原版 Tiny 0.42363、训练集均值常数基线 0.02650、微调头 0.01578。另一个演员的 8 段演示录音上，常数基线误差更低。[数据准备、训练与评测](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/255d9a2663a9c6e9587661021b005d87ced508e2/finetune/crema_d.md) · [配合指定原版 Tiny 使用的 2,234 字节权重](https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny-CREMA-D-Listener-Joy) · [试听并对照八名听众的投票](https://huggingface.co/spaces/FunAudioLLM/qwen-audio-jev?demo=listener-joy)
+- **通话音质 · Score。** 训练目标为 `MOS - 1`，听评均分 4.25 对应目标 3.25。推理时把 `score_values` 设为 `[1, 2, 3, 4, 5]`，从 `answers.quality.mapped_score` 读取五分制评分。NISQA Live 用经通话链路传输的 1,020 段英语有声书录音训练 Score 层，另用 200 段验证录音选择检查点。德语测试集覆盖 8 位说话人和 58 种条件，包括 200 段实际通话和 32 段参照条件录音。在全部 232 段上，原版 Tiny 的平均绝对误差为 1.748，微调后为 0.438。用训练集 MOS 中位数预测时为 0.891，用训练集拟合的线性校准为 0.659。下载 `study/` 后，在其中运行 `python metrics.py` 即可复算误差。其他语言或通话链路需另做留出评测。[给录音打分](https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny-NISQA-Live) · [复现训练与评测](https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny-NISQA-Live/blob/44048dff53a161e25160577a0824bc8c2974e3dd/study/README.md)
 
 ## 准备源码和权重
 
