@@ -44,6 +44,25 @@ def verify_base_identity(config, actual):
         raise ValueError("The base checkpoint files changed since training; restore its original revision")
 
 
+def record_base_receipt(config, base, previous=None):
+    """Bind new single-head runs to the verified export used from their first epoch."""
+    from qwen_audio_jev.hf_runner import digest_file, verify_export_receipt
+
+    if previous is not None and "base_receipt_sha256" not in previous:
+        return
+    receipt = base / "HF_EXPORT_COMPLETE.json"
+    if not receipt.is_file():
+        if previous is not None:
+            raise ValueError("Training base receipt is missing on resume")
+        return
+    pin = digest_file(receipt)
+    if previous is not None and previous["base_receipt_sha256"] != pin:
+        raise ValueError("Training base receipt changed on resume")
+    if not verify_export_receipt(base) or digest_file(receipt) != pin:
+        raise ValueError("Training base receipt changed during verification")
+    config["base_receipt_sha256"] = pin
+
+
 def check_inputs(datasets, processor):
     from model import pack_request
 
@@ -137,6 +156,7 @@ def train(args):
             validate_interval=sys.maxsize, save_checkpoint_interval=sys.maxsize,
         ),
     )
+    previous = None
     if args.resume:
         if not (output / "model.pt").is_file():
             raise ValueError("--resume requires a completed epoch checkpoint in --output")
@@ -146,7 +166,9 @@ def train(args):
                     "seed", "optim_conf", "dataset_conf"):
             if config[key] != previous.get(key):
                 raise ValueError(f"Cannot resume with changed {key}")
-    else:
+    if args.trainable == "heads" and len(heads) == 1:
+        record_base_receipt(config, checkpoint, previous)
+    if not args.resume:
         output.mkdir(parents=True, exist_ok=False)
     with (output / ".train.lock").open("a") as lock:
         try:
