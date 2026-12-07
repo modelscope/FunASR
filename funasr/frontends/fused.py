@@ -1,9 +1,10 @@
 from funasr.frontends.default import DefaultFrontend
 from funasr.frontends.s3prl import S3prlFrontend
+from funasr.models.transformer.utils.nets_utils import make_pad_mask
 import numpy as np
 import torch
 import torch.nn as nn
-from typing import Tuple
+from typing import Optional, Tuple
 
 
 class FusedFrontends(nn.Module):
@@ -18,6 +19,8 @@ class FusedFrontends(nn.Module):
                 fs: TODO.
             """
         super().__init__()
+        if not frontends:
+            raise ValueError("frontends must be a non-empty sequence")
         self.align_method = align_method  # fusing method : linear_projection only for now
         self.proj_dim = proj_dim  # dim of the projection done on each frontend
         self.frontends = []  # list of the frontends to combine
@@ -82,16 +85,8 @@ class FusedFrontends(nn.Module):
 
         self.frontends = torch.nn.ModuleList(self.frontends)
 
-        self.gcd = np.gcd.reduce([frontend.hop_length for frontend in self.frontends])
-        self.factors = [frontend.hop_length // self.gcd for frontend in self.frontends]
-        if torch.cuda.is_available():
-            dev = "cuda"
-        elif torch.xpu.is_available():
-            dev = "xpu"
-        elif torch.backends.mps.is_available():
-            dev = "mps"
-        else:
-            dev = "cpu"
+        self.gcd = int(np.gcd.reduce([frontend.hop_length for frontend in self.frontends]))
+        self.factors = [int(frontend.hop_length // self.gcd) for frontend in self.frontends]
         if self.align_method == "linear_projection":
             self.projection_layers = [
                 torch.nn.Linear(
@@ -101,14 +96,13 @@ class FusedFrontends(nn.Module):
                 for i, frontend in enumerate(self.frontends)
             ]
             self.projection_layers = torch.nn.ModuleList(self.projection_layers)
-            self.projection_layers = self.projection_layers.to(torch.device(dev))
 
     def output_size(self) -> int:
         """Output size."""
         return len(self.frontends) * self.proj_dim
 
     def forward(
-        self, input: torch.Tensor, input_lengths: torch.Tensor
+        self, input: torch.Tensor, input_lengths: Optional[torch.Tensor] = None
     ) -> Tuple[torch.Tensor, torch.Tensor]:
 
         # step 0 : get all frontends features
@@ -149,7 +143,24 @@ class FusedFrontends(nn.Module):
             input_feats = torch.cat(
                 self.feats_final, dim=-1
             )  # change the input size of the preencoder : proj_dim * n_frontends
-            feats_lens = torch.ones_like(self.feats[0][1]) * (m)
+            if any(fl is not None for _, fl in self.feats):
+                scaled_lens = [
+                    (
+                        input_feats.new_full(
+                            (input_feats.size(0),), x.shape[1] * factor, dtype=torch.long
+                        )
+                        if fl is None
+                        else torch.as_tensor(fl, device=input_feats.device, dtype=torch.long)
+                        * factor
+                    )
+                    for (x, fl), factor in zip(self.feats, self.factors)
+                ]
+                feats_lens = torch.stack(scaled_lens, dim=0).min(dim=0).values.clamp(min=0, max=m)
+                input_feats = input_feats.masked_fill(
+                    make_pad_mask(feats_lens, input_feats, 1), 0.0
+                )
+            else:
+                feats_lens = input_feats.new_full((input_feats.size(0),), m, dtype=torch.long)
 
         else:
             raise NotImplementedError
