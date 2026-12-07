@@ -21,6 +21,9 @@ on:
       - "examples/qwen_audio_jev/finetune/export.py"
       - "examples/qwen_audio_jev/finetune/train.py"
       - "examples/qwen_audio_jev/finetune/test_head_export.py"
+      - "examples/qwen_audio_jev/finetune/prepare_scp.py"
+      - "examples/qwen_audio_jev/finetune/test_prepare_scp.py"
+      - "examples/qwen_audio_jev/finetune/nano_language/**"
       - ".github/workflows/test-checkpoint-selection.yml"
   push:
     branches: [main]
@@ -43,6 +46,9 @@ on:
       - "examples/qwen_audio_jev/finetune/export.py"
       - "examples/qwen_audio_jev/finetune/train.py"
       - "examples/qwen_audio_jev/finetune/test_head_export.py"
+      - "examples/qwen_audio_jev/finetune/prepare_scp.py"
+      - "examples/qwen_audio_jev/finetune/test_prepare_scp.py"
+      - "examples/qwen_audio_jev/finetune/nano_language/**"
       - ".github/workflows/test-checkpoint-selection.yml"
 
 permissions:
@@ -97,6 +103,10 @@ jobs:
         run: |
           python -m pip install safetensors omegaconf
           python -m unittest discover -v -s examples/qwen_audio_jev/finetune -p test_head_export.py
+      - name: Prepare Jev training data from keyed recording indexes
+        env:
+          JEV_SOURCE: ${{ github.workspace }}/jev-sdk
+        run: python -m unittest discover -v -s examples/qwen_audio_jev/finetune -p test_prepare_scp.py
       - name: Save test report
         if: always()
         uses: actions/upload-artifact@v4

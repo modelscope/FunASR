@@ -44,6 +44,30 @@ args=(--jev-source "$JEV_SOURCE" --train "$WORK/data/train.jsonl"
 python "$RECIPE/train.py" "${args[@]}" --validate-only
 ```
 
+### Use existing Fun-ASR-Nano recordings
+
+To train on speech, run this block in the FunASR root after setting `JEV_SOURCE`. It reads the published Nano recording indexes and attaches an English or Chinese label to each utterance. It downloads 20 training clips and 10 validation clips on the first run. Some speakers occur in both splits. Use the example to exercise training and use speaker-disjoint splits to measure generalization to new speakers.
+
+```bash
+export RECIPE="$PWD/examples/qwen_audio_jev/finetune"
+mkdir -p runs
+export WORK="$(mktemp -d "$PWD/runs/jev-nano.XXXXXXXX")"
+nano="$PWD/examples/industrial_data_pretraining/fun_asr_nano/data"
+labels="$RECIPE/nano_language"
+prep=(--jev-source "$JEV_SOURCE" --request "$labels/request.json" --download-dir "$WORK/audio")
+python "$RECIPE/prepare_scp.py" "${prep[@]}" --wav-scp "$nano/train_wav.scp" \
+    --targets "$labels/train.targets" --split train --output "$WORK/data/train.jsonl"
+python "$RECIPE/prepare_scp.py" "${prep[@]}" --wav-scp "$nano/val_wav.scp" \
+    --targets "$labels/validation.targets" --split validation --output "$WORK/data/validation.jsonl"
+args=(--jev-source "$JEV_SOURCE" --train "$WORK/data/train.jsonl"
+      --validation "$WORK/data/validation.jsonl")
+python "$RECIPE/train.py" "${args[@]}" --validate-only
+```
+
+Continue with the Tiny checkpoint and training commands below in the same shell. For your own data, supply one `ID path` or `ID URL` per line in each audio index and one `ID target` per line in the label file. IDs must match across files and may appear in different orders. Local paths resolve from each index’s directory. Omit `--download-dir` for local files or point it to an existing cache to reuse downloads. Each conversion writes a new manifest.
+
+For paired recordings, pass `--wav-scp reference.scp comparison.scp` and set `"audio_roles": ["reference", "comparison"]` in the request. Both entries for a pair share its trial ID. Choice targets are exact candidate names, Noul accepts probabilities in `[0, 1]`, and Score accepts fractional level indices from `0` through `K-1` for `K` levels. For a fixed classifier, reuse the same request template for training, validation and inference, including candidate order, descriptions and question ID. [Example request and labels](nano_language)
+
 ### Install training dependencies and get the Tiny checkpoint
 
 For training, use Linux with FFmpeg, matching CUDA builds of PyTorch and torchaudio, and one BF16-capable GPU.
