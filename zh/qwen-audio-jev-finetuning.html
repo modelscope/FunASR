@@ -181,27 +181,42 @@ python "$RECIPE/train.py" "${args[@]}" --validate-only
 </code></pre>
 <p>在同一终端继续执行下面的 Tiny 权重下载和训练命令即可。使用自有数据时，每份录音索引每行填写 <code>ID 路径</code> 或 <code>ID URL</code>，标签文件每行填写 <code>ID 目标值</code>。各文件的 ID 集合须一致，行序可以不同。本地录音的相对路径从各自索引所在目录解析。全是本地文件时可省略 <code>--download-dir</code>，已有下载缓存时可指定其目录。每次转换都写入一份新清单。</p>
 <p>双录音任务可传入 <code>--wav-scp reference.scp comparison.scp</code>，在请求中设置 <code>"audio_roles": ["reference", "comparison"]</code>，同一对录音使用相同的试验 ID。Choice 的目标值是完整候选名，Noul 接受 <code>[0, 1]</code> 范围内的概率，Score 接受从 <code>0</code> 到 <code>K-1</code> 的连续档位索引，其中 <code>K</code> 为档位数。固定类别的分类任务应在训练、验证和推理时复用同一份请求模板，保留候选顺序、描述和问题 ID。<a href="https://github.com/modelscope/FunASR/blob/main/examples/qwen_audio_jev/finetune/nano_language">示例请求和标签</a></p>
+<h3 id="导入-hugging-face-audio-数据集">导入 Hugging Face Audio 数据集</h3>
+<p>如果已下载的 Parquet 分片每行内嵌一段音频，可直接导入。准备一份训练和推理共用的 <code>request.json</code>，按推理时的顺序填写任务、问题和候选项，省略 <code>audio</code>。将命令中的 <code>id</code> 和 <code>label</code> 换成自己数据的顶层列名。音频列默认是 <code>audio</code>，可用 <code>--audio-column</code> 指定其他列。训练集、验证集分别传入各自的分片。</p>
+<pre id="code-4"><code class="language-bash">export RECIPE="$PWD/examples/qwen_audio_jev/finetune"
+export WORK="$PWD/runs/jev-parquet"
+python -m pip install pyarrow==24.0.0
+prep=(--jev-source "$JEV_SOURCE" --id-column id --target-column label --request request.json)
+python "$RECIPE/prepare_parquet.py" "${prep[@]}" --parquet data/train-*.parquet \
+    --split train --output "$WORK/data/train.jsonl"
+python "$RECIPE/prepare_parquet.py" "${prep[@]}" --parquet data/validation-*.parquet \
+    --split validation --output "$WORK/data/validation.jsonl"
+args=(--jev-source "$JEV_SOURCE" --train "$WORK/data/train.jsonl" --validation "$WORK/data/validation.jsonl")
+python "$RECIPE/train.py" "${args[@]}" --validate-only
+</code></pre>
+<p>导入器逐字节保存原始音频，在清单旁生成 <code>train.jsonl.audio/</code> 或 <code>validation.jsonl.audio/</code>。移动清单时一并携带对应目录。数据中的原始音频文件名可以为空。导入器保留已有清单，失败后重新执行可复用已完整写入的音频。</p>
+<p>Choice 会读取各分片的 Hugging Face <code>ClassLabel</code> 元数据，将编号还原为候选名称。例如 <a href="https://huggingface.co/datasets/PolyAI/minds14/tree/40ce77cb32a384e4d50a568e1ec39ac804019d33/en-US">MINDS-14 英语分片</a> 对应 <code>--id-column path --target-column intent_class</code>，编号 11 表示 <code>joint_account</code>。纯文本标签需与候选名称一致，Noul 和 Score 沿用普通 Jev 清单的数值目标。如果音频列只存放路径，请使用上一节的录音索引。安装权重后可执行 <code>python "$RECIPE/train.py" "${args[@]}" --checkpoint "$JEV_CHECKPOINT" --check-inputs</code>，在训练前逐条解码检查。<a href="https://huggingface.co/docs/datasets/audio_load">Hugging Face Audio 格式</a></p>
 <h3 id="安装训练依赖并获取-tiny-权重">安装训练依赖并获取 Tiny 权重</h3>
 <p>Jev 训练优先使用 <code>PATH</code> 中的 FFmpeg。若环境中没有 FFmpeg 可执行文件，可运行 <code>python -m pip install imageio-ffmpeg==0.6.0</code> 安装可选解码器。请安装版本匹配的 PyTorch 和 torchaudio。Tiny 的决策头可以在 CPU 上以 FP32 训练。在新的 Linux CPU 环境中可先安装以下两个包。</p>
-<pre id="code-4"><code class="language-bash">python -m pip install torch==2.10.0 torchaudio==2.10.0 --index-url https://download.pytorch.org/whl/cpu
+<pre id="code-5"><code class="language-bash">python -m pip install torch==2.10.0 torchaudio==2.10.0 --index-url https://download.pytorch.org/whl/cpu
 </code></pre>
 <p>GPU 训练默认使用一张支持原生 BF16 的 CUDA 显卡，请为该环境安装匹配的 CUDA 版 PyTorch 和 torchaudio。两种环境都从 FunASR 根目录安装剩余依赖。</p>
-<pre id="code-5"><code class="language-bash">python -m pip install -e '.[train]' -r "$JEV_SOURCE/requirements/hf.txt" openai-whisper
+<pre id="code-6"><code class="language-bash">python -m pip install -e '.[train]' -r "$JEV_SOURCE/requirements/hf.txt" openai-whisper
 </code></pre>
 <p>下载包含权重、分词器和前端文件的<a href="https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny/tree/63057b786f90c0faf5a98ffaa285e05c9bb76a5d">官方 Tiny 快照</a>。Hub 会复用本地缓存。如果已备好该版本的完整快照，可将 <code>JEV_CHECKPOINT</code> 设为其绝对路径并跳过下载命令。</p>
-<pre id="code-6"><code class="language-bash">JEV_CHECKPOINT=$(python -c 'from huggingface_hub import snapshot_download; print(snapshot_download("FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny", revision="63057b786f90c0faf5a98ffaa285e05c9bb76a5d"))')
+<pre id="code-7"><code class="language-bash">JEV_CHECKPOINT=$(python -c 'from huggingface_hub import snapshot_download; print(snapshot_download("FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny", revision="63057b786f90c0faf5a98ffaa285e05c9bb76a5d"))')
 </code></pre>
 <p>在启动优化器前，校验权重目录以及模型版本与任务的兼容性。</p>
-<pre id="code-7"><code class="language-bash">export JEV_CHECKPOINT
+<pre id="code-8"><code class="language-bash">export JEV_CHECKPOINT
 args+=(--checkpoint "$JEV_CHECKPOINT")
 python "$RECIPE/train.py" "${args[@]}" --validate-only
 </code></pre>
 <h2 id="训练续训和导出">训练、续训和导出</h2>
 <p>在 CPU 上微调 Tiny 时，在同一终端选定设备。下文的训练、续训和评测命令都会读取这个变量。GPU 用户使用默认设备，在多卡主机上设置 <code>CUDA_VISIBLE_DEVICES=0</code> 选定一张卡即可。</p>
-<pre id="code-8"><code class="language-bash"># Tiny CPU
+<pre id="code-9"><code class="language-bash"># Tiny CPU
 export JEV_TRAIN_DEVICE=cpu
 </code></pre>
-<pre id="code-9"><code class="language-bash">args+=(--device "${JEV_TRAIN_DEVICE:-cuda}")
+<pre id="code-10"><code class="language-bash">args+=(--device "${JEV_TRAIN_DEVICE:-cuda}")
 python "$RECIPE/train.py" "${args[@]}" --trainable heads --output "$WORK/run" --epochs 1
 python "$RECIPE/train.py" "${args[@]}" --trainable heads --output "$WORK/run" --epochs 2 --resume
 python "$RECIPE/export.py" --run "$WORK/run" --weights model.pt.best --output "$WORK/export"
@@ -236,7 +251,7 @@ python "$RECIPE/export.py" --run "$WORK/run" --weights model.pt.best --output "$
 </table>
 <h2 id="导出单个轻量决策头">导出单个轻量决策头</h2>
 <p>使用 <code>--trainable heads</code> 并且只启用一个任务时，可以一起导出两个张量和一个 JSON 描述文件。Choice、Noul 和 Score 均支持此方式。下面使用前文训练得到的决策头对第一条验证录音打分。将请求写在清单所在的目录，即可沿用相对音频路径。</p>
-<pre id="code-10"><code class="language-bash">python "$RECIPE/export.py" --run "$WORK/run" --weights model.pt.best \
+<pre id="code-11"><code class="language-bash">python "$RECIPE/export.py" --run "$WORK/run" --weights model.pt.best \
   --decision-head --output "$WORK/compact"
 python - "$WORK/data/validation.jsonl" &lt;&lt;'PY'
 import json
@@ -257,7 +272,7 @@ PYTHONPATH="$JEV_SOURCE/src" python -m qwen_audio_jev.cli --gpus 0 \
 <p>新的单任务训练会在 <code>config.yaml</code> 中记录核验过的基座回执 SHA-256。旧训练还需要原始基座文件，并通过 <code>--base-receipt-sha256</code> 提供独立记录的训练版本对应回执哈希。训练指纹缺失或回执冲突会终止导出。如果原训练源码路径已不可用，<code>--jev-source</code> 可指向 SDK 0.3.0 源码。两个文件均通过 SDK 核验后才会发布到新目录。中断后可以使用原先尚未生成的目标路径重试。</p>
 <h2 id="在监督微调后校准概率">在监督微调后校准概率</h2>
 <p>从已导出的监督微调权重开始，继续使用原有标签和监督掩码。<code>rlcd</code> 模式对每个问题只运行一次模型，混入 5% 的均匀探索后抽取 32 个决策。下例只训练决策头。学习率和训练轮数用独立验证集选择。<a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/2379a53f6a5fdb6923d1a557ffa0df808fd963b3/finetune/README.md#calibrate-a-supervised-checkpoint">训练目标和标签约定</a></p>
-<pre id="code-11"><code class="language-bash">rlcd=(--jev-source "$JEV_SOURCE" --checkpoint "$WORK/export" --objective rlcd --device "${JEV_TRAIN_DEVICE:-cuda}"
+<pre id="code-12"><code class="language-bash">rlcd=(--jev-source "$JEV_SOURCE" --checkpoint "$WORK/export" --objective rlcd --device "${JEV_TRAIN_DEVICE:-cuda}"
       --train "$WORK/data/train.jsonl" --validation "$WORK/data/validation.jsonl"
       --trainable heads --learning-rate 0.00005 --output "$WORK/rlcd")
 python "$RECIPE/train.py" "${rlcd[@]}" --epochs 1
@@ -267,7 +282,7 @@ python "$RECIPE/export.py" --run "$WORK/rlcd" --weights model.pt.best --output "
 <p>训练日志显示采样策略梯度损失，该值可以为负。验证按确定性的 Brier 差异选取 <code>model.pt.best</code>，Score 任务还计入归一化的有序概率误差。保留 RLCD 的运行目录即可恢复优化器并接续上次的采样序列。用同一批留出录音对比 SFT 和 RLCD 的导出模型。Choice 评测传入 <code>--choice-calibration</code> 后会同时报告准确率、Brier 和期望校准误差。</p>
 <h2 id="对比原模型与导出模型">对比原模型与导出模型</h2>
 <p>用相同的两段验证音频和相同的问题分别运行两个模型。官方评测脚本按录音 ID 写出预测，并为每个模型生成指标文件。再次运行时换一组新的输出文件名。</p>
-<pre id="code-12"><code class="language-bash">gpus=1
+<pre id="code-13"><code class="language-bash">gpus=1
 if [[ "${JEV_TRAIN_DEVICE:-cuda}" == cpu ]]; then gpus=0; fi
 for tag in original tuned; do
   ckpt="$JEV_CHECKPOINT"
@@ -316,6 +331,7 @@ done
 <li><a href="#准备源码和权重">准备源码和权重</a><ul>
 <li><a href="#校验数据">校验数据</a></li>
 <li><a href="#复用-fun-asr-nano-的录音索引">复用 Fun-ASR-Nano 的录音索引</a></li>
+<li><a href="#导入-hugging-face-audio-数据集">导入 Hugging Face Audio 数据集</a></li>
 <li><a href="#安装训练依赖并获取-tiny-权重">安装训练依赖并获取 Tiny 权重</a></li>
 </ul>
 </li>
