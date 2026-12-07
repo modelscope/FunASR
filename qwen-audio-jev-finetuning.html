@@ -135,7 +135,7 @@
 <header class="docs-title"><h1>Fine-tune Qwen-Audio-Jev on labeled audio</h1><a class="source-link" data-source-link="" href="https://github.com/modelscope/FunASR/blob/main/examples/qwen_audio_jev/finetune/README.md">View / edit source ↗</a></header>
 <article class="docs-article"><div class="source-title-anchor" id="fine-tune-qwen-audio-jev-with-funasr"></div>
 <p><a href="zh/qwen-audio-jev-finetuning.html">简体中文</a> · <a href="https://github.com/modelscope/FunASR/blob/main/examples/qwen_audio_jev/finetune/task-guide.md">Train and evaluate on your own data</a></p>
-<p>Train Jev-Tiny to answer “Is this a low or high tone?” FunASR runs the optimizer, validation and checkpointing. Jev supplies the audio processor, decision heads and supervised loss. This single-GPU walkthrough takes four generated WAV files through training, resume, HF export and scoring.</p>
+<p>Train Jev-Tiny to answer “Is this a low or high tone?” FunASR runs the optimizer, validation and checkpointing. Jev supplies the audio processor, decision heads and supervised loss. This walkthrough takes four generated WAV files through training, resume, HF export and scoring on a CPU or one BF16 GPU.</p>
 <p>The ESC-10 example uses the Choice head to classify ten environmental sounds. It trains on 240 clips from folds 1–3, selects the checkpoint on 80 clips from fold 4, and compares it with the original Tiny on 80 held-out clips from fold 5. <a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/finetune/esc10.ipynb">Run the notebook</a> · <a href="https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny-ESC10">Download the trained checkpoint</a> · <a href="https://huggingface.co/spaces/FunAudioLLM/qwen-audio-jev">Try the Environmental sounds (ESC-10) tab</a></p>
 <h2 id="choose-a-training-target">Choose a training target</h2>
 <p>Use the Jev revision linked in each recipe for its data preparation and scoring scripts. Both examples train with <code>--trainable heads</code>, select <code>model.pt.best</code> on validation data and evaluate it alongside the original Tiny on the same held-out recordings.</p>
@@ -182,24 +182,29 @@ python "$RECIPE/train.py" "${args[@]}" --validate-only
 <p>Continue with the Tiny checkpoint and training commands below in the same shell. For your own data, supply one <code>ID path</code> or <code>ID URL</code> per line in each audio index and one <code>ID target</code> per line in the label file. IDs must match across files and may appear in different orders. Local paths resolve from each index’s directory. Omit <code>--download-dir</code> for local files or point it to an existing cache to reuse downloads. Each conversion writes a new manifest.</p>
 <p>For paired recordings, pass <code>--wav-scp reference.scp comparison.scp</code> and set <code>"audio_roles": ["reference", "comparison"]</code> in the request. Both entries for a pair share its trial ID. Choice targets are exact candidate names, Noul accepts probabilities in <code>[0, 1]</code>, and Score accepts fractional level indices from <code>0</code> through <code>K-1</code> for <code>K</code> levels. For a fixed classifier, reuse the same request template for training, validation and inference, including candidate order, descriptions and question ID. <a href="https://github.com/modelscope/FunASR/blob/main/examples/qwen_audio_jev/finetune/nano_language">Example request and labels</a></p>
 <h3 id="install-training-dependencies-and-get-the-tiny-checkpoint">Install training dependencies and get the Tiny checkpoint</h3>
-<p>For training, use Linux with FFmpeg, matching CUDA builds of PyTorch and torchaudio, and one BF16-capable GPU.</p>
-<pre id="code-4"><code class="language-bash">export CUDA_VISIBLE_DEVICES=0
-python -m pip install -e '.[train]' -r "$JEV_SOURCE/requirements/hf.txt" openai-whisper
+<p>Install FFmpeg and matching PyTorch and torchaudio builds. For a Tiny CPU run on Linux, install the CPU wheels in a fresh environment and select the device for the commands below.</p>
+<pre id="code-4"><code class="language-bash">python -m pip install torch==2.10.0 torchaudio==2.10.0 --index-url https://download.pytorch.org/whl/cpu
+export JEV_TRAIN_DEVICE=cpu
+</code></pre>
+<p>On macOS, install the same versions from the default Python package index and set <code>JEV_TRAIN_DEVICE=cpu</code>. For a GPU run on Linux, install the CUDA pair for the available BF16-capable GPU and set <code>CUDA_VISIBLE_DEVICES=0</code>. The trainer defaults to CUDA. Then install the shared dependencies.</p>
+<pre id="code-5"><code class="language-bash">python -m pip install -e '.[train]' -r "$JEV_SOURCE/requirements/hf.txt" openai-whisper
 </code></pre>
 <p>Download the complete <a href="https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny/tree/63057b786f90c0faf5a98ffaa285e05c9bb76a5d">official Tiny snapshot</a>. The Hub reuses files in its local cache. If you already have the complete snapshot at this revision, set <code>JEV_CHECKPOINT</code> to its absolute path and skip the download block.</p>
-<pre id="code-5"><code class="language-bash">JEV_CHECKPOINT=$(python -c 'from huggingface_hub import snapshot_download; print(snapshot_download("FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny", revision="63057b786f90c0faf5a98ffaa285e05c9bb76a5d"))')
+<pre id="code-6"><code class="language-bash">JEV_CHECKPOINT=$(python -c 'from huggingface_hub import snapshot_download; print(snapshot_download("FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny", revision="63057b786f90c0faf5a98ffaa285e05c9bb76a5d"))')
 </code></pre>
 <p>Check the checkpoint and its task compatibility before starting the optimizer.</p>
-<pre id="code-6"><code class="language-bash">export JEV_CHECKPOINT
+<pre id="code-7"><code class="language-bash">export JEV_CHECKPOINT
 args+=(--checkpoint "$JEV_CHECKPOINT")
 python "$RECIPE/train.py" "${args[@]}" --validate-only
 </code></pre>
 <h2 id="train-resume-and-export">Train, resume and export</h2>
-<pre id="code-7"><code class="language-bash">python "$RECIPE/train.py" "${args[@]}" --trainable heads --output "$WORK/run" --epochs 1
+<p>CPU training (<code>--device cpu</code>) loads Tiny in float32 and updates the decision heads selected by the training manifest. On GPU, Tiny and Base keep their existing BF16 training modes. Keep the same device for every epoch of a run.</p>
+<pre id="code-8"><code class="language-bash">args+=(--device "${JEV_TRAIN_DEVICE:-cuda}")
+python "$RECIPE/train.py" "${args[@]}" --trainable heads --output "$WORK/run" --epochs 1
 python "$RECIPE/train.py" "${args[@]}" --trainable heads --output "$WORK/run" --epochs 2 --resume
 python "$RECIPE/export.py" --run "$WORK/run" --weights model.pt.best --output "$WORK/export"
 </code></pre>
-<p><code>--epochs 2 --resume</code> restores the model and optimizer from the last completed epoch and stops after epoch 2. Keep the run directory, original base weights, source and manifests together. Keep the original paths, data contents, seed, training mode and optimizer settings when resuming.</p>
+<p><code>--epochs 2 --resume</code> restores the model and optimizer from the last completed epoch and stops after epoch 2. Keep the run directory, original base weights, source and manifests together. Keep the original paths, data contents, seed, training mode and optimizer settings when resuming. A CPU run keeps the decision weights and optimizer in float32 in its native checkpoint. The full export and the compact export below both store trained heads at the original base precision (BF16 for official Tiny). Evaluate the exported weights to measure deployment performance.</p>
 <table>
 <thead>
 <tr>
@@ -228,7 +233,7 @@ python "$RECIPE/export.py" --run "$WORK/run" --weights model.pt.best --output "$
 </table>
 <h2 id="export-one-lightweight-decision-head">Export one lightweight decision head</h2>
 <p>For a run trained with <code>--trainable heads</code> and exactly one active task, export the two tensors and a JSON descriptor together. The same method supports Choice, Noul and Score. The commands below load the head from the run above and score the first validation recording. Write its request beside the manifest so its audio paths resolve correctly.</p>
-<pre id="code-8"><code class="language-bash">python "$RECIPE/export.py" --run "$WORK/run" --weights model.pt.best \
+<pre id="code-9"><code class="language-bash">python "$RECIPE/export.py" --run "$WORK/run" --weights model.pt.best \
   --decision-head --output "$WORK/compact"
 python - "$WORK/data/validation.jsonl" &lt;&lt;'PY'
 import json
@@ -249,9 +254,9 @@ PYTHONPATH="$JEV_SOURCE/src" python -m qwen_audio_jev.cli --gpus 0 \
 <p>New single-task runs record the verified base receipt SHA-256 in <code>config.yaml</code>. Earlier runs require their original base files and <code>--base-receipt-sha256</code> from an independently recorded training revision. A missing training fingerprint or conflicting receipt stops the export. <code>--jev-source</code> can point to the SDK 0.3.0 checkout if the training source path is unavailable. Export publishes into a new directory only after both files pass SDK verification. An interrupted export can be retried at the same unused path.</p>
 <h2 id="calibrate-after-supervised-training">Calibrate after supervised training</h2>
 <p>Start from the exported supervised checkpoint. The <code>rlcd</code> objective uses the same labels and masks as SFT. Each question samples 32 decisions from one model forward, mixing in 5% uniform exploration. The example updates only the decision heads. Choose a learning rate and number of epochs on a separate validation set. <a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/2379a53f6a5fdb6923d1a557ffa0df808fd963b3/finetune/README.md#calibrate-a-supervised-checkpoint">Training objective and label conventions</a></p>
-<pre id="code-9"><code class="language-bash">rlcd=(--jev-source "$JEV_SOURCE" --checkpoint "$WORK/export" --objective rlcd
+<pre id="code-10"><code class="language-bash">rlcd=(--jev-source "$JEV_SOURCE" --checkpoint "$WORK/export" --objective rlcd
       --train "$WORK/data/train.jsonl" --validation "$WORK/data/validation.jsonl"
-      --trainable heads --learning-rate 0.00005 --output "$WORK/rlcd")
+      --device "${JEV_TRAIN_DEVICE:-cuda}" --trainable heads --learning-rate 0.00005 --output "$WORK/rlcd")
 python "$RECIPE/train.py" "${rlcd[@]}" --epochs 1
 python "$RECIPE/train.py" "${rlcd[@]}" --epochs 2 --resume
 python "$RECIPE/export.py" --run "$WORK/rlcd" --weights model.pt.best --output "$WORK/rlcd-export"
@@ -259,11 +264,12 @@ python "$RECIPE/export.py" --run "$WORK/rlcd" --weights model.pt.best --output "
 <p>The training log reports a sampled policy-gradient loss that can be negative. Validation uses the exact Brier discrepancy, with an additional normalized ranked-probability term for Score. <code>model.pt.best</code> selects the lowest validation discrepancy. Keep the RLCD run directory to resume both the optimizer and the sampling sequence. To measure the effect, evaluate the SFT and RLCD exports on the same held-out recordings. Choice evaluation accepts <code>--choice-calibration</code> for Brier and expected calibration error alongside accuracy.</p>
 <h2 id="score-the-original-and-exported-models">Score the original and exported models</h2>
 <p>Use the same two validation clips and question for both checkpoints. The official benchmark writes predictions keyed by recording ID and a metrics report for each checkpoint. Use fresh filenames for a second run.</p>
-<pre id="code-10"><code class="language-bash">for tag in original tuned; do
+<pre id="code-11"><code class="language-bash">gpus=1; if [[ "${JEV_TRAIN_DEVICE:-cuda}" == cpu ]]; then gpus=0; fi
+for tag in original tuned; do
   ckpt="$JEV_CHECKPOINT"
   if [[ "$tag" == tuned ]]; then ckpt="$WORK/export"; fi
   PYTHONPATH="$JEV_SOURCE/src" python "$JEV_SOURCE/benchmark/run.py" \
-    --data "$WORK/data/validation.jsonl" --checkpoint "$ckpt" --output "$WORK/$tag.predictions.jsonl"
+    --data "$WORK/data/validation.jsonl" --gpus "$gpus" --checkpoint "$ckpt" --output "$WORK/$tag.predictions.jsonl"
   PYTHONPATH="$JEV_SOURCE/src" python "$JEV_SOURCE/benchmark/evaluate.py" \
     --data "$WORK/data/validation.jsonl" --predictions "$WORK/$tag.predictions.jsonl" --output "$WORK/$tag.metrics.json"
 done
