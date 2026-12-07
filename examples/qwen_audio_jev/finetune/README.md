@@ -75,7 +75,7 @@ Use this route for downloaded Parquet shards with one embedded recording per row
 ```bash
 export RECIPE="$PWD/examples/qwen_audio_jev/finetune"
 export WORK="$PWD/runs/jev-parquet"
-python -m pip install pyarrow
+python -m pip install pyarrow==24.0.0
 prep=(--jev-source "$JEV_SOURCE" --id-column id --target-column label --request request.json)
 python "$RECIPE/prepare_parquet.py" "${prep[@]}" --parquet data/train-*.parquet \
     --split train --output "$WORK/data/train.jsonl"

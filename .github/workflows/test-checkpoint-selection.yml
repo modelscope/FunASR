@@ -115,7 +115,7 @@ jobs:
         env:
           JEV_SOURCE: ${{ github.workspace }}/jev-sdk
         run: |
-          python -m pip install pyarrow
+          python -m pip install pyarrow==24.0.0
           python -m unittest discover -v -s examples/qwen_audio_jev/finetune -p test_prepare_parquet.py
       - name: Save test report
         if: always()

@@ -43,7 +43,10 @@ def label_names(schema, column):
 
 
 def convert(args):
-    import pyarrow.parquet as pq
+    try:
+        import pyarrow.parquet as pq
+    except ImportError as error:
+        raise ValueError(f"{error}. Install the optional reader: python -m pip install pyarrow==24.0.0") from error
     from qwen_audio_jev.data import validate_target
     from qwen_audio_jev.protocol import normalize_request
 
@@ -115,10 +118,6 @@ def main():
     try:
         use_jev_source(args.jev_source, for_training=True)
         count = convert(args)
-    except ModuleNotFoundError as error:
-        if error.name != "pyarrow":
-            raise
-        parser.exit(1, "Install the optional Parquet reader: python -m pip install pyarrow\n")
     except (OSError, ValueError) as error:
         parser.exit(1, f"{error}\n")
     print(f"Wrote {count} {args.split} recordings to {args.output}")
