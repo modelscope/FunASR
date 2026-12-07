@@ -110,14 +110,25 @@ python "$RECIPE/export.py" --run "$WORK/run" --weights model.pt.best --output "$
 
 ## Export one lightweight decision head
 
-For a run trained with `--trainable heads` and exactly one active task, export the two tensors and a JSON descriptor together. The same method supports Choice, Noul and Score. The following commands use a [single-task Speech Commands training run](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/319341a69274244da5ea15256def4a62d47b1f62/finetune/speech_commands.md). Set `SINGLE_RUN` to its run directory.
+For a run trained with `--trainable heads` and exactly one active task, export the two tensors and a JSON descriptor together. The same method supports Choice, Noul and Score. The commands below load the head from the run above and score the first validation recording. Write its request beside the manifest so its audio paths resolve correctly.
 
 ```bash
-python "$RECIPE/export.py" --run "$SINGLE_RUN" --weights model.pt.best \
+python "$RECIPE/export.py" --run "$WORK/run" --weights model.pt.best \
   --decision-head --output "$WORK/compact"
+python - "$WORK/data/validation.jsonl" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+manifest = Path(sys.argv[1])
+with manifest.open(encoding="utf-8") as source:
+    request = json.loads(next(line for line in source if line.strip()))["request"]
+with manifest.with_name("first-request.json").open("w", encoding="utf-8") as output:
+    json.dump(request, output, ensure_ascii=False)
+PY
 PYTHONPATH="$JEV_SOURCE/src" python -m qwen_audio_jev.cli --gpus 0 \
   --checkpoint "$JEV_CHECKPOINT" --decision-head "$WORK/compact/decision-head.json" \
-  --input "$JEV_SOURCE/examples/tasks/speech_command/demo.json"
+  --input "$WORK/data/first-request.json"
 ```
 
 Distribute both files in `$WORK/compact` with the training question, ID, criteria order and original base revision. SDK 0.3.0 verifies the descriptor against the local HF base. The exporter reads the six base head tensors and checks both inactive layers against the saved checkpoint. Use the full export above for mixed tasks, adaptor or full-model training, or a base without an HF export receipt.

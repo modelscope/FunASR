@@ -110,14 +110,25 @@ python "$RECIPE/export.py" --run "$WORK/run" --weights model.pt.best --output "$
 
 ## 导出单个轻量决策头
 
-使用 `--trainable heads` 并且只启用一个任务时，可以一起导出两个张量和一个 JSON 描述文件。Choice、Noul 和 Score 均支持此方式。下例使用[单任务 Speech Commands 训练](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/319341a69274244da5ea15256def4a62d47b1f62/finetune/speech_commands_zh.md)得到的决策头。先将 `SINGLE_RUN` 设为对应训练目录。
+使用 `--trainable heads` 并且只启用一个任务时，可以一起导出两个张量和一个 JSON 描述文件。Choice、Noul 和 Score 均支持此方式。下面使用前文训练得到的决策头对第一条验证录音打分。将请求写在清单所在的目录，即可沿用相对音频路径。
 
 ```bash
-python "$RECIPE/export.py" --run "$SINGLE_RUN" --weights model.pt.best \
+python "$RECIPE/export.py" --run "$WORK/run" --weights model.pt.best \
   --decision-head --output "$WORK/compact"
+python - "$WORK/data/validation.jsonl" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+manifest = Path(sys.argv[1])
+with manifest.open(encoding="utf-8") as source:
+    request = json.loads(next(line for line in source if line.strip()))["request"]
+with manifest.with_name("first-request.json").open("w", encoding="utf-8") as output:
+    json.dump(request, output, ensure_ascii=False)
+PY
 PYTHONPATH="$JEV_SOURCE/src" python -m qwen_audio_jev.cli --gpus 0 \
   --checkpoint "$JEV_CHECKPOINT" --decision-head "$WORK/compact/decision-head.json" \
-  --input "$JEV_SOURCE/examples/tasks/speech_command/demo.json"
+  --input "$WORK/data/first-request.json"
 ```
 
 分发 `$WORK/compact` 中的两个文件时，请附上训练问句、问题 ID、选项顺序和原始基座版本。SDK 0.3.0 会对照本地 HF 基座核验。导出器仅读取基座的六个决策头张量，并核对未训练的两层与保存的 checkpoint 一致。混合任务、训练适配器或全模型，以及缺少 HF 导出回执的基座，请使用前文的完整导出。
