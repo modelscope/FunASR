@@ -40,6 +40,16 @@ def unique_keys(pairs):
     return obj
 
 
+def read_request(request_file):
+    template = json.loads(request_file.read_text(encoding="utf-8-sig"), object_pairs_hook=unique_keys)
+    if not isinstance(template, dict) or "audio" in template:
+        raise ValueError("--request expects a Jev request object without the audio field")
+    task = template.get("task", template.get("type"))
+    if task not in ("choice", "noul", "score"):
+        raise ValueError("Request must specify a Choice, Noul, or Score task")
+    return template, task
+
+
 def local_audio(value, index_dir, download_dir):
     if not value.lower().startswith(("http://", "https://")):
         path = (index_dir / Path(value).expanduser()).resolve()
@@ -81,12 +91,7 @@ def convert(wav_scp, targets, request_file, split, output, download_dir=None):
         raise ValueError("--wav-scp takes one or two indexes in attachment order")
     if output.exists():
         raise FileExistsError(f"Output already exists: {output}")
-    template = json.loads(request_file.read_text(encoding="utf-8-sig"), object_pairs_hook=unique_keys)
-    if not isinstance(template, dict) or "audio" in template:
-        raise ValueError("--request expects a Jev request object without the audio field")
-    task = template.get("task", template.get("type"))
-    if task not in ("choice", "noul", "score"):
-        raise ValueError("Request must specify a Choice, Noul, or Score task")
+    template, task = read_request(request_file)
     indexes = [read_index(path) for path in wav_scp]
     labels = read_index(targets)
     keys = indexes[0].keys()
