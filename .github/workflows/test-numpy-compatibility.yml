@@ -9,6 +9,8 @@ on:
       - "tests/test_cli.py"
       - "funasr/bin/tokenize_text.py"
       - "tests/test_tokenize_text_field2slice.py"
+      - "funasr/bin/compute_audio_cmvn.py"
+      - "tests/test_compute_audio_cmvn.py"
       - "funasr/auto/auto_model.py"
       - "funasr/utils/vad_utils.py"
       - "tests/test_merge_vad_length.py"
@@ -77,6 +79,8 @@ on:
       - "tests/test_cli.py"
       - "funasr/bin/tokenize_text.py"
       - "tests/test_tokenize_text_field2slice.py"
+      - "funasr/bin/compute_audio_cmvn.py"
+      - "tests/test_compute_audio_cmvn.py"
       - "funasr/auto/auto_model.py"
       - "funasr/utils/vad_utils.py"
       - "tests/test_merge_vad_length.py"
@@ -210,6 +214,7 @@ jobs:
             tests/test_ct_transformer_streaming_empty_input.py \
             tests/test_cli.py \
             tests/test_tokenize_text_field2slice.py \
+            tests/test_compute_audio_cmvn.py \
             tests/test_auto_model_zero_speech_time.py \
             tests/test_qwen_audio_jev.py \
             tests/test_qwen_audio_jev_split.py \
