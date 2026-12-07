@@ -1,4 +1,5 @@
 import os
+import shutil
 import torch
 import json
 from io import BytesIO
@@ -477,8 +478,12 @@ def load_audio(path, *, duration=-1):
         command.extend(["-t", str(duration + 1)])
     command.extend(["-f", "f32le", "-acodec", "pcm_f32le", "-ac", "1", "-ar", "16000", "-"])
     try:
+        if shutil.which("ffmpeg") is None:
+            from imageio_ffmpeg import get_ffmpeg_exe
+
+            command[0] = get_ffmpeg_exe()
         raw = run(command, capture_output=True, check=True, timeout=10).stdout
-    except (OSError, subprocess.SubprocessError) as exc:
+    except (ImportError, OSError, RuntimeError, subprocess.SubprocessError) as exc:
         raise ValueError(f"FFmpeg could not decode audio file {path}") from exc
     samples = np.frombuffer(raw, dtype=np.float32)
     if duration >= 0:
