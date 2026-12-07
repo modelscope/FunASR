@@ -1,8 +1,10 @@
 """compute_audio_cmvn writes am.mvn next to cmvn_file, without model weights."""
 
 import io
+import json
 import os
 
+import pytest
 import torch
 
 from funasr.bin import compute_audio_cmvn
@@ -58,3 +60,56 @@ def test_am_mvn_is_written_next_to_a_cmvn_file_without_directory(tmp_path, monke
     # mean = [3, 6], variance = [8/3, 32/3]
     torch.testing.assert_close(cmvn[0], torch.tensor([-3.0, -6.0]))
     torch.testing.assert_close(cmvn[1], torch.tensor([(3 / 8) ** 0.5, (3 / 32) ** 0.5]))
+
+
+@pytest.mark.parametrize(
+    ("scale", "total_frames", "sums", "squares"),
+    [
+        (0.01, 2, [4, 8], [10, 40]),
+        (0.5, 2, [4, 8], [10, 40]),
+        (1.0, 3, [9, 18], [35, 140]),
+        (-1.0, 3, [9, 18], [35, 140]),
+    ],
+)
+def test_small_scaled_dataset_statistics(tmp_path, monkeypatch, scale, total_frames, sums, squares):
+    monkeypatch.setitem(tables.dataset_classes, "CmvnTestDataset", _FbankDataset)
+    monkeypatch.setitem(tables.batch_sampler_classes, "CmvnTestSampler", _BatchSampler)
+    output = tmp_path / "cmvn.json"
+
+    compute_audio_cmvn.main(
+        dataset="CmvnTestDataset",
+        dataset_conf={"batch_sampler": "CmvnTestSampler"},
+        train_data_set_list="unused.jsonl",
+        cmvn_file=str(output),
+        scale=scale,
+    )
+
+    assert json.loads(output.read_text()) == {
+        "total_frames": total_frames,
+        "mean_stats": sums,
+        "var_stats": squares,
+    }
+
+
+@pytest.mark.parametrize(
+    ("scale", "message"),
+    [
+        (0, "scale=0"),
+        (float("nan"), "finite"),
+        (float("inf"), "finite"),
+        (float("-inf"), "finite"),
+    ],
+)
+def test_invalid_scale_rejected_without_writing_files(tmp_path, monkeypatch, scale, message):
+    monkeypatch.setitem(tables.dataset_classes, "CmvnTestDataset", _FbankDataset)
+    monkeypatch.setitem(tables.batch_sampler_classes, "CmvnTestSampler", _BatchSampler)
+
+    with pytest.raises(ValueError, match=message):
+        compute_audio_cmvn.main(
+            dataset="CmvnTestDataset",
+            dataset_conf={"batch_sampler": "CmvnTestSampler"},
+            train_data_set_list="unused.jsonl",
+            cmvn_file=str(tmp_path / "cmvn.json"),
+            scale=scale,
+        )
+    assert not list(tmp_path.iterdir())
