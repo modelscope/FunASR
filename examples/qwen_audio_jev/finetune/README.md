@@ -27,7 +27,7 @@ Get the Jev source used by the trainer. You can also set `JEV_SOURCE` to an exis
 ```bash
 git clone https://github.com/QwenAudio/Qwen-Audio-Jev.git ../Qwen-Audio-Jev
 export JEV_SOURCE="$(cd ../Qwen-Audio-Jev && pwd)"
-git -C "$JEV_SOURCE" switch --detach 319341a69274244da5ea15256def4a62d47b1f62
+git -C "$JEV_SOURCE" switch --detach a48647ef5c0da4d68a27c73787d0b108ec6af934
 ```
 
 ### Validate the data
@@ -70,7 +70,7 @@ For paired recordings, pass `--wav-scp reference.scp comparison.scp` and set `"a
 
 ### Install training dependencies and get the Tiny checkpoint
 
-Install FFmpeg and matching PyTorch and torchaudio builds. For a Tiny CPU run on Linux, install the CPU wheels in a fresh environment and select the device for the commands below.
+The Jev trainer uses FFmpeg from `PATH`. If your environment has no FFmpeg executable, install the optional binary with `python -m pip install imageio-ffmpeg==0.6.0`. Install matching PyTorch and torchaudio builds. For a Tiny CPU run on Linux, install the CPU wheels in a fresh environment and select the device for the commands below.
 
 ```bash
 python -m pip install torch==2.10.0 torchaudio==2.10.0 --index-url https://download.pytorch.org/whl/cpu

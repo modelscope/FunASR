@@ -27,7 +27,7 @@ cd FunASR
 ```bash
 git clone https://github.com/QwenAudio/Qwen-Audio-Jev.git ../Qwen-Audio-Jev
 export JEV_SOURCE="$(cd ../Qwen-Audio-Jev && pwd)"
-git -C "$JEV_SOURCE" switch --detach 319341a69274244da5ea15256def4a62d47b1f62
+git -C "$JEV_SOURCE" switch --detach a48647ef5c0da4d68a27c73787d0b108ec6af934
 ```
 
 ### 校验数据
@@ -70,7 +70,7 @@ python "$RECIPE/train.py" "${args[@]}" --validate-only
 
 ### 安装训练依赖并获取 Tiny 权重
 
-在 Linux 上使用 FFmpeg 和版本匹配的 PyTorch、torchaudio。Tiny 的决策头可以在 CPU 上以 FP32 训练。在新的 Linux CPU 环境中可先安装以下两个包。
+Jev 训练优先使用 `PATH` 中的 FFmpeg。若环境中没有 FFmpeg 可执行文件，可运行 `python -m pip install imageio-ffmpeg==0.6.0` 安装可选解码器。请安装版本匹配的 PyTorch 和 torchaudio。Tiny 的决策头可以在 CPU 上以 FP32 训练。在新的 Linux CPU 环境中可先安装以下两个包。
 
 ```bash
 python -m pip install torch==2.10.0 torchaudio==2.10.0 --index-url https://download.pytorch.org/whl/cpu
