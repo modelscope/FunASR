@@ -1,6 +1,8 @@
 import importlib.util
 import json
 import shutil
+import sys
+from unittest.mock import Mock, patch
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import tempfile
@@ -32,11 +34,40 @@ class JevSplitTests(unittest.TestCase):
                 stream = hidden.unsqueeze(0).expand(1, 3, -1).contiguous()
                 self.assertTrue(torch.equal(head(stream), linear(stream)))
 
+    def test_audio_decoder_prefers_path_and_can_use_optional_binary(self):
+        from funasr.utils import load_utils
+
+        samples = np.array([0.25, -0.25], dtype="<f4")
+        provider = Mock()
+        provider.get_ffmpeg_exe.return_value = "/optional/bin/ffmpeg"
+        for system in ("/system/bin/ffmpeg", None):
+            with self.subTest(system=system), patch("shutil.which", return_value=system), \
+                    patch.dict(sys.modules, {"imageio_ffmpeg": provider}), \
+                    patch.object(load_utils, "run", return_value=Mock(stdout=samples.tobytes())) as run:
+                actual = load_utils.load_audio("recording.flac")
+                self.assertTrue(torch.equal(actual, torch.from_numpy(samples)))
+                command = run.call_args.args[0]
+                if system:
+                    self.assertIn(command[0], ("ffmpeg", system))
+                    provider.get_ffmpeg_exe.assert_not_called()
+                else:
+                    self.assertEqual(command[0], "/optional/bin/ffmpeg")
+                    provider.get_ffmpeg_exe.assert_called_once_with()
+
+    def test_missing_optional_decoder_reports_input(self):
+        from funasr.utils import load_utils
+
+        with patch("shutil.which", return_value=None), \
+                patch.dict(sys.modules, {"imageio_ffmpeg": None}), \
+                patch.object(load_utils, "run", side_effect=FileNotFoundError):
+            with self.assertRaisesRegex(ValueError, "FFmpeg could not decode audio file recording.flac"):
+                load_utils.load_audio("recording.flac")
+
     def test_float_pcm_keeps_resolution_and_trims_after_resampling(self):
         from funasr.utils.load_utils import load_audio
 
-        if shutil.which("ffmpeg") is None:
-            self.skipTest("requires FFmpeg")
+        if shutil.which("ffmpeg") is None and importlib.util.find_spec("imageio_ffmpeg") is None:
+            self.skipTest("requires system FFmpeg or imageio-ffmpeg")
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "test.wav"
             samples = np.array([1, -1, 15, -15, 128, -128, 255, -255], dtype="<i4")

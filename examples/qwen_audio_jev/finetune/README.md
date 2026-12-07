@@ -2,16 +2,17 @@
 
 [简体中文](README_zh.md) · [Train and evaluate on your own data](task-guide.md)
 
-Train Jev-Tiny to answer “Is this a low or high tone?” FunASR runs the optimizer, validation and checkpointing. Jev supplies the audio processor, decision heads and supervised loss. This single-GPU walkthrough takes four generated WAV files through training, resume, HF export and scoring.
+Train Jev-Tiny to answer “Is this a low or high tone?” FunASR runs the optimizer, validation and checkpointing. Jev supplies the audio processor, decision heads and supervised loss. This walkthrough takes four generated WAV files through training, resume, HF export and scoring on a CPU or one BF16 GPU.
 
 The ESC-10 example uses the Choice head to classify ten environmental sounds. It trains on 240 clips from folds 1–3, selects the checkpoint on 80 clips from fold 4, and compares it with the original Tiny on 80 held-out clips from fold 5. [Run the notebook](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/finetune/esc10.ipynb) · [Download the trained checkpoint](https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny-ESC10) · [Try the Environmental sounds (ESC-10) tab](https://huggingface.co/spaces/FunAudioLLM/qwen-audio-jev)
 
 ## Choose a training target
 
-Use the Jev revision linked in each recipe for its data preparation and scoring scripts. Both examples train with `--trainable heads`, select `model.pt.best` on validation data and evaluate it alongside the original Tiny on the same held-out recordings.
+Use the Jev revision linked in each recipe for its data preparation and scoring scripts. These examples train with `--trainable heads`, select `model.pt.best` on validation data and evaluate it alongside the original Tiny on the same held-out recordings.
 
 - **English commands · Choice.** Set `target` to a command key such as `yes`, to `unknown` for other words or to `silence` for background. Keep `question_id=speech_command` and the order of all 12 candidates fixed. Train and validate on separate speakers, then use the official 4,890-clip test archive. The original answered 4,046 correctly and the fitted checkpoint answered 4,411. [Prepare, train and score](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/255d9a2663a9c6e9587661021b005d87ced508e2/finetune/speech_commands.md) · [Full checkpoint](https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny-Speech-Commands) · [Try an out-of-vocabulary word](https://huggingface.co/spaces/FunAudioLLM/qwen-audio-jev?demo=command-unknown)
 - **CREMA-D listener votes · Noul.** For the fixed `listener_vote` question about happy delivery, set `target` to the happy-vote fraction among audio-only responses. For example, listeners gave `1070_TAI_HAP_XX` three happy votes out of seven, so its target is 3/7. Split by actor. On 128 clips from nine held-out actors, clip-equal mean squared error was 0.42363 for original Tiny, 0.02650 for the constant training-set mean and 0.01578 for the fitted head. The constant had lower error on a separate eight-clip demo. [Prepare, train and score](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/255d9a2663a9c6e9587661021b005d87ced508e2/finetune/crema_d.md) · [2,234-byte head for the pinned original Tiny](https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny-CREMA-D-Listener-Joy) · [Compare both heads with eight listeners](https://huggingface.co/spaces/FunAudioLLM/qwen-audio-jev?demo=listener-joy)
+- **Call quality · Score.** Train on `target = MOS - 1` (a listener mean of 4.25 gives 3.25) and set `score_values` to `[1, 2, 3, 4, 5]` to read `answers.quality.mapped_score` in MOS points. The NISQA Live study fitted the Score head on 1,020 English audiobook clips transmitted over calls and selected its checkpoint on 200 validation clips. The German test set has 200 call recordings and 32 reference-condition clips from eight speakers across 58 conditions. Mean absolute error on all 232 clips was 1.748 for original Tiny, 0.438 for the tuned head, 0.891 for the training median and 0.659 for linear recalibration fitted on the training set. Run `python metrics.py` inside the downloaded `study/` directory to recompute the errors. Evaluate other languages or call channels on a separate holdout. [Score a recording](https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny-NISQA-Live) · [Reproduce the training and evaluation](https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny-NISQA-Live/blob/44048dff53a161e25160577a0824bc8c2974e3dd/study/README.md)
 
 ## Set up the two repositories and weights
 
@@ -27,7 +28,7 @@ Get the Jev source used by the trainer. You can also set `JEV_SOURCE` to an exis
 ```bash
 git clone https://github.com/QwenAudio/Qwen-Audio-Jev.git ../Qwen-Audio-Jev
 export JEV_SOURCE="$(cd ../Qwen-Audio-Jev && pwd)"
-git -C "$JEV_SOURCE" switch --detach 319341a69274244da5ea15256def4a62d47b1f62
+git -C "$JEV_SOURCE" switch --detach a48647ef5c0da4d68a27c73787d0b108ec6af934
 ```
 
 ### Validate the data
@@ -68,12 +69,39 @@ Continue with the Tiny checkpoint and training commands below in the same shell.
 
 For paired recordings, pass `--wav-scp reference.scp comparison.scp` and set `"audio_roles": ["reference", "comparison"]` in the request. Both entries for a pair share its trial ID. Choice targets are exact candidate names, Noul accepts probabilities in `[0, 1]`, and Score accepts fractional level indices from `0` through `K-1` for `K` levels. For a fixed classifier, reuse the same request template for training, validation and inference, including candidate order, descriptions and question ID. [Example request and labels](nano_language)
 
-### Install training dependencies and get the Tiny checkpoint
+### Import a Hugging Face Audio dataset
 
-For training, use Linux with FFmpeg, matching CUDA builds of PyTorch and torchaudio, and one BF16-capable GPU.
+Use this route for downloaded Parquet shards with one embedded recording per row. Prepare a shared Jev `request.json` containing your task, question and criteria in inference order, omitting `audio`. In the commands below, replace `id` and `label` with your top-level column names. Use `--audio-column` if the recording column is named something other than `audio`. Supply your training and validation shards separately.
 
 ```bash
-export CUDA_VISIBLE_DEVICES=0
+export RECIPE="$PWD/examples/qwen_audio_jev/finetune"
+export WORK="$PWD/runs/jev-parquet"
+python -m pip install pyarrow==24.0.0
+prep=(--jev-source "$JEV_SOURCE" --id-column id --target-column label --request request.json)
+python "$RECIPE/prepare_parquet.py" "${prep[@]}" --parquet data/train-*.parquet \
+    --split train --output "$WORK/data/train.jsonl"
+python "$RECIPE/prepare_parquet.py" "${prep[@]}" --parquet data/validation-*.parquet \
+    --split validation --output "$WORK/data/validation.jsonl"
+args=(--jev-source "$JEV_SOURCE" --train "$WORK/data/train.jsonl" --validation "$WORK/data/validation.jsonl")
+python "$RECIPE/train.py" "${args[@]}" --validate-only
+```
+
+The importer copies the original encoded bytes beside each manifest, into `train.jsonl.audio/` or `validation.jsonl.audio/`. Keep that directory with the JSONL when moving the split. The source filename can be missing. Existing manifests are preserved. After a failed conversion, a retry can reuse complete audio files.
+
+For Choice, a Hugging Face `ClassLabel` maps through the names in each shard's metadata. For example, [MINDS-14 en-US](https://huggingface.co/datasets/PolyAI/minds14/tree/40ce77cb32a384e4d50a568e1ec39ac804019d33/en-US) uses `--id-column path --target-column intent_class`; index 11 means `joint_account`. Plain text labels must already match a criterion. Noul and Score accept the same numeric targets as other Jev manifests. For path-only audio, use the recording indexes above. Once the checkpoint is installed, run `python "$RECIPE/train.py" "${args[@]}" --checkpoint "$JEV_CHECKPOINT" --check-inputs` to decode the recordings before training. [Hugging Face Audio features](https://huggingface.co/docs/datasets/audio_load)
+
+### Install training dependencies and get the Tiny checkpoint
+
+The Jev trainer uses FFmpeg from `PATH`. If your environment has no FFmpeg executable, install the optional binary with `python -m pip install imageio-ffmpeg==0.6.0`. Install matching PyTorch and torchaudio builds. For a Tiny CPU run on Linux, install the CPU wheels in a fresh environment and select the device for the commands below.
+
+```bash
+python -m pip install torch==2.10.0 torchaudio==2.10.0 --index-url https://download.pytorch.org/whl/cpu
+export JEV_TRAIN_DEVICE=cpu
+```
+
+On macOS, install the same versions from the default Python package index and set `JEV_TRAIN_DEVICE=cpu`. For a GPU run on Linux, install the CUDA pair for the available BF16-capable GPU and set `CUDA_VISIBLE_DEVICES=0`. The trainer defaults to CUDA. Then install the shared dependencies.
+
+```bash
 python -m pip install -e '.[train]' -r "$JEV_SOURCE/requirements/hf.txt" openai-whisper
 ```
 
@@ -93,13 +121,16 @@ python "$RECIPE/train.py" "${args[@]}" --validate-only
 
 ## Train, resume and export
 
+CPU training (`--device cpu`) loads Tiny in float32 and updates the decision heads selected by the training manifest. On GPU, Tiny and Base keep their existing BF16 training modes. Keep the same device for every epoch of a run.
+
 ```bash
+args+=(--device "${JEV_TRAIN_DEVICE:-cuda}")
 python "$RECIPE/train.py" "${args[@]}" --trainable heads --output "$WORK/run" --epochs 1
 python "$RECIPE/train.py" "${args[@]}" --trainable heads --output "$WORK/run" --epochs 2 --resume
 python "$RECIPE/export.py" --run "$WORK/run" --weights model.pt.best --output "$WORK/export"
 ```
 
-`--epochs 2 --resume` restores the model and optimizer from the last completed epoch and stops after epoch 2. Keep the run directory, original base weights, source and manifests together. Keep the original paths, data contents, seed, training mode and optimizer settings when resuming.
+`--epochs 2 --resume` restores the model and optimizer from the last completed epoch and stops after epoch 2. Keep the run directory, original base weights, source and manifests together. Keep the original paths, data contents, seed, training mode and optimizer settings when resuming. A CPU run keeps the decision weights and optimizer in float32 in its native checkpoint. The full export and the compact export below both store trained heads at the original base precision (BF16 for official Tiny). Evaluate the exported weights to measure deployment performance.
 
 | Path | How to use it |
 | --- | --- |
@@ -142,7 +173,7 @@ Start from the exported supervised checkpoint. The `rlcd` objective uses the sam
 ```bash
 rlcd=(--jev-source "$JEV_SOURCE" --checkpoint "$WORK/export" --objective rlcd
       --train "$WORK/data/train.jsonl" --validation "$WORK/data/validation.jsonl"
-      --trainable heads --learning-rate 0.00005 --output "$WORK/rlcd")
+      --device "${JEV_TRAIN_DEVICE:-cuda}" --trainable heads --learning-rate 0.00005 --output "$WORK/rlcd")
 python "$RECIPE/train.py" "${rlcd[@]}" --epochs 1
 python "$RECIPE/train.py" "${rlcd[@]}" --epochs 2 --resume
 python "$RECIPE/export.py" --run "$WORK/rlcd" --weights model.pt.best --output "$WORK/rlcd-export"
@@ -155,11 +186,12 @@ The training log reports a sampled policy-gradient loss that can be negative. Va
 Use the same two validation clips and question for both checkpoints. The official benchmark writes predictions keyed by recording ID and a metrics report for each checkpoint. Use fresh filenames for a second run.
 
 ```bash
+gpus=1; if [[ "${JEV_TRAIN_DEVICE:-cuda}" == cpu ]]; then gpus=0; fi
 for tag in original tuned; do
   ckpt="$JEV_CHECKPOINT"
   if [[ "$tag" == tuned ]]; then ckpt="$WORK/export"; fi
   PYTHONPATH="$JEV_SOURCE/src" python "$JEV_SOURCE/benchmark/run.py" \
-    --data "$WORK/data/validation.jsonl" --checkpoint "$ckpt" --output "$WORK/$tag.predictions.jsonl"
+    --data "$WORK/data/validation.jsonl" --gpus "$gpus" --checkpoint "$ckpt" --output "$WORK/$tag.predictions.jsonl"
   PYTHONPATH="$JEV_SOURCE/src" python "$JEV_SOURCE/benchmark/evaluate.py" \
     --data "$WORK/data/validation.jsonl" --predictions "$WORK/$tag.predictions.jsonl" --output "$WORK/$tag.metrics.json"
 done

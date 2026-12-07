@@ -1,4 +1,5 @@
 import os
+import shutil
 import torch
 import json
 from io import BytesIO
@@ -181,6 +182,15 @@ def load_audio_text_image_video(
     else:
         pass
         # print(f"unsupport data type: {data_or_path_or_list}, return raw data")
+
+    # Integer PCM tensors (and int32 arrays, converted above) to float in [-1, 1).
+    if (
+        isinstance(data_or_path_or_list, torch.Tensor)
+        and data_or_path_or_list.dtype in (torch.int16, torch.int32)
+        and data_type in (None, "sound")
+    ):
+        scale = 32768.0 if data_or_path_or_list.dtype == torch.int16 else 2147483648.0
+        data_or_path_or_list = data_or_path_or_list.to(torch.float32) / scale
 
     if (
         isinstance(data_or_path_or_list, torch.Tensor)
@@ -468,8 +478,12 @@ def load_audio(path, *, duration=-1):
         command.extend(["-t", str(duration + 1)])
     command.extend(["-f", "f32le", "-acodec", "pcm_f32le", "-ac", "1", "-ar", "16000", "-"])
     try:
+        if shutil.which("ffmpeg") is None:
+            from imageio_ffmpeg import get_ffmpeg_exe
+
+            command[0] = get_ffmpeg_exe()
         raw = run(command, capture_output=True, check=True, timeout=10).stdout
-    except (OSError, subprocess.SubprocessError) as exc:
+    except (ImportError, OSError, RuntimeError, subprocess.SubprocessError) as exc:
         raise ValueError(f"FFmpeg could not decode audio file {path}") from exc
     samples = np.frombuffer(raw, dtype=np.float32)
     if duration >= 0:

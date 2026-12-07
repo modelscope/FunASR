@@ -10,7 +10,7 @@ from omegaconf import OmegaConf
 from safetensors.torch import save_file
 
 from export import copy_checkpoint_assets, export
-from train import record_base_receipt
+from train import device_model_conf, record_base_receipt
 
 
 class FullExportAssetsTests(unittest.TestCase):
@@ -68,6 +68,38 @@ class CompactExportTests(unittest.TestCase):
         OmegaConf.save(self.conf, self.run / "config.yaml")
         torch.save({"state_dict": self.state}, self.run / "model.pt.best")
         export(self.run, self.out, Path("model.pt.best"), decision_head=True, **kwargs)
+
+    def test_cpu_training_scope_and_legacy_resume_identity(self):
+        from qwen_audio_jev.variants import JEV, JEV_TINY
+
+        self.assertEqual(device_model_conf("cpu", JEV_TINY, "heads"), {"training_device": "cpu"})
+        for variant in (JEV_TINY, JEV):
+            for mode in ("heads", "adaptor", "all"):
+                self.assertEqual(device_model_conf("cuda", variant, mode), {})
+                if (variant, mode) != (JEV_TINY, "heads"):
+                    with self.subTest(variant=variant, mode=mode), self.assertRaisesRegex(ValueError, "Tiny"):
+                        device_model_conf("cpu", variant, mode)
+
+    def test_fp32_cpu_head_exports_at_the_original_precision(self):
+        from qwen_audio_jev.decision_head import read_descriptor, verified_tensors
+        self.conf["model_conf"]["training_device"] = "cpu"
+        self.state = {k: v.float() for k, v in self.state.items()}
+        name = "jev.jev_decision_head.choice.bias"
+        self.state[name].fill_(0.1701)
+        self.invoke()
+        restored = verified_tensors(self.base, read_descriptor(self.out / "decision-head.json"))
+        self.assertEqual(restored["bias"].dtype, torch.bfloat16)
+        self.assertTrue(torch.equal(restored["bias"], self.state[name].bfloat16()))
+
+    def test_fp32_export_rejects_unrecorded_precision_or_changed_inactive_head(self):
+        self.state = {k: v.float() for k, v in self.state.items()}
+        with self.assertRaisesRegex(ValueError, "dtype"):
+            self.invoke()
+        self.conf["model_conf"]["training_device"] = "cpu"
+        self.state["jev.jev_decision_head.noul.bias"].fill_(1e-42)
+        with self.assertRaisesRegex(ValueError, "inactive"):
+            self.invoke()
+        self.assertFalse(self.out.exists())
 
     def test_all_three_heads_match_the_native_checkpoint(self):
         from qwen_audio_jev.decision_head import read_descriptor, verified_tensors

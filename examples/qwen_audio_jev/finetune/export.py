@@ -22,7 +22,16 @@ def select_weights(run, weights):
     return weights
 
 
-def checked_state(current, state, mode, objective="sft"):
+def cpu_training_heads(model_conf):
+    if model_conf.get("training_device") != "cpu":
+        return ()
+    heads = model_conf.get("active_heads", [])
+    if model_conf.trainable != "heads" or not heads or set(heads) - {"choice", "noul", "score"}:
+        raise ValueError("Invalid CPU head-only training config")
+    return heads
+
+
+def checked_state(current, state, mode, objective="sft", cpu_heads=()):
     if objective == "rlcd":
         import torch
 
@@ -40,6 +49,14 @@ def checked_state(current, state, mode, objective="sft"):
     for key, value in state.items():
         name = key.removeprefix("jev.")
         original = current[name]
+        if cpu_heads:
+            import torch
+
+            if value.dtype != torch.float32:
+                raise ValueError(f"CPU checkpoint tensor {name} has incompatible dtype")
+            if name.split(".")[1] not in cpu_heads and not torch.equal(value, original.float()):
+                raise ValueError("Checkpoint changes an inactive decision head: " + name)
+            value = value.to(original.dtype)
         if original.shape != value.shape or original.dtype != value.dtype:
             raise ValueError(f"Checkpoint tensor {name} has incompatible shape or dtype")
         result[name] = value
@@ -66,11 +83,12 @@ def write_full_export(base, stage, config, state):
     from qwen_audio_jev.hf import JevForAudioDecision
     from qwen_audio_jev.hf_runner import inspect_hf_checkpoint
 
+    cpu_heads = cpu_training_heads(config.model_conf)
     model = JevForAudioDecision.from_pretrained(
-        base, dtype=torch.bfloat16, attn_implementation="sdpa", local_files_only=True
+        base, dtype="auto" if cpu_heads else torch.bfloat16, attn_implementation="sdpa", local_files_only=True
     )
     model.load_state_dict(checked_state(model.state_dict(), state, config.model_conf.trainable,
-                                        config.model_conf.get("objective", "sft")),
+                                        config.model_conf.get("objective", "sft"), cpu_heads),
                           strict=False)
     model.eval().save_pretrained(stage, max_shard_size="2GB", safe_serialization=True)
     copy_checkpoint_assets(base, stage)
@@ -100,7 +118,8 @@ def write_head_export(base, stage, config, state, pin):
             shard = mapping[key] if mapping is not None else "model.safetensors"
             with safe_open(base / shard, framework="pt", device="cpu") as archive:
                 original[key] = archive.get_tensor(key)
-    updated = checked_state(original, state, "heads", config.model_conf.get("objective", "sft"))
+    updated = checked_state(original, state, "heads", config.model_conf.get("objective", "sft"),
+                            cpu_training_heads(config.model_conf))
     prefix = f"jev_decision_head.{task}."
     for key, value in updated.items():
         if not key.startswith(prefix) and not torch.equal(value.view(torch.uint8), original[key].view(torch.uint8)):
