@@ -134,7 +134,7 @@ class Stft(torch.nn.Module):
             if window is not None:
                 window_np = window.detach().cpu().numpy()
             else:
-                window_np = torch.ones(win_length, dtype=input.dtype).numpy()
+                window_np = torch.ones(win_length, device="cpu", dtype=input.dtype).numpy()
 
             stft_kwargs = dict(
                 n_fft=self.n_fft,

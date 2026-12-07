@@ -176,3 +176,23 @@ def test_stft_librosa_fallback_training_mode_raises(monkeypatch):
 
     with pytest.raises(NotImplementedError, match="training mode"):
         stft(wavs)
+
+
+def test_stft_librosa_fallback_rectangular_window_ignores_default_device(monkeypatch):
+    if not hasattr(torch.device("cpu"), "__enter__"):
+        pytest.skip("torch.device context manager is not available in this PyTorch version")
+
+    torch.manual_seed(0)
+    wavs = torch.randn(2, 256)
+    stft = Stft(n_fft=64, win_length=40, hop_length=13, window=None).eval()
+    monkeypatch.setattr(torch.backends.mkl, "is_available", lambda: False)
+
+    expected, expected_lens = stft(wavs)
+    with torch.device("meta"):
+        actual, actual_lens = stft(wavs)
+
+    assert expected_lens is None
+    assert actual_lens is None
+    assert actual.device == expected.device
+    assert actual.dtype == expected.dtype
+    assert torch.equal(actual, expected)
