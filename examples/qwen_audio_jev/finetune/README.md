@@ -44,6 +44,30 @@ args=(--jev-source "$JEV_SOURCE" --train "$WORK/data/train.jsonl"
 python "$RECIPE/train.py" "${args[@]}" --validate-only
 ```
 
+### Use existing Fun-ASR-Nano recordings
+
+To train on speech, run this block in the FunASR root after setting `JEV_SOURCE`. It reads the published Nano recording indexes and attaches an English or Chinese label to each utterance. It downloads 20 training clips and 10 validation clips on the first run. Some speakers occur in both splits. Use the example to exercise training and use speaker-disjoint splits to measure generalization to new speakers.
+
+```bash
+export RECIPE="$PWD/examples/qwen_audio_jev/finetune"
+mkdir -p runs
+export WORK="$(mktemp -d "$PWD/runs/jev-nano.XXXXXXXX")"
+nano="$PWD/examples/industrial_data_pretraining/fun_asr_nano/data"
+labels="$RECIPE/nano_language"
+prep=(--jev-source "$JEV_SOURCE" --request "$labels/request.json" --download-dir "$WORK/audio")
+python "$RECIPE/prepare_scp.py" "${prep[@]}" --wav-scp "$nano/train_wav.scp" \
+    --targets "$labels/train.targets" --split train --output "$WORK/data/train.jsonl"
+python "$RECIPE/prepare_scp.py" "${prep[@]}" --wav-scp "$nano/val_wav.scp" \
+    --targets "$labels/validation.targets" --split validation --output "$WORK/data/validation.jsonl"
+args=(--jev-source "$JEV_SOURCE" --train "$WORK/data/train.jsonl"
+      --validation "$WORK/data/validation.jsonl")
+python "$RECIPE/train.py" "${args[@]}" --validate-only
+```
+
+Continue with the Tiny checkpoint and training commands below in the same shell. For your own data, supply one `ID path` or `ID URL` per line in each audio index and one `ID target` per line in the label file. IDs must match across files and may appear in different orders. Local paths resolve from each index’s directory. Omit `--download-dir` for local files or point it to an existing cache to reuse downloads. Each conversion writes a new manifest.
+
+For paired recordings, pass `--wav-scp reference.scp comparison.scp` and set `"audio_roles": ["reference", "comparison"]` in the request. Both entries for a pair share its trial ID. Choice targets are exact candidate names, Noul accepts probabilities in `[0, 1]`, and Score accepts fractional level indices from `0` through `K-1` for `K` levels. For a fixed classifier, reuse the same request template for training, validation and inference, including candidate order, descriptions and question ID. [Example request and labels](nano_language)
+
 ### Install training dependencies and get the Tiny checkpoint
 
 For training, use Linux with FFmpeg, matching CUDA builds of PyTorch and torchaudio, and one BF16-capable GPU.
@@ -86,14 +110,25 @@ python "$RECIPE/export.py" --run "$WORK/run" --weights model.pt.best --output "$
 
 ## Export one lightweight decision head
 
-For a run trained with `--trainable heads` and exactly one active task, export the two tensors and a JSON descriptor together. The same method supports Choice, Noul and Score. The following commands use a [single-task Speech Commands training run](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/319341a69274244da5ea15256def4a62d47b1f62/finetune/speech_commands.md). Set `SINGLE_RUN` to its run directory.
+For a run trained with `--trainable heads` and exactly one active task, export the two tensors and a JSON descriptor together. The same method supports Choice, Noul and Score. The commands below load the head from the run above and score the first validation recording. Write its request beside the manifest so its audio paths resolve correctly.
 
 ```bash
-python "$RECIPE/export.py" --run "$SINGLE_RUN" --weights model.pt.best \
+python "$RECIPE/export.py" --run "$WORK/run" --weights model.pt.best \
   --decision-head --output "$WORK/compact"
+python - "$WORK/data/validation.jsonl" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+manifest = Path(sys.argv[1])
+with manifest.open(encoding="utf-8") as source:
+    request = json.loads(next(line for line in source if line.strip()))["request"]
+with manifest.with_name("first-request.json").open("w", encoding="utf-8") as output:
+    json.dump(request, output, ensure_ascii=False)
+PY
 PYTHONPATH="$JEV_SOURCE/src" python -m qwen_audio_jev.cli --gpus 0 \
   --checkpoint "$JEV_CHECKPOINT" --decision-head "$WORK/compact/decision-head.json" \
-  --input "$JEV_SOURCE/examples/tasks/speech_command/demo.json"
+  --input "$WORK/data/first-request.json"
 ```
 
 Distribute both files in `$WORK/compact` with the training question, ID, criteria order and original base revision. SDK 0.3.0 verifies the descriptor against the local HF base. The exporter reads the six base head tensors and checks both inactive layers against the saved checkpoint. Use the full export above for mixed tasks, adaptor or full-model training, or a base without an HF export receipt.

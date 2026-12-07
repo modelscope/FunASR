@@ -44,6 +44,30 @@ args=(--jev-source "$JEV_SOURCE" --train "$WORK/data/train.jsonl"
 python "$RECIPE/train.py" "${args[@]}" --validate-only
 ```
 
+### 复用 Fun-ASR-Nano 的录音索引
+
+设置好 `JEV_SOURCE` 后，可以在 FunASR 根目录运行下面这段命令，直接用语音训练。示例读取 Nano 已发布的录音索引，按录音 ID 附上英语或中文标签。首次运行会下载 20 条训练录音和 10 条验证录音。两个集合中有相同的说话人，这个示例适合跑通训练流程。要评估对新说话人的泛化能力，请按说话人划分数据集。
+
+```bash
+export RECIPE="$PWD/examples/qwen_audio_jev/finetune"
+mkdir -p runs
+export WORK="$(mktemp -d "$PWD/runs/jev-nano.XXXXXXXX")"
+nano="$PWD/examples/industrial_data_pretraining/fun_asr_nano/data"
+labels="$RECIPE/nano_language"
+prep=(--jev-source "$JEV_SOURCE" --request "$labels/request.json" --download-dir "$WORK/audio")
+python "$RECIPE/prepare_scp.py" "${prep[@]}" --wav-scp "$nano/train_wav.scp" \
+    --targets "$labels/train.targets" --split train --output "$WORK/data/train.jsonl"
+python "$RECIPE/prepare_scp.py" "${prep[@]}" --wav-scp "$nano/val_wav.scp" \
+    --targets "$labels/validation.targets" --split validation --output "$WORK/data/validation.jsonl"
+args=(--jev-source "$JEV_SOURCE" --train "$WORK/data/train.jsonl"
+      --validation "$WORK/data/validation.jsonl")
+python "$RECIPE/train.py" "${args[@]}" --validate-only
+```
+
+在同一终端继续执行下面的 Tiny 权重下载和训练命令即可。使用自有数据时，每份录音索引每行填写 `ID 路径` 或 `ID URL`，标签文件每行填写 `ID 目标值`。各文件的 ID 集合须一致，行序可以不同。本地录音的相对路径从各自索引所在目录解析。全是本地文件时可省略 `--download-dir`，已有下载缓存时可指定其目录。每次转换都写入一份新清单。
+
+双录音任务可传入 `--wav-scp reference.scp comparison.scp`，在请求中设置 `"audio_roles": ["reference", "comparison"]`，同一对录音使用相同的试验 ID。Choice 的目标值是完整候选名，Noul 接受 `[0, 1]` 范围内的概率，Score 接受从 `0` 到 `K-1` 的连续档位索引，其中 `K` 为档位数。固定类别的分类任务应在训练、验证和推理时复用同一份请求模板，保留候选顺序、描述和问题 ID。[示例请求和标签](nano_language)
+
 ### 安装训练依赖并获取 Tiny 权重
 
 训练需要 Linux、FFmpeg、版本匹配的 CUDA 版 PyTorch 和 torchaudio，以及一张支持 BF16 的 GPU。
@@ -86,14 +110,25 @@ python "$RECIPE/export.py" --run "$WORK/run" --weights model.pt.best --output "$
 
 ## 导出单个轻量决策头
 
-使用 `--trainable heads` 并且只启用一个任务时，可以一起导出两个张量和一个 JSON 描述文件。Choice、Noul 和 Score 均支持此方式。下例使用[单任务 Speech Commands 训练](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/319341a69274244da5ea15256def4a62d47b1f62/finetune/speech_commands_zh.md)得到的决策头。先将 `SINGLE_RUN` 设为对应训练目录。
+使用 `--trainable heads` 并且只启用一个任务时，可以一起导出两个张量和一个 JSON 描述文件。Choice、Noul 和 Score 均支持此方式。下面使用前文训练得到的决策头对第一条验证录音打分。将请求写在清单所在的目录，即可沿用相对音频路径。
 
 ```bash
-python "$RECIPE/export.py" --run "$SINGLE_RUN" --weights model.pt.best \
+python "$RECIPE/export.py" --run "$WORK/run" --weights model.pt.best \
   --decision-head --output "$WORK/compact"
+python - "$WORK/data/validation.jsonl" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+manifest = Path(sys.argv[1])
+with manifest.open(encoding="utf-8") as source:
+    request = json.loads(next(line for line in source if line.strip()))["request"]
+with manifest.with_name("first-request.json").open("w", encoding="utf-8") as output:
+    json.dump(request, output, ensure_ascii=False)
+PY
 PYTHONPATH="$JEV_SOURCE/src" python -m qwen_audio_jev.cli --gpus 0 \
   --checkpoint "$JEV_CHECKPOINT" --decision-head "$WORK/compact/decision-head.json" \
-  --input "$JEV_SOURCE/examples/tasks/speech_command/demo.json"
+  --input "$WORK/data/first-request.json"
 ```
 
 分发 `$WORK/compact` 中的两个文件时，请附上训练问句、问题 ID、选项顺序和原始基座版本。SDK 0.3.0 会对照本地 HF 基座核验。导出器仅读取基座的六个决策头张量，并核对未训练的两层与保存的 checkpoint 一致。混合任务、训练适配器或全模型，以及缺少 HF 导出回执的基座，请使用前文的完整导出。
