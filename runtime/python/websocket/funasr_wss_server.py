@@ -422,6 +422,18 @@ async def ws_serve(websocket, path=None):
 
     print("new user connected", flush=True)
 
+    def frames_since(buffered_frames, start_ms, duration_ms):
+        """Return the buffered frames that cover audio from VAD time start_ms.
+
+        Round up, so the frame that contains start_ms is kept even when the
+        start falls inside the chunk that has just been received.
+        """
+        if duration_ms > 0:
+            beg_bias = -(-(websocket.vad_pre_idx - start_ms) // duration_ms)
+        else:
+            beg_bias = 0
+        return list(buffered_frames[-beg_bias:]) if beg_bias > 0 else []
+
     def record_error(message):
         if message not in session_errors:
             session_errors.append(message)
@@ -621,21 +633,15 @@ async def ws_serve(websocket, path=None):
 
             # vad online
             try:
-                speech_start_i, speech_end_i = await async_vad(websocket, pcm)
+                speech_start_i, speech_end_i, next_start_i = await async_vad(websocket, pcm)
             except Exception as e:
                 print("error in vad:", e)
                 record_error(f"vad inference failed: {e}")
-                speech_start_i, speech_end_i = -1, -1
+                speech_start_i, speech_end_i, next_start_i = -1, -1, -1
 
             if speech_start_i != -1:
                 speech_start = True
-                if duration_ms > 0:
-                    beg_bias = (websocket.vad_pre_idx - speech_start_i) // duration_ms
-                else:
-                    beg_bias = 0
-                frames_pre = frames[-beg_bias:] if beg_bias > 0 else []
-                frames_asr = []
-                frames_asr.extend(frames_pre)
+                frames_asr = frames_since(frames, speech_start_i, duration_ms)
 
             # ========== 3) 2pass：离线阶段触发点 ==========
             if (speech_end_i != -1) or (not websocket.is_speaking):
@@ -682,6 +688,10 @@ async def ws_serve(websocket, path=None):
                     websocket.status_dict_vad["cache"] = {}
                 else:
                     frames = frames[-20:]
+                    if next_start_i != -1:
+                        # The same chunk opened the next segment; keep its audio.
+                        speech_start = True
+                        frames_asr = frames_since(frames, next_start_i, duration_ms)
 
     except websockets.ConnectionClosed:
         print("ConnectionClosed...", websocket_users, flush=True)
@@ -711,17 +721,33 @@ async def async_vad(websocket, audio_in: bytes):
     # model_vad.generate 是阻塞的，必须 offload
     out = await run_blocking(_generate_sync, model_vad, audio_in, websocket.status_dict_vad, sem=SEM_VAD)
     segments_result = out[0].get("value", [])
+    return _vad_events(segments_result)
 
+
+def _vad_events(segments_result):
+    """Collapse the streaming VAD segments of one audio chunk into server events.
+
+    A chunk can close one segment and open the next, e.g. ``[[-1, e1], [b2, -1]]``
+    when the VAD splits a long utterance at ``max_single_segment_time`` or when a
+    client sends large audio messages. Returns ``(speech_start, speech_end,
+    next_start)``: the start of the first segment (if it begins in this chunk),
+    the end of the last closed segment, and the start of a segment that is still
+    open after that end. Missing values are -1.
+    """
     speech_start = -1
     speech_end = -1
-
-    if len(segments_result) == 0 or len(segments_result) > 1:
-        return speech_start, speech_end
+    next_start = -1
+    if not segments_result:
+        return speech_start, speech_end, next_start
     if segments_result[0][0] != -1:
         speech_start = segments_result[0][0]
-    if segments_result[0][1] != -1:
-        speech_end = segments_result[0][1]
-    return speech_start, speech_end
+    for beg, end in segments_result:
+        if end != -1:
+            speech_end = end
+    last_beg, last_end = segments_result[-1]
+    if speech_end != -1 and last_end == -1 and last_beg != -1:
+        next_start = last_beg
+    return speech_start, speech_end, next_start
 
 
 def _sv_and_match_sync(audio_in: bytes, reload_sec: int, fs: int = 16000):

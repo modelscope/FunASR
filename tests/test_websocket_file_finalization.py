@@ -78,7 +78,9 @@ def _server_namespace(
 
     async def async_vad(websocket, pcm):
         vad_calls.append(pcm)
-        return next(vad_results, (0, -1))
+        result = tuple(next(vad_results, (0, -1)))
+        # (speech_start, speech_end[, next_start])
+        return result + (-1,) * (3 - len(result))
 
     async def async_asr(websocket, audio):
         asr_calls.append(audio)
@@ -759,3 +761,80 @@ def test_readme_documents_file_completion_acknowledgement():
     assert '"is_speaking": false, "is_end": true' in readme
     assert '"is_end": true, "is_final": true' in readme
     assert '"is_final": false, "error"' in readme
+
+
+def _load_function(path, name, namespace):
+    tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+    function = next(
+        node
+        for node in tree.body
+        if isinstance(node, ast.FunctionDef) and node.name == name
+    )
+    exec(
+        compile(ast.Module(body=[function], type_ignores=[]), str(path), "exec"),
+        namespace,
+    )
+    return namespace[name]
+
+
+@pytest.mark.parametrize(
+    "segments, expected",
+    [
+        ([], (-1, -1, -1)),
+        ([[240, -1]], (240, -1, -1)),
+        ([[-1, 3250]], (-1, 3250, -1)),
+        ([[100, 900]], (100, 900, -1)),
+        # Streaming FSMN VAD output for one 600 ms chunk in which a long utterance
+        # is split at max_single_segment_time: one segment ends, the next begins.
+        ([[-1, 3250], [3250, -1]], (-1, 3250, 3250)),
+        ([[100, 900], [1200, -1]], (100, 900, 1200)),
+        ([[-1, 900], [1200, 1500]], (-1, 1500, -1)),
+    ],
+)
+def test_vad_events_keep_every_boundary_of_a_chunk(segments, expected):
+    vad_events = _load_function(SERVER_PATH, "_vad_events", {})
+
+    assert vad_events(segments) == expected
+
+
+def test_vad_end_and_next_start_in_one_chunk_split_offline_segments():
+    frames = [bytes([index + 1, 0]) * 160 for index in range(6)]
+    config = {
+        "mode": "offline",
+        "chunk_interval": 10,
+        "audio_fs": 16000,
+        "wav_name": "sample",
+        "is_speaking": True,
+        "chunk_size": [5, 10, 5],
+    }
+    incoming = [
+        json.dumps(config),
+        *frames,
+        json.dumps({"is_speaking": False, "is_end": True}),
+    ]
+    # Raw streaming FSMN VAD output per chunk (each frame lasts 10 ms). Speech
+    # starts inside frame 0; frame 3 closes that segment and opens the next one,
+    # as the VAD reports when it splits a long utterance in a large chunk.
+    raw_vad_outputs = iter(
+        [[[5, -1]], [], [], [[-1, 35], [35, -1]], [], []]
+    )
+
+    async def run_blocking(fn, *args, sem=None, **kwargs):
+        return [{"value": next(raw_vad_outputs, [])}]
+
+    asr_calls = []
+    online_calls = []
+    namespace = _server_namespace(asr_calls, online_calls)
+    namespace.update(run_blocking=run_blocking, _generate_sync=None, model_vad=None, SEM_VAD=None)
+    tree = ast.parse(SERVER_PATH.read_text(encoding="utf-8"))
+    if any(getattr(node, "name", None) == "_vad_events" for node in tree.body):
+        _load_function(SERVER_PATH, "_vad_events", namespace)
+    namespace["async_vad"] = _load_async_function(SERVER_PATH, "async_vad", namespace)
+    ws_serve = _load_async_function(SERVER_PATH, "ws_serve", namespace)
+
+    asyncio.run(ws_serve(FakeWebSocket(incoming)))
+
+    assert asr_calls == [
+        b"".join(frames[0:4]),
+        b"".join(frames[3:6]),
+    ]
