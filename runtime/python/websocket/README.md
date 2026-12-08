@@ -100,6 +100,15 @@ For this single-file command, nonempty text replies are appended to
 `./results/text.0_0`; an acknowledgement alone does not guarantee text.
 Use a fresh results directory to avoid mixing runs. On failure, check stderr.
 
+If the client reports `expected mono 16-bit PCM WAV`, create a separate
+copy with FFmpeg. For example, from the same directory:
+
+```shell
+ffmpeg -nostdin -n -i "./recordings/team meeting.wav" -map 0:a:0 -ac 1 -ar 16000 -c:a pcm_s16le "./recordings/team meeting-mono.wav"
+```
+
+Set `WAV` to the new file and rerun the client command. `-n` prevents overwriting an existing file.
+
 For a batch, pass a `.scp` file.
 In each line put a recording ID, whitespace, then the full path, for example
 `meeting01 ./recordings/team meeting.wav` (no shell quotes inside the list).
