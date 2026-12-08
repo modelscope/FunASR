@@ -149,9 +149,32 @@ void ErasedBufferKeepsPosition() {
   Check(s.audio.offset > INT32_MAX, "offset is held in 64 bits");
 }
 
+void SegmentOutsideBufferIsDropped() {
+  const int64_t base_ms = kWrapMs - 1000;
+  const int starts_and_ends[2][2] = {
+      // starts 0.5 s before the first buffered sample
+      {static_cast<int>(base_ms - 500), static_cast<int>(base_ms + 1000)},
+      // ends 1 s after the last buffered sample
+      {static_cast<int>(base_ms + 1000), static_cast<int>(base_ms + 5000)},
+  };
+  for (const auto &range : starts_and_ends) {
+    Session s(base_ms);
+    s.Feed(MakePcm(16000 * 4));
+    s.vad.segments = {{range[0], range[1]}};
+    s.audio.Split(&s.vad, 9600, false, ASR_TWO_PASS);
+    funasr::AudioFrame *online = nullptr;
+    funasr::AudioFrame *offline = nullptr;
+    Check(s.audio.FetchChunck(online) != 1 && s.audio.FetchTpass(offline) != 1,
+          "a segment outside the buffered audio yields no frame");
+    delete online;
+    delete offline;
+  }
+}
+
 }  // namespace
 
 int main() {
+  SegmentOutsideBufferIsDropped();
   SegmentWithStartAndEnd();
   SegmentStartThenEnd();
   ErasedBufferKeepsPosition();
