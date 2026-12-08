@@ -179,7 +179,7 @@ class InstalledOnnxPackageTest(unittest.TestCase):
                     offenders.append(f'{source.name}:{node.lineno}')
         self.assertEqual(offenders, [])
 
-    def check_export_import_error(self, error, expected_type, preserves_cause):
+    def check_export_import_error(self, error, expected_type, preserves_cause, hint=None):
         original_import = builtins.__import__
 
         def broken_export_import(name, *args, **kwargs):
@@ -198,12 +198,23 @@ class InstalledOnnxPackageTest(unittest.TestCase):
                                 entrypoint(model_dir)
                     if preserves_cause:
                         self.assertIs(raised.exception.__cause__, error)
+                        self.assertIn(hint, str(raised.exception))
+                        if getattr(error, "name", None) != "funasr":
+                            self.assertNotIn("install funasr", str(raised.exception))
                     else:
                         self.assertIs(raised.exception, error)
 
     def test_missing_transitive_export_dependency_remains_visible(self):
         error = ModuleNotFoundError("No module named 'torchaudio'", name='torchaudio')
-        self.check_export_import_error(error, ImportError, preserves_cause=True)
+        self.check_export_import_error(error, ImportError, True, str(error))
+
+    def test_missing_exporter_names_the_toolkit(self):
+        error = ModuleNotFoundError("No module named 'funasr'", name='funasr')
+        self.check_export_import_error(error, ImportError, True, "python -m pip install funasr")
+
+    def test_export_import_error_reports_binary_loader_detail(self):
+        error = ImportError("incompatible dependency binary")
+        self.check_export_import_error(error, ImportError, True, str(error))
 
     def test_unrelated_export_import_failure_is_not_misreported(self):
         error = RuntimeError('exporter initialization failed')

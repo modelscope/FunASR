@@ -10,6 +10,7 @@ import copy
 import librosa
 import numpy as np
 
+from ._export import load_auto_model
 from .utils.utils import ONNXRuntimeError, OrtInferSession, get_logger, read_yaml
 from .utils.frontend import WavFrontend, WavFrontendOnline
 from .utils.e2e_vad import E2EVadModel
@@ -57,12 +58,7 @@ class Fsmn_vad:
             model_file = os.path.join(model_dir, "model_quant.onnx")
         if not os.path.exists(model_file):
             print(".onnx does not exist, begin to export onnx")
-            try:
-                from funasr import AutoModel
-            except ImportError as e:
-                raise ImportError(
-                    "You are exporting onnx, please install funasr and try it again. To install funasr, you could:\n" "\npip3 install -U funasr\n" "For the users in China, you could install with the command:\n" "\npip3 install -U funasr -i https://mirror.sjtu.edu.cn/pypi/web/simple"
-                ) from e
+            AutoModel = load_auto_model()
 
             model = AutoModel(model=model_dir)
             model_dir = model.export(type="onnx", quantize=quantize, **kwargs)
@@ -238,12 +234,7 @@ class Fsmn_vad_online:
             model_file = os.path.join(model_dir, "model_quant.onnx")
         if not os.path.exists(model_file):
             print(".onnx does not exist, begin to export onnx")
-            try:
-                from funasr import AutoModel
-            except ImportError as e:
-                raise ImportError(
-                    "You are exporting onnx, please install funasr and try it again. To install funasr, you could:\n" "\npip3 install -U funasr\n" "For the users in China, you could install with the command:\n" "\npip3 install -U funasr -i https://mirror.sjtu.edu.cn/pypi/web/simple"
-                ) from e
+            AutoModel = load_auto_model()
 
             model = AutoModel(model=model_dir)
             model_dir = model.export(type="onnx", quantize=quantize, **kwargs)
