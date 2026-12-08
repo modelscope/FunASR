@@ -195,6 +195,12 @@
 <td>需要中间结果、断句或长连接音频流时选择。</td>
 </tr>
 <tr>
+<td>Python 调用本地 ONNX 模型</td>
+<td>已有离线 Paraformer 导出目录，想在 CPU 上转写一个 WAV 文件</td>
+<td><a href="https://github.com/modelscope/FunASR/blob/main/runtime/python/onnxruntime/README.md#paraformer">本地 Python 示例</a></td>
+<td>单独安装 <code>funasr-onnx</code>，准备好模型图及配套的配置、特征归一化文件和词表。安装包不含模型，也不会启动服务。</td>
+</tr>
+<tr>
 <td>ONNX/C++ Runtime</td>
 <td>高并发 CPU 服务或嵌入式实时 ASR</td>
 <td><a href="https://github.com/modelscope/FunASR/blob/main/runtime/onnxruntime/readme.md">ONNX Runtime 文档</a></td>

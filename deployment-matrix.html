@@ -195,6 +195,12 @@
 <td>Use when partial results, endpointing, or long-lived audio streams matter.</td>
 </tr>
 <tr>
+<td>Python with a local ONNX export</td>
+<td>Transcribe a WAV with an already exported offline Paraformer model on CPU</td>
+<td><a href="https://github.com/modelscope/FunASR/blob/main/runtime/python/onnxruntime/README.md#paraformer">Local Python example</a></td>
+<td>Install <code>funasr-onnx</code> separately. Supply the graph and its matching config, CMVN and tokens; the package is not a model download or a server.</td>
+</tr>
+<tr>
 <td>ONNX/C++ runtime</td>
 <td>High-concurrency CPU services or embedded realtime ASR</td>
 <td><a href="https://github.com/modelscope/FunASR/blob/main/runtime/onnxruntime/readme.md">ONNX runtime docs</a></td>
