@@ -1,6 +1,6 @@
 # Repository Roles and Roadmap
 
-This document explains the responsibility boundaries, user entry points, and issue routing across the four FunASR ecosystem repositories, along with a directional roadmap.
+Use this guide to choose a repository for your task, find a working example, or report a problem.
 
 > **Directional roadmap, not a release promise.**
 > This document records shipped capabilities and active work, but does not commit to
@@ -13,7 +13,7 @@ This document explains the responsibility boundaries, user entry points, and iss
 
 ## Why this document exists
 
-The four repositories share models and tooling but their responsibility boundaries were never written down, causing two practical problems:
+The repositories share models and tooling. Knowing who maintains each layer helps avoid two problems:
 
 1. **Misrouted issues** — model problems get filed against the toolkit, deployment questions land in model repos, and issues bounce between them.
 2. **Duplicate implementation drift** — the same realtime service exists in multiple repositories, and fixes only land in one copy. [#3101](https://github.com/modelscope/FunASR/issues/3101) is a concrete example: an unbounded long-session state bug had to be fixed separately in [#3214](https://github.com/modelscope/FunASR/pull/3214) and [QwenAudio/Fun-ASR#135](https://github.com/QwenAudio/Fun-ASR/pull/135).
@@ -24,6 +24,7 @@ The four repositories share models and tooling but their responsibility boundari
 
 | Repository | Canonical responsibility | Not here |
 |---|---|---|
+| [QwenAudio/Qwen-Audio-Jev](https://github.com/QwenAudio/Qwen-Audio-Jev) (model repo) | Jev and Jev-Tiny, the official SDK, checkpoint instructions and audio decision tasks | General speech transcription; the FunASR adapter |
 | [modelscope/FunASR](https://github.com/modelscope/FunASR) (toolkit / runtime) | Framework and inference pipelines, training and fine-tuning, components (VAD / punctuation / ITN / speaker), **deployment services (including realtime WebSocket)**, `funasr` PyPI package | Model weights and model cards; application-layer UI |
 | [QwenAudio/Fun-ASR](https://github.com/QwenAudio/Fun-ASR) (model repo) | Fun-ASR-Nano / MLT model family and LLM-ASR identity: model documentation, weight releases, capability scope (languages / dialects / accents / hotwords / timestamps / speaker), benchmarks, fine-tuning, and model-level integrations (Transformers, vLLM, GGUF) | Service implementation (links to FunASR; no longer maintains its own authoritative copy) |
 | [QwenAudio/SenseVoice](https://github.com/QwenAudio/SenseVoice) (model repo) | SenseVoice speech understanding foundation model: ASR / language identification (LID) / speech emotion recognition (SER) / audio event detection (AED), and model-side usage | General inference framework; deployment services |
@@ -35,6 +36,7 @@ The four repositories share models and tooling but their responsibility boundari
 
 | I want to… | Go to |
 |---|---|
+| Identify which of ten instruments is playing, rather than transcribe a recording | [Make your first Jev-Tiny decision](../examples/qwen_audio_jev/README.md). The example uses the FunASR adapter and a separate model checkpoint to write `decision.json`. |
 | Use Python for speech recognition / training / fine-tuning | [modelscope/FunASR](https://github.com/modelscope/FunASR) |
 | Deploy a realtime streaming ASR service, recommend **Fun-ASR-Nano + vLLM** | [modelscope/FunASR/fun_asr_nano](https://github.com/modelscope/FunASR/tree/main/examples/industrial_data_pretraining/fun_asr_nano) — **canonical implementation, see below** |
 | Transcribe long multi-speaker audio with timestamps and anonymous speaker labels in one model pass | [MOSS-Transcribe-Diarize deployment guide](./moss_transcribe_diarize.md) — an OpenMOSS model integrated with FunASR through local Transformers or vLLM, and independently available through native SGLang Omni; no separate external VAD or speaker model. Labels distinguish speakers within the recording and do not identify a known person. |
@@ -48,6 +50,8 @@ The four repositories share models and tooling but their responsibility boundari
 
 | Problem type | File it in |
 |---|---|
+| The official Jev SDK works, but the FunASR adapter fails on the same checkpoint and request | [FunASR issues](https://github.com/modelscope/FunASR/issues); include the adapter revision and the error |
+| The same request fails in the official Jev SDK, or the question concerns the checkpoint or its supported tasks | [Jev issues](https://github.com/QwenAudio/Qwen-Audio-Jev/issues); include the SDK and checkpoint revisions. Use a public sample instead of uploading private audio. |
 | Framework, inference pipeline, training, fine-tuning | `modelscope/FunASR` |
 | Deployment services: realtime WebSocket, offline service, SDK | `modelscope/FunASR` |
 | VAD / punctuation / ITN / speaker component behavior | `modelscope/FunASR` |
@@ -59,7 +63,7 @@ The four repositories share models and tooling but their responsibility boundari
 **Quick test: does the problem persist if you swap in a different model?**
 
 - **Yes** → it is a framework / service issue → `modelscope/FunASR`
-- **Only with a specific model** → it is a model issue → the corresponding model repo
+- **Only with a specific model** → compare the official model example with the toolkit adapter on the same input. If only the adapter fails, start in FunASR; if both fail, start in the model repo.
 
 ---
 
