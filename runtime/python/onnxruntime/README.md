@@ -7,6 +7,16 @@ does not update the installed ONNX wrappers. Check their versions separately
 with `python -m pip show funasr-onnx funasr`; use the source installation below
 when a required wrapper fix is newer than the published PyPI package.
 
+Version 0.4.12 distinguishes a missing export toolkit from a broken toolkit
+import (#4059). For example, if the message names `omegaconf`, inspect that
+dependency in the Python environment running the wrapper; reinstalling the
+ONNX package does not address the named import failure.
+
+This version also preserves a trailing `@@` word fragment and its timestamp,
+keeps English `I` consistent between SentencePiece text and words, and avoids
+duplicating event markers across consecutive SenseVoice event-only segments.
+These changes format existing model outputs; they do not change the weights.
+
 Version 0.4.11 keeps timestamps independent of padded samples in a batch
 (#3871), bounds Contextual/Seaco hotwords to the exported ten-character
 embedding input and skips whitespace-only entries (#3882), and preserves
@@ -51,13 +61,20 @@ and postprocessing fixes, not a model-weight update or an ASR accuracy claim.
 install from pip
 
 ```shell
-pip install -U "funasr-onnx>=0.4.11"
-# For the users in China, you could install with the command:
-# pip install -U "funasr-onnx>=0.4.11" -i https://mirror.sjtu.edu.cn/pypi/web/simple
-# If you want to export .onnx file, you should install modelscope and funasr
-pip install -U modelscope funasr
-# For the users in China, you could install with the command:
-# pip install -U modelscope funasr -i https://mirror.sjtu.edu.cn/pypi/web/simple
+python -m pip install -U "funasr-onnx>=0.4.12"
+```
+
+For inference from a local directory containing the selected ONNX graph and
+its matching config, frontend and tokenizer files, skip the export tools.
+For example, offline Paraformer selects `model_quant.onnx` when
+`quantize=True` and `model.onnx` otherwise. A directory containing only the
+other graph takes the export path. A hub model ID may require a download.
+
+Only when you need to export a supported model with the toolkit, install the
+export tools in the same interpreter:
+
+```shell
+python -m pip install -U modelscope funasr
 ```
 
 or install from source code
