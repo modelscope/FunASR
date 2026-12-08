@@ -79,6 +79,8 @@ The same Tiny snapshot returned `bass` on CPU with no visible GPU and on one NVI
 
 ## Application contract
 
+For a Choice request with descriptions, the two SDK revisions pinned in this guide accept a named object, for example `"criteria": {"zither": "plucked", "bass": null}`. Keep that order when serializing; a JSON encoder that sorts keys changes which candidate comes first. A list of names is not equivalent: the parser uses each name as its own description. The [newer Jev record-array format](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/c4ffe59b8062f13853d800922ea9d0415577a62b/docs/input-output.md) preserves order and descriptions across sorting encoders, but both pinned revisions reject it with `Choice options must be distinct strings`.
+
 For native CPU inference, pass `device="cpu"` to `AutoModel` and use the Tiny checkpoint. Older Jev runners accept only one GPU, so use the source revision in the setup above. Requesting an unavailable CUDA device does not opt into CPU inference. The output keys are the same on both devices; probability values need not be identical.
 
 - Construct `AutoModel(model="Qwen-Audio-Jev", jev_checkpoint=local_path, device="cuda:0", disable_update=True)`. Both variants use the same registry name. To use full Jev, point to its own [complete checkpoint](https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev/tree/b75807fcec42050ab711902df7d75e9ecf4c0f95). This path uses the official runner with Transformers 5.3.0, not a separate native Transformers PR.
