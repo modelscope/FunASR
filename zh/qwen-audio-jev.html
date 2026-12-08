@@ -186,6 +186,7 @@ python -c 'import json; r=json.load(open("decision.json")); print(r["decision"][
 <p>成功时进程返回 0，生成一个新的 JSON 文件。这里的 <code>key</code> 是录音请求标识 <code>instrument-demo</code>，<code>instrument_family</code> 是问题标识，<code>choice</code> 是候选列表中的一个字符串。官方示例在我们的 Tiny 验证中选了 <code>bass</code>（贝斯）；这是一个样例，不是对其他录音的准确率承诺。即使十个选项都不合适，选出一个也不能证明录音里真的有这种乐器。</p>
 <p>同一份官方 Tiny 快照在 CPU（无可见 GPU）和单张 NVIDIA L20Z 上都返回了 <code>bass</code>。两次均在 x86-64 Linux 上断网运行，使用 Python 3.12.3、CUDA 构建的 PyTorch/TorchAudio 2.10.0 和 Transformers 5.3.0。本次只验证这段录音，不是准确率、速度或全新 CPU 软件包安装测试。</p>
 <h2 id="接到应用里">接到应用里</h2>
+<p>Choice 题如果需要候选说明，本指南固定的两个 SDK 版本都接受名称到描述的对象，例如 <code>"criteria": {"zither": "plucked", "bass": null}</code>。序列化时请保留这个顺序；按键名排序会把 <code>bass</code> 移到第一项。纯名称数组并不等价：解析器会把名称本身当作描述。<a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/c4ffe59b8062f13853d800922ea9d0415577a62b/docs/input-output.md">新版 Jev 的记录数组写法</a>可以同时保留顺序和描述，但本指南的两个固定版本都会报 <code>Choice options must be distinct strings</code>。</p>
 <p>CPU 推理时向 <code>AutoModel</code> 显式传入 <code>device="cpu"</code> 并使用 Tiny 快照。旧版 Jev 推理程序只支持单卡，需使用上面固定的源码修订。请求了不可用的 CUDA 设备不会自动改跑 CPU。两种设备的结果字段相同，概率值不保证逐位一致。</p>
 <ul>
 <li>SDK：<code>AutoModel(model="Qwen-Audio-Jev", jev_checkpoint=本地快照路径, device="cuda:0", disable_update=True)</code>。大小两个版本用同一注册名，差别在快照。本文使用官方推理程序及其固定的 Transformers 5.3.0，不依赖 Transformers 原生集成 PR。完整模型的对应<a href="https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev/tree/b75807fcec42050ab711902df7d75e9ecf4c0f95">权重版本</a>须另行获准下载。</li>
