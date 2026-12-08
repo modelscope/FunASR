@@ -13,8 +13,9 @@ dependency in the Python environment running the wrapper; reinstalling the
 ONNX package does not address the named import failure.
 
 This version also preserves a trailing `@@` word fragment and its timestamp,
-keeps English `I` consistent between SentencePiece text and words, and avoids
-duplicating event markers across consecutive SenseVoice event-only segments.
+keeps English `I` consistent between SentencePiece text and words, and fixes
+repeated SenseVoice event markers: when three successive text segments have
+the same event, its marker no longer reappears before the third segment.
 These changes format existing model outputs; they do not change the weights.
 
 Version 0.4.11 keeps timestamps independent of padded samples in a batch
@@ -93,20 +94,38 @@ pip install -e ./
 
 #### Paraformer
 
- ```python
-from funasr_onnx import Paraformer
+To transcribe one local WAV on CPU, start with an already exported **offline
+Paraformer** model directory and a short recording you have permission to use.
+Replace both quoted paths below. This example selects the unquantized graph;
+it checks the files first so a typo cannot turn into a hub download or export.
+
+```shell
+python - "/absolute/path/to/paraformer" "/absolute/path/to/recording.wav" <<'PY'
 from pathlib import Path
+import sys
 
-model_dir = "damo/speech_paraformer-large_asr_nat-zh-cn-16k-common-vocab8404-pytorch"
-model = Paraformer(model_dir, batch_size=1, quantize=True)
+from funasr_onnx import Paraformer
 
-wav_path = ['{}/.cache/modelscope/hub/damo/speech_paraformer-large_asr_nat-zh-cn-16k-common-vocab8404-pytorch/example/asr_example.wav'.format(Path.home())]
+model_dir, wav = (Path(arg).expanduser().resolve() for arg in sys.argv[1:])
+for path in [model_dir / name for name in ("model.onnx", "config.yaml", "am.mvn", "tokens.json")] + [wav]:
+    if not path.is_file():
+        sys.exit(f"Missing local file: {path}")
 
-result = model(wav_path)
-print(result)
- ```
+model = Paraformer(str(model_dir), batch_size=1, device_id=-1, quantize=False)
+rows = model([str(wav)])
+if len(rows) != 1 or "preds" not in rows[0]:
+    sys.exit("Expected one prediction for one input WAV")
+print(rows[0]["preds"])
+PY
+```
 
-- `model_dir`: model_name in modelscope or local path downloaded from modelscope. If the local path is set, it should contain `model.onnx`, `config.yaml`, `am.mvn`
+Success means the wrapper returned one prediction for the recording; its text
+depends on the audio and model. A missing-file message is an input error:
+correct the path or supply the matching export, rather than retrying.
+For a quantized export, check for `model_quant.onnx` instead of `model.onnx`
+and set `quantize=True` in the constructor.
+
+- `model_dir`: a hub model ID or a local export directory. Only the local-directory path is used above.
 - `batch_size`: `1` (Default), the batch size duration inference
 - `device_id`: `-1` (Default), infer on CPU. If you want to infer with GPU, set it to gpu_id (Please make sure that you have install the onnxruntime-gpu)
 - `quantize`: `False` (Default), load the model of `model.onnx` in `model_dir`. If set `True`, load the model of `model_quant.onnx` in `model_dir`
