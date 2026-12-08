@@ -380,7 +380,10 @@ async def ws_serve(websocket, path=None):
     if path is None:
         path = getattr(websocket, "path", None)
     frames = []
-    frames_asr = []
+    # Stream byte offset of frames[0]; VAD times map to offsets in this stream.
+    frames_offset = 0
+    # Stream byte offset where the open speech segment starts, or None.
+    segment_start = None
     frames_asr_online = []
     pending_offline_audio = []
     global websocket_users
@@ -402,7 +405,6 @@ async def ws_serve(websocket, path=None):
 
     websocket.chunk_interval = 10
     websocket.vad_pre_idx = 0
-    speech_start = False
     speech_end_i = -1
     online_needs_finalization = False
     session_errors = []
@@ -422,17 +424,16 @@ async def ws_serve(websocket, path=None):
 
     print("new user connected", flush=True)
 
-    def frames_since(buffered_frames, start_ms, duration_ms):
-        """Return the buffered frames that cover audio from VAD time start_ms.
+    def stream_offset(vad_ms):
+        """Byte offset of VAD time vad_ms in the mono 16-bit input stream."""
+        return int(round(vad_ms * websocket.audio_fs / 1000)) * 2
 
-        Round up, so the frame that contains start_ms is kept even when the
-        start falls inside the chunk that has just been received.
-        """
-        if duration_ms > 0:
-            beg_bias = -(-(websocket.vad_pre_idx - start_ms) // duration_ms)
-        else:
-            beg_bias = 0
-        return list(buffered_frames[-beg_bias:]) if beg_bias > 0 else []
+    def stream_audio(start, end=None):
+        """Return input bytes [start, end) that are still buffered in frames."""
+        buffered = b"".join(frames)
+        lo = max(start - frames_offset, 0)
+        hi = len(buffered) if end is None else max(end - frames_offset, lo)
+        return buffered[lo:hi]
 
     def record_error(message):
         if message not in session_errors:
@@ -457,13 +458,15 @@ async def ws_serve(websocket, path=None):
         online_needs_finalization = False
 
     async def finish_input(send_end_ack):
-        nonlocal frames, frames_asr, frames_asr_online, pending_offline_audio
-        nonlocal speech_start, speech_end_i, online_needs_finalization
+        nonlocal frames, frames_offset, segment_start, frames_asr_online
+        nonlocal pending_offline_audio, speech_end_i, online_needs_finalization
 
         await finalize_online_segment()
 
         if websocket.mode in ("2pass", "offline"):
-            audio_in = b"".join(frames_asr)
+            audio_in = b""
+            if segment_start is not None:
+                audio_in = stream_audio(segment_start)
             if not audio_in:
                 audio_in = b"".join(pending_offline_audio)
 
@@ -490,10 +493,10 @@ async def ws_serve(websocket, path=None):
         errors = list(session_errors)
 
         frames = []
-        frames_asr = []
+        frames_offset = 0
+        segment_start = None
         frames_asr_online = []
         pending_offline_audio = []
-        speech_start = False
         speech_end_i = -1
         online_needs_finalization = False
         websocket.vad_pre_idx = 0
@@ -515,6 +518,50 @@ async def ws_serve(websocket, path=None):
             session_errors.clear()
         elif errors:
             raise RuntimeError("; ".join(errors))
+
+    async def close_segment(end, reason):
+        """Send input [segment_start, end) to the offline model and reset state.
+
+        end is a stream byte offset, or None for all buffered audio.
+        """
+        nonlocal segment_start, frames_asr_online, pending_offline_audio
+        nonlocal online_needs_finalization
+
+        await finalize_online_segment()
+
+        if websocket.mode in ("2pass", "offline"):
+            audio_in = b""
+            if segment_start is not None:
+                audio_in = stream_audio(segment_start, end)
+            if not audio_in and reason == "vad_end":
+                audio_in = b"".join(pending_offline_audio)
+
+            # 保存 wav：放线程池，避免磁盘 IO 卡 loop
+            if websocket.save_offline_segments and audio_in:
+                try:
+                    await run_blocking(
+                        save_offline_wav_segment_sync,
+                        websocket,
+                        audio_in,
+                        reason,
+                        sem=SEM_WAV,
+                    )
+                except Exception as e:
+                    print("[SAVE_OFFLINE_SEG] async failed:", e)
+
+            if audio_in:
+                try:
+                    await async_asr(websocket, audio_in)
+                    pending_offline_audio = []
+                except Exception as e:
+                    print("error in asr offline:", e)
+                    record_error(f"offline inference failed: {e}")
+
+        segment_start = None
+        frames_asr_online = []
+        websocket.status_dict_asr_online["cache"] = {}
+        websocket.status_dict_asr_online["is_final"] = False
+        online_needs_finalization = False
 
     try:
         async for message in websocket:
@@ -628,70 +675,46 @@ async def ws_serve(websocket, path=None):
                         record_error(f"online inference failed: {e}")
                 frames_asr_online = []
 
-            if speech_start:
-                frames_asr.append(pcm)
-
             # vad online
             try:
-                speech_start_i, speech_end_i, next_start_i = await async_vad(websocket, pcm)
+                boundaries = await async_vad(websocket, pcm)
             except Exception as e:
                 print("error in vad:", e)
                 record_error(f"vad inference failed: {e}")
-                speech_start_i, speech_end_i, next_start_i = -1, -1, -1
-
-            if speech_start_i != -1:
-                speech_start = True
-                frames_asr = frames_since(frames, speech_start_i, duration_ms)
+                boundaries = []
 
             # ========== 3) 2pass：离线阶段触发点 ==========
-            if (speech_end_i != -1) or (not websocket.is_speaking):
-                await finalize_online_segment()
-
-                if websocket.mode in ("2pass", "offline"):
-                    audio_in = b"".join(frames_asr)
-                    if not audio_in and speech_end_i != -1:
-                        audio_in = b"".join(pending_offline_audio)
-                    reason = "vad_end" if speech_end_i != -1 else "not_speaking"
-
-                    # 保存 wav：放线程池，避免磁盘 IO 卡 loop
-                    if websocket.save_offline_segments and audio_in:
-                        try:
-                            await run_blocking(
-                                save_offline_wav_segment_sync,
-                                websocket,
-                                audio_in,
-                                reason,
-                                sem=SEM_WAV,
-                            )
-                        except Exception as e:
-                            print("[SAVE_OFFLINE_SEG] async failed:", e)
-
-                    if audio_in:
-                        try:
-                            await async_asr(websocket, audio_in)
-                            pending_offline_audio = []
-                        except Exception as e:
-                            print("error in asr offline:", e)
-                            record_error(f"offline inference failed: {e}")
-
-                frames_asr = []
-                speech_start = False
-                frames_asr_online = []
-                websocket.status_dict_asr_online["cache"] = {}
-                websocket.status_dict_asr_online["is_final"] = False
-                online_needs_finalization = False
-                speech_end_i = -1
-
-                if not websocket.is_speaking:
-                    websocket.vad_pre_idx = 0
-                    frames = []
-                    websocket.status_dict_vad["cache"] = {}
+            # One chunk can carry several boundaries, e.g. the end of one segment
+            # and the start of the next, or two complete segments. Consume them
+            # in order and cut the audio at the sample each boundary names.
+            segment_closed = False
+            for kind, vad_ms in boundaries:
+                if kind == "start":
+                    segment_start = stream_offset(vad_ms)
                 else:
-                    frames = frames[-20:]
-                    if next_start_i != -1:
-                        # The same chunk opened the next segment; keep its audio.
-                        speech_start = True
-                        frames_asr = frames_since(frames, next_start_i, duration_ms)
+                    await close_segment(stream_offset(vad_ms), "vad_end")
+                    segment_closed = True
+
+            if not websocket.is_speaking:
+                await close_segment(None, "not_speaking")
+                websocket.vad_pre_idx = 0
+                frames = []
+                frames_offset = 0
+                websocket.status_dict_vad["cache"] = {}
+            elif segment_closed:
+                # Keep a short history for a start reported in the past, but
+                # never drop audio of a segment that is still open.
+                keep = len(frames) - 20
+                if segment_start is not None:
+                    offset = frames_offset
+                    for index, frame in enumerate(frames):
+                        if offset + len(frame) > segment_start:
+                            keep = min(keep, index)
+                            break
+                        offset += len(frame)
+                for frame in frames[: max(keep, 0)]:
+                    frames_offset += len(frame)
+                frames = frames[max(keep, 0) :]
 
     except websockets.ConnectionClosed:
         print("ConnectionClosed...", websocket_users, flush=True)
@@ -721,33 +744,25 @@ async def async_vad(websocket, audio_in: bytes):
     # model_vad.generate 是阻塞的，必须 offload
     out = await run_blocking(_generate_sync, model_vad, audio_in, websocket.status_dict_vad, sem=SEM_VAD)
     segments_result = out[0].get("value", [])
-    return _vad_events(segments_result)
+    return _vad_boundaries(segments_result)
 
 
-def _vad_events(segments_result):
-    """Collapse the streaming VAD segments of one audio chunk into server events.
+def _vad_boundaries(segments_result):
+    """List the speech boundaries of one chunk's streaming VAD output in order.
 
-    A chunk can close one segment and open the next, e.g. ``[[-1, e1], [b2, -1]]``
-    when the VAD splits a long utterance at ``max_single_segment_time`` or when a
-    client sends large audio messages. Returns ``(speech_start, speech_end,
-    next_start)``: the start of the first segment (if it begins in this chunk),
-    the end of the last closed segment, and the start of a segment that is still
-    open after that end. Missing values are -1.
+    Each segment is ``[beg, end]`` in ms, with -1 for a boundary outside this
+    chunk. A chunk can hold several segments, e.g. ``[[-1, e1], [b2, -1]]`` when
+    the VAD splits a long utterance at ``max_single_segment_time``, or
+    ``[[-1, e1], [b2, e2]]`` when a large audio message holds two utterances.
+    Returns ``[("start", ms) | ("end", ms), ...]`` so no boundary is lost.
     """
-    speech_start = -1
-    speech_end = -1
-    next_start = -1
-    if not segments_result:
-        return speech_start, speech_end, next_start
-    if segments_result[0][0] != -1:
-        speech_start = segments_result[0][0]
+    boundaries = []
     for beg, end in segments_result:
+        if beg != -1:
+            boundaries.append(("start", beg))
         if end != -1:
-            speech_end = end
-    last_beg, last_end = segments_result[-1]
-    if speech_end != -1 and last_end == -1 and last_beg != -1:
-        next_start = last_beg
-    return speech_start, speech_end, next_start
+            boundaries.append(("end", end))
+    return boundaries
 
 
 def _sv_and_match_sync(audio_in: bytes, reload_sec: int, fs: int = 16000):
