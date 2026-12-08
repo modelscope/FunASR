@@ -115,7 +115,12 @@ model = Paraformer(str(model_dir), batch_size=1, device_id=-1, quantize=False)
 rows = model([str(wav)])
 if len(rows) != 1 or "preds" not in rows[0]:
     sys.exit("Expected one prediction for one input WAV")
-print(rows[0]["preds"])
+# Standard exports return (text, words); timestamp exports return text here.
+prediction = rows[0]["preds"]
+text = prediction[0] if isinstance(prediction, tuple) else prediction
+if not isinstance(text, str):
+    sys.exit("Expected transcript text in the prediction")
+print(text)
 PY
 ```
 
@@ -126,14 +131,18 @@ For a quantized export, check for `model_quant.onnx` instead of `model.onnx`
 and set `quantize=True` in the constructor.
 
 - `model_dir`: a hub model ID or a local export directory. Only the local-directory path is used above.
-- `batch_size`: `1` (Default), the batch size duration inference
+- `batch_size`: number of input recordings processed together (integer; default `1`), not a duration.
 - `device_id`: `-1` (Default), infer on CPU. If you want to infer with GPU, set it to gpu_id (Please make sure that you have install the onnxruntime-gpu)
 - `quantize`: `False` (Default), load the model of `model.onnx` in `model_dir`. If set `True`, load the model of `model_quant.onnx` in `model_dir`
 - `intra_op_num_threads`: `4` (Default), sets the number of threads used for intraop parallelism on CPU
 
 Input: wav formt file, support formats: `str, np.ndarray, List[str]`
 
-Output: `List[str]`: recognition result
+Output: a list of result dictionaries, not a list of strings. For a standard
+offline Paraformer graph, `preds` contains `(text, words)`. For a BiCIF graph
+with timestamp outputs, `preds` is the text, and `timestamp` and `raw_tokens`
+are separate fields. Empty text is possible; it is not proof that speech was
+recognized.
 
 #### Paraformer-online
 

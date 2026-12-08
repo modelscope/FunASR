@@ -14,6 +14,7 @@
 | Docker Compose API | 本地 smoke test 或小型内部服务 | [OpenAI API Docker 文档](../examples/openai_api/README_zh.md) | 默认 CPU；容器里使用 CUDA 前需要先适配 CUDA-capable 镜像。 |
 | Kubernetes API | 集群内私有语音 API | [Kubernetes 模板](../examples/openai_api/kubernetes/README_zh.md) | 默认私有 `ClusterIP`；对外开放前补齐鉴权、TLS、网络策略和 GPU 调度。 |
 | Runtime WebSocket 服务 | 实时字幕、会议、客服流式音频 | [Runtime 服务文档](../runtime/readme_cn.md) | 需要中间结果、断句或长连接音频流时选择。 |
+| Python 调用本地 ONNX 模型 | 已有离线 Paraformer 导出目录，想在 CPU 上转写一个 WAV 文件 | [本地 Python 示例](../runtime/python/onnxruntime/README.md#paraformer) | 单独安装 `funasr-onnx`，准备好模型图及配套的配置、特征归一化文件和词表。安装包不含模型，也不会启动服务。 |
 | ONNX/C++ Runtime | 高并发 CPU 服务或嵌入式实时 ASR | [ONNX Runtime 文档](../runtime/onnxruntime/readme.md) | 如果延迟和并发已经验证，不要轻易替换；固定业务词优先做文本后处理。 |
 | vLLM 加速 | Fun-ASR-Nano 原生文件转写或 split-engine LLM 解码 | [官方原生验证](./vllm_official_native_validation_zh.md)；[split-engine 指南](./vllm_guide_zh.md) | 原生路径固定官方 a4362c94 本地快照、vLLM 0.27.1，仅为既有环境功能验证，不是全新安装或容量验证；不适用于非自回归 Paraformer。 |
 | Jev 音频判断 | 多个批次复用同一 `AutoModelVLLM` 实例，处理本地 Choice、Noul 或 Score 请求 | [Jev vLLM 环境与批量推理示例](../examples/qwen_audio_jev/README_zh.md#jev-vllm) | 需要一张支持 BF16 的 NVIDIA GPU 和完整的 Jev 或 Jev-Tiny 本地权重。Tiny 还支持对音频文件每 160 ms 输出一次判断。 |
