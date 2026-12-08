@@ -13,7 +13,7 @@ TOKEN_LIST = ["<blank>", "<s>", "</s>", "<unk>"] + CHARS
 PERIOD_AFTER = set(CHARS[9::10])  # every tenth character ends a sentence
 
 
-def _tiny_streaming_punc_model():
+def _tiny_streaming_punc_model(punc_list=PUNC_LIST):
     model = CTTransformerStreaming(
         encoder="SANMVadEncoder",
         encoder_conf={
@@ -31,29 +31,30 @@ def _tiny_streaming_punc_model():
             "padding_idx": 0,
         },
         vocab_size=len(TOKEN_LIST),
-        punc_list=PUNC_LIST,
+        punc_list=punc_list,
         embed_unit=8,
         att_unit=8,
-        sentence_end_id=3,
+        sentence_end_id=punc_list.index("。"),
     ).eval()
 
     def punc_forward(text, text_lengths, **kwargs):
         # Deterministic punctuation: "。" after the marked characters.
-        scores = torch.zeros(1, text.shape[1], len(PUNC_LIST))
-        scores[..., PUNC_LIST.index("_")] = 1.0
+        scores = torch.zeros(1, text.shape[1], len(punc_list))
+        scores[..., punc_list.index("_")] = 1.0
         for t, token_id in enumerate(text[0].tolist()):
             if TOKEN_LIST[token_id] in PERIOD_AFTER:
-                scores[0, t, PUNC_LIST.index("。")] = 2.0
+                scores[0, t, punc_list.index("。")] = 2.0
         return scores, None
 
     model.punc_forward = punc_forward
     return model
 
 
-def _expected_ids(text, last_held_back=True):
-    ids = [3 if c in PERIOD_AFTER else 1 for c in text]
+def _expected_ids(text, punc_list=PUNC_LIST, last_held_back=True):
+    period, none = punc_list.index("。"), punc_list.index("_")
+    ids = [period if c in PERIOD_AFTER else none for c in text]
     if last_held_back:
-        ids[-1] = 1
+        ids[-1] = none
     return ids
 
 
@@ -86,6 +87,24 @@ class TestCTTransformerStreamingPuncArray(unittest.TestCase):
 
         self.assertEqual(len(result["punc_array"]), len(second))
         self.assertEqual(result["punc_array"].tolist(), _expected_ids(second))
+
+    def test_held_back_final_punctuation_uses_the_no_punctuation_id(self):
+        text = "".join(CHARS[:10])  # the last word is predicted to end with "。"
+        result = self._run(text, {})
+
+        self.assertFalse(result["text"].endswith("。"))
+        self.assertEqual(result["punc_array"].tolist()[-1], PUNC_LIST.index("_"))
+        self.assertEqual(result["punc_array"].tolist(), _expected_ids(text))
+
+    def test_held_back_final_punctuation_with_a_reordered_vocabulary(self):
+        punc_list = ["<unk>", "，", "_", "。", "？", "、"]
+        self.model = _tiny_streaming_punc_model(punc_list)
+        text = "".join(CHARS[:10])
+        result = self._run(text, {})
+
+        self.assertFalse(result["text"].endswith("。"))
+        self.assertEqual(result["punc_array"].tolist()[-1], punc_list.index("_"))
+        self.assertEqual(result["punc_array"].tolist(), _expected_ids(text, punc_list))
 
 
 if __name__ == "__main__":

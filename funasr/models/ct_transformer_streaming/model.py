@@ -218,7 +218,7 @@ class CTTransformerStreaming(CTTransformer):
             sentence_punc_list_out[-1] = "_"
             # The trailing punctuation is held back until the next call.
             if new_punc_ids:
-                new_punc_ids[-1] = 1  # "_": no punctuation
+                new_punc_ids[-1] = self.punc_list.index("_")
         punc_array = torch.tensor(new_punc_ids, dtype=torch.long)
 
         result_i = {"key": key[0], "text": sentence_out, "punc_array": punc_array}
