@@ -103,3 +103,96 @@ def test_stft_inverse_rejects_invalid_input(window, bad_input):
     stft = Stft(n_fft=512, win_length=400, hop_length=160, window=window)
     with pytest.raises(TypeError, match="Invalid input type"):
         stft.inverse(bad_input)
+
+
+@pytest.mark.parametrize("window", ["hann", "povey", None])
+@pytest.mark.parametrize("n_fft,win_length", [(512, 400), (512, 512), (511, 400)])
+@pytest.mark.parametrize("onesided", [True, False])
+@pytest.mark.parametrize("normalized", [False, True])
+def test_stft_librosa_fallback_matches_torch_stft(
+    monkeypatch, window, n_fft, win_length, onesided, normalized
+):
+    torch.manual_seed(4)
+    wavs = torch.randn(2, 1600)
+    ilens = torch.tensor([1600, 1200], dtype=torch.long)
+
+    stft = Stft(
+        n_fft=n_fft,
+        win_length=win_length,
+        hop_length=160,
+        window=window,
+        center=True,
+        onesided=onesided,
+        normalized=normalized,
+    )
+    stft.eval()
+
+    monkeypatch.setattr(torch.backends.mkl, "is_available", lambda: True)
+    expected, expected_lens = stft(wavs, ilens)
+
+    monkeypatch.setattr(torch.backends.mkl, "is_available", lambda: False)
+    actual, actual_lens = stft(wavs, ilens)
+
+    assert torch.equal(actual_lens, expected_lens)
+    assert actual.dtype == expected.dtype
+    assert actual.shape == expected.shape
+    assert torch.allclose(actual, expected, atol=1e-4)
+
+
+@pytest.mark.parametrize("dtype", [torch.float32, torch.float64])
+@pytest.mark.parametrize("center", [True, False])
+def test_stft_librosa_fallback_multichannel_dtype_and_grad_input(monkeypatch, dtype, center):
+    torch.manual_seed(5)
+    wavs = torch.randn(2, 1600, 3, dtype=dtype, requires_grad=True)
+    ilens = torch.tensor([1600, 1200], dtype=torch.long)
+
+    stft = Stft(
+        n_fft=512,
+        win_length=400,
+        hop_length=160,
+        window="povey",
+        center=center,
+        normalized=True,
+    )
+    stft.eval()
+
+    monkeypatch.setattr(torch.backends.mkl, "is_available", lambda: True)
+    expected, expected_lens = stft(wavs, ilens)
+
+    monkeypatch.setattr(torch.backends.mkl, "is_available", lambda: False)
+    actual, actual_lens = stft(wavs, ilens)
+
+    atol = 1e-11 if dtype == torch.float64 else 1e-4
+    assert torch.equal(actual_lens, expected_lens)
+    assert actual.dtype == dtype
+    assert torch.allclose(actual, expected, atol=atol)
+
+
+def test_stft_librosa_fallback_training_mode_raises(monkeypatch):
+    wavs = torch.randn(1, 1600)
+    stft = Stft(n_fft=512, win_length=400, hop_length=160, window="hann")
+    stft.train()
+    monkeypatch.setattr(torch.backends.mkl, "is_available", lambda: False)
+
+    with pytest.raises(NotImplementedError, match="training mode"):
+        stft(wavs)
+
+
+def test_stft_librosa_fallback_rectangular_window_ignores_default_device(monkeypatch):
+    if not hasattr(torch.device("cpu"), "__enter__"):
+        pytest.skip("torch.device context manager is not available in this PyTorch version")
+
+    torch.manual_seed(0)
+    wavs = torch.randn(2, 256)
+    stft = Stft(n_fft=64, win_length=40, hop_length=13, window=None).eval()
+    monkeypatch.setattr(torch.backends.mkl, "is_available", lambda: False)
+
+    expected, expected_lens = stft(wavs)
+    with torch.device("meta"):
+        actual, actual_lens = stft(wavs)
+
+    assert expected_lens is None
+    assert actual_lens is None
+    assert actual.device == expected.device
+    assert actual.dtype == expected.dtype
+    assert torch.equal(actual, expected)
