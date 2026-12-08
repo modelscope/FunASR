@@ -324,17 +324,16 @@ class SeacoParaformer(BiCifParaformer, Paraformer):
                 hotword_scores = self.seaco_decoder.forward_asf6(
                     contextual_info, _contextual_length, decoder_hidden, ys_pad_lens
                 )
-                hotword_scores = hotword_scores[0].sum(0).sum(0)
+                # rank hotwords per utterance, leaving out padded token positions
+                token_pad_mask = make_pad_mask(ys_pad_lens, maxlen=hotword_scores.shape[2])
+                token_pad_mask = token_pad_mask[:, :, None].to(hotword_scores.device)
+                hotword_scores = hotword_scores.sum(1).masked_fill(token_pad_mask, 0).sum(1)
                 # hotword_scores /= torch.sqrt(torch.tensor(hw_lengths)[:-1].float()).to(hotword_scores.device)
-                dec_filter = torch.topk(hotword_scores, min(nfilter, num_hot_word - 1))[1].tolist()
-                add_filter = dec_filter
-                add_filter.append(len(hw_list_pad) - 1)
+                # Reserve the final no-bias entry; only genuine hotwords compete for top-k.
+                dec_filter = hotword_scores[:, :-1].topk(nfilter, dim=-1).indices
+                no_bias = dec_filter.new_full((dec_filter.shape[0], 1), len(hw_list_pad) - 1)
                 # filter hotword embedding
-                selected = selected[add_filter]
-                # again
-                contextual_info = (
-                    selected.squeeze(0).repeat(encoder_out.shape[0], 1, 1).to(encoder_out.device)
-                )
+                contextual_info = selected[torch.cat([dec_filter, no_bias], dim=1)]
                 num_hot_word = contextual_info.shape[1]
                 _contextual_length = (
                     torch.Tensor([num_hot_word])
