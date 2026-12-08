@@ -96,6 +96,8 @@ def parse_context_length(data_list: list, data_type: str, id=0):
         pbar.update(1)
         pbar.set_description(f"cpu: {id}")
         lines = line.strip().split(maxsplit=1)
+        if not lines:
+            continue
         key = lines[0]
         line = lines[1] if len(lines) > 1 else ""
         line = line.strip()

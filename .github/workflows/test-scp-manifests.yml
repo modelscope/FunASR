@@ -1,0 +1,31 @@
+name: Validate SCP manifests
+on:
+  pull_request:
+    paths:
+      - funasr/datasets/audio_datasets/scp2jsonl.py
+      - funasr/datasets/audio_datasets/scp2len.py
+      - tests/test_scp_parse_blank_lines.py
+      - .github/workflows/test-scp-manifests.yml
+  push:
+    branches: [main]
+    paths:
+      - funasr/datasets/audio_datasets/scp2jsonl.py
+      - funasr/datasets/audio_datasets/scp2len.py
+      - tests/test_scp_parse_blank_lines.py
+      - .github/workflows/test-scp-manifests.yml
+permissions:
+  contents: read
+jobs:
+  scp-manifests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install pytest
+      - run: python -m pytest -q tests/test_scp_parse_blank_lines.py
