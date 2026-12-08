@@ -1,3 +1,4 @@
+import array
 import ast
 import asyncio
 import json
@@ -78,7 +79,13 @@ def _server_namespace(
 
     async def async_vad(websocket, pcm):
         vad_calls.append(pcm)
-        return next(vad_results, (0, -1))
+        speech_start, speech_end = next(vad_results, (0, -1))
+        boundaries = []
+        if speech_start != -1:
+            boundaries.append(("start", speech_start))
+        if speech_end != -1:
+            boundaries.append(("end", speech_end))
+        return boundaries
 
     async def async_asr(websocket, audio):
         asr_calls.append(audio)
@@ -759,3 +766,165 @@ def test_readme_documents_file_completion_acknowledgement():
     assert '"is_speaking": false, "is_end": true' in readme
     assert '"is_end": true, "is_final": true' in readme
     assert '"is_final": false, "error"' in readme
+
+
+def _load_function(path, name, namespace):
+    tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+    function = next(
+        node
+        for node in tree.body
+        if isinstance(node, ast.FunctionDef) and node.name == name
+    )
+    exec(
+        compile(ast.Module(body=[function], type_ignores=[]), str(path), "exec"),
+        namespace,
+    )
+    return namespace[name]
+
+
+@pytest.mark.parametrize(
+    "segments, expected",
+    [
+        ([], []),
+        ([[240, -1]], [("start", 240)]),
+        ([[-1, 3250]], [("end", 3250)]),
+        ([[100, 900]], [("start", 100), ("end", 900)]),
+        # Streaming FSMN VAD output for one chunk in which a long utterance is
+        # split at max_single_segment_time: one segment ends, the next begins.
+        ([[-1, 3250], [3250, -1]], [("end", 3250), ("start", 3250)]),
+        ([[100, 900], [1200, -1]], [("start", 100), ("end", 900), ("start", 1200)]),
+        # Two closed intervals in one chunk: both ends are kept, in order.
+        ([[-1, 700], [850, 1050]], [("end", 700), ("start", 850), ("end", 1050)]),
+    ],
+)
+def test_vad_boundaries_keep_every_boundary_of_a_chunk_in_order(segments, expected):
+    vad_boundaries = _load_function(SERVER_PATH, "_vad_boundaries", {})
+
+    assert vad_boundaries(segments) == expected
+
+
+PACKET_MS = 600
+BYTES_PER_MS = 16000 * 2 // 1000  # mono 16 kHz, 16-bit PCM
+
+
+def _ms(start_ms, end_ms):
+    return slice(start_ms * BYTES_PER_MS, end_ms * BYTES_PER_MS)
+
+
+def _run_with_raw_vad(mode, pcm, raw_vad_outputs):
+    """Run ws_serve with the real async_vad and duration calculation.
+
+    raw_vad_outputs holds the streaming VAD "value" for each packet; the ASR
+    stubs record the exact bytes they receive.
+    """
+    packet_bytes = PACKET_MS * BYTES_PER_MS
+    packets = [pcm[i : i + packet_bytes] for i in range(0, len(pcm), packet_bytes)]
+    config = {
+        "mode": mode,
+        "chunk_interval": 10,
+        "audio_fs": 16000,
+        "wav_name": "sample",
+        "is_speaking": True,
+        "chunk_size": [5, 10, 5],
+    }
+    incoming = [
+        json.dumps(config),
+        *packets,
+        json.dumps({"is_speaking": False, "is_end": True}),
+    ]
+    raw_vad_outputs = iter(raw_vad_outputs)
+
+    async def run_blocking(fn, *args, sem=None, **kwargs):
+        return [{"value": next(raw_vad_outputs, [])}]
+
+    asr_calls = []
+    online_calls = []
+    namespace = _server_namespace(asr_calls, online_calls)
+    namespace.update(
+        run_blocking=run_blocking, _generate_sync=None, model_vad=None, SEM_VAD=None
+    )
+    tree = ast.parse(SERVER_PATH.read_text(encoding="utf-8"))
+    for helper in ("_pcm_duration_ms", "_vad_boundaries"):
+        if any(getattr(node, "name", None) == helper for node in tree.body):
+            _load_function(SERVER_PATH, helper, namespace)
+    namespace["async_vad"] = _load_async_function(SERVER_PATH, "async_vad", namespace)
+    ws_serve = _load_async_function(SERVER_PATH, "ws_serve", namespace)
+    websocket = FakeWebSocket(incoming)
+
+    asyncio.run(ws_serve(websocket))
+
+    sent = [json.loads(message) for message in websocket.sent]
+    assert sent[-1]["is_end"] is True and sent[-1]["is_final"] is True
+    return asr_calls
+
+
+def _distinct_pcm(duration_ms):
+    # Every sample differs, so a duplicated or missing sample changes the bytes.
+    samples = array.array("h", range(duration_ms * 16))
+    if sys.byteorder != "little":
+        samples.byteswap()
+    return samples.tobytes()
+
+
+def _intervals_ms(pcm, calls):
+    """Name each ASR input by the [start, end) ms interval of pcm it equals."""
+    intervals = []
+    for audio in calls:
+        start = pcm.find(audio) if audio else -1
+        if start < 0 or start % BYTES_PER_MS or len(audio) % BYTES_PER_MS:
+            intervals.append(("not a slice of the input", len(audio)))
+        else:
+            intervals.append(
+                (start // BYTES_PER_MS, (start + len(audio)) // BYTES_PER_MS)
+            )
+    return intervals
+
+
+@pytest.mark.parametrize("mode", ["offline", "2pass"])
+def test_vad_split_inside_a_packet_sends_each_sample_once(mode):
+    pcm = _distinct_pcm(1800)
+    # 600 ms packets. Speech starts at 0; the second packet closes the segment
+    # at 850 ms and opens the next one at the same point; input ends at 1800 ms.
+    asr_calls = _run_with_raw_vad(
+        mode, pcm, [[[0, -1]], [[-1, 850], [850, -1]], []]
+    )
+
+    assert _intervals_ms(pcm, asr_calls) == [(0, 850), (850, 1800)]
+    assert asr_calls == [pcm[_ms(0, 850)], pcm[_ms(850, 1800)]]
+    assert b"".join(asr_calls) == pcm
+
+
+@pytest.mark.parametrize("mode", ["offline", "2pass"])
+def test_two_closed_intervals_in_one_packet_are_sent_separately(mode):
+    pcm = _distinct_pcm(1200)
+    # With an utterance already open, one VAD result closes it at 700 ms and
+    # reports a second complete interval [850, 1050) in the same packet.
+    asr_calls = _run_with_raw_vad(
+        mode, pcm, [[[0, -1]], [[-1, 700], [850, 1050]]]
+    )
+
+    assert _intervals_ms(pcm, asr_calls) == [(0, 700), (850, 1050)]
+    assert asr_calls == [pcm[_ms(0, 700)], pcm[_ms(850, 1050)]]
+
+
+@pytest.mark.parametrize("mode", ["offline", "2pass"])
+def test_vad_split_at_a_packet_edge_sends_each_sample_once(mode):
+    pcm = _distinct_pcm(1800)
+    asr_calls = _run_with_raw_vad(
+        mode, pcm, [[[0, -1]], [[-1, 1200], [1200, -1]], []]
+    )
+
+    assert _intervals_ms(pcm, asr_calls) == [(0, 1200), (1200, 1800)]
+    assert asr_calls == [pcm[_ms(0, 1200)], pcm[_ms(1200, 1800)]]
+    assert b"".join(asr_calls) == pcm
+
+
+@pytest.mark.parametrize("mode", ["offline", "2pass"])
+def test_vad_start_inside_a_packet_is_sliced_at_its_sample(mode):
+    pcm = _distinct_pcm(1800)
+    asr_calls = _run_with_raw_vad(
+        mode, pcm, [[[250, -1]], [], [[-1, 1500]]]
+    )
+
+    assert _intervals_ms(pcm, asr_calls) == [(250, 1500)]
+    assert asr_calls == [pcm[_ms(250, 1500)]]
