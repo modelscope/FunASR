@@ -13,6 +13,30 @@ import pytest
 EXAMPLE = Path(__file__).resolve().parents[1] / "examples" / "qwen_audio_jev"
 
 
+@pytest.mark.parametrize("mask", ["3", "GPU-12345678-1234-1234-1234-123456789abc"])
+@pytest.mark.parametrize("guide", ["README.md", "README_zh.md"])
+def test_setup_preserves_allocated_device(guide, mask, tmp_path):
+    blocks = re.findall(r"^```bash\n(.*?)^```", (EXAMPLE / guide).read_text(encoding="utf-8"), re.M | re.S)
+    setups = [block for block in blocks if "git clone" in block]
+    assert len(setups) == 2  # native and vLLM
+    activate = tmp_path / ".venv-jev-vllm/bin/activate"
+    activate.parent.mkdir(parents=True)
+    activate.touch()
+    # Run the shell logic, replacing external tools so no GPU or download is needed.
+    stubs = """python3.12() { :; }
+git() { :; }
+ffmpeg() { :; }
+python() { printf '%s\\n' "$CUDA_VISIBLE_DEVICES" >> observed; }
+"""
+    for block in setups:
+        observed = tmp_path / "observed"
+        subprocess.run(["bash", "-c", stubs + block], cwd=tmp_path, check=True,
+                       env={"PATH": "/usr/bin:/bin", "JEV_DEVICE": "cuda:0",
+                            "CUDA_VISIBLE_DEVICES": mask}, timeout=10)
+        assert set(observed.read_text().splitlines()) == {mask}
+        observed.unlink()
+
+
 @pytest.mark.parametrize("guide", ["README.md", "README_zh.md"])
 def test_unprepared_venv_stops_before_fetching_source(guide, tmp_path):
     blocks = re.findall(r"^```bash\n(.*?)^```", (EXAMPLE / guide).read_text(encoding="utf-8"), re.M | re.S)
