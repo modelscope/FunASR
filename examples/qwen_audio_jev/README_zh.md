@@ -76,6 +76,8 @@ python -c 'import json; r=json.load(open("decision.json")); print(r["decision"][
 
 ## 接到应用里
 
+Choice 题如果需要候选说明，本指南固定的两个 SDK 版本都接受名称到描述的对象，例如 `"criteria": {"zither": "plucked", "bass": null}`。序列化时请保留这个顺序；按键名排序会把 `bass` 移到第一项。纯名称数组并不等价：解析器会把名称本身当作描述。[新版 Jev 的记录数组写法](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/c4ffe59b8062f13853d800922ea9d0415577a62b/docs/input-output.md)可以同时保留顺序和描述，但本指南的两个固定版本都会报 `Choice options must be distinct strings`。
+
 CPU 推理时向 `AutoModel` 显式传入 `device="cpu"` 并使用 Tiny 快照。旧版 Jev 推理程序只支持单卡，需使用上面固定的源码修订。请求了不可用的 CUDA 设备不会自动改跑 CPU。两种设备的结果字段相同，概率值不保证逐位一致。
 
 - SDK：`AutoModel(model="Qwen-Audio-Jev", jev_checkpoint=本地快照路径, device="cuda:0", disable_update=True)`。大小两个版本用同一注册名，差别在快照。本文使用官方推理程序及其固定的 Transformers 5.3.0，不依赖 Transformers 原生集成 PR。完整模型的对应[权重版本](https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev/tree/b75807fcec42050ab711902df7d75e9ecf4c0f95)须另行获准下载。
