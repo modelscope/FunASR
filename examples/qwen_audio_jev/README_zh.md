@@ -29,6 +29,8 @@ esac
 python -m pip install --index-url "https://download.pytorch.org/whl/$wheel_index" torch==2.10.0 torchaudio==2.10.0
 ```
 
+使用 GPU 时，保留调度器或容器设置的 `CUDA_VISIBLE_DEVICES`。只分到一张卡时，进程内的 `cuda:0` 就是那张卡，即使它在宿主机上是 3 号。在自管机器上，请在启动 Python 前选好有权使用的卡。CPU 用户不需要设置卡号。
+
 在同一个终端继续。以下命令需要下载源码和依赖的许可。FunASR 源码提供适配器，Jev 源码提供推理程序，**两者都不包含权重**。使用包含此示例的 FunASR 源码版本，不要用一次无版本约束的 PyPI 安装代替。
 
 ```bash
@@ -36,7 +38,6 @@ set -eu
 python -c 'import sys; assert sys.prefix != sys.base_prefix and sys.version_info[:2] == (3, 12), "Activate a dedicated Python 3.12 venv"'
 python -c 'import torch, torchaudio'
 if [ "$JEV_DEVICE" = cuda:0 ]; then
-  export CUDA_VISIBLE_DEVICES=0  # 改成分配给你的那一张物理卡
   python -c 'import torch; assert torch.version.cuda and torch.cuda.device_count() == 1 and torch.cuda.is_bf16_supported(), "Check the CUDA pair and allocated GPU"'
 fi
 ffmpeg -version
@@ -91,20 +92,21 @@ CPU 推理时向 `AutoModel` 显式传入 `device="cpu"` 并使用 Tiny 快照�
 
 `AutoModelVLLM` 从完整的 Jev 或 Jev-Tiny 快照加载模型。FunASR 运行音频编码器与适配层，把音频和文本嵌入交给 vLLM 的 Qwen3.5 文本骨干，再取出决策位置的隐藏状态，计算 Choice、Noul 和 Score。
 
-在 Linux 上准备 Git、Python 3.12、FFmpeg 和一张支持 BF16 的 NVIDIA GPU，再进入新目录。以下命令创建独立环境，固定包含该引擎和 CLI 的两个仓库版本。把 `CUDA_VISIBLE_DEVICES` 设为分配给你的卡号。默认参考精度使用 IEEE FP32 矩阵乘法。
+在 Linux 上准备 Git、Python 3.12、FFmpeg 和一张支持 BF16 的 NVIDIA GPU，再进入新目录。以下命令创建独立环境，固定包含该引擎和 CLI 的两个仓库版本。保留调度器分配的单卡可见范围，不要把卡号或 UUID 改成宿主机的 0 号卡。默认参考精度使用 IEEE FP32 矩阵乘法。
 
 ```bash
+set -e
 python3.12 -m venv .venv-jev-vllm
 . .venv-jev-vllm/bin/activate
 git clone https://github.com/QwenAudio/Qwen-Audio-Jev.git Jev-vllm
 git -C Jev-vllm checkout --detach 6b076c1a3ed148116f1ee66ee387e3a197f70b2e
 export JEV_SOURCE="$PWD/Jev-vllm"
-export CUDA_VISIBLE_DEVICES=0
 unset TORCH_ALLOW_TF32_CUBLAS_OVERRIDE
 python -m pip install "vllm==0.19.1" "torch==2.10.0" "torchaudio==2.10.0" \
     "transformers==5.5.4" "openai-whisper==20250625"
 python -m pip install "funasr @ git+https://github.com/modelscope/FunASR.git@7f3736a451c719c06eb5c2d33ea3ad44dabf2ac9" -e "$JEV_SOURCE"
 python -m pip check
+python -c 'import torch; assert torch.cuda.device_count() == 1 and torch.cuda.is_bf16_supported(), "Expected one allocated BF16-capable GPU"'
 ```
 
 运行 `export JEV_CHECKPOINT=/绝对路径/jev-tiny`，将路径替换为上文准备好的完整 Tiny 快照。首次加载会逐分片提取文本权重。请在快照之外为缓存预留 Tiny 约 1.4 GiB 或完整版约 63.6 GiB，另加分词器和配置文件。默认缓存位于 `$XDG_CACHE_HOME/funasr/jev-backbone`，未设置 `XDG_CACHE_HOME` 时位于 `~/.cache/funasr/jev-backbone`。可通过构造参数 `backbone_cache_dir` 指定目录。
