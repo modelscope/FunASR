@@ -237,10 +237,13 @@ async def record_from_scp(chunk_begin, chunk_size, completion_queue):
         wavs = wavs[chunk_begin: chunk_begin + chunk_size]
 
     for wav in wavs:
-        wav_splits = wav.strip().split()
-
-        wav_name = wav_splits[0] if len(wav_splits) > 1 else "demo"
-        wav_path = wav_splits[1] if len(wav_splits) > 1 else wav_splits[0]
+        if args.audio_in.endswith(".scp"):
+            fields = wav.strip().split(maxsplit=1)
+            if not fields:
+                raise ValueError("empty file entry in SCP manifest")
+            wav_name, wav_path = fields if len(fields) == 2 else ("demo", fields[0])
+        else:
+            wav_name, wav_path = "demo", wav
         if not len(wav_path.strip()) > 0:
             continue
 

@@ -41,12 +41,16 @@ python funasr_wss_server.py --port 10095
 
 ## For the client
 
-Install the requirements for client
+In a separate terminal, start at the root of your FunASR checkout. For the
+file client, use an active Python environment and install its WebSocket
+dependency (this may download a package; it does not download model weights):
 ```shell
-git clone https://github.com/modelscope/FunASR.git && cd FunASR
-cd funasr/runtime/python/websocket
-pip install -r requirements_client.txt
+cd runtime/python/websocket
+python -m pip install websockets
 ```
+Only the microphone examples below require PyAudio; for microphone input
+install the additional client requirements from `requirements_client.txt`.
+
 If you want infer from videos, you should install `ffmpeg`
 ```shell
 apt-get install -y ffmpeg #ubuntu
@@ -65,7 +69,7 @@ python funasr_wss_client.py \
 --chunk_size ["5,10,5"=600ms, "8,8,4"=480ms] \
 --chunk_interval [duration of send chunk_size/chunk_interval] \
 --words_max_print [max number of words to print] \
---audio_in [if set, loadding from wav.scp, else recording from mircrophone] \
+--audio_in [single audio path or SCP manifest; omit for microphone input] \
 --output_dir [if set, write the results to output_dir] \
 --mode [`online` for streaming asr, `offline` for non-streaming, `2pass` for unifying streaming and non-streaming asr] \
 --thread_num [thread_num for send data] \
@@ -77,6 +81,30 @@ When `--audio_in` is set, the client sends `{"is_speaking": false, "is_end": tru
 In file mode, check the command's exit status before consuming the results: it exits with status 1 if any file worker fails, including a rejected or missing final acknowledgement. With an SCP list, other workers may already have saved successful results. Inspect the failed worker's error before retrying individual files.
 
 #### Usage examples
+
+**Send one WAV file.** Use a recording you have permission to send, in
+16 kHz mono 16-bit PCM WAV format. From the client directory above, set
+`WAV` to the actual file and `PORT` to the port of an already-running local
+server. This example uses a non-TLS server on loopback; use `--ssl 1` for
+the default TLS server. Only send audio to a server you trust.
+
+```shell
+WAV="./recordings/team meeting.wav"
+PORT="${PORT:-10095}"
+python funasr_wss_client.py --host 127.0.0.1 --port "$PORT" --ssl 0 \
+  --mode offline --audio_in "$WAV" --output_dir ./results
+```
+
+A successful final acknowledgement lets the command exit with status 0.
+For this single-file command, nonempty text replies are appended to
+`./results/text.0_0`; an acknowledgement alone does not guarantee text.
+Use a fresh results directory to avoid mixing runs. On failure, check stderr.
+
+For a batch, pass a `.scp` file.
+In each line put a recording ID, whitespace, then the full path, for example
+`meeting01 ./recordings/team meeting.wav` (no shell quotes inside the list).
+Relative audio paths are resolved from the client's working directory.
+
 ##### ASR offline client
 Recording from mircrophone
 ```shell
