@@ -2,6 +2,10 @@
 
 Generate SRT/VTT subtitles from audio/video files.
 
+Already have a native offline JSONL result with sentence timestamps? Use the
+[JSONL-to-SRT example](../../runtime/docs/onnxruntime_binary_output.md#convert-a-single-recording-to-srt-no-python)
+instead. It does not rerun recognition or require Python.
+
 ## Usage
 
 ```bash
