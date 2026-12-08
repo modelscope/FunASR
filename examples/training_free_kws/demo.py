@@ -205,7 +205,7 @@ def run_custom_wav_demo(args: argparse.Namespace) -> None:
                 print(f"      -> Exported cropped WAV: {saved}")
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Training-free cross-speaker KWS demo for FunASR.")
     parser.add_argument("--synthetic", action="store_true", help="Zero-download deterministic plumbing smoke test")
     parser.add_argument("--heldout-demo", action="store_true", help="Run bundled CC BY 4.0 held-out speaker WAV demo")
@@ -218,15 +218,36 @@ def main() -> int:
     parser.add_argument("--subspace_npz", help="Optional pre-fitted SpeakerSubspaceProjector .npz path")
     parser.add_argument("--threshold", type=float, default=None, help="Detection cosine threshold")
     parser.add_argument("--export_hits_dir", help="Optional directory to save cropped WAVs for detected spans")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
 
-    if args.enroll_wav and args.query_wav:
+    has_enroll = bool(args.enroll_wav)
+    has_query = bool(args.query_wav)
+    if has_enroll != has_query:
+        parser.error("--enroll_wav and --query_wav must both be provided for custom WAV inference.")
+
+    has_custom = has_enroll and has_query
+    active_modes = [
+        name
+        for name, enabled in (
+            ("--synthetic", args.synthetic),
+            ("--heldout-demo", args.heldout_demo),
+            ("--enroll_wav/--query_wav", has_custom),
+        )
+        if enabled
+    ]
+    if len(active_modes) > 1:
+        parser.error(f"Conflicting demo modes specified: {', '.join(active_modes)}. Choose only one.")
+
+    if not args.heldout_demo and not has_custom:
+        if args.subspace_npz or args.export_hits_dir:
+            parser.error("--subspace_npz and --export_hits_dir require --heldout-demo or --enroll_wav/--query_wav.")
+        run_synthetic_smoke_test()
+        return 0
+
+    if has_custom:
         run_custom_wav_demo(args)
         return 0
-    if args.heldout_demo:
-        run_heldout_demo(args)
-        return 0
-    run_synthetic_smoke_test()
+    run_heldout_demo(args)
     return 0
 
 

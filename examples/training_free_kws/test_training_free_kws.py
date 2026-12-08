@@ -1,3 +1,4 @@
+import subprocess
 import sys
 from pathlib import Path
 
@@ -104,3 +105,32 @@ def test_bundled_calibration_subspace_excludes_heldout_speakers() -> None:
     assert "5911" not in cal_spks
     assert "6126" not in cal_spks
     assert 0.5 < float(meta["calibrated_threshold"]) < 1.0
+
+
+def test_cli_rejects_partial_wav_and_conflicting_modes() -> None:
+    demo_path = str(THIS_DIR / "demo.py")
+
+    for bad_args in (
+        ["--enroll_wav", "reference.wav"],
+        ["--query_wav", "query.wav"],
+        ["--synthetic", "--heldout-demo"],
+        ["--heldout-demo", "--enroll_wav", "a.wav", "--query_wav", "b.wav"],
+    ):
+        res = subprocess.run(
+            [sys.executable, demo_path, *bad_args],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert res.returncode == 2, f"Expected exit 2 for {bad_args}, got {res.returncode}"
+        assert "smoke_phrase" not in res.stdout
+        assert "score=1.000" not in res.stdout
+
+    default_res = subprocess.run(
+        [sys.executable, demo_path],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert default_res.returncode == 0
+    assert "smoke_phrase" in default_res.stdout
