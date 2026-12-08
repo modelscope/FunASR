@@ -74,6 +74,8 @@ python funasr_wss_client.py \
 
 When `--audio_in` is set, the client sends `{"is_speaking": false, "is_end": true}` after the last audio frame. The server flushes pending online and offline inference before replying with `{"is_end": true, "is_final": true}`. If inference fails, the acknowledgement contains `{"is_end": true, "is_final": false, "error": "..."}`. The client waits up to `--result_timeout` seconds for this acknowledgement; the default is 300 seconds.
 
+In file mode, check the command's exit status before consuming the results: it exits with status 1 if any file worker fails, including a rejected or missing final acknowledgement. With an SCP list, other workers may already have saved successful results. Inspect the failed worker's error before retrying individual files.
+
 #### Usage examples
 ##### ASR offline client
 Recording from mircrophone
