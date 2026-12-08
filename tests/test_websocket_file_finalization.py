@@ -517,12 +517,21 @@ def _client_namespace(args, websocket):
     }
 
 
-def test_file_sender_waits_for_protocol_ack_instead_of_fixed_sleep(tmp_path):
-    pcm_path = tmp_path / "sample.pcm"
+@pytest.mark.parametrize("input_kind", ["direct", "direct-space", "scp-space", "scp-unkeyed"])
+def test_file_sender_waits_for_protocol_ack_instead_of_fixed_sleep(tmp_path, input_kind):
+    filename = "sample clip.pcm" if input_kind.endswith("-space") else "sample.pcm"
+    pcm_path = tmp_path / filename
     pcm_path.write_bytes(b"\x01\x00" * 160)
+    audio_in = pcm_path
+    expected_key = "demo"
+    if input_kind.startswith("scp-"):
+        audio_in = tmp_path / "files.scp"
+        expected_key = "clip1" if input_kind == "scp-space" else "demo"
+        prefix = "clip1\t" if input_kind == "scp-space" else ""
+        audio_in.write_text(prefix + str(pcm_path) + "\n", encoding="utf-8")
     websocket = FakeWebSocket()
     args = SimpleNamespace(
-        audio_in=str(pcm_path),
+        audio_in=str(audio_in),
         hotword="",
         audio_fs=16000,
         use_itn=1,
@@ -560,6 +569,8 @@ def test_file_sender_waits_for_protocol_ack_instead_of_fixed_sleep(tmp_path):
     asyncio.run(exercise())
 
     end_message = json.loads(websocket.sent[-1])
+    assert json.loads(websocket.sent[0])["wav_name"] == expected_key
+    assert b"".join(msg for msg in websocket.sent if isinstance(msg, bytes)) == pcm_path.read_bytes()
     assert end_message == {"is_speaking": False, "is_end": True}
     assert websocket.closed is True
 
