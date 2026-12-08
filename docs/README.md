@@ -30,6 +30,7 @@
 | Your task | Guide |
 | --- | --- |
 | Compare CPU, GPU, realtime and API runtimes | [Deployment matrix](deployment_matrix.md) / [中文](deployment_matrix_zh.md) |
+| Transcribe a WAV with an exported Paraformer graph in Python | [Local CPU example (`funasr-onnx`)](../runtime/python/onnxruntime/README.md#paraformer) |
 | Handle streaming speech boundaries and finalization | [Streaming VAD](streaming_vad.md) / [中文](streaming_vad_zh.md) |
 | Detect keywords and manage utterance-end KWS results | [Keyword spotting](keyword_spotting.md) / [中文](keyword_spotting_zh.md) |
 | Distinguish speaker vectors, anonymous labels and emotion tags | [Speakers and emotion tags](speaker_emotion.md) / [中文](speaker_emotion_zh.md) |
