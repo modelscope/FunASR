@@ -1,6 +1,6 @@
 # 仓库职责与路线图
 
-本文档说明 FunASR 生态四个仓库的职责边界、用户入口和 issue 路由,并给出一份方向性路线图。
+这份指南帮你为手头的任务选仓库、找示例，也帮你判断遇到问题时该到哪里反馈。
 
 > **方向性路线图，不是版本承诺。**
 > 本文档记录已交付能力与正在推进的工作，但不承诺未来版本号或日期。当前 Python
@@ -11,17 +11,18 @@
 
 ## 为什么需要这份文档
 
-四个仓库共享同一套模型和工具链,但职责边界此前没有写下来,带来两个实际问题:
+这些仓库共享模型和工具。了解每一层由谁维护，可以避免两个实际问题：
 
 1. **Issue 路由错位** —— 模型问题提到工具包,部署问题提到模型仓,来回转派。
 2. **重复实现漂移** —— 同一个实时服务在多个仓库各有一份副本,修复只落在其中一处。[#3101](https://github.com/modelscope/FunASR/issues/3101) 就是这样产生的:长会话状态无界的缺陷需要在两个仓库分别修复([#3214](https://github.com/modelscope/FunASR/pull/3214) 与 [QwenAudio/Fun-ASR#135](https://github.com/QwenAudio/Fun-ASR/pull/135))。
 
 ---
 
-## 四仓职责
+## 仓库职责
 
 | 仓库 | 核心职责 | 不在这里 |
 |---|---|---|
+| [QwenAudio/Qwen-Audio-Jev](https://github.com/QwenAudio/Qwen-Audio-Jev)（模型仓） | Jev 和 Jev-Tiny 模型、官方 SDK、权重使用说明，以及根据音频回答指定问题的任务 | 通用语音转写；FunASR 中的适配器 |
 | [modelscope/FunASR](https://github.com/modelscope/FunASR)（工具包 / 运行时） | 框架与推理管线 (pipelines)、训练与微调、VAD / 标点 / ITN / 说话人等组件、**部署服务(含实时 WebSocket 服务)**、`funasr` PyPI 包 | 模型权重与 model card;应用层 UI |
 | [QwenAudio/Fun-ASR](https://github.com/QwenAudio/Fun-ASR)（模型仓） | Fun-ASR-Nano / MLT 模型家族与 LLM-ASR 身份:模型说明、权重发布、能力范围(语言 / 方言 / 口音 / 热词 / 时间戳 / 说话人)、模型评测、微调，以及模型级集成(Transformers、vLLM、GGUF) | 服务实现(链接 FunASR,不再自带权威副本) |
 | [QwenAudio/SenseVoice](https://github.com/QwenAudio/SenseVoice)（模型仓） | SenseVoice 语音理解基础模型:ASR / 语种识别(LID) / 情感识别(SER) / 音频事件检测(AED),及其模型侧用法 | 通用推理框架;部署服务 |
@@ -33,6 +34,7 @@
 
 | 我想… | 去哪里 |
 |---|---|
+| 判断录音里演奏的是十种候选乐器中的哪一种，而不是把声音转成文字 | [用 Jev-Tiny 完成第一次判断](../examples/qwen_audio_jev/README_zh.md)。示例使用 FunASR 适配器和单独准备的模型权重，结果写入 `decision.json`。 |
 | 用 Python 做语音识别 / 训练 / 微调 | [modelscope/FunASR](https://github.com/modelscope/FunASR) |
 | 部署实时流式 ASR 服务，推荐 Fun-ASR-Nano + vLLM 做实时识别 | [modelscope/FunASR/fun_asr_nano](https://github.com/modelscope/FunASR/tree/main/examples/industrial_data_pretraining/fun_asr_nano) —— **推荐实现,见下节** |
 | 用一个模型完成长音频多人转写、时间戳与匿名说话人标签 | [MOSS-Transcribe-Diarize 部署指南](./moss_transcribe_diarize_zh.md) —— OpenMOSS 模型通过本地 Transformers 或 vLLM 接入 FunASR，也可通过原生 SGLang Omni 独立服务，不需要额外的外部 VAD 或说话人模型。标签只区分本段录音中的说话人，不能识别已知人物。 |
@@ -46,6 +48,8 @@
 
 | 问题类型 | 提到 |
 |---|---|
+| 相同权重和请求在 Jev 官方 SDK 中能跑通，换成 FunASR 适配器就报错 | [FunASR 反馈区](https://github.com/modelscope/FunASR/issues)；附上适配器版本和报错信息 |
+| 官方 Jev SDK 的示例也失败，或想确认权重和支持的任务 | [Jev 反馈区](https://github.com/QwenAudio/Qwen-Audio-Jev/issues)；注明 SDK 和权重版本。请用公开样例说明问题，不必上传私有录音。 |
 | 框架、推理管线 (pipelines)、训练、微调 | `modelscope/FunASR` |
 | 部署服务:实时 WebSocket、离线服务、SDK | `modelscope/FunASR` |
 | VAD / 标点 / ITN / 说话人 组件行为 | `modelscope/FunASR` |
@@ -57,7 +61,7 @@
 **判断法则:换一个模型后问题是否还在?**
 
 - **还在** → 是框架 / 服务问题 → `modelscope/FunASR`
-- **只在某个模型上出现** → 是模型问题 → 对应模型仓
+- **只在某个模型上出现** → 用相同输入对比官方模型示例和工具包适配器。只有适配器失败时先报给 FunASR；两边都失败时先报给模型仓。
 
 ---
 
