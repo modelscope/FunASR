@@ -587,4 +587,6 @@ if __name__ == "__main__":
         for p in process_list:
             p.join()
 
+        if any(p.exitcode != 0 for p in process_list):
+            raise SystemExit(1)
         print("end")
