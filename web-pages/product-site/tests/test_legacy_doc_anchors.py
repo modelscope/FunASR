@@ -2,6 +2,8 @@
 
 import json
 from pathlib import Path
+import posixpath
+from urllib.parse import urlsplit, urlunsplit
 import sys
 
 from bs4 import BeautifulSoup
@@ -231,7 +233,8 @@ def test_aliases_precede_their_semantic_headings(exported, page):
 
 
 def test_export_preserves_source_content_api_and_local_assets(exported):
-    _, output, originals = exported
+    built, output, originals = exported
+    mirrored = {'/' + src.relative_to(built).as_posix(): name for name, (src, _) in originals.items()}
     for page, (path, original) in originals.items():
         assert path.read_text() == original
         before = BeautifulSoup(original, 'html.parser')
@@ -246,12 +249,17 @@ def test_export_preserves_source_content_api_and_local_assets(exported):
             assert ((output / page).parent / node[attribute]).is_file()
         for node in after.select('[data-legacy-doc-anchor]'):
             node.decompose()
-        # Apart from the existing root-link rewrite, the article DOM is unchanged.
+        # Only link targets change. Mirrored guides stay local and other root links use the product domain.
         for node in before.select('[href], [src]'):
             for attribute in ('href', 'src'):
                 value = node.get(attribute, '')
                 if value.startswith('/') and not value.startswith('//'):
-                    node[attribute] = 'https://www.funasr.com' + value
+                    link = urlsplit(value)
+                    if node.name == 'a' and attribute == 'href' and link.path in mirrored:
+                        relative = posixpath.relpath(mirrored[link.path], posixpath.dirname(page) or '.')
+                        node[attribute] = urlunsplit(('', '', relative, link.query, link.fragment))
+                    else:
+                        node[attribute] = 'https://www.funasr.com' + value
         assert str(after.select_one('.docs-article')) == str(before.select_one('.docs-article'))
     for name in ('api.html', 'zh/api.html', 'reference/AutoModel.html', 'index.html'):
         assert (output / name).read_bytes() == b'existing reference\n'

@@ -34,6 +34,8 @@
 
 ## 1. Installation & Environment
 
+For Jev and Jev-Tiny, use the [Jev environment and batch example](../examples/qwen_audio_jev/README.md#jev-vllm). It installs the FunASR worker plugin and Jev SDK for audio decisions. The setup below runs the Nano transcription examples.
+
 The SDK, offline service, and WebSocket service in this guide use the **FunASR split engine**. Keep its environment separate from the native `vllm serve` validation described below. Choose a vLLM release and GPU wheel before installing into a dedicated virtual environment. The CUDA number in `nvidia-smi` is the driver's supported upper bound, not the installed CUDA runtime; a broad label such as "12.x" or "13.x" is not sufficient to establish wheel compatibility.
 
 The following starting point uses the split-engine version `vllm==0.19.1` and a fixed FunASR source commit. It pins those two projects, but **is not a complete dependency lockfile or a clean-install validation for every GPU**. Check GPU builds and driver requirements in the [versioned vLLM installation documentation](https://github.com/vllm-project/vllm/blob/v0.19.1/docs/getting_started/installation/gpu.md).
@@ -214,9 +216,12 @@ FunASR's vLLM integration splits the ASR model into two independently running co
 |-------|--------------|---------------|-------------|
 | **Fun-ASR-Nano** | Qwen3-0.6B | SenseVoice | Specialized split engine |
 | **GLM-ASR-Nano** | Llama-2B | Whisper-like | Specialized split engine |
+| **Qwen-Audio-Jev / Jev-Tiny** | Qwen3.5 MoE / dense | Jev audio encoder | [Single-GPU split engine](../examples/qwen_audio_jev/README.md#jev-vllm) |
 | LLMASR | Qwen/Vicuna | Whisper | ✓ |
 | Paraformer | No LLM | — | ✗ Non-autoregressive |
 | SenseVoice | No LLM | — | ✗ Encoder-decoder |
+
+For Jev, pass decision dictionaries to `AutoModelVLLM.generate`. FunASR applies the Choice, Noul (yes/no) or Score head to the hidden states returned by vLLM. Each result contains the request `key` and its `decision`. Jev-Tiny also supports one decision per 160 ms of a file. For incoming waveforms, open a [native Jev-Tiny packet session](../examples/qwen_audio_jev/README.md#jev-live).
 
 ### Key Implementation Details
 

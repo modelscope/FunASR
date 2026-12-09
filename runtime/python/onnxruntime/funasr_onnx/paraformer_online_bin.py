@@ -8,6 +8,7 @@ import copy
 import librosa
 import numpy as np
 
+from ._export import load_auto_model
 from .utils.utils import (
     CharTokenizer,
     Hypothesis,
@@ -59,12 +60,7 @@ class Paraformer:
             decoder_model_file = os.path.join(model_dir, "decoder_quant.onnx")
         if not os.path.exists(encoder_model_file) or not os.path.exists(decoder_model_file):
             print(".onnx does not exist, begin to export onnx")
-            try:
-                from funasr import AutoModel
-            except ImportError as e:
-                raise ImportError(
-                    "You are exporting onnx, please install funasr and try it again. To install funasr, you could:\n" "\npip3 install -U funasr\n" "For the users in China, you could install with the command:\n" "\npip3 install -U funasr -i https://mirror.sjtu.edu.cn/pypi/web/simple"
-                ) from e
+            AutoModel = load_auto_model()
 
             model = AutoModel(model=model_dir)
             model_dir = model.export(type="onnx", quantize=quantize, **kwargs)

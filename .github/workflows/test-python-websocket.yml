@@ -8,6 +8,7 @@ on:
       - "tests/test_websocket_server_asr_model.py"
       - "tests/test_websocket_server_hotwords.py"
       - "tests/test_websocket_file_finalization.py"
+      - "tests/test_websocket_client_exit.py"
       - "tests/test_websocket_client_hotwords.py"
       - "tests/test_websocket_server_audio_fs.py"
       - ".github/workflows/test-python-websocket.yml"
@@ -20,6 +21,7 @@ on:
       - "tests/test_websocket_server_asr_model.py"
       - "tests/test_websocket_server_hotwords.py"
       - "tests/test_websocket_file_finalization.py"
+      - "tests/test_websocket_client_exit.py"
       - "tests/test_websocket_client_hotwords.py"
       - "tests/test_websocket_server_audio_fs.py"
       - ".github/workflows/test-python-websocket.yml"
@@ -50,6 +52,7 @@ jobs:
           tests/test_websocket_server_asr_model.py
           tests/test_websocket_server_hotwords.py
           tests/test_websocket_file_finalization.py
+          tests/test_websocket_client_exit.py
           tests/test_websocket_client_hotwords.py
           tests/test_websocket_server_audio_fs.py
           --junitxml=websocket-test-results.xml

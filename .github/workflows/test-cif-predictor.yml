@@ -3,6 +3,8 @@ name: Validate CIF predictor boundaries
 on:
   pull_request:
     paths:
+      - "funasr/models/bicif_paraformer/cif_predictor.py"
+      - "tests/test_bicif_timestamp.py"
       - "funasr/models/paraformer/cif_predictor.py"
       - "funasr/utils/export_utils.py"
       - "tests/test_cif_mixed_zero_fires.py"
@@ -11,6 +13,8 @@ on:
   push:
     branches: [main]
     paths:
+      - "funasr/models/bicif_paraformer/cif_predictor.py"
+      - "tests/test_bicif_timestamp.py"
       - "funasr/models/paraformer/cif_predictor.py"
       - "funasr/utils/export_utils.py"
       - "tests/test_cif_mixed_zero_fires.py"
@@ -50,6 +54,10 @@ jobs:
         run: |
           python -m pytest -q tests/test_cif_mixed_zero_fires.py --junitxml=cif-results.xml
           python -c "import xml.etree.ElementTree as E; r=E.parse('cif-results.xml').getroot(); assert len(list(r.iter('testcase')))==6; assert not any(list(r.iter(k)) for k in ['failure','error','skipped'])"
+      - name: Validate BiCIF timestamp masses and firing positions
+        run: |
+          python -m pytest -q tests/test_bicif_timestamp.py --junitxml=bicif-results.xml
+          python -c "import xml.etree.ElementTree as E; r=E.parse('bicif-results.xml').getroot(); assert len(list(r.iter('testcase')))==2; assert not any(list(r.iter(k)) for k in ['failure','error','skipped'])"
       - name: Validate ONNX export through export_utils
         run: |
           python -m pytest -q tests/test_onnx_export.py --junitxml=onnx-export-results.xml
@@ -62,6 +70,7 @@ jobs:
             resolved-dependencies.txt
             pip-check.txt
             cif-results.xml
+            bicif-results.xml
             onnx-export-results.xml
             source-commit.txt
             install-report.json

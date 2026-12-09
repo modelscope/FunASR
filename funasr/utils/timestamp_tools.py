@@ -220,6 +220,7 @@ def timestamp_sentence(
             sentence_text_seg = ""
             ts_list = []
             sentence_start = None
+            sentence_end = None
     if sentence_text and all(timestamp is not None for timestamp in ts_list):
         sentence = {
             "text": sentence_text,
@@ -318,6 +319,7 @@ def timestamp_sentence_en(
             sentence_text_seg = ""
             ts_list = []
             sentence_start = None
+            sentence_end = None
     if sentence_text and all(timestamp is not None for timestamp in ts_list):
         sentence = {
             "text": sentence_text,

@@ -16,6 +16,8 @@ on:
       - "tests/test_funasr_onnx_punctuation_empty_input.py"
       - "tests/test_rich_transcription_postprocess.py"
       - "tests/test_rich_transcription_event_segments.py"
+      - "tests/test_sentence_postprocess_timestamps.py"
+      - "tests/test_sentencepiece_postprocess.py"
   push:
     branches:
       - main
@@ -33,6 +35,8 @@ on:
       - "tests/test_funasr_onnx_punctuation_empty_input.py"
       - "tests/test_rich_transcription_postprocess.py"
       - "tests/test_rich_transcription_event_segments.py"
+      - "tests/test_sentence_postprocess_timestamps.py"
+      - "tests/test_sentencepiece_postprocess.py"
   workflow_dispatch:
 
 permissions:
@@ -64,11 +68,13 @@ jobs:
       - name: Check release contract
         run: python tests/test_funasr_onnx_release.py
 
-      - name: Run rich transcription regressions
+      - name: Run text and timestamp regressions
         run: |
           python -m pytest -q -p no:cacheprovider \
             tests/test_rich_transcription_postprocess.py \
-            tests/test_rich_transcription_event_segments.py
+            tests/test_rich_transcription_event_segments.py \
+            tests/test_sentence_postprocess_timestamps.py \
+            tests/test_sentencepiece_postprocess.py
 
       - name: Build wheel and source distribution
         run: python -m build runtime/python/onnxruntime --outdir dist/funasr-onnx
@@ -86,7 +92,7 @@ jobs:
           import importlib.util
           from importlib.metadata import requires, version
 
-          assert version("funasr-onnx") == "0.4.11"
+          assert version("funasr-onnx") == "0.4.12"
           assert importlib.util.find_spec("torch") is None
 
           requirements = requires("funasr-onnx") or []
@@ -130,7 +136,7 @@ jobs:
         if: matrix.python-version == '3.12'
         uses: actions/upload-artifact@v7
         with:
-          name: funasr-onnx-0.4.11
+          name: funasr-onnx-0.4.12
           path: dist/funasr-onnx/*
           if-no-files-found: error
 

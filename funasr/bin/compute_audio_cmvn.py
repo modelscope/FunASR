@@ -1,5 +1,7 @@
 import os
 import json
+import math
+from itertools import islice
 import numpy as np
 import torch
 import hydra
@@ -32,11 +34,18 @@ def main_hydra(kwargs: DictConfig):
 
 
 def main(**kwargs):
-    """Main.
-    
-        Args:
-            **kwargs: Additional keyword arguments.
-        """
+    """Compute feature normalization statistics over the selected audio batches.
+
+    A scale between zero and one selects that fraction of batches, rounded
+    down with a minimum of one for a nonempty loader. Negative scales and
+    scales of one or more consume the full input. Zero and non-finite scales
+    are invalid.
+    """
+    scale = kwargs.get("scale", -1.0)
+    if not math.isfinite(scale):
+        raise ValueError("scale must be finite")
+    if scale == 0:
+        raise ValueError("scale=0 selects no batches; use a positive fraction or -1 for all batches")
     print(kwargs)
     # set random seed
     # tables.print()
@@ -78,17 +87,19 @@ def main(**kwargs):
         dataset_train, collate_fn=dataset_train.collator, **batch_sampler_train
     )
 
-    total_frames = 0
-    for batch_idx, batch in enumerate(dataloader_train):
-        iter_stop = int(kwargs.get("scale", -1.0) * len(dataloader_train))
-        log_step = iter_stop // 100
-        if batch_idx % log_step == 0:
-            logging.info(f"prcessed: {batch_idx}/{iter_stop}")
-        if batch_idx >= iter_stop and iter_stop > 0.0:
-            logging.info(f"prcessed: {iter_stop}/{iter_stop}")
-            break
+    num_batches = len(dataloader_train)
+    # A positive fraction of a nonempty dataset should select at least one batch.
+    limit = min(num_batches, max(1, int(scale * num_batches))) if 0 < scale < 1 else None
+    expected_batches = num_batches if limit is None else limit
+    log_step = max(1, expected_batches // 100)
 
-        fbank = batch["speech"].numpy()[0, :, :]
+    total_frames = 0
+    for batch_idx, batch in enumerate(islice(dataloader_train, limit), start=1):
+        if batch_idx % log_step == 0 or batch_idx == expected_batches:
+            logging.info("Processing batch %d/%d", batch_idx, expected_batches)
+
+        # Preserve small variances when subtracting the squared mean later.
+        fbank = batch["speech"].numpy()[0, :, :].astype(np.float64, copy=False)
         if total_frames == 0:
             mean_stats = np.sum(fbank, axis=0)
             var_stats = np.sum(np.square(fbank), axis=0)
@@ -110,7 +121,7 @@ def main(**kwargs):
     mean = -1.0 * mean_stats / total_frames
     var = 1.0 / np.sqrt(var_stats / total_frames - mean * mean)
     dims = mean.shape[0]
-    am_mvn = os.path.dirname(cmvn_file) + "/am.mvn"
+    am_mvn = os.path.join(os.path.dirname(cmvn_file), "am.mvn")
     with open(am_mvn, "w") as fout:
         fout.write(
             "<Nnet>"

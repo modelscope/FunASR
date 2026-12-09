@@ -311,7 +311,7 @@ def sentence_postprocess_sentencepiece(words):
         word_lists.append(word_item)
     # word_lists = abbr_dispose(word_lists)
     real_word_lists = []
-    for ch in word_lists:
+    for index, ch in enumerate(word_lists):
         if ch != " ":
             if ch == "i":
                 ch = ch.replace("i", "I")
@@ -321,6 +321,7 @@ def sentence_postprocess_sentencepiece(words):
                 ch = ch.replace("i've", "I've")
             elif ch == "i'll":
                 ch = ch.replace("i'll", "I'll")
+            word_lists[index] = ch
             real_word_lists.append(ch)
     sentence = "".join(word_lists)
     return sentence, real_word_lists

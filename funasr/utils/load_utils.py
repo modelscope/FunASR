@@ -1,4 +1,5 @@
 import os
+import shutil
 import torch
 import json
 from io import BytesIO
@@ -140,10 +141,13 @@ def load_audio_text_image_video(
                 except:
                     if hasattr(data_or_path_or_list, "seek"):
                         data_or_path_or_list.seek(0)
-                    data_or_path_or_list = _load_audio_ffmpeg(data_or_path_or_list, sr=fs)
+                    data_or_path_or_list = _load_audio_ffmpeg(
+                        data_or_path_or_list, sr=fs, input_sr=audio_fs
+                    )
                     data_or_path_or_list = torch.from_numpy(
                         data_or_path_or_list
                     ).squeeze()  # [n_samples,]
+                    audio_fs = fs
         elif data_type == "text" and tokenizer is not None:
             with open(data_or_path_or_list, "r") as f:
                 data_or_path_or_list = tokenizer.encode(f.read().strip())
@@ -178,6 +182,15 @@ def load_audio_text_image_video(
     else:
         pass
         # print(f"unsupport data type: {data_or_path_or_list}, return raw data")
+
+    # Integer PCM tensors (and int32 arrays, converted above) to float in [-1, 1).
+    if (
+        isinstance(data_or_path_or_list, torch.Tensor)
+        and data_or_path_or_list.dtype in (torch.int16, torch.int32)
+        and data_type in (None, "sound")
+    ):
+        scale = 32768.0 if data_or_path_or_list.dtype == torch.int16 else 2147483648.0
+        data_or_path_or_list = data_or_path_or_list.to(torch.float32) / scale
 
     if (
         isinstance(data_or_path_or_list, torch.Tensor)
@@ -458,7 +471,29 @@ def extract_fbank(data, data_len=None, data_type: str = "sound", frontend=None, 
     return data.to(torch.float32), data_len.to(torch.int32)
 
 
-def _load_audio_ffmpeg(file, sr: int = 16000):
+def load_audio(path, *, duration=-1):
+    """Decode the first audio stream as mono 16 kHz float PCM for JevProcessor."""
+    command = ["ffmpeg", "-nostdin", "-threads", "1", "-i", os.fspath(path), "-map", "0:a:0"]
+    if duration >= 0:
+        command.extend(["-t", str(duration + 1)])
+    command.extend(["-f", "f32le", "-acodec", "pcm_f32le", "-ac", "1", "-ar", "16000", "-"])
+    try:
+        if shutil.which("ffmpeg") is None:
+            from imageio_ffmpeg import get_ffmpeg_exe
+
+            command[0] = get_ffmpeg_exe()
+        raw = run(command, capture_output=True, check=True, timeout=10).stdout
+    except (ImportError, OSError, RuntimeError, subprocess.SubprocessError) as exc:
+        raise ValueError(f"FFmpeg could not decode audio file {path}") from exc
+    samples = np.frombuffer(raw, dtype=np.float32)
+    if duration >= 0:
+        samples = samples[:int(duration * 16000)]
+    if not samples.size:
+        raise ValueError(f"No audio samples in {path}")
+    return torch.from_numpy(samples.copy())
+
+
+def _load_audio_ffmpeg(file, sr: int = 16000, input_sr: int = None):
     """
     Open an audio file and read as mono waveform, resampling as necessary
 
@@ -469,6 +504,9 @@ def _load_audio_ffmpeg(file, sr: int = 16000):
 
     sr: int
         The sample rate to resample the audio if necessary
+
+    input_sr: int, optional
+        Source sample rate for headerless ``.pcm`` files. Defaults to ``sr``.
 
     Returns
     -------
@@ -488,9 +526,10 @@ def _load_audio_ffmpeg(file, sr: int = 16000):
     else:
         input_source = os.fspath(file)
     if isinstance(input_source, str) and input_source.lower().endswith('.pcm'):
+        pcm_sr = sr if input_sr is None else input_sr
         pcm_params = [
             "-f", "s16le",
-            "-ar", str(sr),
+            "-ar", str(pcm_sr),
             "-ac", "1"
         ]
 

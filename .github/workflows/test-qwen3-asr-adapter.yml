@@ -1,0 +1,81 @@
+name: Validate Qwen3-ASR adapter
+
+on:
+  pull_request:
+    paths:
+      - "funasr/models/qwen3_asr/**"
+      - "tests/test_qwen3_asr_*.py"
+      - "!tests/test_qwen3_asr_*_example.py"
+      - ".github/workflows/test-qwen3-asr-adapter.yml"
+  push:
+    branches: [main]
+    paths:
+      - "funasr/models/qwen3_asr/**"
+      - "tests/test_qwen3_asr_*.py"
+      - "!tests/test_qwen3_asr_*_example.py"
+      - ".github/workflows/test-qwen3-asr-adapter.yml"
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Open pull request number to validate
+        required: true
+        type: string
+      head:
+        description: Reviewed full head SHA (fail if the PR has moved)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  adapter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      HF_HUB_OFFLINE: "1"
+      OMP_NUM_THREADS: "1"
+    steps:
+      - name: Select the source revision
+        id: source
+        env:
+          PR_NUMBER: ${{ inputs.pr }}
+          EXPECTED_HEAD: ${{ inputs.head || github.event.pull_request.head.sha || github.sha }}
+        shell: bash
+        run: |
+          [[ "$EXPECTED_HEAD" =~ ^[0-9a-f]{40}$ ]]
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            [[ "$PR_NUMBER" =~ ^[1-9][0-9]*$ ]]
+            echo "ref=refs/pull/$PR_NUMBER/head" >> "$GITHUB_OUTPUT"
+          else
+            echo "ref=$EXPECTED_HEAD" >> "$GITHUB_OUTPUT"
+          fi
+          echo "head=$EXPECTED_HEAD" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.source.outputs.ref }}
+          persist-credentials: false
+      - name: Verify checked-out bytes belong to the requested commit
+        env:
+          EXPECTED_HEAD: ${{ steps.source.outputs.head }}
+        run: |
+          git rev-parse HEAD > source-commit.txt
+          test "$(cat source-commit.txt)" = "$EXPECTED_HEAD"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install CPU test dependencies
+        run: |
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install numpy pytest packaging "transformers==4.57.6"
+      - name: Check the adapter without model downloads
+        run: |
+          python -m pytest -q tests -o 'python_files=test_qwen3_asr_*.py' \
+            --ignore-glob='*_example.py' --junitxml=qwen3-adapter.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: qwen3-asr-adapter-evidence
+          path: |
+            source-commit.txt
+            qwen3-adapter.xml

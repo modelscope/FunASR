@@ -7,8 +7,10 @@ on:
       - "funasr/datasets/audio_datasets/datasets.py"
       - "funasr/datasets/audio_datasets/samplers.py"
       - "funasr/datasets/kws_datasets/datasets.py"
+      - "funasr/schedulers/lambdalr_cus.py"
       - "funasr/train_utils/**"
       - "tests/test_ctc_dropout_eval.py"
+      - "tests/test_custom_lambdalr.py"
       - "tests/test_dataset_index_is_training.py"
       - "tests/test_dynamic_batch_samplers.py"
       - "tests/test_checkpoint_metric_*.py"
@@ -16,6 +18,14 @@ on:
       - "tests/test_train_ds_distributed_config.py"
       - "tests/test_sensevoice_continual_finetuning_docs.py"
       - "examples/industrial_data_pretraining/sense_voice/**"
+      - "examples/qwen_audio_jev/finetune/export.py"
+      - "examples/qwen_audio_jev/finetune/train.py"
+      - "examples/qwen_audio_jev/finetune/test_head_export.py"
+      - "examples/qwen_audio_jev/finetune/prepare_scp.py"
+      - "examples/qwen_audio_jev/finetune/prepare_parquet.py"
+      - "examples/qwen_audio_jev/finetune/test_prepare_scp.py"
+      - "examples/qwen_audio_jev/finetune/test_prepare_parquet.py"
+      - "examples/qwen_audio_jev/finetune/nano_language/**"
       - ".github/workflows/test-checkpoint-selection.yml"
   push:
     branches: [main]
@@ -24,8 +34,10 @@ on:
       - "funasr/datasets/audio_datasets/datasets.py"
       - "funasr/datasets/audio_datasets/samplers.py"
       - "funasr/datasets/kws_datasets/datasets.py"
+      - "funasr/schedulers/lambdalr_cus.py"
       - "funasr/train_utils/**"
       - "tests/test_ctc_dropout_eval.py"
+      - "tests/test_custom_lambdalr.py"
       - "tests/test_dataset_index_is_training.py"
       - "tests/test_dynamic_batch_samplers.py"
       - "tests/test_checkpoint_metric_*.py"
@@ -33,6 +45,14 @@ on:
       - "tests/test_train_ds_distributed_config.py"
       - "tests/test_sensevoice_continual_finetuning_docs.py"
       - "examples/industrial_data_pretraining/sense_voice/**"
+      - "examples/qwen_audio_jev/finetune/export.py"
+      - "examples/qwen_audio_jev/finetune/train.py"
+      - "examples/qwen_audio_jev/finetune/test_head_export.py"
+      - "examples/qwen_audio_jev/finetune/prepare_scp.py"
+      - "examples/qwen_audio_jev/finetune/prepare_parquet.py"
+      - "examples/qwen_audio_jev/finetune/test_prepare_scp.py"
+      - "examples/qwen_audio_jev/finetune/test_prepare_parquet.py"
+      - "examples/qwen_audio_jev/finetune/nano_language/**"
       - ".github/workflows/test-checkpoint-selection.yml"
 
 permissions:
@@ -65,6 +85,7 @@ jobs:
         run: |
           python -m pytest -q \
             tests/test_ctc_dropout_eval.py \
+            tests/test_custom_lambdalr.py \
             tests/test_dataset_index_is_training.py \
             tests/test_dynamic_batch_samplers.py \
             tests/test_checkpoint_metric_presence.py \
@@ -73,6 +94,29 @@ jobs:
             tests/test_train_ds_distributed_config.py \
             tests/test_sensevoice_continual_finetuning_docs.py \
             --junitxml=checkpoint-selection.xml
+      - name: Check out the decision head consumer
+        uses: actions/checkout@v4
+        with:
+          repository: QwenAudio/Qwen-Audio-Jev
+          ref: 319341a69274244da5ea15256def4a62d47b1f62
+          path: jev-sdk
+          persist-credentials: false
+      - name: Export and verify compact Jev heads
+        env:
+          JEV_SOURCE: ${{ github.workspace }}/jev-sdk
+        run: |
+          python -m pip install safetensors omegaconf
+          python -m unittest discover -v -s examples/qwen_audio_jev/finetune -p test_head_export.py
+      - name: Prepare Jev training data from keyed recording indexes
+        env:
+          JEV_SOURCE: ${{ github.workspace }}/jev-sdk
+        run: python -m unittest discover -v -s examples/qwen_audio_jev/finetune -p test_prepare_scp.py
+      - name: Import embedded Hugging Face Audio Parquet shards
+        env:
+          JEV_SOURCE: ${{ github.workspace }}/jev-sdk
+        run: |
+          python -m pip install pyarrow==24.0.0
+          python -m unittest discover -v -s examples/qwen_audio_jev/finetune -p test_prepare_parquet.py
       - name: Save test report
         if: always()
         uses: actions/upload-artifact@v4
