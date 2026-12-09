@@ -57,6 +57,7 @@ on:
       - "tests/test_load_audio_multichannel_arrays.py"
       - "tests/test_load_audio_int_pcm_waveforms.py"
       - "funasr/frontends/**"
+      - "tests/test_complex_utils.py"
       - "funasr/models/normalize/utterance_mvn.py"
       - "tests/test_utterance_mvn.py"
       - "funasr/models/emotion2vec/**"
@@ -127,6 +128,7 @@ on:
       - "tests/test_load_audio_multichannel_arrays.py"
       - "tests/test_load_audio_int_pcm_waveforms.py"
       - "funasr/frontends/**"
+      - "tests/test_complex_utils.py"
       - "funasr/models/normalize/utterance_mvn.py"
       - "tests/test_utterance_mvn.py"
       - "funasr/models/emotion2vec/**"
@@ -221,6 +223,7 @@ jobs:
             tests/test_download_from_hf_model_path.py \
             tests/test_misc_deep_update.py \
             tests/test_misc_deep_update_boundaries.py \
+            tests/test_complex_utils.py \
             --junitxml=numpy-results.xml
       - uses: actions/upload-artifact@v4
         if: always()
