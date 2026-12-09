@@ -155,6 +155,21 @@ def test_einsum_rejects_empty_operands_and_mixed_3op_complex_tensor():
     ct = ComplexTensor(torch.randn(2, 2), torch.randn(2, 2))
     with pytest.raises(ValueError, match="0 or More than 2 operands"):
         complex_utils.einsum("ij,jk,kl->il", [a, ct, ct])
+    with pytest.raises(ValueError, match="0 or More than 2 operands"):
+        complex_utils.einsum("ij,jk,kl->il", [ct, a, ct])
+
+
+@pytest.mark.parametrize("container", [list, tuple])
+def test_einsum_sequence_3plus_native_mixed_dtypes_delegates_to_torch(container):
+    a = torch.tensor([2.0, 3.0], dtype=torch.float32)
+    b = torch.tensor([1.0 + 2.0j, 2.0 + 3.0j], dtype=torch.complex64)
+    c = torch.tensor([4.0, 5.0], dtype=torch.float32)
+    result_complex = complex_utils.einsum("i,i,i->i", container([a, b, c]))
+    torch.testing.assert_close(result_complex, a * b * c)
+
+    a64 = torch.tensor([2.0, 3.0], dtype=torch.float64)
+    result_float = complex_utils.einsum("i,i,i->i", container([a64, a, c]))
+    torch.testing.assert_close(result_float, a64 * a * c)
 
 
 def test_cat_and_stack_empty_sequence_match_torch_error():
