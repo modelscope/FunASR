@@ -676,7 +676,8 @@ class Paraformer(torch.nn.Module):
 
                 if tokenizer is not None:
                     # Change integer-ids to tokens
-                    token = tokenizer.ids2tokens(token_int)
+                    ids_to_pieces = getattr(tokenizer, "ids2pieces", tokenizer.ids2tokens)
+                    token = ids_to_pieces(token_int)
                     text_postprocessed = tokenizer.tokens2text(token)
                     
                     if pred_timestamp:
@@ -703,6 +704,9 @@ class Paraformer(torch.nn.Module):
                         )
                         if not hasattr(tokenizer, "bpemodel"):
                             text_postprocessed, time_stamp_postprocessed, _ = postprocess_utils.sentence_postprocess(token, timestamp)
+                        else:
+                            # SentencePiece text already has its words; give each word one timestamp
+                            time_stamp_postprocessed = postprocess_utils.sentencepiece_word_timestamps(token, timestamp)
                         result_i = {"key": key[i], "text": text_postprocessed, "timestamp": time_stamp_postprocessed,}
                     else:
                         if not hasattr(tokenizer, "bpemodel"):
