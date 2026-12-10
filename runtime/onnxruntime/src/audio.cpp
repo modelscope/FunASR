@@ -1294,6 +1294,12 @@ void Audio::Split(VadModel* vad_obj, vector<std::vector<int>>& vad_segments, boo
     vad_segments = vad_obj->Infer(pcm_data, input_finished);
 }
 
+// True when [rel_start, rel_start + count) lies inside a buffer of buffer_size samples.
+static bool SliceInBuffer(int64_t buffer_size, int64_t rel_start, int64_t count)
+{
+    return rel_start >= 0 && count >= 0 && rel_start <= buffer_size && count <= buffer_size - rel_start;
+}
+
 // 2pass
 void Audio::Split(VadModel* vad_obj, int chunk_len, bool input_finished, ASR_TYPE asr_mode)
 {
@@ -1311,20 +1317,24 @@ void Audio::Split(VadModel* vad_obj, int chunk_len, bool input_finished, ASR_TYP
     speech_end += sp_len/seg_sample;
     if(vad_segments.size() == 0){
         if(speech_start != -1){
-            int start = speech_start*seg_sample;
-            int end = speech_end*seg_sample;
+            int64_t start = (int64_t)speech_start*seg_sample;
+            int64_t end = (int64_t)speech_end*seg_sample;
             int buff_len = end-start;
             int step = chunk_len;
 
             if(asr_mode != ASR_OFFLINE){
                 if(buff_len >= step){
-                    frame = new AudioFrame(step);
-                    frame->global_start = speech_start;
-                    frame->global_end = speech_start + step/seg_sample;
-                    frame->data = (float*)malloc(sizeof(float) * step);
-                    memcpy(frame->data, all_samples.data()+start-offset, step*sizeof(float));
-                    asr_online_queue.push(frame);
-                    frame = nullptr;
+                    if(SliceInBuffer(all_samples.size(), start-offset, step)){
+                        frame = new AudioFrame(step);
+                        frame->global_start = speech_start;
+                        frame->global_end = speech_start + step/seg_sample;
+                        frame->data = (float*)malloc(sizeof(float) * step);
+                        memcpy(frame->data, all_samples.data()+(start-offset), step*sizeof(float));
+                        asr_online_queue.push(frame);
+                        frame = nullptr;
+                    }else{
+                        LOG(ERROR) << "Speech chunk is outside the buffered audio, chunk dropped";
+                    }
                     speech_start += step/seg_sample;
                 }
             }
@@ -1345,29 +1355,37 @@ void Audio::Split(VadModel* vad_obj, int chunk_len, bool input_finished, ASR_TYP
 
             // [1, 100]
             if(speech_start_i != -1 && speech_end_i != -1){
-                int start = speech_start_i*seg_sample;
-                int end = speech_end_i*seg_sample;
+                int64_t start = (int64_t)speech_start_i*seg_sample;
+                int64_t end = (int64_t)speech_end_i*seg_sample;
 
                 if(asr_mode != ASR_OFFLINE){
-                    frame = new AudioFrame(end-start);
-                    frame->is_final = true;
-                    frame->global_start = speech_start_i;
-                    frame->global_end = speech_end_i;
-                    frame->data = (float*)malloc(sizeof(float) * (end-start));
-                    memcpy(frame->data, all_samples.data()+start-offset, (end-start)*sizeof(float));
-                    asr_online_queue.push(frame);
-                    frame = nullptr;
+                    if(SliceInBuffer(all_samples.size(), start-offset, end-start)){
+                        frame = new AudioFrame(end-start);
+                        frame->is_final = true;
+                        frame->global_start = speech_start_i;
+                        frame->global_end = speech_end_i;
+                        frame->data = (float*)malloc(sizeof(float) * (end-start));
+                        memcpy(frame->data, all_samples.data()+(start-offset), (end-start)*sizeof(float));
+                        asr_online_queue.push(frame);
+                        frame = nullptr;
+                    }else{
+                        LOG(ERROR) << "Speech segment is outside the buffered audio, segment dropped";
+                    }
                 }
 
                 if(asr_mode != ASR_ONLINE){
-                    frame = new AudioFrame(end-start);
-                    frame->is_final = true;
-                    frame->global_start = speech_start_i;
-                    frame->global_end = speech_end_i;
-                    frame->data = (float*)malloc(sizeof(float) * (end-start));
-                    memcpy(frame->data, all_samples.data()+start-offset, (end-start)*sizeof(float));
-                    asr_offline_queue.push(frame);
-                    frame = nullptr;
+                    if(SliceInBuffer(all_samples.size(), start-offset, end-start)){
+                        frame = new AudioFrame(end-start);
+                        frame->is_final = true;
+                        frame->global_start = speech_start_i;
+                        frame->global_end = speech_end_i;
+                        frame->data = (float*)malloc(sizeof(float) * (end-start));
+                        memcpy(frame->data, all_samples.data()+(start-offset), (end-start)*sizeof(float));
+                        asr_offline_queue.push(frame);
+                        frame = nullptr;
+                    }else{
+                        LOG(ERROR) << "Speech segment is outside the buffered audio, segment dropped";
+                    }
                 }
 
                 //设置开始时间和结束时间
@@ -1383,20 +1401,24 @@ void Audio::Split(VadModel* vad_obj, int chunk_len, bool input_finished, ASR_TYP
                 speech_start = speech_start_i;
                 speech_offline_start = speech_start_i;
                 
-                int start = speech_start*seg_sample;
-                int end = speech_end*seg_sample;
+                int64_t start = (int64_t)speech_start*seg_sample;
+                int64_t end = (int64_t)speech_end*seg_sample;
                 int buff_len = end-start;
                 int step = chunk_len;
 
                 if(asr_mode != ASR_OFFLINE){
                     if(buff_len >= step){
-                        frame = new AudioFrame(step);
-                        frame->global_start = speech_start;
-                        frame->global_end = speech_start + step/seg_sample;
-                        frame->data = (float*)malloc(sizeof(float) * step);
-                        memcpy(frame->data, all_samples.data()+start-offset, step*sizeof(float));
-                        asr_online_queue.push(frame);
-                        frame = nullptr;
+                        if(SliceInBuffer(all_samples.size(), start-offset, step)){
+                            frame = new AudioFrame(step);
+                            frame->global_start = speech_start;
+                            frame->global_end = speech_start + step/seg_sample;
+                            frame->data = (float*)malloc(sizeof(float) * step);
+                            memcpy(frame->data, all_samples.data()+(start-offset), step*sizeof(float));
+                            asr_online_queue.push(frame);
+                            frame = nullptr;
+                        }else{
+                            LOG(ERROR) << "Speech chunk is outside the buffered audio, chunk dropped";
+                        }
                         speech_start += step/seg_sample;
                     }
                 }
@@ -1409,25 +1431,31 @@ void Audio::Split(VadModel* vad_obj, int chunk_len, bool input_finished, ASR_TYP
                     speech_start = 0;
                 }
 
-                int start = speech_start*seg_sample;
-                int offline_start = speech_offline_start*seg_sample;
-                int end = speech_end_i*seg_sample;
+                int64_t start = (int64_t)speech_start*seg_sample;
+                int64_t offline_start = (int64_t)speech_offline_start*seg_sample;
+                int64_t end = (int64_t)speech_end_i*seg_sample;
                 int buff_len = end-start;
                 int step = chunk_len;
 
                 if(asr_mode != ASR_ONLINE){
-                    frame = new AudioFrame(end-offline_start);
-                    frame->is_final = true;
-                    frame->global_start = speech_offline_start;
-                    frame->global_end = speech_end_i;
-                    frame->data = (float*)malloc(sizeof(float) * (end-offline_start));
-                    memcpy(frame->data, all_samples.data()+offline_start-offset, (end-offline_start)*sizeof(float));
-                    asr_offline_queue.push(frame);
-                    frame = nullptr;
+                    if(SliceInBuffer(all_samples.size(), offline_start-offset, end-offline_start)){
+                        frame = new AudioFrame(end-offline_start);
+                        frame->is_final = true;
+                        frame->global_start = speech_offline_start;
+                        frame->global_end = speech_end_i;
+                        frame->data = (float*)malloc(sizeof(float) * (end-offline_start));
+                        memcpy(frame->data, all_samples.data()+(offline_start-offset), (end-offline_start)*sizeof(float));
+                        asr_offline_queue.push(frame);
+                        frame = nullptr;
+                    }else{
+                        LOG(ERROR) << "Speech segment is outside the buffered audio, segment dropped";
+                    }
                 }
 
                 if(asr_mode != ASR_OFFLINE){
-                    if(buff_len > 0){
+                    if(buff_len > 0 && !SliceInBuffer(all_samples.size(), start-offset, buff_len)){
+                        LOG(ERROR) << "Speech segment is outside the buffered audio, segment dropped";
+                    }else if(buff_len > 0){
                         for (int sample_offset = 0; sample_offset < buff_len; sample_offset += std::min(step, buff_len - sample_offset)) {
                             bool is_final = false;
                             if (sample_offset + step >= buff_len - 1) {
@@ -1439,7 +1467,7 @@ void Audio::Split(VadModel* vad_obj, int chunk_len, bool input_finished, ASR_TYP
                             frame->global_start = (int)((start+sample_offset)/seg_sample);
                             frame->global_end = frame->global_start + step/seg_sample;
                             frame->data = (float*)malloc(sizeof(float) * step);
-                            memcpy(frame->data, all_samples.data()+start-offset+sample_offset, step*sizeof(float));
+                            memcpy(frame->data, all_samples.data()+(start-offset+sample_offset), step*sizeof(float));
                             asr_online_queue.push(frame);
                             frame = nullptr;
                         }
@@ -1469,7 +1497,7 @@ void Audio::Split(VadModel* vad_obj, int chunk_len, bool input_finished, ASR_TYP
             offset += erase_num;
         }
     }else{
-        int offline_start = speech_offline_start*seg_sample;
+        int64_t offline_start = (int64_t)speech_offline_start*seg_sample;
          if(offline_start-offset > vector_cache){
             int erase_num = offline_start-offset - vector_cache;
             all_samples.erase(all_samples.begin(), all_samples.begin()+erase_num);
