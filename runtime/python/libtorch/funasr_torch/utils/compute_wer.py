@@ -167,6 +167,8 @@ def compute_wer_by_line(hyp, ref):
 
 
 def print_cer_detail(rst):
+    # Match the library scorer for utterances with an empty reference.
+    nwords = max(rst["nwords"], 1)
     return (
         "("
         + "nwords="
@@ -180,9 +182,9 @@ def print_cer_detail(rst):
         + ",sub="
         + str(rst["sub"])
         + ") corr:"
-        + "{:.2%}".format(rst["cor"] / rst["nwords"])
+        + "{:.2%}".format(rst["cor"] / nwords)
         + ",cer:"
-        + "{:.2%}".format(rst["wrong"] / rst["nwords"])
+        + "{:.2%}".format(rst["wrong"] / nwords)
     )
 
 
