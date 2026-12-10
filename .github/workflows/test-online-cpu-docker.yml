@@ -58,3 +58,15 @@ jobs:
             --entrypoint /workspace/FunASR/runtime/websocket/build/bin/funasr-wss-server-2pass \
             funasr-online-cpu:test \
             --help
+
+      - name: Run audio split test
+        run: |
+          docker run --rm --entrypoint bash funasr-online-cpu:test -euc '
+            cmake -S /workspace/FunASR/runtime/onnxruntime -B /tmp/onnxruntime-tests \
+              -DCMAKE_BUILD_TYPE=Release \
+              -DFUNASR_BUILD_TESTS=ON \
+              -DONNXRUNTIME_DIR=/workspace/onnxruntime-linux-x64-1.14.0
+            cmake --build /tmp/onnxruntime-tests --target funasr-audio-split-test --parallel "$(nproc)"
+            cd /tmp/onnxruntime-tests
+            "$(dirname "$(readlink -f "$(command -v cmake)")")/ctest" -R "^funasr-audio-split-test$" --no-tests=error --output-on-failure
+          '
