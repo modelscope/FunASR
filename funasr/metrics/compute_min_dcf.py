@@ -96,10 +96,7 @@ def ComputeErrorRates(scores, labels):
     fns = []
     tns = []
 
-    # At the end of this loop, fns[i] is the number of errors made by
-    # incorrectly rejecting scores less than thresholds[i]. And, tns[i]
-    # is the total number of times that we have correctly rejected scores
-    # less than thresholds[i].
+    # Count false and true negatives in each prefix of the sorted scores.
     for i in range(0, len(labels)):
         if i == 0:
             fns.append(labels[i])
@@ -107,6 +104,14 @@ def ComputeErrorRates(scores, labels):
         else:
             fns.append(fns[i - 1] + labels[i])
             tns.append(tns[i - 1] + 1 - labels[i])
+
+    # A threshold rejects all scores at or below it. Use the last prefix
+    # in each tie for every occurrence, keeping one rate pair per score.
+    for i in range(len(labels) - 2, -1, -1):
+        if thresholds[i] == thresholds[i + 1]:
+            fns[i] = fns[i + 1]
+            tns[i] = tns[i + 1]
+
     positives = sum(labels)
     negatives = len(labels) - positives
 
