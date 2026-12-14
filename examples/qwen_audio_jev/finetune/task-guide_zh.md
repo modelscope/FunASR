@@ -11,16 +11,34 @@
 下面四条虚构的业务标注用于说明字段含义，独立于快速入门的演示数据。实际训练请替换为有权使用的录音及其真实标注。验证和测试使用相同字段，将 `split` 分别设为 `validation`、`test`。下文约定各任务的测试清单为 `test-intent.jsonl`、`test-speaker.jsonl`、`test-quality.jsonl`、`test-vad.jsonl`。
 
 ```jsonl
-{"id":"intent-call034-turn2","task_id":"intent","split":"train","request":{"task":"choice","question":"What is the caller asking about in audio_0?","criteria":{"refund":"Return a payment","delivery":"Track a shipment","billing":"Explain a charge"},"audio":["audio/call034-turn2.wav"]},"target":"delivery"}
-{"id":"speaker-pair058","task_id":"speaker","split":"train","request":{"task":"noul","question":"Are audio_0 and audio_1 spoken by the same person?","audio_roles":["reference","comparison"],"audio":["audio/enroll058.wav","audio/call058.wav"]},"target":1}
-{"id":"quality-call062","task_id":"quality","split":"train","request":{"task":"score","question":"Rate the overall speech quality in audio_0.","criteria":["Bad","Poor","Fair","Good","Excellent"],"score_values":[1,2,3,4,5],"audio":["audio/call062.wav"]},"target":3.25}
-{"id":"vad-call071","task_id":"vad","split":"train","request":{"task":"noul","question":"Is speech active now?","streaming":true,"audio":["audio/call071.wav"]},"target":[-100,0,1,1],"supervision_mask":[0,1,1,1]}
+{"id":"intent-call034-turn2","task_id":"intent","split":"train","request":{"task":"choice","question":"What is the caller asking about in audio_0?","criteria":{"refund":"Return a payment","delivery":"Track a shipment","billing":"Explain a charge"},"audio":["audio/call034-turn2.wav"]},"target":"delivery","provenance":{"speaker_id":"caller-034"}}
+{"id":"speaker-pair058","task_id":"speaker","split":"train","request":{"task":"noul","question":"Are audio_0 and audio_1 spoken by the same person?","audio_roles":["reference","comparison"],"audio":["audio/enroll058.wav","audio/call058.wav"]},"target":1,"provenance":{"speaker_id":"caller-058"}}
+{"id":"quality-call062","task_id":"quality","split":"train","request":{"task":"score","question":"Rate the overall speech quality in audio_0.","criteria":["Bad","Poor","Fair","Good","Excellent"],"score_values":[1,2,3,4,5],"audio":["audio/call062.wav"]},"target":3.25,"provenance":{"speaker_id":"caller-062"}}
+{"id":"vad-call071","task_id":"vad","split":"train","request":{"task":"noul","question":"Is speech active now?","streaming":true,"audio":["audio/call071.wav"]},"target":[-100,0,1,1],"supervision_mask":[0,1,1,1],"provenance":{"speaker_id":"caller-071"}}
 ```
 
 - **来电意图。** 标签必须精确匹配候选键名，例如物流查询填 `delivery`。训练、验证、测试和上线时保持候选键名、定义与排列顺序一致。
 - **说话人核验。** 此处 `1` 表示两段音频是同一个人说的。验证集和测试集都应包含同人对与异人对。训练允许 [0, 1] 的概率标签，默认二元评估器要求每个有效测试位置都使用硬标签 0 或 1。若标签是听众盲听的投票比例，可按[离线 Noul 评分配方](README_zh.md#按标签选择训练任务)向 Jev 评估器传入 `--noul-vote-baseline train.jsonl`。
 - **通话音质。** 在五级量表上，听评员给出的平均 MOS 为 4.25。减去 1 得到原生目标 3.25，训练时第 3 级的权重为 0.75，第 4 级为 0.25，等级从零开始编号。
 - **流式语音活动检测（VAD）。** 示例使用 16 kHz 单声道音频，共 10,240 个采样点，即 640 ms。四次决策的结束时间分别为 160、320、480、640 ms。若第一步标注不可靠，掩码可置 0，余下三步参与训练和评估。若保留不足 160 ms 的尾块，需设置 `pad_final_chunk=true`，并为尾块提供标签和掩码。
+
+## 检查重复录音和说话人
+
+如果要评估新用户的通话，先给每位说话人分配固定的匿名编号，在所有清单的每条记录中填写 `provenance.speaker_id`。同一位用户的不同通话使用相同编号。双音频样本中如果是两位不同的说话人，请同时写出两人的编号，例如 `["caller-058","caller-104"]`。
+
+入门教程固定的训练版本早于这项可选检查。允许联网时，下载并解压一次 [Jev 源码 ZIP](https://codeload.github.com/QwenAudio/Qwen-Audio-Jev/zip/a67324dcedb823d6a7af6e447bb9aa33bbd82799)。把 `JEV_CHECKER` 设为解压后同时包含 `benchmark/` 和 `src/` 的目录绝对路径。训练用的 `JEV_SOURCE` 保持原版本。在 FunASR 根目录用 Bash 和 Python 3.10 或更高版本运行以下命令。检查只在本机 CPU 上读取文件，不上传录音，也不加载模型。
+
+```bash
+DATA="$PWD/support-data"
+TASK=speaker
+python "$JEV_CHECKER/benchmark/check_splits.py" \
+  --train "$DATA/train.jsonl" --validation "$DATA/validation.jsonl" \
+  --test "$DATA/test-$TASK.jsonl" --group-key speaker_id
+```
+
+把 `TASK` 改为 `intent`、`quality` 或 `vad` 可以检查对应的带标签测试清单。每次比较训练集、验证集与指定测试集的所有组合。还没有测试集时省略 `--test "$DATA/test-$TASK.jsonl"`。省略 `--group-key speaker_id` 时只检查样本 ID 和音频。
+
+退出码 0 表示所选项目未检出重叠。退出码 1 时，查看 `comparisons` 里的 `affected_records` 和 `examples`。例如，验证集命中 `slot` 1、测试集命中 0，说明同一条录音在两组中换了位置。重新划分自己的数据时，应把该用户的录音放在同一个集合。退出码 2 表示输入有问题，例如缺少说话人编号。[检查范围与示例](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/a67324dcedb823d6a7af6e447bb9aa33bbd82799/finetune/check-splits.md#中文指南)
 
 ## 训练并导出
 
