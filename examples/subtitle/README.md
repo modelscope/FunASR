@@ -85,6 +85,32 @@ together. If the timing cannot be aligned, the segment stays intact and may
 be longer than eight seconds. Use TSV or sentence mode for one row or cue per
 speech segment. Automatic language detection keeps its existing behavior.
 
+## When only some speech segments have word times
+
+When calling `model.generate` with VAD and SenseVoiceSmall, pass
+`output_timestamp=True` and `sentence_timestamp=True`. For each
+`result` in the returned list, check whether all segments have word
+times. If one segment has text but no usable alignment and another has word times,
+read `result["sentence_info"]` for the complete sequence of cues.
+Use each cue's `start` and `end` in milliseconds. The unaligned cue
+uses the VAD interval and has an empty `timestamp` list. Aligned cues
+keep their first and last word times, already offset into the recording.
+
+For example, a segment containing `go` at 100–900 ms followed by `B2`
+with word times at 1150–1250 and 1250–1450 ms yields these cue ranges.
+
+| Cue text | Start (ms) | End (ms) | Word times (ms) |
+| --- | ---: | ---: | --- |
+| `go` | 100 | 900 | `[]` |
+| `B2` | 1150 | 1450 | `[[1150, 1250], [1250, 1450]]` |
+
+In this fallback, cue text comes from the original speech segments.
+The full transcript may include added punctuation. The top-level
+`words` and `timestamp` lists cover only the aligned parts, so pairing
+them with words from the full transcript can shift subtitles to a later speaker.
+If you explicitly select `spk_mode="vad_segment"` for diarization, the
+speaker records retain the full VAD intervals and original text tags.
+
 ## Install
 
 ```bash

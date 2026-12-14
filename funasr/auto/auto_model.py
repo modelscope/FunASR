@@ -1243,6 +1243,19 @@ class AutoModel:
             return_raw_text = kwargs.get("return_raw_text", False)
             aligned_words = result.get("words")
             aligned_timestamps = result.get("timestamp")
+            # A text-only VAD chunk contributes no entries to the merged timing
+            # list. Even equal punctuation and timestamp counts can then put
+            # words (and speakers) in the wrong chunk. Ignore tag-only chunks.
+            partial_timing = (
+                isinstance(aligned_timestamps, list)
+                and bool(aligned_timestamps)
+                and "timestamps" not in result
+                and any(
+                    len(item.get("timestamp", [])) == 0
+                    and _join_vad_texts([item.get("text", "")])
+                    for item in restored_data
+                )
+            )
             aligned_word_text = None
             if (
                 isinstance(aligned_words, list)
@@ -1286,7 +1299,7 @@ class AutoModel:
             )
             sentence_timestamps = result.get("timestamp", [])
             punc_alignment_failed = False
-            if punc_res is not None:
+            if punc_res is not None and not partial_timing:
                 try:
                     punc_length = len(punc_array)
                 except TypeError:
@@ -1308,7 +1321,7 @@ class AutoModel:
                     punc_array = None
                     punc_alignment_failed = True
             surface_sentence_list = None
-            if aligned_word_text is not None and punc_array is not None:
+            if not partial_timing and aligned_word_text is not None and punc_array is not None:
                 surface_sentence_list = _timestamp_sentences_from_surface(
                     punc_input_text,
                     sentence_timestamps,
@@ -1322,11 +1335,13 @@ class AutoModel:
             )
             # speaker embedding cluster after resorted
             if self.spk_model is not None and kwargs.get("return_spk_res", True):
+                if partial_timing and self.spk_mode == "punc_segment":
+                    use_vad_sentences = True
                 if raw_text is None and not use_vad_sentences:
                     if self.spk_mode == "punc_segment":
                         logging.warning("punc_model is missing, falling back to vad_segment mode for speaker diarization.")
                         self.spk_mode = "vad_segment"
-                    else:
+                    elif self.spk_mode != "vad_segment":
                         logging.error("Missing punc_model, which is required by spk_model.")
                 all_segments = sorted(all_segments, key=lambda x: x[0])
                 spk_embedding = result["spk_embedding"]
@@ -1365,7 +1380,7 @@ class AutoModel:
                                 for t in rest["timestamps"]
                             ]
                         else:
-                            logging.error("No timestamp found in ASR result. Speaker diarization relies on timestamps.")
+                            # This mode assigns speakers using VAD boundaries.
                             ts = []
                         sentence_list.append(
                             {
@@ -1409,7 +1424,7 @@ class AutoModel:
             elif kwargs.get("sentence_timestamp", False):
                 if not len(result["text"].strip()):
                     sentence_list = []
-                elif use_vad_sentences or (
+                elif partial_timing or use_vad_sentences or (
                     self.punc_model is None and punc_res is None and not sentence_timestamps
                 ):
                     sentence_list = _vad_segment_sentences(restored_data, vadsegments)

@@ -749,7 +749,81 @@ class TestPuncModelNone(unittest.TestCase):
         self.assertEqual(sentence["text"], "你好")
         self.assertEqual(sentence["timestamp"], [[0, 500], [500, 1000]])
 
+    def _partial_vad_result(
+        self, first_text, *, punctuation, speaker=False, mode="punc_segment"
+    ):
+        am = self._make_auto_model(
+            punc_model=MagicMock() if punctuation else None,
+            spk_model=MagicMock() if speaker else None,
+            spk_mode=mode,
+        )
+        am.cb_model = MagicMock(return_value=np.array([0, 1]))
+        chunks = iter([
+            {"text": first_text},
+            {"text": "<|en|>B2", "words": ["B", "2"], "timestamp": [[50, 150], [150, 350]]},
+        ])
 
+        def infer(data, input_len=None, model=None, kwargs=None, **cfg):
+            if model is am.vad_model:
+                # Both turns exceed the speaker smoother's 700 ms threshold.
+                return [{"key": "mixed", "value": [[100, 900], [1100, 2000]]}]
+            if model is am.model:
+                return [next(chunks)]
+            if model is am.spk_model:
+                return [{"spk_embedding": torch.ones(1, 4)} for _ in data]
+            if model is am.punc_model:
+                if data == "B2":
+                    return [{"text": "B2.", "punc_array": [3]}]
+                self.assertEqual(data, "go B2")
+                # Two punctuation tokens happen to match the number of timed pieces.
+                return [{"text": "go, B2.", "punc_array": [2, 3]}]
+            self.fail("Unexpected model")
+
+        am.inference = infer
+        result = am.inference_with_vad(
+            np.zeros(32000, dtype=np.float32), sentence_timestamp=True
+        )[0]
+        self.assertEqual(am.spk_mode, mode)
+        return result
+
+    def test_partial_vad_timing_does_not_move_words_to_another_segment(self):
+        for punctuation, speaker in [(True, False), (True, True), (False, False), (False, True)]:
+            with self.subTest(punctuation=punctuation, speaker=speaker):
+                result = self._partial_vad_result(
+                    "<|en|>go", punctuation=punctuation, speaker=speaker
+                )
+                if punctuation:
+                    self.assertEqual(result["text"], "go, B2.")
+                self.assertEqual(result["words"], ["B", "2"])
+                self.assertEqual(result["timestamp"], [[1150, 1250], [1250, 1450]])
+                sentences = result["sentence_info"]
+                self.assertEqual(
+                    [(s["start"], s["end"]) for s in sentences], [(100, 900), (1150, 1450)]
+                )
+                self.assertEqual([s["text"] for s in sentences], ["go", "B2"])
+                self.assertEqual(
+                    [s["timestamp"] for s in sentences], [[], [[1150, 1250], [1250, 1450]]]
+                )
+                if speaker:
+                    self.assertEqual([s["spk"] for s in sentences], [0, 1])
+
+    def test_tag_only_segment_does_not_disable_punctuation_timing(self):
+        result = self._partial_vad_result("<|en|><|Noise|>", punctuation=True)
+        self.assertEqual([s["text"] for s in result["sentence_info"]], ["B2."])
+
+    @patch("funasr.auto.auto_model.logging.error")
+    def test_explicit_speaker_vad_mode_keeps_full_intervals_and_tags(self, error):
+        for punctuation in (True, False):
+            with self.subTest(punctuation=punctuation):
+                result = self._partial_vad_result(
+                    "<|en|>go", punctuation=punctuation, speaker=True, mode="vad_segment"
+                )
+                error.assert_not_called()
+                sentences = result["sentence_info"]
+                self.assertEqual([s["text"] for s in sentences], ["<|en|>go", "<|en|>B2"])
+                self.assertEqual(
+                    [(s["start"], s["end"]) for s in sentences], [(100, 900), (1100, 2000)]
+                )
 
     def _check_vad_chunk_alignment(
         self, chunks, expected_texts, punc_input, *, speaker=False,
