@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import shutil
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -17,10 +18,18 @@ from registry import BENCHMARK_FIELDS, load_registry  # noqa: E402
 from validate import validate_output  # noqa: E402
 
 
+@pytest.fixture(scope='module')
+def built_site(tmp_path_factory):
+    """Share one build among tests that only read the generated files."""
+    output = tmp_path_factory.mktemp('product-site')
+    build(output)
+    return output
+
+
 @pytest.fixture
-def built_site(tmp_path):
-    build(tmp_path)
-    return tmp_path
+def mutable_site(built_site, tmp_path):
+    """Give each validation failure its own copy to corrupt."""
+    return shutil.copytree(built_site, tmp_path / 'site')
 
 
 def read_soup(path: Path) -> BeautifulSoup:
@@ -600,41 +609,41 @@ def test_complete_build_passes_output_validation(built_site):
     assert validate_output(built_site) == []
 
 
-def test_broken_internal_link_fails_validation(built_site):
-    page = built_site / 'index.html'
+def test_broken_internal_link_fails_validation(mutable_site):
+    page = mutable_site / 'index.html'
     html = page.read_text(encoding='utf-8')
     page.write_text(html.replace('/deploy/', '/missing/', 1), encoding='utf-8')
 
-    assert '/index.html: broken internal link /missing/' in validate_output(built_site)
+    assert '/index.html: broken internal link /missing/' in validate_output(mutable_site)
 
 
-def test_missing_language_peer_fails_validation(built_site):
-    (built_site / 'en/deploy/vllm.html').unlink()
+def test_missing_language_peer_fails_validation(mutable_site):
+    (mutable_site / 'en/deploy/vllm.html').unlink()
 
-    assert any('missing hreflang peer' in error for error in validate_output(built_site))
+    assert any('missing hreflang peer' in error for error in validate_output(mutable_site))
 
 
-def test_duplicate_id_and_invalid_json_ld_fail_validation(built_site):
-    page = built_site / 'deploy/vllm.html'
+def test_duplicate_id_and_invalid_json_ld_fail_validation(mutable_site):
+    page = mutable_site / 'deploy/vllm.html'
     html = page.read_text(encoding='utf-8')
     html = html.replace('id="commands"', 'id="main"', 1)
     html = html.replace('"@context": "https://schema.org"', 'not-json', 1)
     page.write_text(html, encoding='utf-8')
-    errors = validate_output(built_site)
+    errors = validate_output(mutable_site)
 
     assert '/deploy/vllm.html: duplicate id main' in errors
     assert '/deploy/vllm.html: invalid JSON-LD' in errors
 
 
-def test_hashed_asset_tampering_fails_validation(built_site):
+def test_hashed_asset_tampering_fails_validation(mutable_site):
     manifest = __import__('json').loads(
-        (built_site / 'deployment-manifest.json').read_text(encoding='utf-8')
+        (mutable_site / 'deployment-manifest.json').read_text(encoding='utf-8')
     )
     asset = next(iter(manifest['assets']))
-    with (built_site / asset.lstrip('/')).open('ab') as stream:
+    with (mutable_site / asset.lstrip('/')).open('ab') as stream:
         stream.write(b'changed')
 
-    assert any(f'asset hash mismatch {asset}' in error for error in validate_output(built_site))
+    assert any(f'asset hash mismatch {asset}' in error for error in validate_output(mutable_site))
 
 
 @pytest.mark.parametrize(
