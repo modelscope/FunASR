@@ -164,6 +164,7 @@ args=(--jev-source "$JEV_SOURCE" --train "$WORK/data/train.jsonl"
       --validation "$WORK/data/validation.jsonl")
 python "$RECIPE/train.py" "${args[@]}" --validate-only
 </code></pre>
+<p>Before training on your own calls, <a href="https://github.com/modelscope/FunASR/blob/main/examples/qwen_audio_jev/finetune/task-guide.md#check-for-shared-recordings-and-speakers">check for shared audio and speakers</a>. The <code>VALID</code> result above checks the schema, labels, paths and split IDs. Two different clips can still come from the same caller.</p>
 <h3 id="use-existing-fun-asr-nano-recordings">Use existing Fun-ASR-Nano recordings</h3>
 <p>To train on speech, run this block in the FunASR root after setting <code>JEV_SOURCE</code>. It reads the published Nano recording indexes and attaches an English or Chinese label to each utterance. It downloads 20 training clips and 10 validation clips on the first run. Some speakers occur in both splits. Use the example to exercise training and use speaker-disjoint splits to measure generalization to new speakers.</p>
 <pre id="code-3"><code class="language-bash">export RECIPE="$PWD/examples/qwen_audio_jev/finetune"
