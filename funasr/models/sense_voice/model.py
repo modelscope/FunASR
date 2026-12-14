@@ -1036,15 +1036,13 @@ class SenseVoiceSmall(nn.Module):
             if output_timestamp:
                 from itertools import groupby
 
-                timestamp = []
                 tokens = tokenizer.text2tokens(text)[4:]
-                token_back_to_id = tokenizer.tokens2ids(tokens)
-                token_ids = []
-                for tok_ls in token_back_to_id:
-                    if tok_ls: token_ids.extend(tok_ls)
-                    else: token_ids.append(124)
+                # Re-encoding one piece can produce multiple IDs. Keep their boundaries
+                # and the existing fallback for pieces that encode to an empty list.
+                piece_ids = [ids or [124] for ids in tokenizer.tokens2ids(tokens)]
+                token_ids = [label for ids in piece_ids for label in ids]
 
-                if len(token_ids) == 0:
+                if not token_ids or x.size(0) <= 4:
                     result_i = {"key": key[i], "text": text}
                     results.append(result_i)
                     continue
@@ -1057,20 +1055,33 @@ class SenseVoiceSmall(nn.Module):
                     torch.Tensor(token_ids).unsqueeze(0).long().to(logits_speech.device),
                     (encoder_out_lens[i] - 4).long(),
                     torch.tensor(len(token_ids)).unsqueeze(0).long().to(logits_speech.device),
+                    blank=self.blank_id,
                     ignore_id=self.ignore_id,
                 )
-                pred = groupby(align[0, : encoder_out_lens[i]])
-                _start = 0
-                token_id = 0
-                ts_max = encoder_out_lens[i] - 4
-                for pred_token, pred_frame in pred:
-                    _end = _start + len(list(pred_frame))
-                    if pred_token != 0:
-                        ts_left = max((_start * 60 - 30) / 1000, 0)
-                        ts_right = min((_end * 60 - 30) / 1000, (ts_max * 60 - 30) / 1000)
-                        timestamp.append([tokens[token_id], ts_left, ts_right])
-                        token_id += 1
-                    _start = _end
+                # Group before removing blanks so repeated labels stay distinct.
+                spans = []
+                start = 0
+                for label, frames in groupby(align[0].tolist()):
+                    end = start + len(list(frames))
+                    if label != self.blank_id:
+                        spans.append((label, start, end))
+                    start = end
+
+                # An infeasible alignment can return a partial path. Do not assign
+                # those frames to unrelated pieces or discard the decoded text.
+                if [label for label, _, _ in spans] != token_ids:
+                    results.append({"key": key[i], "text": text})
+                    continue
+
+                timestamp = []
+                offset = 0
+                for token, ids in zip(tokens, piece_ids):
+                    start = spans[offset][1]
+                    offset += len(ids)
+                    end = spans[offset - 1][2]
+                    ts_left = max((start * 60 - 30) / 1000, 0)
+                    ts_right = (end * 60 - 30) / 1000
+                    timestamp.append([token, ts_left, ts_right])
                 timestamp, words = self.post(timestamp)
                 result_i = {"key": key[i], "text": text, "timestamp": timestamp, "words": words}
                 results.append(result_i)
