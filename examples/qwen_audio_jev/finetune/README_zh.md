@@ -45,6 +45,8 @@ args=(--jev-source "$JEV_SOURCE" --train "$WORK/data/train.jsonl"
 python "$RECIPE/train.py" "${args[@]}" --validate-only
 ```
 
+使用自己的通话录音训练前，可以先[检查重复录音和说话人](task-guide_zh.md#检查重复录音和说话人)。上面的 `VALID` 表示格式、标签、路径和划分 ID 检查通过。两段不同的录音仍然可能来自同一位用户。
+
 ### 复用 Fun-ASR-Nano 的录音索引
 
 设置好 `JEV_SOURCE` 后，可以在 FunASR 根目录运行下面这段命令，直接用语音训练。示例读取 Nano 已发布的录音索引，按录音 ID 附上英语或中文标签。首次运行会下载 20 条训练录音和 10 条验证录音。两个集合中有相同的说话人，这个示例适合跑通训练流程。要评估对新说话人的泛化能力，请按说话人划分数据集。

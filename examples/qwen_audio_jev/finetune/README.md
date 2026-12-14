@@ -45,6 +45,8 @@ args=(--jev-source "$JEV_SOURCE" --train "$WORK/data/train.jsonl"
 python "$RECIPE/train.py" "${args[@]}" --validate-only
 ```
 
+Before training on your own calls, [check for shared audio and speakers](task-guide.md#check-for-shared-recordings-and-speakers). The `VALID` result above checks the schema, labels, paths and split IDs. Two different clips can still come from the same caller.
+
 ### Use existing Fun-ASR-Nano recordings
 
 To train on speech, run this block in the FunASR root after setting `JEV_SOURCE`. It reads the published Nano recording indexes and attaches an English or Chinese label to each utterance. It downloads 20 training clips and 10 validation clips on the first run. Some speakers occur in both splits. Use the example to exercise training and use speaker-disjoint splits to measure generalization to new speakers.

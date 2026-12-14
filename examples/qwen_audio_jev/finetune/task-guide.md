@@ -11,16 +11,34 @@ Keep `train.jsonl`, `validation.jsonl` and your held-out test manifests in the s
 These four hypothetical training rows illustrate the business schema independently of the quickstart demo. Substitute your own permitted recordings and annotations. Validation and test rows use the same schema with `split` set to `validation` and `test`. The held-out test files below are named `test-intent.jsonl`, `test-speaker.jsonl`, `test-quality.jsonl` and `test-vad.jsonl`.
 
 ```jsonl
-{"id":"intent-call034-turn2","task_id":"intent","split":"train","request":{"task":"choice","question":"What is the caller asking about in audio_0?","criteria":{"refund":"Return a payment","delivery":"Track a shipment","billing":"Explain a charge"},"audio":["audio/call034-turn2.wav"]},"target":"delivery"}
-{"id":"speaker-pair058","task_id":"speaker","split":"train","request":{"task":"noul","question":"Are audio_0 and audio_1 spoken by the same person?","audio_roles":["reference","comparison"],"audio":["audio/enroll058.wav","audio/call058.wav"]},"target":1}
-{"id":"quality-call062","task_id":"quality","split":"train","request":{"task":"score","question":"Rate the overall speech quality in audio_0.","criteria":["Bad","Poor","Fair","Good","Excellent"],"score_values":[1,2,3,4,5],"audio":["audio/call062.wav"]},"target":3.25}
-{"id":"vad-call071","task_id":"vad","split":"train","request":{"task":"noul","question":"Is speech active now?","streaming":true,"audio":["audio/call071.wav"]},"target":[-100,0,1,1],"supervision_mask":[0,1,1,1]}
+{"id":"intent-call034-turn2","task_id":"intent","split":"train","request":{"task":"choice","question":"What is the caller asking about in audio_0?","criteria":{"refund":"Return a payment","delivery":"Track a shipment","billing":"Explain a charge"},"audio":["audio/call034-turn2.wav"]},"target":"delivery","provenance":{"speaker_id":"caller-034"}}
+{"id":"speaker-pair058","task_id":"speaker","split":"train","request":{"task":"noul","question":"Are audio_0 and audio_1 spoken by the same person?","audio_roles":["reference","comparison"],"audio":["audio/enroll058.wav","audio/call058.wav"]},"target":1,"provenance":{"speaker_id":"caller-058"}}
+{"id":"quality-call062","task_id":"quality","split":"train","request":{"task":"score","question":"Rate the overall speech quality in audio_0.","criteria":["Bad","Poor","Fair","Good","Excellent"],"score_values":[1,2,3,4,5],"audio":["audio/call062.wav"]},"target":3.25,"provenance":{"speaker_id":"caller-062"}}
+{"id":"vad-call071","task_id":"vad","split":"train","request":{"task":"noul","question":"Is speech active now?","streaming":true,"audio":["audio/call071.wav"]},"target":[-100,0,1,1],"supervision_mask":[0,1,1,1],"provenance":{"speaker_id":"caller-071"}}
 ```
 
 - **Intent.** Use the exact candidate key as the target. Keep keys, definitions and display order consistent across train, validation, test and serving.
 - **Speaker verification.** Here `1` means the same speaker. Include same-speaker and different-speaker pairs in validation and test. Training accepts probability labels in [0, 1]. The default binary evaluator requires a hard 0/1 label for each supervised test decision. For audio-only vote fractions, the [offline Noul scoring recipe](README.md#choose-a-training-target) passes `--noul-vote-baseline train.jsonl` to the Jev evaluator.
 - **Call quality.** In the five-level example the listeners' average is MOS 4.25. Subtract 1 to obtain the native target 3.25. Its training weights are 0.75 at level 3 and 0.25 at level 4, with levels counted from zero.
 - **Streaming VAD.** This example requires 10,240 samples, or 640 ms of 16 kHz mono audio. The four decisions end at 160, 320, 480 and 640 ms. Mask the first step if it has no reliable annotation. The remaining three steps contribute to training and evaluation. For a partial final step set `pad_final_chunk=true` and include its target and mask entry.
+
+## Check for shared recordings and speakers
+
+To evaluate new callers, give each person a stable pseudonymous ID across all files. Set `provenance.speaker_id` on every row. For a pair of different speakers, supply both IDs, for example `["caller-058","caller-104"]`. Use the same ID for two turns from one caller.
+
+The training revision in the quickstart predates this optional check. With network access, download and unpack the [Jev source ZIP](https://codeload.github.com/QwenAudio/Qwen-Audio-Jev/zip/a67324dcedb823d6a7af6e447bb9aa33bbd82799) once. Set `JEV_CHECKER` to the absolute path of the unpacked directory containing `benchmark/` and `src/`. Leave `JEV_SOURCE` on the training revision. From the FunASR root, run the following in Bash with Python 3.10+ on CPU. All recordings stay local. No model is loaded.
+
+```bash
+DATA="$PWD/support-data"
+TASK=speaker
+python "$JEV_CHECKER/benchmark/check_splits.py" \
+  --train "$DATA/train.jsonl" --validation "$DATA/validation.jsonl" \
+  --test "$DATA/test-$TASK.jsonl" --group-key speaker_id
+```
+
+Change `TASK` to `intent`, `quality` or `vad` to check another labelled test file. Each run checks training and validation against each other and against that test file. Omit `--test "$DATA/test-$TASK.jsonl"` when there is no test file. Without `--group-key speaker_id`, the check covers IDs and audio only.
+
+Exit 0 means the selected checks found no overlap. Exit 1 reports matches in `comparisons`. Check `affected_records` and `examples`. If a validation match shows `slot` 1 and a test match shows 0, the same recording appears in both positions. Keep that caller together when building your own splits. Exit 2 means an input needs attention, such as a missing speaker ID. [What the audio checks can detect](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/a67324dcedb823d6a7af6e447bb9aa33bbd82799/finetune/check-splits.md)
 
 ## Train and export
 
