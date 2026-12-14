@@ -91,6 +91,27 @@ class TestPuncModelNone(unittest.TestCase):
     @patch("funasr.auto.auto_model.slice_padding_audio_samples")
     @patch("funasr.auto.auto_model.load_audio_text_image_video")
     @patch("funasr.auto.auto_model.prepare_data_iterator")
+    def test_vad_sentences_keep_local_surfaces_and_apply_offsets_once(
+        self, mock_prep, mock_load, mock_slice
+    ):
+        am = self._make_auto_model()
+        self._setup_mocks(am, mock_slice, mock_load, mock_prep)
+        am.inference = MagicMock(side_effect=[
+            [{"key": "test_utt", "value": [[120, 800], [1050, 1900]]}],
+            [{"text": "<|ko|>하위", "timestamp": [[0, 100], [120, 280]], "words": ["하", "위"]}],
+            [{"text": "<|ko|>문화를", "timestamp": [[50, 300]], "words": ["문화를"]}],
+        ])
+
+        result = am.inference_with_vad("dummy_input", sentence_timestamp="vad")[0]
+        sentences = result["sentence_info"]
+        self.assertEqual([s["text"] for s in sentences], ["하위", "문화를"])
+        self.assertEqual([s["timestamp"] for s in sentences],
+                         [[[120, 220], [240, 400]], [[1100, 1350]]])
+        self.assertEqual(result["words"], ["하", "위", "문화를"])
+
+    @patch("funasr.auto.auto_model.slice_padding_audio_samples")
+    @patch("funasr.auto.auto_model.load_audio_text_image_video")
+    @patch("funasr.auto.auto_model.prepare_data_iterator")
     def test_sentence_timestamp_uses_vad_segments_when_asr_has_no_timestamps(
         self, mock_prep, mock_load, mock_slice
     ):
@@ -493,6 +514,33 @@ class TestPuncModelNone(unittest.TestCase):
             [item["text"] for item in results[0]["sentence_info"]], ["你好，", "世界。"]
         )
         mock_distribute_spk.assert_called_once()
+
+    @patch("funasr.auto.auto_model.distribute_spk")
+    @patch("funasr.auto.auto_model.postprocess")
+    @patch("funasr.auto.auto_model.sv_chunk")
+    @patch("funasr.auto.auto_model.slice_padding_audio_samples")
+    @patch("funasr.auto.auto_model.load_audio_text_image_video")
+    @patch("funasr.auto.auto_model.prepare_data_iterator")
+    def test_vad_sentences_with_speakers_do_not_change_speaker_mode(
+        self, mock_prep, mock_load, mock_slice, mock_sv_chunk, mock_postprocess,
+        mock_distribute_spk,
+    ):
+        am = self._make_auto_model(spk_model=MagicMock(), spk_mode="punc_segment")
+        self._setup_mocks(am, mock_slice, mock_load, mock_prep)
+        am.cb_model = MagicMock(return_value=np.array([0]))
+        am.inference = MagicMock(side_effect=[
+            [{"key": "test_utt", "value": [[100, 850]]}],
+            [{"text": "<|ko|>문화를", "timestamp": [[50, 300]]}],
+            [{"spk_embedding": torch.tensor([[1.0, 0.0]])}],
+        ])
+        mock_sv_chunk.return_value = [[0.1, 0.85, np.zeros(12000, dtype=np.float32)]]
+        mock_postprocess.return_value = [{"start": 0.1, "end": 0.85, "spk": 0}]
+
+        result = am.inference_with_vad("dummy_input", sentence_timestamp="vad")[0]
+        self.assertEqual(am.spk_mode, "punc_segment")
+        self.assertEqual(result["sentence_info"][0]["text"], "문화를")
+        self.assertEqual(result["sentence_info"][0]["timestamp"], [[150, 400]])
+        mock_distribute_spk.assert_called_once_with(result["sentence_info"], mock_postprocess.return_value)
 
     @patch("funasr.auto.auto_model.distribute_spk")
     @patch("funasr.auto.auto_model.postprocess")

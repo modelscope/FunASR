@@ -64,6 +64,27 @@ The default 60-second VAD limit gives subtitle generation more context at
 speech boundaries. For memory-constrained machines, lower it explicitly (for
 example, `--max-single-segment-time 30000`).
 
+## Korean subtitles with SenseVoiceSmall
+
+Use the script and the FunASR package from the same checkout. In your Python
+environment, run `python -m pip install -e .` from the repository root.
+Then change to `examples/subtitle` and set the language explicitly.
+The first run needs the SenseVoiceSmall and FSMN-VAD model files.
+
+```bash
+python generate_subtitle.py meeting.wav --lang ko --device cpu --format vtt
+funasr meeting.wav --language ko --device cpu -f srt -o subs
+funasr meeting.wav --language ko --device cpu -f tsv -o subs
+```
+
+The default SenseVoice model keeps speech segments from the voice activity
+detector (VAD) and skips the extra punctuation model. Readable SRT and VTT
+can split a long segment at spaces using the model's timestamps. For example,
+`명확하게 구분하는` can break between the two words, keeping `명확하게`
+together. If the timing cannot be aligned, the segment stays intact and may
+be longer than eight seconds. Use TSV or sentence mode for one row or cue per
+speech segment. Automatic language detection keeps its existing behavior.
+
 ## Install
 
 ```bash
