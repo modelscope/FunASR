@@ -21,6 +21,7 @@ import asyncio
 import argparse
 import json
 import math
+import signal
 import sys
 import numpy as np
 
@@ -50,7 +51,7 @@ def format_time(ms):
     return f"{s:.1f}s"
 
 
-def print_result(data, show_spk=True, *, recording=True):
+def print_result(data, show_spk=True, *, recording=True, finishing=False):
     """Print ASR result to terminal."""
     sentences = data.get("sentences", [])
     partial = data.get("partial", "")
@@ -84,6 +85,8 @@ def print_result(data, show_spk=True, *, recording=True):
         print(f"{GREEN}Done.{RESET} {len(sentences)} sentences")
     else:
         status = "Recording... Press Ctrl+C to stop" if recording else "Processing file..."
+        if finishing:
+            status = "Waiting for final result..."
         print(f"\n{GRAY}{status}{RESET}")
 
     sys.stdout.flush()
@@ -97,62 +100,48 @@ async def run_mic(args):
         print("Please install sounddevice: pip install sounddevice")
         sys.exit(1)
 
-    print(f"Connecting to {args.server}...")
-    async with websockets.connect(args.server, ping_interval=None) as ws:
-        await ws.send("START")
-        resp = await ws.recv()
-        event = json.loads(resp)
-        if event.get("event") != "started":
-            print(f"Unexpected response: {resp}")
-            return
-
-        if args.hotwords:
-            await ws.send(f"HOTWORDS:{args.hotwords}")
-            await ws.recv()
-
-        print("Recording... Press Ctrl+C to stop\n")
-
+    async def send_chunks(ws):
+        loop = asyncio.get_running_loop()
         audio_queue = asyncio.Queue()
+        stop = asyncio.Event()
 
         def audio_callback(indata, frames, time_info, status):
-            audio_queue.put_nowait(indata.copy())
+            # PortAudio owns the buffer and invokes us on a different thread.
+            loop.call_soon_threadsafe(audio_queue.put_nowait, indata.tobytes())
 
-        stream = sd.InputStream(
-            samplerate=SAMPLE_RATE, channels=1, dtype='int16',
-            blocksize=CHUNK_SAMPLES, callback=audio_callback,
-        )
+        def request_stop(signum, frame):
+            loop.call_soon_threadsafe(stop.set)
 
-        async def send_audio():
-            with stream:
-                while True:
-                    chunk = await audio_queue.get()
-                    await ws.send(chunk.tobytes())
+        async def capture():
+            try:
+                with sd.InputStream(
+                    samplerate=SAMPLE_RATE, channels=1, dtype="int16",
+                    blocksize=CHUNK_SAMPLES, callback=audio_callback,
+                ):
+                    previous = signal.signal(signal.SIGINT, request_stop)
+                    try:
+                        print("Recording... Press Ctrl+C to stop\n", flush=True)
+                        await stop.wait()
+                    finally:
+                        signal.signal(signal.SIGINT, previous)
+            finally:
+                # Queue the marker behind callbacks posted as the device closed.
+                loop.call_soon(audio_queue.put_nowait, None)
 
-        async def recv_results():
-            async for msg in ws:
-                data = json.loads(msg)
-                if "sentences" in data:
-                    print_result(data, show_spk=args.spk)
-                if data.get("is_final") or data.get("event") == "stopped":
-                    break
-
-        send_task = asyncio.create_task(send_audio())
-        recv_task = asyncio.create_task(recv_results())
-
+        # A slow socket must not keep the microphone open after Ctrl+C.
+        producer = asyncio.create_task(capture())
         try:
-            await asyncio.gather(send_task, recv_task)
-        except (KeyboardInterrupt, asyncio.CancelledError):
-            pass
+            while True:
+                chunk = await audio_queue.get()
+                if chunk is None:
+                    await producer  # Propagate device errors before sending STOP.
+                    return
+                await ws.send(chunk)
         finally:
-            send_task.cancel()
-            if ws.open:
-                await ws.send("STOP")
-                async for msg in ws:
-                    data = json.loads(msg)
-                    if "sentences" in data:
-                        print_result(data, show_spk=args.spk)
-                    if data.get("is_final") or data.get("event") == "stopped":
-                        break
+            producer.cancel()
+            await asyncio.gather(producer, return_exceptions=True)
+
+    await stream_session(args, send_chunks, recording=True)
 
 
 async def run_file(args):
@@ -165,7 +154,7 @@ async def run_file(args):
 
     audio, sr = sf.read(args.file)
     if len(audio) == 0:
-        raise FileSessionError("input contains no audio frames")
+        raise SessionError("input contains no audio frames")
     # soundfile returns (frames, channels), librosa resamples the last axis
     if audio.ndim > 1:
         audio = audio[:, 0]
@@ -180,6 +169,18 @@ async def run_file(args):
 
     duration = len(audio) / SAMPLE_RATE
     print(f"File: {args.file} ({duration:.1f}s)")
+
+    async def send_chunks(ws):
+        int16 = (audio * 32768).clip(-32768, 32767).astype(np.int16)
+        for i in range(0, len(int16), CHUNK_SAMPLES):
+            await ws.send(int16[i:i+CHUNK_SAMPLES].tobytes())
+            await asyncio.sleep(CHUNK_DURATION_MS / 1000 * 0.5)
+
+    await stream_session(args, send_chunks, recording=False)
+
+
+async def stream_session(args, send_chunks, *, recording):
+    """Keep a single result reader alive from the first chunk through STOP."""
     print(f"Connecting to {args.server}...")
 
     async with websockets.connect(args.server, ping_interval=None) as ws:
@@ -188,48 +189,42 @@ async def run_file(args):
             try:
                 message = await asyncio.wait_for(ws.recv(), args.response_timeout)
             except asyncio.TimeoutError as exc:
-                raise FileSessionError(f"timed out waiting for {expected}") from exc
-            if file_response(message).get("event") != expected:
-                raise FileSessionError(f"expected {expected} acknowledgement")
+                raise SessionError(f"timed out waiting for {expected}") from exc
+            if parse_response(message).get("event") != expected:
+                raise SessionError(f"expected {expected} acknowledgement")
 
         await expect_event("START", "started")
         if args.hotwords:
             await expect_event(f"HOTWORDS:{args.hotwords}", "hotwords_set")
 
-        int16 = (audio * 32768).clip(-32768, 32767).astype(np.int16)
-
-        chunk_size = CHUNK_SAMPLES
         stop_requested = False
 
         async def send_audio():
             nonlocal stop_requested
-            for i in range(0, len(int16), chunk_size):
-                chunk = int16[i:i+chunk_size]
-                await ws.send(chunk.tobytes())
-                await asyncio.sleep(CHUNK_DURATION_MS / 1000 * 0.5)
+            await send_chunks(ws)
             stop_requested = True
             await ws.send("STOP")
 
         async def recv_results():
             async for msg in ws:
-                data = file_response(msg)
+                data = parse_response(msg)
                 if data.get("is_final") is True:
                     if not stop_requested or not isinstance(data.get("sentences"), list):
-                        raise FileSessionError("unexpected final result")
+                        raise SessionError("unexpected final result")
                     return data
                 if data.get("event") == "stopped":
                     break
                 if "is_final" in data and data["is_final"] is not False:
-                    raise FileSessionError("invalid is_final flag")
+                    raise SessionError("invalid is_final flag")
                 if "sentences" in data:
-                    print_result(data, show_spk=args.spk, recording=False)
-            raise FileSessionError("connection ended without a final result")
+                    print_result(data, show_spk=args.spk, recording=recording,
+                                 finishing=recording and stop_requested)
+            raise SessionError("connection ended without a final result")
 
         sender = asyncio.create_task(send_audio())
         receiver = asyncio.create_task(recv_results())
         try:
-            # Detect an early termination while sending, but do not count file
-            # upload time against the server's final-response deadline.
+            # Capture and upload time do not count against the response deadline.
             await asyncio.wait((sender, receiver), return_when=asyncio.FIRST_COMPLETED)
             if receiver.done():
                 receiver.result()
@@ -237,7 +232,7 @@ async def run_file(args):
             try:
                 final = await asyncio.wait_for(receiver, args.response_timeout)
             except asyncio.TimeoutError as exc:
-                raise FileSessionError("timed out waiting for a final result") from exc
+                raise SessionError("timed out waiting for a final result") from exc
             print_result(final, show_spk=args.spk)
         finally:
             sender.cancel()
@@ -245,17 +240,17 @@ async def run_file(args):
             await asyncio.gather(sender, receiver, return_exceptions=True)
 
 
-class FileSessionError(Exception):
+class SessionError(Exception):
     pass
 
 
-def file_response(message):
+def parse_response(message):
     try:
         value = json.loads(message)
     except ValueError as exc:
-        raise FileSessionError("invalid JSON response") from exc
+        raise SessionError("invalid JSON response") from exc
     if not isinstance(value, dict):
-        raise FileSessionError("expected a JSON object")
+        raise SessionError("expected a JSON object")
     return value
 
 
@@ -273,26 +268,22 @@ def main():
     source.add_argument("--mic", action="store_true", help="Use microphone input")
     source.add_argument("--file", type=str, help="Audio file to transcribe")
     parser.add_argument("--response-timeout", type=positive_seconds, default=60.0, metavar="SECONDS",
-                        help="File mode: wait per acknowledgement and after STOP (default: 60 seconds)")
+                        help="Wait per acknowledgement and after STOP (default: 60 seconds)")
     parser.add_argument("--hotwords", type=str, default="", help="Hotwords (comma-separated)")
     parser.add_argument("--spk", action="store_true", default=True, help="Show speaker IDs")
     parser.add_argument("--no-spk", dest="spk", action="store_false")
     args = parser.parse_args()
 
+    mode = "Microphone" if args.mic else "File"
     try:
-        if args.mic:
-            asyncio.run(run_mic(args))
-        else:
-            try:
-                asyncio.run(run_file(args))
-            except ConnectionClosed:
-                sys.exit("File session failed: connection closed before completion")
-    except FileSessionError as exc:
-        sys.exit(f"File session failed: {exc}")
+        asyncio.run(run_mic(args) if args.mic else run_file(args))
+    except ConnectionClosed:
+        sys.exit(f"{mode} session failed: connection closed before completion")
+    except SessionError as exc:
+        sys.exit(f"{mode} session failed: {exc}")
     except KeyboardInterrupt:
         print(f"\n{RESET}Interrupted.")
-        if args.file is not None:
-            sys.exit(130)
+        sys.exit(130)
 
 
 if __name__ == "__main__":
