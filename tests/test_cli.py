@@ -190,6 +190,86 @@ def test_cli_srt_requests_sentence_timestamps_and_writes_segmented_output(tmp_pa
     )
 
 
+@pytest.mark.parametrize("fmt", ["srt", "tsv"])
+@pytest.mark.parametrize("spk", [False, True])
+def test_sensevoice_korean_subtitles_preserve_vad_boundaries(tmp_path, monkeypatch, fmt, spk):
+    audio = tmp_path / "ko.wav"
+    audio.touch()
+
+    class KoreanModel:
+        def __init__(self, **kwargs):
+            assert "punc_model" not in kwargs
+            assert kwargs.get("spk_model") == ("cam++" if spk else None)
+
+        def generate(self, **kwargs):
+            assert kwargs["sentence_timestamp"] == "vad"
+            assert kwargs["output_timestamp"] and kwargs["return_time_stamps"]
+            assert kwargs["language"] == "ko"
+            return [{"text": "네 맞습니다", "sentence_info": [
+                {"text": "<|ko|>네", "start": 120, "end": 530, "spk": 0},
+                {"text": "맞습니다", "start": 610, "end": 1700, "spk": 0},
+            ]}]
+
+    argv = ["funasr", str(audio), "--language", "ko", "-f", fmt, "-o", str(tmp_path)]
+    monkeypatch.setattr(sys, "argv", argv + (["--spk"] if spk else []))
+    with patch("funasr.AutoModel", KoreanModel):
+        cli.main()
+
+    rows = audio.with_suffix("." + fmt).read_text(encoding="utf-8").splitlines()
+    if fmt == "tsv":
+        assert rows[1:] == ["0.120\t0.530\t네", "0.610\t1.700\t맞습니다"]
+    else:
+        assert rows[1:3] == ["00:00:00,120 --> 00:00:00,530", "네"]
+        assert rows[5:7] == ["00:00:00,610 --> 00:00:01,700", "맞습니다"]
+
+
+@pytest.mark.parametrize("language", [None, "auto", "zh", "en", "yue", "ja"])
+def test_sensevoice_other_subtitles_keep_punctuation(tmp_path, monkeypatch, language):
+    audio = tmp_path / "in.wav"
+    audio.touch()
+    argv = ["funasr", str(audio), "-f", "tsv"]
+    monkeypatch.setattr(sys, "argv", argv + (["-l", language] if language else []))
+    with patch("funasr.AutoModel", SubtitleAutoModel):
+        cli.main()
+    model = SubtitleAutoModel.instances[-1]
+    assert model.kwargs["punc_model"] == "ct-punc"
+    assert model.generate_kwargs["sentence_timestamp"] is True
+
+
+@pytest.mark.parametrize("model, fmt", [("sensevoice", "text"), ("sensevoice", "json"),
+                                         ("paraformer", "srt")])
+def test_korean_hint_alone_does_not_change_other_routes(tmp_path, monkeypatch, model, fmt):
+    audio = tmp_path / "in.wav"
+    audio.touch()
+    monkeypatch.setattr(sys, "argv", ["funasr", str(audio), "-m", model, "-l", "ko", "-f", fmt])
+    with patch("funasr.AutoModel", SubtitleAutoModel):
+        cli.main()
+    instance = SubtitleAutoModel.instances[-1]
+    if model == "sensevoice":
+        assert "punc_model" not in instance.kwargs
+        assert "sentence_timestamp" not in instance.generate_kwargs
+    else:
+        assert instance.kwargs["punc_model"] == "ct-punc"
+        assert instance.generate_kwargs["sentence_timestamp"] is True
+
+
+def test_korean_cues_split_only_between_space_delimited_words():
+    text = "하위 문화를 명확하게 구분하는"
+    pieces = list(text.replace(" ", ""))
+    times = [[i * 800, (i + 1) * 800] for i in range(len(pieces))]
+    segment = {"text": text, "start": 0, "end": times[-1][1], "spk": 3,
+               "words": pieces, "timestamp": times}
+    cues = cli._korean_subtitle_segments([segment])
+    assert len(cues) == 2
+    assert " ".join(c["text"] for c in cues) == text
+    assert all(c["end"] - c["start"] <= 8000 and c["spk"] == 3 for c in cues)
+    assert cues[0]["end"] == cues[1]["start"]
+    assert cues[0]["end"] in (4000, 7200)
+    for invalid in ({"words": []}, {"words": ["다른"] * len(pieces)}, {"timestamp": None}):
+        bad = dict(segment, **invalid)
+        assert cli._korean_subtitle_segments([bad]) == [bad]
+
+
 def test_cli_srt_supports_readable_and_sentence_segment_modes(tmp_path):
     audio_path = tmp_path / "sample.wav"
     audio_path.write_bytes(b"not a real wav")
