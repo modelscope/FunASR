@@ -22,6 +22,18 @@ from funasr.models.paraformer.search import Hypothesis
 from .utils.ctc_alignment import ctc_forced_align
 
 
+def _is_hangul(char):
+    """Return True for Hangul syllables and jamo."""
+    code = ord(char)
+    return (
+        0xAC00 <= code <= 0xD7A3  # syllables
+        or 0x1100 <= code <= 0x11FF  # jamo
+        or 0x3130 <= code <= 0x318F  # compatibility jamo
+        or 0xA960 <= code <= 0xA97F  # jamo extended-A
+        or 0xD7B0 <= code <= 0xD7FF  # jamo extended-B
+    )
+
+
 class SinusoidalPositionEncoder(torch.nn.Module):
     """ """
 
@@ -978,6 +990,7 @@ class SenseVoiceSmall(nn.Module):
         use_itn = kwargs.get("use_itn", False)
         textnorm = kwargs.get("text_norm", None)
         output_timestamp = kwargs.get("output_timestamp", False)
+        merge_korean_subwords = kwargs.get("merge_korean_subwords", False)
 
         if textnorm is None:
             textnorm = "withitn" if use_itn else "woitn"
@@ -1082,7 +1095,9 @@ class SenseVoiceSmall(nn.Module):
                     ts_left = max((start * 60 - 30) / 1000, 0)
                     ts_right = (end * 60 - 30) / 1000
                     timestamp.append([token, ts_left, ts_right])
-                timestamp, words = self.post(timestamp)
+                timestamp, words = self.post(
+                    timestamp, merge_korean_subwords=merge_korean_subwords
+                )
                 result_i = {"key": key[i], "text": text, "timestamp": timestamp, "words": words}
                 results.append(result_i)
             else:
@@ -1090,11 +1105,14 @@ class SenseVoiceSmall(nn.Module):
                 results.append(result_i)
         return results, meta_data
 
-    def post(self, timestamp):
+    def post(self, timestamp, merge_korean_subwords=False):
         """Post.
         
             Args:
                 timestamp: TODO.
+                merge_korean_subwords: Join a Hangul piece without a leading
+                    ``▁`` to the preceding Hangul piece of the same word, keeping
+                    the first start and the last end. Other scripts are unchanged.
             """
         timestamp_new = []
         words_new = []
@@ -1116,6 +1134,16 @@ class SenseVoiceSmall(nn.Module):
                 timestamp_new.append([start, end])
                 words_new.append(word)
             elif prev_word is not None and prev_word.isalpha() and prev_word.isascii() and word.isalpha() and word.isascii():
+                word = prev_word + word
+                timestamp_new[-1][1] = end
+                words_new[-1] = word
+            elif (
+                merge_korean_subwords
+                and prev_word
+                and word
+                and _is_hangul(prev_word[-1])
+                and _is_hangul(word[0])
+            ):
                 word = prev_word + word
                 timestamp_new[-1][1] = end
                 words_new[-1] = word
