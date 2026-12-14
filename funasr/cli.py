@@ -64,14 +64,18 @@ def _subtitle_body_length(text):
 def _join_subtitle_text(left, right):
     left = str(left).rstrip()
     right = str(right).lstrip()
-    if (
-        left
-        and right
-        and left[-1].isascii()
-        and right[0].isascii()
+    if not (left and right and right[0].isalnum()):
+        return left + right
+    joins_words = (
+        left[-1].isascii()
         and left[-1].isalnum()
-        and right[0].isalnum()
-    ):
+        and right[0].isascii()
+    )
+    # ASCII punctuation, unlike its full-width form, carries no spacing of its own.
+    follows_punctuation = left[-1] in ",.;:!?" and not _is_supported_subtitle_character(
+        right[0]
+    )
+    if joins_words or follows_punctuation:
         return f"{left} {right}"
     return left + right
 
