@@ -89,24 +89,31 @@ python -m pip install 'numpy==1.26.4' 'soundfile==0.13.1' 'librosa==0.11.0' 'web
 cd examples/industrial_data_pretraining/fun_asr_nano
 ```
 
+### 先发送文件
+
+在同一终端发送仓库自带的六秒录音。确认服务已经启动，且允许你发送录音和可选的热词。
+
 ```bash
-# 浏览器
-open client_mic.html
-
-# Python 麦克风（需要明确授权；不要同时传 --file）
-python client_python.py --server ws://localhost:10095 --mic
-
-# Python 文件：从本示例目录发送仓库自带的六秒录音
 python client_python.py --server ws://127.0.0.1:10095 \
     --file ../../../runtime/llama.cpp/tests/sample.wav --response-timeout 60
-
-# 自动化测试
-python client_test.py --server ws://localhost:10095 --file audio.wav
 ```
 
-文件客户端在 CPU 上运行。请先确认服务已经启动，且允许把这段音频和可选热词发给它；它不会为你启动服务或下载权重。成功判据是发送完整音频和 `STOP` 后收到 `is_final: true` 及 `sentences` 列表，显示 `Done.` 并以 0 退出。空列表是合法的最终结果，临时文字、单独的 `stopped` 通知或断线不是。这里说的是文件 CLI；上文支持连续 `COMMIT` 的客户端是另一种用法。
+服务收到完整音频和 `STOP` 后，应返回 `is_final: true` 及 `sentences` 列表。客户端会显示 `Done.` 并以 0 退出。空列表也是合法的最终结果。只看到临时文字、单独的 `stopped` 通知或断线时，还没有拿到完整转写。手动中断文件模式会以非零状态退出。
 
-`--response-timeout` 的单位是秒，必须为有限正数；默认 60。它分别限制启动确认、可选的热词确认、以及发送 `STOP` 后的最终回复，不是整个文件上传的时间限制。确认失败时不开始发送音频；超时或不完整的会话以非零退出。先检查协议和服务端状态，不要自动重复上传录音。
+### 用麦克风录音并拿到最后一句
+
+声音会实时发送给指定的服务。取得录音和传输许可后，确认服务地址可信、系统已有 PortAudio 库，默认设备支持 16 kHz 单声道输入。在上面的客户端环境和示例目录中运行以下命令，`--mic` 和 `--file` 只能选一个。
+
+```bash
+python -m pip install sounddevice
+python client_python.py --server ws://127.0.0.1:10095 --mic --response-timeout 60
+```
+
+看到 `Recording...` 后说一句话，按一次 **Ctrl+C** 停止录音。客户端会关闭输入设备、发完已采集的音频，再发送一次 `STOP`。请等到 `Done.` 再读取最后的句子。等待最终结果时再次中断可能拿不到末句。如果显示 `0 sentences`，先检查默认输入设备和音量。
+
+文件和麦克风两种模式均用 `START` 和 `STOP` 完成一次会话，不会逐句发送 `COMMIT`。`--response-timeout` 的单位是秒，必须为有限正数，默认 60。它分别限制等待启动确认、可选热词确认和发送 `STOP` 后等待最终回复的时间，不限制录音或上传时长。确认失败时不会发送音频。超时或会话不完整时客户端以非零状态退出，先检查协议和服务端状态，不要自动重复上传录音。
+
+如需浏览器交互，可打开 [浏览器客户端](../client_mic.html)。如需脚本测试，可在本示例目录执行 `python client_test.py --server ws://127.0.0.1:10095 --file ../../../runtime/llama.cpp/tests/sample.wav`。
 
 ## 远程访问
 
