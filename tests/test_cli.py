@@ -304,6 +304,28 @@ def test_merge_subtitle_segments_repacks_false_sentence_boundary_after_tiny_gap(
     ]
 
 
+@pytest.mark.parametrize(
+    ("left", "right", "expected"),
+    [
+        ("the chieftain called,", "for the boy.", "the chieftain called, for the boy."),
+        ("OK.", "Next one.", "OK. Next one."),
+        ("Да,", "конечно.", "Да, конечно."),
+        ("Voilà:", "état final.", "Voilà: état final."),
+        ("版本,", "中文", "版本,中文"),
+        ("好，", "OK", "好，OK"),
+    ],
+)
+def test_merge_subtitle_segments_spaces_text_after_ascii_punctuation(
+    left, right, expected
+):
+    segments = [
+        {"start": 0, "end": 900, "text": left},
+        {"start": 950, "end": 1900, "text": right},
+    ]
+
+    assert [cue["text"] for cue in cli.merge_subtitle_segments(segments)] == [expected]
+
+
 def test_merge_subtitle_segments_groups_two_character_sentence():
     segments = [
         {"start": 12450, "end": 12690, "text": "突然。"},
@@ -544,7 +566,7 @@ def test_merge_subtitle_segments_combines_explicit_word_surfaces():
         {
             "start": 0,
             "end": 1900,
-            "text": "hello,world",
+            "text": "hello, world",
             "timestamp": [[0, 900], [1000, 1900]],
             "words": ["hello", "world"],
         }
@@ -573,7 +595,7 @@ def test_merge_subtitle_segments_drops_incomplete_word_surfaces():
         {
             "start": 0,
             "end": 1900,
-            "text": "hello,world",
+            "text": "hello, world",
             "timestamp": [[0, 900], [1000, 1900]],
         }
     ]
