@@ -127,11 +127,15 @@ from pathlib import Path
 from funasr import AutoModel
 
 parser = argparse.ArgumentParser()
-for name in ("asr_dir", "vad_dir", "punc_dir", "spk_dir", "audio"):
+path_args = ("asr_dir", "vad_dir", "punc_dir", "spk_dir", "audio")
+for name in path_args:
     parser.add_argument(name)
+parser.add_argument("--speakers", type=int, help="Known number of speakers")
 args = parser.parse_args()
-paths = {name: Path(value).expanduser().resolve(strict=True)
-         for name, value in vars(args).items()}
+if args.speakers is not None and args.speakers < 1:
+    parser.error("--speakers must be a positive integer")
+paths = {name: Path(getattr(args, name)).expanduser().resolve(strict=True)
+         for name in path_args}
 if not all(paths[name].is_dir() for name in ("asr_dir", "vad_dir", "punc_dir", "spk_dir")):
     raise ValueError("All model arguments must be complete local directories")
 model = AutoModel(
@@ -144,7 +148,8 @@ model = AutoModel(
     device="cpu",
     disable_update=True,
 )
-for result in model.generate(input=str(paths["audio"]), return_spk_res=True):
+for result in model.generate(input=str(paths["audio"]), return_spk_res=True,
+                             preset_spk_num=args.speakers):
     print(result.get("text", ""))
     for sentence in result.get("sentence_info", []):
         print(sentence.get("start"), sentence.get("end"),
@@ -153,11 +158,29 @@ for result in model.generate(input=str(paths["audio"]), return_spk_res=True):
 
 With `vad_model` configured, the wrapper detects regions, sorts them by duration for ASR batching, restores their order, and offsets timestamps to the original recording. Generic speaker clustering runs in this VAD path; setting only `spk_model` does not add diarization to direct inference. `punc_segment` needs usable punctuation and timestamps; missing punctuation or timestamp fields can change the mode to `vad_segment`. VAD boundaries are speech-region boundaries, not necessarily speaker changes. Labels such as `spk=0` are anonymous within a result, not verified identities or stable IDs across recordings.
 
-`AutoModel(..., max_num_spks=5)` limits automatic speaker counting to at most five speakers; it does not request exactly five. Set this top-level argument at construction. For 2048 or more speaker embeddings, UMAP/HDBSCAN clusters above the cap are merged by centroid cosine similarity. Noise labels are preserved and do not count as speakers. The default cap is 15. A cap below the actual speaker count can merge different people; choose it for the recording. When `preset_spk_num` is supplied, the known-count spectral or KMeans path takes precedence over this automatic cap.
+`AutoModel(..., max_num_spks=5)` limits automatic counting to at most five speakers. The default cap is 15. For 2,048 or more embeddings, the backend merges clusters above the cap by centroid cosine similarity and preserves noise labels. A cap below the actual speaker count can merge different people. A known count passed via `preset_spk_num` takes precedence.
 
 Passing `max_num_spks` inside `spk_kwargs` or `spk_kwargs["cb_kwargs"]` raises `TypeError`; the top-level argument is its only configuration entry point. Other clustering options, such as `merge_thr`, remain in `spk_kwargs["cb_kwargs"]`.
 
 For `sentence_timestamp=True` without speakers, the current wrapper can return VAD-aligned sentence records when both punctuation and token timestamps are absent, or when punctuation/timestamp lengths fail alignment. Other combinations can return an empty `sentence_info`, including timestamps present but no punctuation result. This flag does not create a forced aligner.
+
+### Why does a short conversation have only one speaker label?
+
+If you know two people spoke, save the example as `speakers.py` and supply `--speakers 2`. Replace all five paths with local files and directories. Omit the option to estimate the count automatically.
+
+```bash
+python speakers.py ./asr ./vad ./punc ./campp ./call.wav --speakers 2
+```
+
+The script passes `preset_spk_num=2` to `generate()` for this recording. Changing the constructor's `max_num_spks` to 2 only caps the automatic estimate. In this checkout the [clustering backend](../funasr/models/campplus/cluster_backend.py) chooses a method by the number of speaker embeddings. [CAM++](../funasr/models/campplus/utils.py) uses 1.5-second windows with a 0.75-second step within each detected speech region. File duration alone cannot tell you the count.
+
+| Embeddings | Automatic | Requested count of two |
+|---|---|---|
+| 2–19 | One group | K-means, K = 2 |
+| 20–2,047 | Spectral clustering estimates the count | Spectral clustering, K = 2 |
+| 2,048 or more | UMAP and HDBSCAN | K-means, K = 2 |
+
+One embedding cannot separate two speakers. Even with two groups, each sentence gets just one `spk` value based on total overlap. If a single sentence spans both voices, inspect its start and end times before interpreting a single label. For older installations, check [short recordings](https://github.com/modelscope/FunASR/pull/4079) and [long recordings with UMAP 0.6.0](https://github.com/modelscope/FunASR/pull/3909).
 
 ### Result Fields
 

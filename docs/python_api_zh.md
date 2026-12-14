@@ -126,11 +126,15 @@ from pathlib import Path
 from funasr import AutoModel
 
 parser = argparse.ArgumentParser()
-for name in ("asr_dir", "vad_dir", "punc_dir", "spk_dir", "audio"):
+path_args = ("asr_dir", "vad_dir", "punc_dir", "spk_dir", "audio")
+for name in path_args:
     parser.add_argument(name)
+parser.add_argument("--speakers", type=int, help="Known number of speakers")
 args = parser.parse_args()
-paths = {name: Path(value).expanduser().resolve(strict=True)
-         for name, value in vars(args).items()}
+if args.speakers is not None and args.speakers < 1:
+    parser.error("--speakers must be a positive integer")
+paths = {name: Path(getattr(args, name)).expanduser().resolve(strict=True)
+         for name in path_args}
 if not all(paths[name].is_dir() for name in ("asr_dir", "vad_dir", "punc_dir", "spk_dir")):
     raise ValueError("All model arguments must be complete local directories")
 model = AutoModel(
@@ -143,7 +147,8 @@ model = AutoModel(
     device="cpu",
     disable_update=True,
 )
-for result in model.generate(input=str(paths["audio"]), return_spk_res=True):
+for result in model.generate(input=str(paths["audio"]), return_spk_res=True,
+                             preset_spk_num=args.speakers):
     print(result.get("text", ""))
     for sentence in result.get("sentence_info", []):
         print(sentence.get("start"), sentence.get("end"),
@@ -152,11 +157,29 @@ for result in model.generate(input=str(paths["audio"]), return_spk_res=True):
 
 配置 `vad_model` 后，包装层检测语音区域、按时长排序组批识别、恢复原始顺序，再将时间戳偏移到原始录音坐标。通用说话人聚类在这条 VAD 路径运行；只设置 `spk_model` 不会给直接推理增加说话人分离。`punc_segment` 依赖可用的标点和时间戳，缺少标点或时间戳字段可能使模式变为 `vad_segment`。VAD 边界是语音区域边界，不一定是说话人切换点。`spk=0` 等标签是本次结果内的匿名标签，不是已验证的身份，也不是跨录音稳定的 ID。
 
-`AutoModel(..., max_num_spks=5)` 将自动推断的人数限制为最多五人，并不强制分成五人。该顶层参数在构建时配置。声纹片段达到 2048 个时，UMAP/HDBSCAN 超出上限的簇按声纹中心余弦相似度合并；噪声标签保留，且不计入人数。默认上限为 15。上限低于实际人数时可能合并不同的人，应按录音设置。传入 `preset_spk_num` 时，已知人数的谱聚类或 KMeans 路径优先于此自动上限。
+`AutoModel(..., max_num_spks=5)` 将自动推断的人数限制为最多五人，默认上限为 15。声纹向量达到 2,048 条时，聚类后端按簇中心的余弦相似度合并超出上限的簇，并保留噪声标签。上限过低可能把不同的人合并到一起。传入 `preset_spk_num` 时，已知人数优先。
 
 在 `spk_kwargs` 或 `spk_kwargs["cb_kwargs"]` 内传入 `max_num_spks` 会抛出 `TypeError`；该参数只接受顶层入口。`merge_thr` 等其他聚类选项仍通过 `spk_kwargs["cb_kwargs"]` 配置。
 
 没有说话人模型而设置 `sentence_timestamp=True` 时，当前包装层可在标点和 token 时间戳均缺失，或标点与时间戳长度无法对齐时，返回按 VAD 区域对齐的句子记录。其他组合可能返回空的 `sentence_info`，包括已有时间戳但没有标点结果的情形。该开关不会创建强制对齐模型。
+
+### 为什么短对话只有一个说话人标签？
+
+如果确定有两个人说话，把上面的代码保存为 `speakers.py`，将五个路径换成本地模型目录和录音路径，加上 `--speakers 2`。省略这个选项时自动估计人数。
+
+```bash
+python speakers.py ./asr ./vad ./punc ./campp ./call.wav --speakers 2
+```
+
+脚本在这次 `generate()` 调用中传入 `preset_spk_num=2`。构建模型时把 `max_num_spks` 调成 2 只会限制自动估计的上限。当前源码的[聚类后端](../funasr/models/campplus/cluster_backend.py)按声纹向量条数选择方法。[CAM++](../funasr/models/campplus/utils.py) 在每个检测到的语音区域内按 1.5 秒的窗口、0.75 秒的步长切分。只看文件时长无法确定向量条数。
+
+| 声纹向量条数 | 自动估计 | 已知两人 |
+|---|---|---|
+| 2–19 | 归为一组 | K-means，K = 2 |
+| 20–2,047 | 用谱聚类估计人数 | 谱聚类，K = 2 |
+| 2,048 及以上 | UMAP 和 HDBSCAN | K-means，K = 2 |
+
+只有一条声纹向量时无法区分两个人。即使聚成两组，每句话也只会按累计重叠时长分配一个 `spk` 标签。如果整段对话只有一个标签，先检查句子的起止时间，看是否把两个人的话合在了一句里。使用旧版时，可核对[短录音人数提示修复](https://github.com/modelscope/FunASR/pull/4079)和[长录音 UMAP 0.6.0 兼容修复](https://github.com/modelscope/FunASR/pull/3909)。
 
 ### 返回字段
 
