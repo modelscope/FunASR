@@ -251,3 +251,23 @@ def test_known_speaker_count_above_short_input_size_is_capped():
     labels = backend(embeddings, oracle_num=5)
 
     assert np.unique(labels).size == 3
+
+
+def test_known_speaker_count_for_short_bfloat16_tensor():
+    backend = ClusterBackend()
+    expected = np.arange(12) % 2
+    embeddings = torch.eye(2, dtype=torch.bfloat16)[torch.from_numpy(expected)]
+
+    labels = np.asarray(backend(embeddings, oracle_num=2))
+
+    np.testing.assert_array_equal(labels[:, None] == labels, expected[:, None] == expected)
+
+
+def test_known_speaker_count_for_short_tensor_requiring_grad():
+    backend = ClusterBackend()
+    expected = np.arange(12) % 2
+    embeddings = torch.eye(2)[torch.from_numpy(expected)].requires_grad_()
+
+    labels = np.asarray(backend(embeddings, oracle_num=2))
+
+    np.testing.assert_array_equal(labels[:, None] == labels, expected[:, None] == expected)
