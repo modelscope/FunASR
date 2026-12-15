@@ -64,6 +64,23 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .repository-router-links span { font-size: 15px; color: #191d1c; font-weight: 700; }
 .repository-router-links small { font-size: 10px; font-weight: 400; color: var(--muted); }
 .repository-router-links strong { font-size: 13px; font-weight: 450; color: var(--muted); }
+.jev-guides {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 12px 32px;
+  padding: 20px 24px; background: var(--soft); border-radius: var(--radius);
+}
+.jev-guides > div:first-child { flex: 1 1 320px; }
+.jev-guides h3 { font-size: 18px; margin: 0 0 4px; }
+.jev-guides p { margin: 0; font-size: 15px; line-height: 1.55; color: var(--muted); }
+.jev-guide-links { display: flex; flex-wrap: wrap; gap: 0 20px; }
+.jev-guide-links a {
+  display: inline-flex; min-height: 44px; align-items: center; color: var(--blue-dark);
+  font-size: 14px; font-weight: 650; text-decoration: underline; text-underline-offset: 4px;
+}
+.jev-guide-links a:hover, .jev-guide-links a:focus-visible { text-decoration-thickness: 2px; }
+@media (max-width: 600px) {
+  .jev-guides { padding: 16px; gap: 8px; }
+  .jev-guide-links { flex-direction: column; }
+}
 .knowledge-entry { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 64px; align-items: start; }
 .knowledge-entry .learning-paths { grid-column: 1 / -1; }
 .learning-paths { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; margin-top: 18px; }
@@ -89,7 +106,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .segments { border-radius: 6px; }
 .segments button { font-size: 13px; min-height: 40px; }
 .segments button[aria-pressed=true] { background: #1b2922; color: #e6f7ec; }
-.selector-result { border-radius: 8px; background: #f4f8f5; padding: 24px; margin-top: 20px; }
+.selector-result { border-radius: 8px; background: #f4f8f5; padding: 24px; margin-top: 20px; overflow-wrap: anywhere; }
 .selector-result h3 { font-size: 20px; }
 .selector-result p { font-size: 13px; }
 .limitation { border-left-color: #c5864d; }

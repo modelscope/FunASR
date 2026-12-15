@@ -94,9 +94,22 @@ def main():
 
     from funasr import AutoModel
 
-    kwargs = {"model": args.model, "vad_model": "fsmn-vad", "punc_model": "ct-punc",
+    korean_subtitles = args.lang == "ko" and args.model in (
+        "iic/SenseVoiceSmall", "FunAudioLLM/SenseVoiceSmall", "SenseVoiceSmall"
+    )
+    if korean_subtitles:
+        try:
+            from funasr.cli import _korean_subtitle_segments
+        except ImportError:
+            parser.error(
+                "Korean subtitles require the matching FunASR package. "
+                "Run python -m pip install -e . from the repository root."
+            )
+    kwargs = {"model": args.model, "vad_model": "fsmn-vad",
               "vad_kwargs": {"max_single_segment_time": args.max_single_segment_time},
               "device": args.device, "disable_update": True}
+    if not korean_subtitles:
+        kwargs["punc_model"] = "ct-punc"
     if args.spk:
         kwargs["spk_model"] = "cam++"
     if "Fun-ASR-Nano" in args.model or "Qwen" in args.model:
@@ -109,7 +122,7 @@ def main():
     generate_kwargs = {
         "input": args.input,
         "batch_size": 1,
-        "sentence_timestamp": True,
+        "sentence_timestamp": "vad" if korean_subtitles else True,
         "output_timestamp": True,
         "return_time_stamps": True,
     }
@@ -147,7 +160,10 @@ def main():
         sys.exit(0)
 
     if args.segment_mode == "readable":
-        segments = merge_subtitle_segments(segments)
+        if korean_subtitles:
+            segments = _korean_subtitle_segments(segments)
+        else:
+            segments = merge_subtitle_segments(segments)
 
     fmt = format_time_srt if args.format == "srt" else format_time_vtt
     with open(output_path, "w", encoding="utf-8") as f:

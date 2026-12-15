@@ -1,13 +1,16 @@
 """Exercise the manual client CLI without a speech model or external service."""
 
 import asyncio
+import importlib.util
 import json
 import os
 from pathlib import Path
 import shutil
+import signal
 import struct
 import subprocess
 import sys
+from types import SimpleNamespace
 import wave
 
 import numpy as np
@@ -160,3 +163,148 @@ def test_clients_send_one_channel_of_stereo_audio_at_16khz(tmp_path, client, sam
     assert len(sent) == 16000
     assert np.abs(np.fft.rfft(sent)).argmax() == 440
     assert abs(int(np.abs(sent[4000:12000]).max()) - 12000) < 200
+
+
+@pytest.mark.skipif(os.name != "posix", reason="sends SIGINT to the client subprocess")
+@pytest.mark.parametrize("case", [
+    "complete", "empty", "stopped", "timeout", "disconnected", "early_final", "bad_hotwords",
+])
+def test_microphone_session(tmp_path, case):
+    # Shadow sounddevice in the child. No audio device or PortAudio is needed.
+    (tmp_path / "sounddevice.py").write_text("""
+import threading
+import numpy as np
+
+class InputStream:
+    def __init__(self, **options):
+        assert options["channels"] == 1 and options["samplerate"] == 16000
+        assert options["blocksize"] == 1600 and options["dtype"] == "int16"
+        self.callback = options["callback"]
+
+    def __enter__(self):
+        def produce():
+            data = np.zeros((1600, 1), dtype=np.int16)
+            for value in (1, 2):
+                data.fill(value)
+                self.callback(data, len(data), None, None)
+            data.fill(0)
+
+        worker = threading.Thread(target=produce)
+        worker.start()
+        worker.join()
+        return self
+
+    def __exit__(self, *args):
+        print("input closed")
+""", encoding="utf-8")
+    messages = []
+
+    async def run():
+        async def handler(ws, path=None):
+            async for msg in ws:
+                messages.append(msg)
+                if msg == "START":
+                    await ws.send('{"event":"started"}')
+                elif msg == "HOTWORDS:test":
+                    if case == "bad_hotwords":
+                        await ws.send('{"event":"stopped"}')
+                        return
+                    await ws.send('{"event":"hotwords_set"}')
+                elif isinstance(msg, bytes) and len(messages) == 4:
+                    if case == "disconnected":
+                        return
+                    if case == "early_final":
+                        await ws.send('{"is_final":true,"sentences":[]}')
+                        return
+                    await ws.send('{"is_final":false,"sentences":[],"partial":"interim"}')
+                    process.send_signal(signal.SIGINT)
+                elif msg == "STOP":
+                    if case == "timeout":
+                        continue
+                    if case in ("complete", "empty"):
+                        result = [] if case == "empty" else [{"text": "last word", "spk": 1}]
+                        await ws.send(json.dumps({"is_final": True, "sentences": result}))
+                    await ws.send('{"event":"stopped"}')
+
+        async with serve(handler, "127.0.0.1", 0) as server:
+            port = server.sockets[0].getsockname()[1]
+            process = await asyncio.create_subprocess_exec(
+                sys.executable, str(PYTHON_CLIENT), "--server", f"ws://127.0.0.1:{port}",
+                "--mic", "--no-spk", "--hotwords", "test", "--response-timeout", "0.5",
+                env=dict(os.environ, PYTHONPATH=str(tmp_path), PYTHONASYNCIODEBUG="1"),
+                stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
+            )
+            try:
+                out, err = await asyncio.wait_for(process.communicate(), timeout=10)
+            finally:
+                if process.returncode is None:
+                    process.kill()
+                    await process.wait()
+            return process.returncode, out.decode(), err.decode()
+
+    code, output, errors = asyncio.run(run())
+    success = case in ("complete", "empty")
+    assert code == (0 if success else 1), (output, errors)
+    assert "Traceback" not in errors and "never retrieved" not in errors, errors
+    assert messages[:2] == ["START", "HOTWORDS:test"]
+    if case == "bad_hotwords":
+        assert len(messages) == 2 and "input closed" not in output
+    else:
+        assert output.count("input closed") == 1
+        assert messages[2:4] == [np.full(1600, n, dtype=np.int16).tobytes() for n in (1, 2)]
+        assert messages[4:] == ([] if case in ("disconnected", "early_final") else ["STOP"])
+    if success:
+        assert output.count("Done.") == 1 and "interim" in output
+        assert ("last word" if case == "complete" else "0 sentences") in output
+        assert "SPK1" not in output
+    else:
+        assert "Done." not in output and "Microphone session failed" in errors
+    if case == "timeout":
+        assert "timed out" in errors
+
+
+def test_microphone_closes_before_a_blocked_send_finishes(monkeypatch):
+    spec = importlib.util.spec_from_file_location("mic_client", PYTHON_CLIENT)
+    client = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(client)
+    handlers = [signal.default_int_handler]
+    chunks = []
+
+    def install(sig, handler):
+        assert sig == signal.SIGINT
+        handlers.append(handler)
+        return handlers[-2]
+
+    async def run():
+        closed = asyncio.Event()
+
+        class Stream:
+            def __init__(self, **options):
+                self.callback = options["callback"]
+
+            def __enter__(self):
+                self.callback(np.array([1], dtype=np.int16), 1, None, None)
+                return self
+
+            def __exit__(self, *args):
+                # The last callback was submitted as the stream stopped.
+                self.callback(np.array([2], dtype=np.int16), 1, None, None)
+                closed.set()
+
+        async def send(chunk):
+            chunks.append(chunk)
+            if len(chunks) == 1:
+                handlers[-1](signal.SIGINT, None)
+                await asyncio.wait_for(closed.wait(), timeout=1)
+
+        async def session(args, send_chunks, *, recording):
+            await send_chunks(SimpleNamespace(send=send))
+
+        monkeypatch.setitem(sys.modules, "sounddevice", SimpleNamespace(InputStream=Stream))
+        monkeypatch.setattr(client, "signal", SimpleNamespace(SIGINT=signal.SIGINT, signal=install))
+        monkeypatch.setattr(client, "stream_session", session)
+        await asyncio.wait_for(client.run_mic(None), timeout=3)
+
+    asyncio.run(run())
+    assert handlers[-1] is handlers[0]
+    assert b"".join(chunks) == np.array([1, 2], dtype=np.int16).tobytes()

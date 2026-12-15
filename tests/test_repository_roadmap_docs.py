@@ -12,6 +12,16 @@ GUIDES = (
 
 
 class RepositoryRoadmapContract(unittest.TestCase):
+    def test_jev_first_task_and_issue_destinations(self):
+        for guide, example in zip(GUIDES, ("README.md", "README_zh.md")):
+            with self.subTest(guide=guide[0]):
+                text = (ROOT / "docs" / guide[0]).read_text(encoding="utf-8")
+                guide_link = "../examples/qwen_audio_jev/" + example
+                self.assertTrue((ROOT / "docs" / guide_link).is_file())
+                for url in (guide_link, "https://github.com/QwenAudio/Qwen-Audio-Jev/issues",
+                            "https://github.com/modelscope/FunASR/issues"):
+                    self.assertIn("](" + url + ")", text)
+
     def sections(self, guide):
         name, delivered, active, following = guide
         text = (ROOT / "docs" / name).read_text(encoding="utf-8")

@@ -64,14 +64,18 @@ def _subtitle_body_length(text):
 def _join_subtitle_text(left, right):
     left = str(left).rstrip()
     right = str(right).lstrip()
-    if (
-        left
-        and right
-        and left[-1].isascii()
-        and right[0].isascii()
+    if not (left and right and right[0].isalnum()):
+        return left + right
+    joins_words = (
+        left[-1].isascii()
         and left[-1].isalnum()
-        and right[0].isalnum()
-    ):
+        and right[0].isascii()
+    )
+    # ASCII punctuation, unlike its full-width form, carries no spacing of its own.
+    follows_punctuation = left[-1] in ",.;:!?" and not _is_supported_subtitle_character(
+        right[0]
+    )
+    if joins_words or follows_punctuation:
         return f"{left} {right}"
     return left + right
 
@@ -371,6 +375,31 @@ def _sentence_timestamp_words(result):
     return mapped_words
 
 
+def _korean_subtitle_segments(segments):
+    """Keep VAD boundaries and split long Korean cues only at spaces in the transcript."""
+    cues = []
+    for segment in segments:
+        text = segment["text"]
+        spans = _subtitle_word_spans(text, segment.get("words") or [])
+        times = [_timestamp_pair(t) for t in (segment.get("timestamp") or [])]
+        if not spans or len(times) != len(spans) or not _timestamps_are_ordered(times):
+            cues.append(segment)
+            continue
+
+        # SenseVoice can return several timed pieces for a single Korean word.
+        # Each span ends at the next piece's start, including any intervening space.
+        words, timestamps = [], []
+        first = 0
+        for i, (_, end) in enumerate(spans):
+            if i == len(spans) - 1 or text[end - 1].isspace():
+                words.append(text[spans[first][0]:end].strip())
+                timestamps.append([times[first][0], times[i][1]])
+                first = i + 1
+        aligned = dict(segment, words=words, timestamp=timestamps)
+        cues.extend(merge_subtitle_segments([aligned]))
+    return cues
+
+
 def _split_subtitle_segment(segment, max_duration_ms, max_chars):
     text = str(segment.get("text", ""))
     start = int(segment.get("start", 0) or 0)
@@ -633,9 +662,16 @@ def main():
     config["hub"] = args.hub
     if args.spk and "spk_model" not in config:
         config["spk_model"] = "cam++"
-    if "punc_model" not in config and args.model != "fun-asr-nano":
-        if args.model != "sensevoice" or args.output_format in ("srt", "tsv"):
-            config["punc_model"] = "ct-punc"
+    # ct-punc can insert punctuation between syllables of a Korean word.
+    korean_subtitles = (
+        args.model == "sensevoice" and args.language == "ko"
+        and args.output_format in ("srt", "tsv")
+    )
+    if args.model == "sensevoice":
+        if args.output_format in ("srt", "tsv") and not korean_subtitles:
+            config.setdefault("punc_model", "ct-punc")
+    elif args.model != "fun-asr-nano":
+        config.setdefault("punc_model", "ct-punc")
 
     t_load = time.time()
     model = AutoModel(device=device, disable_update=True, **config)
@@ -665,7 +701,7 @@ def main():
         if args.output_format in ("srt", "tsv"):
             gen_kw.update(
                 {
-                    "sentence_timestamp": True,
+                    "sentence_timestamp": "vad" if korean_subtitles else True,
                     "output_timestamp": True,
                     "return_time_stamps": True,
                 }
@@ -698,7 +734,10 @@ def main():
             args.output_format == "srt"
             and args.subtitle_segment_mode == "readable"
         ):
-            segments = merge_subtitle_segments(segments)
+            if korean_subtitles:
+                segments = _korean_subtitle_segments(segments)
+            else:
+                segments = merge_subtitle_segments(segments)
 
         timestamps = result[0].get("timestamps") or result[0].get("timestamp")
         if not args.timestamps and args.output_format not in ("srt", "tsv"):

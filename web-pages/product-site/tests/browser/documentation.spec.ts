@@ -145,6 +145,32 @@ for (const width of [320, 390, 768, 1440, 1920]) {
   });
 }
 
+test('search ranks whole terms before substrings and keeps partial model names', async ({ page }) => {
+  const entries = [
+    { title: 'Modify input', text: 'Change coverage settings', url: '/edit' },
+    { title: 'Integrations', text: 'Dify / RAG on NPU', url: '/integrations' },
+    { title: 'Jev-Tiny', text: '音频分类 · SDK [CPU]', url: '/tiny' },
+    { title: 'Dify plugin', text: 'Service URL', url: '/plugin' },
+  ];
+  await page.route('**/search-*.json', route => route.fulfill({ json: entries }));
+  for (const prefix of ['', '/en']) {
+    await page.goto(`${prefix}/docs/`);
+    const query = page.locator('[data-doc-search] input');
+    const links = page.locator('.search-results a');
+    const search = async (text: string, urls: string[]) => {
+      await query.fill(text);
+      await query.press('Enter');
+      await expect.poll(() => links.evaluateAll(items => items.map(item => item.getAttribute('href')))).toEqual(urls);
+    };
+    await search('dIfY', ['/plugin', '/integrations', '/edit']);
+    await search('RAG NPU', ['/integrations', '/edit']);
+    await search('NPU Dify', ['/integrations', '/edit']);
+    await search('jev-ti', ['/tiny']);
+    await search('音频 [cpu]', ['/tiny']);
+    await search('jev npu', []);
+  }
+});
+
 test('search is bilingual, keyboard accessible, and handles missing results', async ({ page }) => {
   for (const prefix of ['', '/en']) {
     await page.goto(`${prefix}/docs/`);

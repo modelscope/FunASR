@@ -7,6 +7,7 @@ on:
       - "examples/qwen_audio_jev/README*.md"
       - "tests/test_jev_setup_guide.py"
       - "tests/test_jev_example_output.py"
+      - "examples/subtitle/sentence-srt*.mjs"
       - "examples/mcp_server/**"
       - "examples/openai_api/**"
       - "examples/industrial_data_pretraining/fun_asr_nano/client_python.py"
@@ -25,6 +26,7 @@ on:
       - "examples/qwen_audio_jev/README*.md"
       - "tests/test_jev_setup_guide.py"
       - "tests/test_jev_example_output.py"
+      - "examples/subtitle/sentence-srt*.mjs"
       - "examples/mcp_server/**"
       - "examples/openai_api/**"
       - "examples/industrial_data_pretraining/fun_asr_nano/client_python.py"
@@ -55,6 +57,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
+      - name: Test native JSONL subtitle conversion
+        if: matrix.python == '3.12'
+        run: node --test examples/subtitle/sentence-srt.test.mjs
       - name: Install test runner and client dependencies
         run: python -m pip install pytest numpy soundfile librosa 'websockets>=10,<16'
       - name: Check collection and standalone CLI compatibility

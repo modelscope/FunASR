@@ -18,7 +18,7 @@
 <link href="https://www.funasr.com/blog/which-funasr-model.html" hreflang="zh" rel="alternate"/>
 <link href="https://www.funasr.com/en/blog/which-funasr-model.html" hreflang="x-default" rel="alternate"/>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"FunASR 模型怎么选？先说清你要交付什么","description":"从文字、字幕与剪辑的区别出发，分清工具包、模型和运行时，用语言、输出、时效与权限写出一份可验证的选型单。","datePublished":"2026-06-23","dateModified":"2026-11-19","author":{"@type":"Organization","name":"FunASR / Tongyi Lab"},"publisher":{"@type":"Organization","name":"FunASR","logo":{"@type":"ImageObject","url":"https://www.funasr.com/logo.png"}},"mainEntityOfPage":{"@type":"WebPage","@id":"https://www.funasr.com/blog/which-funasr-model.html"},"image":"https://www.funasr.com/logo.png"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"FunASR 模型怎么选？先说清你要交付什么","description":"从文字、字幕与剪辑的区别出发，分清工具包、模型和运行时，用语言、输出、时效与权限写出一份可验证的选型单。","datePublished":"2026-06-23","dateModified":"2026-12-08","author":{"@type":"Organization","name":"FunASR / Tongyi Lab"},"publisher":{"@type":"Organization","name":"FunASR","logo":{"@type":"ImageObject","url":"https://www.funasr.com/logo.png"}},"mainEntityOfPage":{"@type":"WebPage","@id":"https://www.funasr.com/blog/which-funasr-model.html"},"image":"https://www.funasr.com/logo.png"}</script>
 <style>:root{--primary:#2563eb;--primary-dark:#1d4ed8;--bg:#fff;--surface:#f8fafc;--border:#e2e8f0;--text:#0f172a;--text-soft:#475569;--text-muted:#94a3b8;--radius:12px}
 *{margin:0;padding:0;box-sizing:border-box}
 body{font-family:'Inter',-apple-system,sans-serif;color:var(--text);line-height:1.7}
@@ -55,12 +55,17 @@ p code,li code{background:var(--surface);padding:2px 6px;border-radius:5px;font-
 footer{background:#0f172a;color:#94a3b8;padding:28px 0;text-align:center;font-size:0.8rem}
 footer a{color:#94a3b8}
 @media(max-width:900px){.nav-links{display:none}.nav .container{gap:16px}.nav-logo{margin-right:auto}table{table-layout:fixed;font-size:0.78rem}th,td{padding:8px 4px;overflow-wrap:anywhere}}
+@media(max-width:640px){
+  .legacy-page article table{min-width:0;table-layout:fixed}
+  .legacy-page article table :is(th,td){padding:8px 5px;overflow-wrap:anywhere}
+  .legacy-page article table th:first-child{width:24%}
+}
 </style>
 <style>article a{text-decoration:underline;text-underline-offset:0.15em}</style></head>
 <body>
 <nav class="nav"><div class="container"><a class="nav-logo" href="/">Fun<span>ASR</span></a><div class="nav-links"><a href="/#capabilities">核心能力</a><a href="/#usage">如何使用</a><a href="/#benchmark">性能</a><a href="/#demo">演示</a><a href="https://modelscope.github.io/FunASR/zh/" target="_blank">文档</a><a href="/quickstart.html">快速上手</a><a href="/models.html">模型</a><a href="/ecosystem.html">生态</a><a href="/blog/">技术博客</a><a href="/vs-whisper.html">对比 Whisper</a><a href="/donors.html">功德榜</a></div><a href="https://www.funasr.com/en/blog/which-funasr-model.html" style="font-size:0.83rem;font-weight:500;color:var(--text-soft)">EN</a><a class="nav-btn" href="https://github.com/modelscope/FunASR" target="_blank">GitHub ★</a></div></nav>
 <article><div class="container"><h1>FunASR 模型怎么选？先说清你要交付什么</h1>
-<p class="post-meta">2026-06-23 发布 · 2026-11-19 修订 · 入门选型</p>
+<p class="post-meta">2026-06-23 发布 · 2026-12-08 修订 · 入门选型</p>
 <p class="lead" data-editorial="opening">你想把一段采访做成字幕，搜索后却遇到 FunASR、Fun-ASR、SenseVoice、Paraformer、FunClip，还有 PyTorch、ONNX、vLLM。到底要装哪个？先别按“最大”“最快”挑名字：这里既有工具包，也有模型、运行时和应用，它们不是同一层的替代品。</p>
 <p data-editorial="outcome">这篇不要求安装软件。读完你要得到一份<strong>选型单</strong>：输入什么音频、需要什么结果、选哪条处理路径、还要验证哪些条件。先把任务说明白，再进入安装教程，能少走很多弯路。</p>
 <h2 id="deliverable">1. “把声音变成文字”其实有好几种任务</h2>
@@ -72,11 +77,12 @@ footer a{color:#94a3b8}
 <li><strong>流式结果：</strong>声音还在输入时就返回部分文字。一个能处理完整文件的模型，不因此就具备相同的流式接口。</li>
 </ul>
 <p>两个经常被混淆的组件也值得先认识：<strong>VAD</strong>寻找有人说话的时间区间，但不负责识别每个字；<strong>标点模型</strong>帮助给文字断句，但句号不是字幕时间轴。选型时先把必需的输出圈出来，不要先把所有组件都装上。</p>
-<h2 id="ecosystem">2. 四个项目，各负责哪一层？</h2>
+<h2 id="ecosystem">2. 这些项目各负责哪一层？</h2>
 <table><thead><tr><th>名称</th><th>它是什么</th><th>何时从这里开始</th></tr></thead><tbody>
 <tr><td>FunASR</td><td>语音工具包及配套运行、服务代码。Python 安装包名是 funasr。</td><td>在自己的程序里组合识别、VAD、标点或说话人处理，或了解部署入口。</td></tr>
 <tr><td>Fun-ASR</td><td>模型系列及其模型侧集成。Nano 与 MLT-Nano 是不同的 checkpoint，即需要分别选择的模型权重与配套文件。</td><td>了解这些模型的语言范围、权重格式和对应推理入口。</td></tr>
 <tr><td>SenseVoice</td><td>语音理解模型系列。本文讨论具体的 SenseVoiceSmall。</td><td>考虑转写，以及它提供的语种、情绪和音频事件标签。</td></tr>
+<tr><td>Qwen-Audio-Jev / Jev-Tiny</td><td>音频判断模型，回答事先约定了答案形式的问题。</td><td>从给定标签中选择一项，而不是把录音转成文字。</td></tr>
 <tr><td>FunClip</td><td>面向音视频转写、字幕和剪辑的应用。</td><td>希望先使用剪辑工作流，而不是自己搭建全部界面。</td></tr>
 </tbody></table>
 <p><code>pip install funasr</code> 安装的是程序，不会把全部模型权重都装进电脑。<strong>权重</strong>是模型学习得到的参数文件；<strong>运行时</strong>是实际加载权重、执行计算的软件。一个模型可以有不同格式的权重，但它们不能随意互换。HTTP 服务又是额外的一层：它接收请求、调用推理程序并返回结果。</p>
@@ -99,6 +105,9 @@ footer a{color:#94a3b8}
 <h3>评估 Fun-ASR：先选 checkpoint，再选加载方式</h3>
 <p>基础 Fun-ASR-Nano 与覆盖 31 种语言的 Fun-ASR-MLT-Nano 是不同 checkpoint。基础 Nano 的官方说明面向中文、英文、日文及所列中文方言和地域口音；不要把 MLT-Nano 的语言范围搬到基础 Nano 上。</p>
 <p>同样要区分原始 FunASR 权重、原生 Transformers 的 <code>-hf</code> 导出，以及 GGUF 或原生 vLLM 的对应产物。文档中的 CPU、CUDA、原生 Transformers 和 vLLM 路径各有加载与依赖要求，不能只改一个 <code>model</code> 字符串就假定完成迁移。更不能把某一路径的测速或功能直接套到另一路径。</p>
+<h3>需要的是标签，不是逐字稿：考虑 Jev</h3>
+<p>假设你要把一段没有歌词的音乐录入曲库。即使逐字稿完全正确，它也没有回答该归入贝斯还是吉他。用 Jev 时，你给出问题和候选乐器名，从结果的 <code>choice</code> 字段读取所选名称。模型只能从你的清单里选；选中某项不等于录音里一定有这种乐器。要做字幕或找每个词的起止时间，仍应走转写路径。</p>
+<p><a href="https://github.com/modelscope/FunASR/blob/295ffdac2e4e91f3d4db9134b7de645ca7068a8b/examples/qwen_audio_jev/README_zh.md">Jev-Tiny 乐器判断教程</a>带你用官方录音生成一份 <code>decision.json</code>。教程需要 FunASR 源码中的适配器、官方 Jev 推理程序和单独准备的模型权重；只安装已发布的 <code>funasr==1.4.29</code> 并不包含这个适配器。</p>
 <h3>目标是操作视频：从 FunClip 应用工作流入手</h3>
 <p>如果产物是字幕或剪辑片段，先检查 FunClip 提供的工作流是否符合需求，再核对它实际调用的识别后端。应用支持导出某种文件，并不代表每个后端都能提供相同的时间戳或说话人信息。启用外部大模型辅助剪辑前，还要明确会发送哪些数据、使用哪个服务以及是否收费。</p>
 <h2 id="selection-brief">5. 写一份能指导下一步的选型单</h2>

@@ -29,6 +29,11 @@ esac
 python -m pip install --index-url "https://download.pytorch.org/whl/$wheel_index" torch==2.10.0 torchaudio==2.10.0
 ```
 
+For GPU inference, keep the `CUDA_VISIBLE_DEVICES` value set by your scheduler or container.
+Within a process that sees one allocated GPU, `cuda:0` means that GPU, even
+when its host index is 3. On a machine you manage yourself, select the GPU
+you are authorized to use before starting Python. CPU users can skip this.
+
 In that same shell, with permission to fetch source and dependencies:
 
 ```bash
@@ -36,7 +41,6 @@ set -eu
 python -c 'import sys; assert sys.prefix != sys.base_prefix and sys.version_info[:2] == (3, 12), "Activate a dedicated Python 3.12 venv"'
 python -c 'import torch, torchaudio'
 if [ "$JEV_DEVICE" = cuda:0 ]; then
-  export CUDA_VISIBLE_DEVICES=0  # replace with the one physical GPU allocated to you
   python -c 'import torch; assert torch.version.cuda and torch.cuda.device_count() == 1 and torch.cuda.is_bf16_supported(), "Check the CUDA pair and allocated GPU"'
 fi
 ffmpeg -version
@@ -75,6 +79,8 @@ The same Tiny snapshot returned `bass` on CPU with no visible GPU and on one NVI
 
 ## Application contract
 
+For a Choice request with descriptions, the two SDK revisions pinned in this guide accept a named object, for example `"criteria": {"zither": "plucked", "bass": null}`. Keep that order when serializing; a JSON encoder that sorts keys changes which candidate comes first. A list of names is not equivalent: the parser uses each name as its own description. The [newer Jev record-array format](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/c4ffe59b8062f13853d800922ea9d0415577a62b/docs/input-output.md) preserves order and descriptions across sorting encoders, but both pinned revisions reject it with `Choice options must be distinct strings`.
+
 For native CPU inference, pass `device="cpu"` to `AutoModel` and use the Tiny checkpoint. Older Jev runners accept only one GPU, so use the source revision in the setup above. Requesting an unavailable CUDA device does not opt into CPU inference. The output keys are the same on both devices; probability values need not be identical.
 
 - Construct `AutoModel(model="Qwen-Audio-Jev", jev_checkpoint=local_path, device="cuda:0", disable_update=True)`. Both variants use the same registry name. To use full Jev, point to its own [complete checkpoint](https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev/tree/b75807fcec42050ab711902df7d75e9ecf4c0f95). This path uses the official runner with Transformers 5.3.0, not a separate native Transformers PR.
@@ -97,21 +103,23 @@ Choice, Noul and Score heads.
 
 Start in a new directory on Linux with Git, Python 3.12, FFmpeg and one
 BF16-capable NVIDIA GPU. This environment pins the FunASR and Jev source revisions that
-include the split engine and its CLI. Select the GPU allocated to you in
-`CUDA_VISIBLE_DEVICES`. The default reference mode uses IEEE FP32 matmuls.
+include the split engine and its CLI. Keep the single-GPU allocation from
+your scheduler; do not replace its device index or UUID with host GPU 0.
+The default reference mode uses IEEE FP32 matmuls.
 
 ```bash
+set -e
 python3.12 -m venv .venv-jev-vllm
 . .venv-jev-vllm/bin/activate
 git clone https://github.com/QwenAudio/Qwen-Audio-Jev.git Jev-vllm
 git -C Jev-vllm checkout --detach 6b076c1a3ed148116f1ee66ee387e3a197f70b2e
 export JEV_SOURCE="$PWD/Jev-vllm"
-export CUDA_VISIBLE_DEVICES=0
 unset TORCH_ALLOW_TF32_CUBLAS_OVERRIDE
 python -m pip install "vllm==0.19.1" "torch==2.10.0" "torchaudio==2.10.0" \
     "transformers==5.5.4" "openai-whisper==20250625"
 python -m pip install "funasr @ git+https://github.com/modelscope/FunASR.git@7f3736a451c719c06eb5c2d33ea3ad44dabf2ac9" -e "$JEV_SOURCE"
 python -m pip check
+python -c 'import torch; assert torch.cuda.device_count() == 1 and torch.cuda.is_bf16_supported(), "Expected one allocated BF16-capable GPU"'
 ```
 
 Set `export JEV_CHECKPOINT=/absolute/path/to/jev-tiny` to the complete local

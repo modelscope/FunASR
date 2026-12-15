@@ -98,7 +98,8 @@ def main(**kwargs):
         if batch_idx % log_step == 0 or batch_idx == expected_batches:
             logging.info("Processing batch %d/%d", batch_idx, expected_batches)
 
-        fbank = batch["speech"].numpy()[0, :, :]
+        # Preserve small variances when subtracting the squared mean later.
+        fbank = batch["speech"].numpy()[0, :, :].astype(np.float64, copy=False)
         if total_frames == 0:
             mean_stats = np.sum(fbank, axis=0)
             var_stats = np.sum(np.square(fbank), axis=0)

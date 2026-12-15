@@ -53,6 +53,7 @@ class PrepareScpTest(unittest.TestCase):
         result = self.run_cli("--wav-scp", self.scp)
         self.assertEqual(result.returncode, 0, result.stderr)
         rows = self.rows()
+        self.assertNotIn("provenance", rows[0])
         self.assertEqual([(r["id"], r["target"]) for r in rows], [("b", "01"), ("a", "海浪 声")])
         request = rows[0]["request"]
         self.assertEqual(list(request["criteria"].items()), [("海浪 声", None), ("01", "A bell")])
@@ -62,6 +63,39 @@ class PrepareScpTest(unittest.TestCase):
         before = self.output.read_bytes()
         self.assertNotEqual(self.run_cli("--wav-scp", self.scp).returncode, 0)
         self.assertEqual(self.output.read_bytes(), before)
+
+    def test_utt2spk_joins_by_id_and_preserves_spelling(self):
+        speakers = self.write("utt2spk", "\ufeffa 甲\nb 001\n")
+        result = self.run_cli("--wav-scp", self.scp, "--utt2spk", speakers)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual([(r["id"], r["provenance"]) for r in self.rows()],
+                         [("b", {"speaker_id": "001"}), ("a", {"speaker_id": "甲"})])
+
+    def test_paired_speakers_follow_attachment_order(self):
+        self.write("request.json", json.dumps({"task": "noul", "question": "Same speaker?",
+                                              "audio_roles": ["reference", "comparison"]}))
+        self.write("labels.txt", "a 1\nb 0\n")
+        first = self.write("reference.utt2spk", "a 03\nb 01\n")
+        other = self.write("comparison.utt2spk", "b 02\na 03\n")
+        result = self.run_cli("--wav-scp", self.scp, self.scp, "--utt2spk", first, other)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual([r["provenance"]["speaker_id"] for r in self.rows()],
+                         [["01", "02"], ["03", "03"]])
+
+    def test_reject_bad_speaker_indexes_before_fetching_audio(self):
+        self.write("wav.scp", "a https://example.invalid/a.wav\nb b.wav\n")
+        for text, message in [("a A\n", "mismatched IDs"), ("a A\nb B\nc C\n", "mismatched IDs"),
+                              ("a A\nb B\nb C\n", "duplicate ID"), ("a A\nb B C\n", "speaker ID"),
+                              ("a A\nb \n", "expected an ID")]:
+            with self.subTest(text=text):
+                speakers = self.write("utt2spk", text)
+                result = self.run_cli("--wav-scp", self.scp, "--utt2spk", speakers)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(message, result.stderr)
+                self.assertFalse(self.output.exists())
+        result = self.run_cli("--wav-scp", self.scp, self.scp, "--utt2spk", speakers)
+        self.assertIn("one index per", result.stderr)
+        self.assertFalse(self.output.exists())
 
     def test_pair_joins_by_id_and_accepts_fractional_targets(self):
         second = self.inputs / "other.wav"
@@ -179,4 +213,3 @@ class PrepareScpTest(unittest.TestCase):
         cached = (self.output.parent / self.rows()[0]["request"]["audio"][0]).resolve()
         self.assertEqual(cached.parent, cache)
         self.assertEqual(cached.read_bytes(), payload)
-
