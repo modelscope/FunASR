@@ -61,7 +61,7 @@ def test_website_contract_accepts_current_public_copy():
             <div>openai/sensevoice api_base: http://127.0.0.1:8000/v1</div>
             <div>54.3K stars</div>
             <a href="https://marketplace.dify.ai/plugin/langgenius/funasr">
-                FunASR 官方插件 0.1.1
+                FunASR 官方插件 0.1.4 http://funasr:8000/v1
             </a>
             <div>支持最大 25 MB 音频上传</div>
         """,
@@ -77,7 +77,7 @@ def test_website_contract_accepts_current_public_copy():
             <div>openai/sensevoice api_base: http://127.0.0.1:8000/v1</div>
             <div>54.3K stars</div>
             <a href="https://marketplace.dify.ai/plugin/langgenius/funasr">
-                FunASR plugin 0.1.1
+                FunASR plugin 0.1.4 http://funasr:8000/v1
             </a>
             <div>supports 25 MB uploads</div>
         """,
@@ -365,7 +365,7 @@ def test_ecosystem_contract_requires_live_dify_marketplace():
         for failure in failures
     )
     assert any(
-        url in failure and "visible text missing `FunASR plugin 0.1.1`" in failure
+        url in failure and "visible text missing `FunASR plugin 0.1.4`" in failure
         for failure in failures
     )
     assert any(
@@ -387,7 +387,7 @@ def _valid_english_ecosystem_html():
         <div>openai/sensevoice api_base: http://127.0.0.1:8000/v1</div>
         <div>54.3K stars</div>
         <a href="https://marketplace.dify.ai/plugin/langgenius/funasr">
-            FunASR plugin 0.1.1
+            FunASR plugin 0.1.4 http://funasr:8000/v1
         </a>
         <div>supports 25 MB uploads</div>
         </body>
@@ -395,65 +395,65 @@ def _valid_english_ecosystem_html():
 
 
 @pytest.fixture(params=["en/", ""])
-def litellm_ecosystem_page(request):
+def ecosystem_page(request):
     language = request.param
     html = _valid_english_ecosystem_html()
     if not language:
         html = (
             html.replace("/en/donors.html", "/donors.html")
-            .replace("FunASR plugin 0.1.1", "FunASR 官方插件 0.1.1")
+            .replace("FunASR plugin 0.1.4", "FunASR 官方插件 0.1.4")
             .replace("supports 25 MB uploads", "支持最大 25 MB 音频上传")
         )
     return f"https://www.funasr.com/{language}ecosystem.html", html
 
 
-def test_ecosystem_accepts_litellm_transcription_route(litellm_ecosystem_page):
+def test_ecosystem_accepts_litellm_transcription_route(ecosystem_page):
     checker = _load_module()
-    url, html = litellm_ecosystem_page
+    url, html = ecosystem_page
     assert not [
         failure for failure in checker.validate_pages({url: html}) if failure.startswith(url + ":")
     ]
 
 
 @pytest.mark.parametrize("legacy", ["custom_openai", "openai/FunAudioLLM/SenseVoiceSmall"])
-def test_ecosystem_rejects_legacy_litellm_routing(litellm_ecosystem_page, legacy):
+def test_ecosystem_rejects_legacy_litellm_routing(ecosystem_page, legacy):
     checker = _load_module()
-    url, html = litellm_ecosystem_page
+    url, html = ecosystem_page
     failures = checker.validate_pages({url: html + f"<code>{legacy}</code>"})
     assert f"{url}: forbidden `{legacy}`" in failures
 
 
 @pytest.mark.parametrize("suffix", ["Small", "/model", "-extra"])
-def test_ecosystem_rejects_wrong_litellm_model_alias(litellm_ecosystem_page, suffix):
+def test_ecosystem_rejects_wrong_litellm_model_alias(ecosystem_page, suffix):
     checker = _load_module()
-    url, html = litellm_ecosystem_page
+    url, html = ecosystem_page
     html = html.replace("openai/sensevoice", "openai/sensevoice" + suffix)
     failures = checker.validate_pages({url: html})
     assert f"{url}: visible text missing `openai/sensevoice`" in failures
 
 
 @pytest.mark.parametrize("required", ["openai/sensevoice", "api_base", "http://127.0.0.1:8000/v1"])
-def test_ecosystem_requires_visible_litellm_configuration(litellm_ecosystem_page, required):
+def test_ecosystem_requires_visible_litellm_configuration(ecosystem_page, required):
     checker = _load_module()
-    url, html = litellm_ecosystem_page
+    url, html = ecosystem_page
     html = html.replace(required, f"<span hidden>{required}</span>")
     failures = checker.validate_pages({url: html})
     assert f"{url}: visible text missing `{required}`" in failures
 
 
 @pytest.mark.parametrize("suffix", ["0", "/audio/transcriptions", "?route=other"])
-def test_ecosystem_rejects_wrong_litellm_api_base(litellm_ecosystem_page, suffix):
+def test_ecosystem_rejects_wrong_litellm_api_base(ecosystem_page, suffix):
     checker = _load_module()
-    url, html = litellm_ecosystem_page
+    url, html = ecosystem_page
     api_base = "http://127.0.0.1:8000/v1"
     html = html.replace(api_base, api_base + suffix)
     failures = checker.validate_pages({url: html})
     assert f"{url}: visible text missing `{api_base}`" in failures
 
 
-def test_ecosystem_source_uses_working_litellm_configuration(litellm_ecosystem_page):
+def test_ecosystem_source_uses_working_litellm_configuration(ecosystem_page):
     checker = _load_module()
-    url, _ = litellm_ecosystem_page
+    url, _ = ecosystem_page
     relative = url.removeprefix("https://www.funasr.com/")
     source = ROOT / "web-pages" / "product-site" / "legacy" / relative
     visible = checker.extract_visible_text(source.read_text())
@@ -463,28 +463,45 @@ def test_ecosystem_source_uses_working_litellm_configuration(litellm_ecosystem_p
     assert "custom_openai" not in visible
 
 
+@pytest.mark.parametrize(
+    "old, new, expected",
+    [
+        ("0.1.4", "0.1.1", "0.1.4"),
+        ("http://funasr:8000/v1", "http://localhost:8000/v1", "http://funasr:8000/v1"),
+        ("http://funasr:8000/v1", "http://funasr:8000/v1/audio/transcriptions", "http://funasr:8000/v1"),
+        ("0.1.4", "0.1.4 · 352 installs", "352 installs"),
+    ],
+)
+def test_ecosystem_rejects_stale_dify_setup(ecosystem_page, old, new, expected):
+    checker = _load_module()
+    url, html = ecosystem_page
+    assert old in html
+    failures = checker.validate_pages({url: html.replace(old, new)})
+    assert any(failure.startswith(url + ":") and expected in failure for failure in failures)
+
+
 def test_ecosystem_contract_rejects_longer_dify_version():
     checker = _load_module()
     url = "https://www.funasr.com/en/ecosystem.html"
     pages = {url: _valid_english_ecosystem_html()}
-    pages[url] = pages[url].replace("FunASR plugin 0.1.1", "FunASR plugin 0.1.10")
+    pages[url] = pages[url].replace("FunASR plugin 0.1.4", "FunASR plugin 0.1.40")
 
     failures = checker.validate_pages(pages)
 
-    assert any(url in failure and "FunASR plugin 0.1.1" in failure for failure in failures)
+    assert any(url in failure and "FunASR plugin 0.1.4" in failure for failure in failures)
 
 
 def test_ecosystem_contract_rejects_dify_version_suffixes():
     checker = _load_module()
     url = "https://www.funasr.com/en/ecosystem.html"
 
-    for version in ("0.1.1-beta", "0.1.1+build"):
+    for version in ("0.1.4-beta", "0.1.4+build"):
         pages = {url: _valid_english_ecosystem_html()}
-        pages[url] = pages[url].replace("0.1.1", version)
+        pages[url] = pages[url].replace("0.1.4", version)
 
         failures = checker.validate_pages(pages)
 
-        assert any(url in failure and "FunASR plugin 0.1.1" in failure for failure in failures)
+        assert any(url in failure and "FunASR plugin 0.1.4" in failure for failure in failures)
 
 
 def test_ecosystem_contract_rejects_larger_dify_upload_limit():
