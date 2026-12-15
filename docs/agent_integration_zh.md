@@ -177,6 +177,19 @@ python examples/voice_input/funasr_input.py --server http://localhost:8000/v1 --
 达到固定延迟。部署前请阅读[配置选项](../examples/voice_input/README.md#配置选项)
 及[实现](../examples/voice_input/funasr_input.py)。
 
+### Chatbox 1.25.0
+
+在同一台电脑上启动上文的 SenseVoice HTTP 服务后，可以直接用
+[Chatbox 1.25.0](https://github.com/chatboxai/chatbox/releases/tag/v1.25.0)
+的麦克风输入，无需运行剪贴板脚本或安装它的依赖。
+
+1. 添加自定义 OpenAI 兼容服务商，将 **API Host** 设为 `http://127.0.0.1:8000/v1`。关闭「提升网络兼容性」（Improve Network Compatibility），让请求直连本机。若界面要求填写密钥，仅在这个未启用鉴权的本机服务上使用 `local-test` 之类的占位值。
+2. 手动添加模型 ID `sensevoice`，类型选「语音识别」（Speech recognition）。在语音输入设置的「语音识别」中选中这个服务商和模型。若列表里找不到它，先检查模型类型。
+3. 关闭「使用 AI 纠正识别错误」（Correct recognition errors with AI），避免转写文本传给纠错模型。授权麦克风后录一句话，发送前先核对输入框里的文字。发送消息仍会将文本交给所选的聊天模型。
+
+[Chatbox 会自动追加 `/audio/transcriptions`](https://github.com/chatboxai/chatbox/blob/v1.25.0/src/shared/models/transcription.ts)。
+如果遇到 404，请检查主机地址是否以 `/v1` 结尾，以及服务端收到的请求是否为 `POST /v1/audio/transcriptions`。
+
 ## 字幕生成
 
 这是本地 `AutoModel` 流水线，不是 HTTP 或 MCP 客户端。

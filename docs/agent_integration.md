@@ -195,6 +195,20 @@ as an unconditional offline/privacy guarantee or a measured latency promise.
 See [configuration](../examples/voice_input/README.md#配置选项) and the
 [implementation](../examples/voice_input/funasr_input.py) before deployment.
 
+### Chatbox 1.25.0
+
+To dictate directly into [Chatbox 1.25.0](https://github.com/chatboxai/chatbox/releases/tag/v1.25.0),
+run the SenseVoice HTTP server above on the same computer. You can skip the
+clipboard script and its dependencies.
+
+1. Add a custom OpenAI-compatible provider. Set **API Host** to `http://127.0.0.1:8000/v1`. Leave **Improve Network Compatibility** off for a direct connection. If a key is required, use a placeholder such as `local-test` only for this local server without authentication.
+2. Manually add model ID `sensevoice` with type **Speech recognition**. In the voice input settings, select this provider and model for **Speech recognition**. If the model is missing, check its type.
+3. Turn off **Correct recognition errors with AI** to keep the transcript out of the correction model. Allow microphone access, record a short phrase and check the draft before sending. Sending a message still shares its text with the selected chat model.
+
+[Chatbox appends `/audio/transcriptions`](https://github.com/chatboxai/chatbox/blob/v1.25.0/src/shared/models/transcription.ts)
+to the host. If you see a 404, check that the host ends in `/v1` and that
+the server receives `POST /v1/audio/transcriptions`.
+
 ## Subtitle generation
 
 This is a local `AutoModel` pipeline, not an HTTP or MCP client. From the prepared
