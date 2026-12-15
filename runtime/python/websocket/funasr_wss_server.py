@@ -530,11 +530,26 @@ async def ws_serve(websocket, path=None):
         await finalize_online_segment()
 
         if websocket.mode in ("2pass", "offline"):
-            audio_in = b""
+            # Keep the unconfirmed remainder only at a duration split. A
+            # normal VAD end can precede silence in the very same packet.
+            remainder = []
             if segment_start is not None:
                 audio_in = stream_audio(segment_start, end)
-            if not audio_in and reason == "vad_end":
-                audio_in = b"".join(pending_offline_audio)
+                vad_opts = getattr(getattr(model_vad, "model", None), "vad_opts", None)
+                limit_ms = getattr(vad_opts, "max_single_segment_time", None)
+                if end is not None and limit_ms and end - segment_start >= stream_offset(limit_ms):
+                    # A later start takes precedence. At EOF this tail still
+                    # belongs to the stream even if no start was confirmed.
+                    tail = stream_audio(end)
+                    if tail:
+                        remainder.append(tail)
+            elif reason == "vad_end":
+                # An end without a start closes only the pending prefix.
+                pending = b"".join(pending_offline_audio)
+                pending_start = frames_offset + sum(map(len, frames)) - len(pending)
+                audio_in = pending[: max(0, end - pending_start)]
+            else:
+                audio_in = b""
 
             # 保存 wav：放线程池，避免磁盘 IO 卡 loop
             if websocket.save_offline_segments and audio_in:
@@ -552,7 +567,7 @@ async def ws_serve(websocket, path=None):
             if audio_in:
                 try:
                     await async_asr(websocket, audio_in)
-                    pending_offline_audio = []
+                    pending_offline_audio = remainder
                 except Exception as e:
                     print("error in asr offline:", e)
                     record_error(f"offline inference failed: {e}")

@@ -149,6 +149,7 @@ def _server_namespace(
         "_model_audio_fs": lambda audio_fs: audio_fs,
         "_pcm_duration_ms": lambda pcm, fs, ch, sampwidth: 10,
         "async_vad": async_vad,
+        "model_vad": None,
         "async_asr": async_asr,
         "async_asr_online": async_asr_online,
         "run_blocking": None,
@@ -822,7 +823,7 @@ def _ms(start_ms, end_ms):
     return slice(start_ms * BYTES_PER_MS, end_ms * BYTES_PER_MS)
 
 
-def _run_with_raw_vad(mode, pcm, raw_vad_outputs):
+def _run_with_raw_vad(mode, pcm, raw_vad_outputs, max_segment_ms=None):
     """Run ws_serve with the real async_vad and duration calculation.
 
     raw_vad_outputs holds the streaming VAD "value" for each packet; the ASR
@@ -852,7 +853,14 @@ def _run_with_raw_vad(mode, pcm, raw_vad_outputs):
     online_calls = []
     namespace = _server_namespace(asr_calls, online_calls)
     namespace.update(
-        run_blocking=run_blocking, _generate_sync=None, model_vad=None, SEM_VAD=None
+        run_blocking=run_blocking,
+        _generate_sync=None,
+        model_vad=SimpleNamespace(
+            model=SimpleNamespace(
+                vad_opts=SimpleNamespace(max_single_segment_time=max_segment_ms)
+            )
+        ),
+        SEM_VAD=None,
     )
     tree = ast.parse(SERVER_PATH.read_text(encoding="utf-8"))
     for helper in ("_pcm_duration_ms", "_vad_boundaries"):
@@ -939,3 +947,42 @@ def test_vad_start_inside_a_packet_is_sliced_at_its_sample(mode):
 
     assert _intervals_ms(pcm, asr_calls) == [(250, 1500)]
     assert asr_calls == [pcm[_ms(250, 1500)]]
+
+
+@pytest.mark.parametrize("mode", ["offline", "2pass"])
+@pytest.mark.parametrize("duration", [1200, 1230])
+def test_vad_forced_split_keeps_short_unconfirmed_tail_at_eof(mode, duration):
+    # A duration limit can fire before the detector has enough frames to
+    # confirm the next start. The client may finish inside that window.
+    pcm = _distinct_pcm(duration)
+    calls = _run_with_raw_vad(
+        mode, pcm, [[], [[200, 1110]]], max_segment_ms=900
+    )
+    assert calls == [pcm[_ms(200, 1110)], pcm[_ms(1110, duration)]]
+
+
+@pytest.mark.parametrize("mode", ["offline", "2pass"])
+def test_vad_confirmed_start_takes_precedence_over_provisional_tail(mode):
+    pcm = _distinct_pcm(1800)
+    calls = _run_with_raw_vad(
+        mode, pcm, [[], [[200, 1110]], [[1110, -1]]], max_segment_ms=900
+    )
+    assert calls == [pcm[_ms(200, 1110)], pcm[_ms(1110, 1800)]]
+
+
+@pytest.mark.parametrize("mode", ["offline", "2pass"])
+def test_vad_ordinary_endpoint_drops_packet_silence(mode):
+    pcm = _distinct_pcm(1200)
+    calls = _run_with_raw_vad(
+        mode, pcm, [[], [[200, 850]]], max_segment_ms=900
+    )
+    assert calls == [pcm[_ms(200, 850)]]
+
+
+@pytest.mark.parametrize("mode", ["offline", "2pass"])
+def test_vad_end_without_start_does_not_consume_following_speech(mode):
+    pcm = _distinct_pcm(1800)
+    calls = _run_with_raw_vad(
+        mode, pcm, [[], [[-1, 850], [850, -1]], []]
+    )
+    assert calls == [pcm[_ms(0, 850)], pcm[_ms(850, 1800)]]
