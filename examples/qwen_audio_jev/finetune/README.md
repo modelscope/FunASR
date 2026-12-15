@@ -4,7 +4,7 @@
 
 Train Jev-Tiny to answer “Is this a low or high tone?” FunASR runs the optimizer, validation and checkpointing. Jev supplies the audio processor, decision heads and supervised loss. This walkthrough takes four generated WAV files through training, resume, HF export and scoring on a CPU or one BF16 GPU.
 
-The ESC-10 example uses the Choice head to classify ten environmental sounds. It trains on 240 clips from folds 1–3, selects the checkpoint on 80 clips from fold 4, and compares it with the original Tiny on 80 held-out clips from fold 5. [Run the notebook](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/finetune/esc10.ipynb) · [Download the trained checkpoint](https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny-ESC10) · [Try the Environmental sounds (ESC-10) tab](https://huggingface.co/spaces/FunAudioLLM/qwen-audio-jev)
+The ESC-10 example uses the Choice head to classify ten environmental sounds. It trains on 240 clips from folds 1–3, selects the checkpoint on 80 clips from fold 4, and compares it with the original Tiny on 80 held-out clips from fold 5. [Run the notebook](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/finetune/esc10.ipynb) · [Download the trained checkpoint](https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny-ESC10) · [Listen to a five-second recording](https://huggingface.co/spaces/FunAudioLLM/qwen-audio-jev?demo=esc10-waves) and select **Classify sound** to see if the model recognizes sea waves.
 
 ## Choose a training target
 
@@ -28,8 +28,10 @@ Get the Jev source used by the trainer. You can also set `JEV_SOURCE` to an exis
 ```bash
 git clone https://github.com/QwenAudio/Qwen-Audio-Jev.git ../Qwen-Audio-Jev
 export JEV_SOURCE="$(cd ../Qwen-Audio-Jev && pwd)"
-git -C "$JEV_SOURCE" switch --detach a48647ef5c0da4d68a27c73787d0b108ec6af934
+git -C "$JEV_SOURCE" switch --detach 0f4e74c39c41905ad4e0fc46cd49df6b804f8515
 ```
+
+Choose one data preparation block. Generate the tones below, or start with the six recordings in CSV, Fun-ASR-Nano indexes or a Hugging Face dataset. Each block sets `WORK` and training arguments.
 
 ### Validate the data
 
@@ -48,6 +50,28 @@ python "$RECIPE/train.py" "${args[@]}" --validate-only
 Before training on your own calls, [check for shared audio and speakers](task-guide.md#check-for-shared-recordings-and-speakers). The `VALID` result above checks the schema, labels, paths and split IDs. Two different clips can still come from the same caller.
 
 If you have only a training pool, [hold out complete speakers](task-guide.md#hold-out-speakers-from-one-training-pool) using `wav.scp` with `--utt2spk` or a Parquet speaker column. The example generates both manifests before the CPU check.
+
+### Train on six recordings from CSV
+
+Run this block from the FunASR root. The Jev checkout includes the audio, so validation needs no dataset or model download. The [training CSV](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/0f4e74c39c41905ad4e0fc46cd49df6b804f8515/finetune/commands-train.csv) and [validation CSV](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/0f4e74c39c41905ad4e0fc46cd49df6b804f8515/finetune/commands-validation.csv) each contain one recording of `down`, `go` and `up`. Each recording has a different speaker.
+
+```bash
+export RECIPE="$PWD/examples/qwen_audio_jev/finetune"
+mkdir -p runs
+export WORK="$(mktemp -d "$PWD/runs/jev-commands.XXXXXXXX")"
+for split in train validation; do
+    PYTHONPATH="$JEV_SOURCE/src" python "$JEV_SOURCE/benchmark/prepare.py" \
+        --task speech_command --csv "$JEV_SOURCE/finetune/commands-$split.csv" \
+        --split "$split" --output "$WORK/data/$split.jsonl"
+done
+args=(--jev-source "$JEV_SOURCE" --train "$WORK/data/train.jsonl"
+      --validation "$WORK/data/validation.jsonl")
+python "$RECIPE/train.py" "${args[@]}" --validate-only
+```
+
+Once you see `VALID` and `choice`, skip to “Install training dependencies and get the Tiny checkpoint” in the same shell. For [your own CSV](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/0f4e74c39c41905ad4e0fc46cd49df6b804f8515/finetune/README.md#import-csv-data), keep the `id,audio_0,target` columns. Relative audio paths start at the CSV directory.
+
+The validation clips cover only three of the 12 possible classes. Both checkpoints got all three right in our run. The nine absent classes each count as zero F1, giving a macro-F1 of 0.25. Use this example to check the workflow. Measuring an improvement requires a separate test set.
 
 ### Use existing Fun-ASR-Nano recordings
 
@@ -189,7 +213,7 @@ The training log reports a sampled policy-gradient loss that can be negative. Va
 
 ## Score the original and exported models
 
-Use the same two validation clips and question for both checkpoints. The official benchmark writes predictions keyed by recording ID and a metrics report for each checkpoint. Use fresh filenames for a second run.
+Use the same validation manifest for both checkpoints. The official benchmark writes predictions keyed by recording ID and a metrics report for each checkpoint. Use fresh filenames for a second run.
 
 ```bash
 gpus=1; if [[ "${JEV_TRAIN_DEVICE:-cuda}" == cpu ]]; then gpus=0; fi
@@ -203,7 +227,7 @@ for tag in original tuned; do
 done
 ```
 
-Read `records`, `accuracy` and `macro_f1` in the two `.metrics.json` files. In a run with the linked Tiny weights, both checkpoints classified the two clips correctly (accuracy and macro-F1 of 1.0). The per-clip probabilities changed after training. The tones check the training and export workflow. To measure performance on your task, use a separate test manifest with held-out speakers or recordings. [Label formats, training modes and task metrics](task-guide.md)
+Read `records`, `accuracy` and `macro_f1` in the two `.metrics.json` files. In the generated tone example with the linked Tiny weights, both checkpoints classified the two clips correctly (accuracy and macro-F1 of 1.0). The per-clip probabilities changed after training. The tones check the training and export workflow. To measure performance on your task, use a separate test manifest with held-out speakers or recordings. [Label formats, training modes and task metrics](task-guide.md)
 
 ## If a step fails
 

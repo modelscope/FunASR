@@ -6,6 +6,8 @@ To train Jev on your own labelled audio, see the [FunASR fine-tuning recipe](fin
 
 Suppose you are tagging a four-second music clip. A transcript answers "what was said?" Here the question is "which of these ten instruments do I hear?" Use the FunASR Python SDK to ask Jev-Tiny the latter question and write one machine-readable `decision.json`.
 
+[Listen to the four-second clip in your browser](https://huggingface.co/spaces/FunAudioLLM/qwen-audio-jev?demo=tiny-instrument) and select **Decide with Tiny**. See if the model picks `bass` from the ten instruments before you install anything.
+
 FunASR is the toolkit, not the checkpoint. Use an ASR model such as Fun-ASR for words, [SenseVoice](https://github.com/QwenAudio/SenseVoice) for transcription and its supported speech/event labels, or [FunClip](https://github.com/modelscope/FunClip) for transcript-based editing. Choose Jev when you can specify the question and the allowed answers. A decision is not free-form chat, a transcript, diarization or an event timestamp.
 
 For repeated requests on one CUDA GPU, [reuse a vLLM engine across batches](#jev-vllm).

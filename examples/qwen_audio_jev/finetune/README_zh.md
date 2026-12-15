@@ -4,7 +4,7 @@
 
 这个示例训练 Jev-Tiny 判断一段音频是低音还是高音。FunASR 负责优化器、验证和断点保存，Jev 提供音频处理器、决策头和监督损失。用 CPU 或单张 GPU 和四段自动生成的 WAV 音频，可以依次跑通训练、续训、HF 导出和评分。
 
-ESC-10 示例用十类环境音微调 Choice 决策头。用第 1–3 折的 240 段录音训练，在第 4 折的 80 段录音上选择检查点，再用留出的第 5 折 80 段录音对比微调模型和原版 Tiny。[运行 Notebook](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/finetune/esc10.ipynb) · [下载微调权重](https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny-ESC10) · [在 Environmental sounds (ESC-10) 标签页试玩](https://huggingface.co/spaces/FunAudioLLM/qwen-audio-jev)
+ESC-10 示例用十类环境音微调 Choice 决策头。用第 1–3 折的 240 段录音训练，在第 4 折的 80 段录音上选择检查点，再用留出的第 5 折 80 段录音对比微调模型和原版 Tiny。[运行 Notebook](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/finetune/esc10.ipynb) · [下载微调权重](https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny-ESC10) · [试听五秒环境音](https://huggingface.co/spaces/FunAudioLLM/qwen-audio-jev?demo=esc10-waves)，点击 **Classify sound**，查看模型能否识别出海浪声。
 
 ## 按标签选择训练任务
 
@@ -28,8 +28,10 @@ cd FunASR
 ```bash
 git clone https://github.com/QwenAudio/Qwen-Audio-Jev.git ../Qwen-Audio-Jev
 export JEV_SOURCE="$(cd ../Qwen-Audio-Jev && pwd)"
-git -C "$JEV_SOURCE" switch --detach a48647ef5c0da4d68a27c73787d0b108ec6af934
+git -C "$JEV_SOURCE" switch --detach 0f4e74c39c41905ad4e0fc46cd49df6b804f8515
 ```
+
+选择一种数据准备方式。可以生成下面的测试音，也可以直接用 CSV 里的六段录音、Fun-ASR-Nano 索引或 Hugging Face 数据集。每组命令都会设置 `WORK` 和训练参数。
 
 ### 校验数据
 
@@ -48,6 +50,28 @@ python "$RECIPE/train.py" "${args[@]}" --validate-only
 使用自己的通话录音训练前，可以先[检查重复录音和说话人](task-guide_zh.md#检查重复录音和说话人)。上面的 `VALID` 表示格式、标签、路径和划分 ID 检查通过。两段不同的录音仍然可能来自同一位用户。
 
 如果只有一份训练数据，可以用 `wav.scp` 和 `--utt2spk` 或 Parquet 的说话人列，[按说话人留出验证集](task-guide_zh.md#从一份训练清单按说话人留出验证集)，再在 CPU 上检查两份清单。
+
+### 用 CSV 里的六段录音训练
+
+在 FunASR 根目录运行下面的命令。Jev 仓库已包含录音，无需下载数据集或模型权重就能校验。[训练表](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/0f4e74c39c41905ad4e0fc46cd49df6b804f8515/finetune/commands-train.csv)和[验证表](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/0f4e74c39c41905ad4e0fc46cd49df6b804f8515/finetune/commands-validation.csv)各有三位说话人，两个集合没有重复的说话人。每个集合都包含 `down`、`go`、`up` 各一段。
+
+```bash
+export RECIPE="$PWD/examples/qwen_audio_jev/finetune"
+mkdir -p runs
+export WORK="$(mktemp -d "$PWD/runs/jev-commands.XXXXXXXX")"
+for split in train validation; do
+    PYTHONPATH="$JEV_SOURCE/src" python "$JEV_SOURCE/benchmark/prepare.py" \
+        --task speech_command --csv "$JEV_SOURCE/finetune/commands-$split.csv" \
+        --split "$split" --output "$WORK/data/$split.jsonl"
+done
+args=(--jev-source "$JEV_SOURCE" --train "$WORK/data/train.jsonl"
+      --validation "$WORK/data/validation.jsonl")
+python "$RECIPE/train.py" "${args[@]}" --validate-only
+```
+
+看到 `VALID` 和 `choice` 后，在同一终端跳到“安装训练依赖并获取 Tiny 权重”。换成[自己的 CSV](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/0f4e74c39c41905ad4e0fc46cd49df6b804f8515/finetune/README.md#import-csv-data) 时，保留 `id,audio_0,target` 列，音频相对路径从 CSV 所在目录算起。
+
+这三段验证录音只覆盖 12 个候选类别中的 3 个。实测原版和微调后都答对了三段，另外 9 类的 F1 计为零，因此宏平均 F1 为 0.25。这个例子只用来检查训练流程，无法判断微调是否提升了准确率。
 
 ### 复用 Fun-ASR-Nano 的录音索引
 
@@ -195,7 +219,7 @@ python "$RECIPE/export.py" --run "$WORK/rlcd" --weights model.pt.best --output "
 
 ## 对比原模型与导出模型
 
-用相同的两段验证音频和相同的问题分别运行两个模型。官方评测脚本按录音 ID 写出预测，并为每个模型生成指标文件。再次运行时换一组新的输出文件名。
+用同一份验证清单里的录音和问题分别运行两个模型。官方评测脚本按录音 ID 写出预测，并为每个模型生成指标文件。再次运行时换一组新的输出文件名。
 
 ```bash
 gpus=1
@@ -210,7 +234,7 @@ for tag in original tuned; do
 done
 ```
 
-对照两份 `.metrics.json` 里的 `records`、`accuracy` 和 `macro_f1`。用上方 Tiny 权重实测，两个模型均答对了这两段音频，准确率和宏平均 F1 均为 1.0。训练后每条预测的候选概率发生了变化。合成音频用于检验训练和导出流程。要衡量业务效果，请用留出说话人或录音的独立测试集。[标签格式、训练模式与任务指标](task-guide_zh.md)
+对照两份 `.metrics.json` 里的 `records`、`accuracy` 和 `macro_f1`。在合成测试音示例中，用上方 Tiny 权重实测，两个模型均答对了这两段音频，准确率和宏平均 F1 均为 1.0。训练后每条预测的候选概率发生了变化。合成音频用于检验训练和导出流程。要衡量业务效果，请用留出说话人或录音的独立测试集。[标签格式、训练模式与任务指标](task-guide_zh.md)
 
 ## 遇到错误时
 
