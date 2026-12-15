@@ -681,6 +681,24 @@ def test_merge_subtitle_segments_drops_incomplete_word_surfaces():
     ]
 
 
+@pytest.mark.parametrize("untimed", [0, 1])
+def test_merge_subtitle_segments_with_missing_token_timestamps(untimed):
+    segments = [
+        {"start": 0, "end": 900, "text": "hello,", "timestamp": [[0, 900]], "words": ["hello"]},
+        {"start": 1000, "end": 1900, "text": "world", "timestamp": [[1000, 1900]], "words": ["world"]},
+    ]
+    segments[untimed]["timestamp"] = None
+
+    assert cli.merge_subtitle_segments(segments) == [
+        {
+            "start": 0,
+            "end": 1900,
+            "text": "hello, world",
+            "timestamp": segments[1 - untimed]["timestamp"],
+        }
+    ]
+
+
 def test_merge_subtitle_segments_keeps_chinese_words_and_balances_long_source():
     text = (
         "百分之九十九看过寄生虫的人都极易忽略一个藏着阶级真相与人性褶皱的细节"
