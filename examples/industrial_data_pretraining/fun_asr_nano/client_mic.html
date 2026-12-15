@@ -71,6 +71,12 @@ button:disabled, input:disabled, select:disabled { opacity: .52; cursor: default
 .exports { gap: 8px }
 .exports a { padding: 6px 12px }
 .exports a:not([href]) { color: #687981; border-color: var(--border); background: #f5f7f8; cursor: default }
+.transcript > .projector { border-top: 1px solid var(--border); padding-block: 14px }
+#project { color: #005047; background: #eaf6f3; border-color: #a6d2c8 }
+.projector .row { gap: 8px }
+.projector button { font-size: 13px; padding: 6px 11px }
+#screenOptions:not([hidden]) { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 12px }
+#projectNote { margin-top: 8px }
 footer { padding-top: 22px }
 @media (max-width: 770px) {
   main { grid-template-columns: minmax(0,1fr); gap: 14px }
@@ -150,6 +156,17 @@ footer { padding-top: 22px }
     <div class="title">
       <h2 id="title" data-zh="转写结果">Transcript</h2>
       <span id="status" role="status" data-zh="就绪">Ready</span>
+    </div>
+    <div class="projector">
+      <div class="row">
+        <button id="project" aria-describedby="projectNote" data-zh="打开字幕窗口">Open captions</button>
+        <button id="blank" hidden data-zh="隐藏文字">Hide text</button>
+      </div>
+      <div id="screenOptions" hidden>
+        <label class="check"><input type="checkbox" id="drafts"><span data-zh="显示临时结果">Show drafts</span></label>
+        <label class="check"><input type="checkbox" id="green"><span data-zh="绿幕">Green screen</span></label>
+      </div>
+      <p id="projectNote" class="note" role="status" data-zh="另开窗口显示最新一句，适合投屏或 OBS 采集。">Show the latest sentence in a separate window for a projector or OBS.</p>
     </div>
     <div id="resultBox" tabindex="0" aria-labelledby="title">
       <div class="empty">
@@ -279,7 +296,99 @@ function downloads() {
   save("json", JSON.stringify({sentence_info: sentences}, null, 2) + "\n", "application/json");
 }
 
+// Keep a reference only to the blank document we created. Navigating or
+// closing the popup must never send text into a replacement document.
+let screenView = null;
+let latest = "", draft = "";
+const screenHint = [$("projectNote").textContent, $("projectNote").dataset.zh];
+
+function closeScreen(closeWindow = true) {
+  const view = screenView;
+  if (!view) return;
+  screenView = null;
+  clearTimeout(view.timer);
+  view.caption.textContent = "";
+  $("blank").hidden = $("screenOptions").hidden = true;
+  $("drafts").checked = $("green").checked = false;
+  bilingual($("project"), "Open captions", "打开字幕窗口");
+  bilingual($("projectNote"), ...screenHint);
+  if (closeWindow) view.doc.defaultView?.close();
+}
+
+function paintScreen() {
+  const view = screenView;
+  if (!view) return;
+  const pending = $("drafts").checked && draft.trim();
+  view.doc.body.style.backgroundColor = $("green").checked ? "#00ff00" : "#000";
+  view.caption.className = pending ? "draft" : "";
+  view.caption.textContent = view.hidden ? "" : (pending || view.sample || latest).trim().replace(/\s+/gu, " ");
+  bilingual($("blank"), view.hidden ? "Show text" : "Hide text", view.hidden ? "恢复显示" : "隐藏文字");
+}
+
+function updateScreen() {
+  const view = screenView;
+  if (!view) return;
+  clearTimeout(view.timer);
+  view.sample = "";
+  if (result?.name !== "sample") return paintScreen();
+  // Rehearse with the same lines and start times as the offline download.
+  const lines = result.sentences;
+  function show(i) {
+    if (screenView !== view || result?.sentences !== lines) return;
+    view.sample = lines[i].text;
+    paintScreen();
+    if (lines[i+1]) view.timer = setTimeout(() => show(i+1), lines[i+1].start - lines[i].start);
+  }
+  show(0);
+}
+
+$("project").onclick = () => {
+  if (screenView) return closeScreen();
+  const popup = window.open("", "_blank", "popup,width=960,height=270");
+  if (!popup || popup.closed) {
+    bilingual($("projectNote"), "Allow pop-ups for this page and try again.", "请允许本页弹出窗口后重试。");
+    return;
+  }
+  popup.opener = null;
+  const doc = popup.document;
+  doc.title = "Fun-ASR Captions";
+  const style = doc.createElement("style");
+  style.textContent = `
+    body { margin: 0; height: 100vh; overflow: hidden; color: white; text-align: center;
+           font: 700 clamp(14px, min(5vw, 23vh), 112px)/1.25 system-ui, sans-serif }
+    main { position: absolute; bottom: 6vh; left: 4vw; right: 4vw; height: 3.75em;
+           overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end }
+    #caption { flex: none; overflow-wrap: anywhere; text-shadow: 0 2px 4px #000, 0 0 2px #000 }
+    #caption.draft { color: #ffdc85; font-style: italic }
+  `;
+  doc.head.append(style);
+  const caption = doc.createElement("div");
+  caption.id = "caption";
+  caption.dir = "auto";
+  caption.setAttribute("aria-live", "polite");
+  const frame = doc.createElement("main");
+  frame.append(caption);
+  doc.body.append(frame);
+  screenView = {doc, caption, hidden: false};
+  popup.addEventListener("pagehide", () => {
+    if (screenView?.doc === doc) closeScreen(false);
+  }, {once: true});
+  $("blank").hidden = $("screenOptions").hidden = false;
+  bilingual($("project"), "Close captions", "关闭字幕窗口");
+  bilingual($("projectNote"), "Share with permission. New sessions hide the text. Drafts may change.",
+    "请先获得分享许可。新会话会隐藏文字。临时结果可能变化。");
+  updateScreen();
+};
+$("blank").onclick = () => {
+  screenView.hidden = !screenView.hidden;
+  paintScreen();
+};
+$("green").onchange = $("drafts").onchange = paintScreen;
+
 function render(sentences, partial = "", partialStart = 0) {
+  latest = sentences.at(-1)?.text || "";
+  draft = partial;
+  updateScreen();
   const box = $("resultBox");
   const follow = box.scrollHeight - box.scrollTop <= box.clientHeight + 25;
   const frag = document.createDocumentFragment();
@@ -326,6 +435,10 @@ function completed(sentences, sample = false) {
 
 function clearResult() {
   result = null;
+  if (screenView) screenView.hidden = true;
+  $("drafts").checked = false;
+  latest = draft = "";
+  updateScreen();
   downloads();
   $("resultBox").replaceChildren();
   bilingual($("hint"), "Downloads require a final reply.", "收到终稿后可下载。");
@@ -650,6 +763,7 @@ $("btnMic").onclick = () => start(null);
 $("btnStop").onclick = () => { if (active) finish(active); };
 $("cancel").onclick = () => { if (active) end(active, "Cancelled", "已取消"); };
 window.addEventListener("pagehide", () => {
+  closeScreen();
   if (active) end(active, "Cancelled", "已取消");
   clearPreview();
 });
