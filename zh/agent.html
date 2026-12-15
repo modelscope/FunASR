@@ -268,6 +268,17 @@ python examples/voice_input/funasr_input.py --server http://localhost:8000/v1 --
 <p>远程 <code>--server</code> 会把录音发送给该端点，不能无条件宣称完全离线、音频不离开本机或
 达到固定延迟。部署前请阅读<a href="https://github.com/modelscope/FunASR/blob/main/examples/voice_input/README.md#配置选项">配置选项</a>
 及<a href="https://github.com/modelscope/FunASR/blob/main/examples/voice_input/funasr_input.py">实现</a>。</p>
+<h3 id="chatbox-1250">Chatbox 1.25.0</h3>
+<p>在同一台电脑上启动上文的 SenseVoice HTTP 服务后，可以直接用
+<a href="https://github.com/chatboxai/chatbox/releases/tag/v1.25.0">Chatbox 1.25.0</a>
+的麦克风输入，无需运行剪贴板脚本或安装它的依赖。</p>
+<ol>
+<li>添加自定义 OpenAI 兼容服务商，将「API 主机」（API Host）设为 <code>http://127.0.0.1:8000/v1</code>。若显示「改善网络兼容性」（Improve Network Compatibility），请关闭它，让请求直连本机。若界面要求填写密钥，仅在这个未启用鉴权的本机服务上使用 <code>local-test</code> 之类的占位值。</li>
+<li>手动添加模型 ID <code>sensevoice</code>，类型选「语音识别」（Speech recognition）。在语音输入设置的「语音识别」中选中这个服务商和模型。若列表里找不到它，先检查模型类型。</li>
+<li>关闭「用 AI 纠正识别错误」（Correct recognition errors with AI），避免转写文本传给纠错模型。授权麦克风后录一句话，发送前先核对输入框里的文字。发送消息仍会将文本交给所选的聊天模型。</li>
+</ol>
+<p><a href="https://github.com/chatboxai/chatbox/blob/v1.25.0/src/shared/models/transcription.ts">Chatbox 会自动追加 <code>/audio/transcriptions</code></a>。
+如果遇到 404，请检查主机地址是否以 <code>/v1</code> 结尾，以及服务端收到的请求是否为 <code>POST /v1/audio/transcriptions</code>。</p>
 <span data-legacy-doc-anchor="字幕生成" id="subtitle"></span><h2 id="字幕生成">字幕生成</h2>
 <p>这是本地 <code>AutoModel</code> 流水线，不是 HTTP 或 MCP 客户端。
 在已准备好的仓库中，使用本地输入文件及适合的推理环境：</p>
@@ -297,7 +308,10 @@ VAD 和标点模型；这套固定流水线不是任意模型的通用配方。<
 <li><a href="#sdk-与-curl">SDK 与 curl</a></li>
 <li><a href="#工作流集成">工作流集成</a></li>
 <li><a href="#mcp-服务">MCP 服务</a></li>
-<li><a href="#桌面语音输入">桌面语音输入</a></li>
+<li><a href="#桌面语音输入">桌面语音输入</a><ul>
+<li><a href="#chatbox-1250">Chatbox 1.25.0</a></li>
+</ul>
+</li>
 <li><a href="#字幕生成">字幕生成</a></li>
 </ul>
 </li>

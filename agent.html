@@ -286,6 +286,18 @@ request, so it is not an effective language control in this path.</p>
 as an unconditional offline/privacy guarantee or a measured latency promise.
 See <a href="https://github.com/modelscope/FunASR/blob/main/examples/voice_input/README.md#配置选项">configuration</a> and the
 <a href="https://github.com/modelscope/FunASR/blob/main/examples/voice_input/funasr_input.py">implementation</a> before deployment.</p>
+<h3 id="chatbox-1250">Chatbox 1.25.0</h3>
+<p>To dictate directly into <a href="https://github.com/chatboxai/chatbox/releases/tag/v1.25.0">Chatbox 1.25.0</a>,
+run the SenseVoice HTTP server above on the same computer. You can skip the
+clipboard script and its dependencies.</p>
+<ol>
+<li>Add a custom OpenAI-compatible provider. Set <strong>API Host</strong> to <code>http://127.0.0.1:8000/v1</code>. Leave <strong>Improve Network Compatibility</strong> off for a direct connection. If a key is required, use a placeholder such as <code>local-test</code> only for this local server without authentication.</li>
+<li>Manually add model ID <code>sensevoice</code> with type <strong>Speech recognition</strong>. In the voice input settings, select this provider and model for <strong>Speech recognition</strong>. If the model is missing, check its type.</li>
+<li>Turn off <strong>Correct recognition errors with AI</strong> to keep the transcript out of the correction model. Allow microphone access, record a short phrase and check the draft before sending. Sending a message still shares its text with the selected chat model.</li>
+</ol>
+<p><a href="https://github.com/chatboxai/chatbox/blob/v1.25.0/src/shared/models/transcription.ts">Chatbox appends <code>/audio/transcriptions</code></a>
+to the host. If you see a 404, check that the host ends in <code>/v1</code> and that
+the server receives <code>POST /v1/audio/transcriptions</code>.</p>
 <span data-legacy-doc-anchor="subtitle-generation" id="subtitle"></span><h2 id="subtitle-generation">Subtitle generation</h2>
 <p>This is a local <code>AutoModel</code> pipeline, not an HTTP or MCP client. From the prepared
 checkout, with local input files and a suitable inference environment:</p>
@@ -320,7 +332,10 @@ the <a href="https://www.funasr.com/en/docs/speaker-emotion.html">speaker guide<
 <li><a href="#sdk-and-curl">SDK and curl</a></li>
 <li><a href="#workflow-integrations">Workflow integrations</a></li>
 <li><a href="#mcp-server">MCP server</a></li>
-<li><a href="#desktop-voice-input">Desktop voice input</a></li>
+<li><a href="#desktop-voice-input">Desktop voice input</a><ul>
+<li><a href="#chatbox-1250">Chatbox 1.25.0</a></li>
+</ul>
+</li>
 <li><a href="#subtitle-generation">Subtitle generation</a></li>
 </ul>
 </li>
