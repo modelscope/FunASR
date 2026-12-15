@@ -29,6 +29,12 @@
 モデルが生のタグを出力することは、HTTP エンドポイントがそのタグを返すことを意味しません。
 過去のタイムスタンプに関する記述も、現在の[モデル選択ガイド](../model_selection_ja.md)に代わるものではありません。
 
+**Fun-ASR-Nano のタイムスタンプについて** GPU 行の制限は元の報告時点のものです。
+[更新後のネイティブモデル](https://huggingface.co/FunAudioLLM/Fun-ASR-Nano-2512/tree/ed5c98c5b042d340472622e03ae56e40ff752bb2)
+には学習済みの CTC 重みが含まれています。[Fun-ASR](https://github.com/QwenAudio/Fun-ASR)
+の現行の `model.py` で `AutoModel` の例を実行すると、`timestamps` から各トークンの
+開始時刻と終了時刻を秒単位で取得できます。表の測定値は元の報告のままです。
+
 | モデル | デバイス | RTF | 速度 | CER | メモ |
 | --- | --- | --- | --- | --- | --- |
 | SenseVoice-Small | GPU | 0.005896 | 169.6x | 7.81% | ASR + language / emotion / event tags; CER after tag stripping. |
