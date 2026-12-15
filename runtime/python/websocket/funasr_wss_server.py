@@ -626,6 +626,10 @@ async def ws_serve(websocket, path=None):
                     websocket.status_dict_asr_online["hotword"] = hotword_data
                     print(f"热词已更新: {hotword_data}")
 
+                if isinstance(messagejson.get("itn"), bool):
+                    websocket.status_dict_asr["use_itn"] = messagejson["itn"]
+                    websocket.status_dict_asr_online["use_itn"] = messagejson["itn"]
+
                 if "mode" in messagejson:
                     requested_mode = messagejson["mode"]
                     if requested_mode and requested_mode not in ("online", "offline", "2pass"):

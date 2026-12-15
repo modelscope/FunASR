@@ -1,4 +1,4 @@
-"""Client sample rate in runtime/python/websocket/funasr_wss_server.py.
+"""Client sample rate and ASR options in runtime/python/websocket/funasr_wss_server.py.
 
 The websocket protocol (runtime/docs/websocket_protocol.md) sends ``audio_fs``
 with PCM audio, and its real-time recognition takes 8000 and 16000 Hz.
@@ -62,14 +62,13 @@ def server(monkeypatch):
     module.EXECUTOR.shutdown(wait=True)
 
 
-def _model_rates(server, audio_fs):
-    """Stream 1.2 s of audio in 2pass mode and return the rate each model reads it at."""
-    rates = {"vad": [], "online": [], "offline": [], "speaker": []}
+def _model_calls(server, audio_fs=None, **options):
+    """Stream 1.2 s of audio in 2pass mode and record the options each model receives."""
+    calls = {"vad": [], "online": [], "offline": [], "speaker": []}
 
     def model(name, result):
         def generate(input, **kwargs):
-            # AutoModel reads PCM input at 16000 Hz unless it is given fs.
-            rates[name].append(kwargs.get("fs", 16000))
+            calls[name].append(kwargs)
             return [result]
 
         return SimpleNamespace(generate=generate)
@@ -87,6 +86,7 @@ def _model_rates(server, audio_fs):
         "wav_name": "demo",
         "is_speaking": True,
     }
+    config.update(options)
     if audio_fs is not None:
         config["audio_fs"] = audio_fs
     # 60 ms of PCM16 per frame, as funasr_wss_client.py sends with these options.
@@ -103,7 +103,14 @@ def _model_rates(server, audio_fs):
     asyncio.run(server.ws_serve(websocket))
 
     assert json.loads(websocket.sent[-1])["is_final"] is True
-    return rates
+    assert all(calls.values())
+    return calls
+
+
+def _model_rates(server, audio_fs):
+    # AutoModel reads PCM input at 16000 Hz unless it is given fs.
+    calls = _model_calls(server, audio_fs)
+    return {name: [kw.get("fs", 16000) for kw in group] for name, group in calls.items()}
 
 
 @pytest.mark.parametrize(
@@ -146,31 +153,20 @@ def test_unsupported_audio_fs_keeps_the_models_at_16000(server, audio_fs):
 def test_every_model_call_names_its_sample_rate(server):
     # A connection without audio_fs still passes fs, so it never reads its audio at
     # another connection's rate through the shared models' settings.
-    seen = []
+    calls = _model_calls(server)
+    assert all("fs" in kw for group in calls.values() for kw in group)
 
-    def model(result):
-        def generate(input, **kwargs):
-            seen.append("fs" in kwargs)
-            return [result]
 
-        return SimpleNamespace(generate=generate)
+@pytest.mark.parametrize("itn", [True, False])
+def test_itn_reaches_only_asr_in_both_passes(server, itn):
+    calls = _model_calls(server, itn=itn)
+    for name in ("online", "offline"):
+        assert all(kw["use_itn"] is itn for kw in calls[name])
+    for name in ("vad", "speaker"):
+        assert all("use_itn" not in kw for kw in calls[name])
 
-    embedding = SimpleNamespace(cpu=lambda: SimpleNamespace(numpy=lambda: None))
-    server.model_vad = model({"value": []})
-    server.model_asr_streaming = model({"text": "online"})
-    server.model_asr = model({"text": "offline"})
-    server.model_sv = model({"spk_embedding": [embedding]})
-    server.model_punc = None
-    config = {
-        "mode": "2pass",
-        "chunk_size": [5, 10, 5],
-        "chunk_interval": 10,
-        "wav_name": "demo",
-        "is_speaking": True,
-    }
-    frame = b"\x01\x00" * 960
-    websocket = FakeWebSocket(
-        [json.dumps(config), *[frame] * 20, json.dumps({"is_speaking": False, "is_end": True})]
-    )
-    asyncio.run(server.ws_serve(websocket))
-    assert seen and all(seen)
+
+@pytest.mark.parametrize("options", [{}, {"itn": "false"}, {"itn": None}])
+def test_missing_or_non_boolean_itn_leaves_model_defaults(server, options):
+    calls = _model_calls(server, **options)
+    assert all("use_itn" not in kw for group in calls.values() for kw in group)
