@@ -25785,28 +25785,28 @@ Then run Python (api_key is a placeholder, not authentication):
     if model_or_path in name_maps_ms:
         model_or_path = name_maps_ms[model_or_path]
     model_revision = kwargs.get("model_revision", "master")
-    if not os.path.exists(model_or_path) and "model_path" not in kwargs:
+    resolve_id = "model_path" not in kwargs and not os.path.exists(model_or_path)
+    cache_only = resolve_id and os.environ.get("FUNASR_MODELSCOPE_LOCAL_ONLY") == "1"
+    if resolve_id:
         try:
             model_or_path = get_or_download_model_dir(
                 model_or_path,
                 model_revision,
                 is_training=kwargs.get("is_training"),
                 check_latest=kwargs.get("check_latest", True),
+                local_files_only=cache_only,
             )
         except Exception as e:
+            # A bare name can still resolve to a registered model class.
+            if cache_only and "/" in os.fspath(model_or_path):
+                raise RuntimeError(
+                    f"Cannot load {model_or_path} (revision {model_revision}) from the "
+                    "ModelScope cache. Download the complete snapshot before starting "
+                    "with FUNASR_MODELSCOPE_LOCAL_ONLY=1, or pass its local directory."
+                ) from e
             print(f"Download: {model_or_path} failed!: {e}")
-
-    kwargs["model_path"] = model_or_path if "model_path" not in kwargs else kwargs["model_path"]
-    model_or_path = kwargs["model_path"]
-    if os.path.exists(os.path.join(model_or_path, "configuration.json")):
-        with open(os.path.join(model_or_path, "configuration.json"), "r", encoding="utf-8") as f:
-            conf_json = json.load(f)
-
-            cfg = {}
-            if "file_path_metas" in conf_json:
-                add_file_root_path(model_or_path, conf_json["file_path_metas"], cfg)
 </code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/download/download_model_from_hub.py#L44" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e515" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>download_from_hf(**kwargs)</code></h2><div class="dmod">funasr.download.download_model_from_hub · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/download/download_model_from_hub.py#L122" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Download from hf.</p>
+<div class="api-detail" id="e515" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>download_from_hf(**kwargs)</code></h2><div class="dmod">funasr.download.download_model_from_hub · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/download/download_model_from_hub.py#L147" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Download from hf.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>**kwargs</code> — Additional keyword arguments.</li>
@@ -25841,8 +25841,8 @@ Then run Python (api_key is a placeholder, not authentication):
 
             cfg = {}
             if "file_path_metas" in conf_json:
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/download/download_model_from_hub.py#L122" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e516" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>add_file_root_path(model_or_path: str, file_path_metas: dict, cfg={})</code></h2><div class="dmod">funasr.download.download_model_from_hub · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/download/download_model_from_hub.py#L192" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Add file root path.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/download/download_model_from_hub.py#L147" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
+<div class="api-detail" id="e516" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>add_file_root_path(model_or_path: str, file_path_metas: dict, cfg={})</code></h2><div class="dmod">funasr.download.download_model_from_hub · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/download/download_model_from_hub.py#L217" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Add file root path.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>model_or_path</code> — TODO.</li>
@@ -25879,26 +25879,31 @@ Then run Python (api_key is a placeholder, not authentication):
                         cfg[k] = {}
                     add_file_root_path(model_or_path, v, cfg[k])
                 # elif isinstance(cfg, list):
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/download/download_model_from_hub.py#L192" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e517" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>get_or_download_model_dir(model, model_revision=None, is_training=False, check_latest=True)</code></h2><div class="dmod">funasr.download.download_model_from_hub · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/download/download_model_from_hub.py#L242" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Get local model directory or download model if necessary.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/download/download_model_from_hub.py#L217" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
+<div class="api-detail" id="e517" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>get_or_download_model_dir(model, model_revision=None, is_training=False, check_latest=True, local_files_only=False)</code></h2><div class="dmod">funasr.download.download_model_from_hub · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/download/download_model_from_hub.py#L267" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Get local model directory or download model if necessary.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>model (str)</code> — model id or path to local model directory.</li>
 <li><code>model_revision  (str, optional)</code> — model version number.</li>
+<li><code>is_training (bool)</code> — Identify training requests to ModelScope.</li>
+<li><code>check_latest (bool)</code> — Check the revision of a local model.</li>
+<li><code>local_files_only (bool)</code> — Restrict ModelScope lookups to cached snapshots.</li>
 </ul>
-<p>:param is_training:</p>
 </div><details class="src-block"><summary>Source code</summary><pre><code>def get_or_download_model_dir(
     model,
     model_revision=None,
     is_training=False,
     check_latest=True,
+    local_files_only=False,
 ):
     """Get local model directory or download model if necessary.
 
     Args:
         model (str): model id or path to local model directory.
         model_revision  (str, optional): model version number.
-        :param is_training:
+        is_training (bool): Identify training requests to ModelScope.
+        check_latest (bool): Check the revision of a local model.
+        local_files_only (bool): Restrict ModelScope lookups to cached snapshots.
     """
     from modelscope.hub.check_model import check_local_model_is_latest
     from modelscope.hub.snapshot_download import snapshot_download
@@ -25907,18 +25912,15 @@ Then run Python (api_key is a placeholder, not authentication):
 
     key = Invoke.LOCAL_TRAINER if is_training else Invoke.PIPELINE
 
-    if os.path.exists(model) and check_latest:
-        model_cache_dir = model if os.path.isdir(model) else os.path.dirname(model)
-        try:
-            check_local_model_is_latest(
-                model_cache_dir, user_agent={Invoke.KEY: key, ThirdParty.KEY: "funasr"}
-            )
-        except:
-            print("could not check the latest version")
-    else:
-        model_cache_dir = snapshot_download(
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/download/download_model_from_hub.py#L242" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e518" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>get_or_download_model_dir_hf(model, model_revision=None, is_training=False, check_latest=True)</code></h2><div class="dmod">funasr.download.download_model_from_hub · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/download/download_model_from_hub.py#L277" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Get local model directory or download model if necessary.</p>
+    if local_files_only:
+        if os.path.exists(model):
+            return model if os.path.isdir(model) else os.path.dirname(model)
+        return snapshot_download(
+            model,
+            revision=model_revision,
+            user_agent={Invoke.KEY: key, ThirdParty.KEY: "funasr"},
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/download/download_model_from_hub.py#L267" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
+<div class="api-detail" id="e518" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>get_or_download_model_dir_hf(model, model_revision=None, is_training=False, check_latest=True)</code></h2><div class="dmod">funasr.download.download_model_from_hub · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/download/download_model_from_hub.py#L315" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Get local model directory or download model if necessary.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>model (str)</code> — model id or path to local model directory.</li>
