@@ -4,6 +4,7 @@ import asyncio
 import importlib.util
 import json
 from pathlib import Path
+import struct
 import subprocess
 import sys
 import wave
@@ -142,6 +143,75 @@ def test_response_deadline_must_be_finite_and_positive(value):
     result = subprocess.run([sys.executable, str(CLIENT), "--file", "not-opened.wav",
                              "--response-timeout", value], capture_output=True, timeout=10)
     assert result.returncode == 2 and b"finite positive" in result.stderr
+
+
+@pytest.mark.parametrize("flags,expected", [
+    ([], (0, -1000, 32767, -32768)),
+    (["--channel", "1"], (0, -1000, 32767, -32768)),
+    (["--channel", "2"], (3111, 2001, 32767, -32768)),
+    (["--channel", "mix"], (1556, 501, 32767, -32768)),
+])
+def test_stereo_file_sends_selected_pcm(tmp_path, flags, expected):
+    audio = tmp_path / "call.wav"
+    with wave.open(str(audio), "wb") as f:
+        f.setparams((2, 2, 16000, 0, "NONE", ""))
+        f.writeframes(struct.pack("<8h", 0, 3111, -1000, 2001, 32767, 32767, -32768, -32768) * 400)
+    chunks = []
+
+    async def run():
+        async def handler(ws, path=None):
+            async for msg in ws:
+                if isinstance(msg, bytes):
+                    chunks.append(msg)
+                elif msg == "START":
+                    await ws.send('{"event":"started"}')
+                elif msg == "STOP":
+                    await ws.send('{"is_final":true,"sentences":[]}')
+                    return
+
+        async with serve(handler, "127.0.0.1", 0) as server:
+            url = f"ws://127.0.0.1:{server.sockets[0].getsockname()[1]}"
+            proc = await asyncio.create_subprocess_exec(
+                sys.executable, str(CLIENT), "--server", url, "--file", str(audio),
+                "--response-timeout", "2", *flags,
+                stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
+            )
+            try:
+                stdout, stderr = await asyncio.wait_for(proc.communicate(), 10)
+            finally:
+                if proc.returncode is None:
+                    proc.kill()
+                    await proc.wait()
+            assert proc.returncode == 0, (stdout, stderr)
+
+    asyncio.run(run())
+    assert b"".join(chunks) == struct.pack("<4h", *expected) * 400
+
+
+@pytest.mark.parametrize("channels,selection", [(1, "2"), (1, "mix"), (3, "mix")])
+def test_unavailable_channel_stops_before_network(tmp_path, channels, selection):
+    audio = tmp_path / "invalid.wav"
+    with wave.open(str(audio), "wb") as f:
+        f.setparams((channels, 2, 16000, 0, "NONE", ""))
+        f.writeframes(b"\x01\x00" * channels * 1600)
+    result = subprocess.run([sys.executable, str(CLIENT), "--file", str(audio),
+                             "--channel", selection], capture_output=True, timeout=10)
+    assert result.returncode == 1 and b"channel" in result.stderr
+    assert b"Connecting" not in result.stdout
+
+
+def test_channel_option_requires_a_file(client, monkeypatch, capsys):
+    monkeypatch.setattr(sys, "argv", ["client_python.py", "--mic", "--channel", "2"])
+
+    def forbidden(coro):
+        coro.close()
+        pytest.fail("a file channel must never start the microphone")
+
+    monkeypatch.setattr(asyncio, "run", forbidden)
+    with pytest.raises(SystemExit) as exc:
+        client.main()
+    assert exc.value.code == 2
+    assert "--file" in capsys.readouterr().err.splitlines()[-1]
 
 
 def test_empty_file_stops_before_connecting(tmp_path):

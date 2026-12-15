@@ -49,11 +49,12 @@ test("WebSocket browser client", {timeout: 45000}, async t => {
   const sentence = {start: 0, end: 100, text: "A & <b>字</b>\n--> B", spk: 2};
   const final = {is_final: true, duration_ms: 100, sentences: [sentence]};
   server.on("connection", ws => {
-    const session = {mode, log: [], send: data => ws.send(JSON.stringify(data))};
+    const session = {mode, log: [], audio: [], send: data => ws.send(JSON.stringify(data))};
     sessions.push(session);
     ws.on("message", (data, binary) => {
       const cmd = binary ? data.length : data.toString();
       session.log.push(cmd);
+      if (binary) session.audio.push(data);
       if (session.mode === "hold") return;
       if (cmd === "START") {
         session.send(session.mode === "early" ? final : {event: "started"});
@@ -162,6 +163,91 @@ test("WebSocket browser client", {timeout: 45000}, async t => {
     assert.equal(await download("vtt"), "WEBVTT\n\n");
     assert.deepEqual(JSON.parse(await download("json")), {sentence_info: []});
   });
+  await t.test("preview and upload use the same mono samples without losing the right side", async () => {
+    const stereo = silence();
+    const wav = stereo.buffer;
+    wav.writeUInt16LE(2, 22);
+    wav.writeUInt32LE(64000, 28);
+    wav.writeUInt16LE(4, 32);
+    for (let offset = 44; offset < wav.length; offset += 8) {
+      wav.writeInt16LE(0, offset);
+      wav.writeInt16LE(3111, offset + 2);
+      wav.writeInt16LE(-1000, offset + 4);
+      wav.writeInt16LE(2001, offset + 6);
+    }
+    await page.setInputFiles("#fileInput", stereo);
+    assert.equal(await page.locator("#channel").count(), 1, "Choose the channel before sending");
+    assert.equal(await page.inputValue("#channel"), "1");
+    for (const [channel, first, second] of [["1", 0, -1000], ["2", 3111, 2001], ["mix", 1556, 501]]) {
+      await page.selectOption("#channel", channel);
+      assert.ok(await page.isHidden("#player"));
+      const count = sessions.length;
+      await page.click("#preview");
+      await page.waitForSelector("#player");
+      const pending = page.waitForEvent("download");
+      await page.click("#saveWav");
+      const saved = await fs.readFile(await (await pending).path());
+      assert.equal(sessions.length, count);
+      assert.equal(saved.toString("ascii", 0, 4), "RIFF");
+      assert.equal(saved.readUInt16LE(22), 1);
+      assert.equal(saved.readUInt32LE(24), 16000);
+      assert.equal(saved.readUInt16LE(34), 16);
+      const expected = Buffer.alloc(1600);
+      for (let i = 0; i < expected.length; i += 4) {
+        expected.writeInt16LE(first, i);
+        expected.writeInt16LE(second, i + 2);
+      }
+      assert.deepEqual(saved.subarray(44), expected);
+      await start("channels");
+      await state("final");
+      assert.deepEqual(Buffer.concat(last().audio), expected);
+    }
+    await page.setInputFiles("#fileInput", silence());
+    assert.equal(await page.inputValue("#channel"), "1");
+    assert.equal(await page.getAttribute("#saveWav", "href"), null);
+  });
+
+  await t.test("missing channel blocks preview and upload before opening a socket", async () => {
+    const count = sessions.length;
+    await page.setInputFiles("#fileInput", silence());
+    await page.selectOption("#channel", "2");
+    await page.click("#preview");
+    await page.waitForSelector("#previewInfo:not(:empty)");
+    await page.waitForFunction(() => !document.querySelector("#preview").disabled);
+    assert.ok(await page.isHidden("#player"));
+    assert.equal(await page.getAttribute("#saveWav", "href"), null);
+    await start("missing");
+    await state("error");
+    assert.equal(sessions.length, count);
+    await page.selectOption("#channel", "1");
+  });
+
+  await t.test("local preview preserves existing captions and cancellation cannot expose a stale channel", async () => {
+    await page.click("#sample");
+    const original = await download("srt", "sample");
+    const count = sessions.length;
+    await page.setInputFiles("#fileInput", silence());
+    await page.evaluate(() => {
+      const fn = File.prototype.arrayBuffer;
+      File.prototype.arrayBuffer = function () {
+        File.prototype.arrayBuffer = fn;
+        return new Promise(resolve => { window.resumeRead = () => resolve(fn.call(this)); });
+      };
+    });
+    await page.click("#preview");
+    await page.waitForFunction(() => window.resumeRead);
+    await page.click("#cancel");
+    await page.selectOption("#channel", "2");
+    await page.evaluate(() => window.resumeRead());
+    await page.click("#preview");
+    await page.waitForFunction(() => !document.querySelector("#preview").disabled);
+    assert.ok(await page.isHidden("#player"));
+    assert.equal(await page.getAttribute("#saveWav", "href"), null);
+    assert.equal(sessions.length, count);
+    assert.equal(await download("srt", "sample"), original);
+    await page.selectOption("#channel", "1");
+  });
+
   await t.test("simulated capture releases a late stream and stops before export", async () => {
     await page.evaluate(() => {
       // No device access. Deliver the permission response and PCM callback explicitly.
