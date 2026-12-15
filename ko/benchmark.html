@@ -74,6 +74,11 @@
 <p>이 표의 모든 수치와 설명은 원래 보고서의 과거 기록이며 <strong>현재 API 기능에 대한 보장이 아닙니다</strong>.
 모델의 원시 출력에 태그가 있다는 사실이 HTTP 엔드포인트도 그 태그를 반환한다는 뜻은 아닙니다.
 과거 타임스탬프 설명도 현재의 <a href="https://github.com/modelscope/FunASR/blob/main/docs/model_selection_ko.md">모델 선택 가이드</a>를 대신하지 않습니다.</p>
+<p><strong>Fun-ASR-Nano 타임스탬프 안내</strong> GPU 행의 제약은 원래 보고서 작성 당시의 내용입니다.
+<a href="https://huggingface.co/FunAudioLLM/Fun-ASR-Nano-2512/tree/ed5c98c5b042d340472622e03ae56e40ff752bb2">업데이트된 네이티브 모델</a>에는
+학습된 CTC 가중치가 포함되어 있습니다. <a href="https://github.com/QwenAudio/Fun-ASR">Fun-ASR</a>의
+현재 <code>model.py</code>로 <code>AutoModel</code> 예제를 실행하면 <code>timestamps</code>에서 각 토큰의 시작 및 종료
+시간을 초 단위로 확인할 수 있습니다. 표의 측정값은 원래 보고서 그대로입니다.</p>
 <table>
 <thead>
 <tr>

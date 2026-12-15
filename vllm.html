@@ -230,16 +230,21 @@ python -m pip freeze &gt; environment.txt
 <p>There are two different Fun-ASR-Nano vLLM integrations. Their checkpoints and
 APIs are not interchangeable:</p>
 <h4 id="a-funasr-split-engine-integration-this-guide">A. FunASR split-engine integration (this guide)</h4>
-<p>Use the official <code>FunAudioLLM/Fun-ASR-Nano-2512</code> checkpoint from
+<p>Use the native <code>FunAudioLLM/Fun-ASR-Nano-2512</code> checkpoint from
 <a href="https://modelscope.cn/models/FunAudioLLM/Fun-ASR-Nano-2512">ModelScope</a> or
-<a href="https://huggingface.co/FunAudioLLM/Fun-ASR-Nano-2512">Hugging Face</a>. The
-current Hugging Face <code>model.pt</code> has incomplete CTC weights, so it remains
-usable for transcription but FunASR disables the affected CTC path rather than
-returning unreliable timestamps or speaker diarization. Use the ModelScope
-checkpoint when your deployment requires timestamps or speaker diarization;
-the publication repair is tracked in <a href="https://github.com/modelscope/FunASR/issues/3496">#3496</a>.
-The <code>Qwen3-0.6B/</code> subdirectory intentionally contains only the LLM config and
-tokenizer; it is not a standalone model download.</p>
+<a href="https://huggingface.co/FunAudioLLM/Fun-ASR-Nano-2512/tree/ed5c98c5b042d340472622e03ae56e40ff752bb2">Hugging Face</a>.
+Both copies of <code>model.pt</code> contain the same 86 trained CTC tensors for token
+alignment. Download the full checkpoint. The <code>Qwen3-0.6B/</code> subdirectory
+contains only the LLM configuration and tokenizer.</p>
+<p>To check timestamps before starting vLLM, run the CPU timestamp example from the
+<a href="https://github.com/QwenAudio/Fun-ASR">Fun-ASR repository</a> with its current
+<code>model.py</code>. Read <code>result[0]["timestamps"]</code> for token start and end times in
+seconds. If you get text alone, check for an <a href="https://github.com/modelscope/FunASR/issues/3496">older checkpoint</a>
+in your cache or a pinned revision. Download the Hugging Face revision above
+into a fresh directory and pass its path to <code>AutoModel(model=...)</code>.</p>
+<p>This update applies only to the native checkpoint. The separate Transformers
+export <code>Fun-ASR-Nano-2512-hf</code> is unchanged. The official
+<code>Fun-ASR-Nano-2512-vllm</code> endpoint in path B provides transcription only.</p>
 <pre id="code-1"><code class="language-python">from funasr.auto.auto_model_vllm import AutoModelVLLM
 
 # Choose one official hub. ModelScope is the default.

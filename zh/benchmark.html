@@ -176,6 +176,11 @@
 <p>下表全部数值和说明都是原报告的历史表述，<strong>不是当前 API 能力保证</strong>。
 模型原始输出包含标签，不代表 HTTP 接口一定返回这些标签；旧时间戳限制也不能代替
 当前的<a href="model-selection.html">模型选型说明</a>。</p>
+<p><strong>Fun-ASR-Nano 时间戳。</strong> 表中 GPU 行的时间戳限制来自原报告。
+<a href="https://huggingface.co/FunAudioLLM/Fun-ASR-Nano-2512/tree/ed5c98c5b042d340472622e03ae56e40ff752bb2">更新后的原生模型</a>
+包含已训练的 CTC 权重。使用 <a href="https://github.com/QwenAudio/Fun-ASR">Fun-ASR</a>
+当前的 <code>model.py</code> 运行 <code>AutoModel</code> 示例，即可从 <code>timestamps</code> 读取各个 token
+的起止时间，单位为秒。下表保留原始评测数值。</p>
 <table>
 <thead>
 <tr>

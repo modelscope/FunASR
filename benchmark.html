@@ -180,6 +180,11 @@ checked on <strong>2026-09-07</strong>, which is a snapshot audit date, not the 
 The notes are not current API capability guarantees. In particular, a model's
 raw tags do not imply that an HTTP endpoint returns those tags, and an old
 timestamp limitation must not replace the current <a href="model-selection.html">model selection guide</a>.</p>
+<p><strong>Fun-ASR-Nano timestamps.</strong> The limitation in the GPU row describes the
+original report. The <a href="https://huggingface.co/FunAudioLLM/Fun-ASR-Nano-2512/tree/ed5c98c5b042d340472622e03ae56e40ff752bb2">updated native checkpoint</a>
+includes trained CTC weights. Run the <code>AutoModel</code> example with the current
+<code>model.py</code> from <a href="https://github.com/QwenAudio/Fun-ASR">Fun-ASR</a> to read token
+times in seconds from <code>timestamps</code>. The historical scores below are unchanged.</p>
 <table>
 <thead>
 <tr>

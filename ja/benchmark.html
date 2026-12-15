@@ -74,6 +74,11 @@
 <p>この表のすべての数値とメモは元の報告の歴史的な記述であり、<strong>現在の API の機能保証ではありません</strong>。
 モデルが生のタグを出力することは、HTTP エンドポイントがそのタグを返すことを意味しません。
 過去のタイムスタンプに関する記述も、現在の<a href="https://github.com/modelscope/FunASR/blob/main/docs/model_selection_ja.md">モデル選択ガイド</a>に代わるものではありません。</p>
+<p><strong>Fun-ASR-Nano のタイムスタンプについて</strong> GPU 行の制限は元の報告時点のものです。
+<a href="https://huggingface.co/FunAudioLLM/Fun-ASR-Nano-2512/tree/ed5c98c5b042d340472622e03ae56e40ff752bb2">更新後のネイティブモデル</a>
+には学習済みの CTC 重みが含まれています。<a href="https://github.com/QwenAudio/Fun-ASR">Fun-ASR</a>
+の現行の <code>model.py</code> で <code>AutoModel</code> の例を実行すると、<code>timestamps</code> から各トークンの
+開始時刻と終了時刻を秒単位で取得できます。表の測定値は元の報告のままです。</p>
 <table>
 <thead>
 <tr>

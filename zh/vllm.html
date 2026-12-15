@@ -230,12 +230,17 @@ python -m pip freeze &gt; environment.txt
 <p>目前有两条不同的 Fun-ASR-Nano vLLM 集成路径，checkpoint 与调用接口不能混用：</p>
 <h4 id="a-funasr-拆分引擎路径本指南">A. FunASR 拆分引擎路径（本指南）</h4>
 <p>请从 <a href="https://modelscope.cn/models/FunAudioLLM/Fun-ASR-Nano-2512">ModelScope</a>
-或 <a href="https://huggingface.co/FunAudioLLM/Fun-ASR-Nano-2512">Hugging Face</a>
-下载官方 <code>FunAudioLLM/Fun-ASR-Nano-2512</code>。当前 Hugging Face 的 <code>model.pt</code>
-CTC 权重不完整，因此仍可用于转写，但 FunASR 会禁用受影响的 CTC 路径，避免
-返回不可靠的时间戳或说话人分离结果。部署需要时间戳或说话人分离时，请使用
-ModelScope checkpoint；权重发布修复进度见 <a href="https://github.com/modelscope/FunASR/issues/3496">#3496</a>。
-<code>Qwen3-0.6B/</code> 子目录按设计只保存 LLM 配置与 tokenizer，不是可以单独加载的权重目录。</p>
+或 <a href="https://huggingface.co/FunAudioLLM/Fun-ASR-Nano-2512/tree/ed5c98c5b042d340472622e03ae56e40ff752bb2">Hugging Face</a>
+下载原生模型 <code>FunAudioLLM/Fun-ASR-Nano-2512</code>。两处的 <code>model.pt</code> 都包含相同的
+86 个已训练 CTC 张量，用于对齐文本和音频。请下载完整模型，<code>Qwen3-0.6B/</code>
+子目录只包含语言模型配置和分词器。</p>
+<p>启动 vLLM 前，可先在 <a href="https://github.com/QwenAudio/Fun-ASR">Fun-ASR 仓库</a>
+中使用当前的 <code>model.py</code> 运行 CPU 时间戳示例，从 <code>result[0]["timestamps"]</code>
+读取各个 token 的起止时间，单位为秒。如果只返回文本，请检查本地缓存或指定的
+模型版本是否仍在使用<a href="https://github.com/modelscope/FunASR/issues/3496">旧权重</a>。
+可将上方链接中的 Hugging Face 版本下载到新目录，再把目录路径传给 <code>AutoModel</code> 的 <code>model</code> 参数。</p>
+<p>本次只更新了原生模型。单独发布的 Transformers 版本 <code>Fun-ASR-Nano-2512-hf</code>
+保持不变。路径 B 的官方 <code>Fun-ASR-Nano-2512-vllm</code> 接口仅提供转写。</p>
 <pre id="code-1"><code class="language-python">from funasr.auto.auto_model_vllm import AutoModelVLLM
 
 # 二选一；默认使用 ModelScope。
