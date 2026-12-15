@@ -485,13 +485,13 @@ def merge_subtitle_segments(
             cue["timestamp"] = [
                 timestamp
                 for item in group
-                for timestamp in item.get("timestamp", [])
+                for timestamp in (item.get("timestamp") or [])
             ]
         if len(group) > 1 and any(item.get("words") for item in group):
             if all(
                 isinstance(item.get("words"), list)
                 and item["words"]
-                and len(item["words"]) == len(item.get("timestamp", []))
+                and len(item["words"]) == len(item.get("timestamp") or [])
                 for item in group
             ):
                 cue["words"] = [word for item in group for word in item["words"]]
