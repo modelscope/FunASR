@@ -111,6 +111,87 @@ test("WebSocket browser client", {timeout: 45000}, async t => {
     assert.equal(sessions.length, 0);
   });
 
+  await t.test("captions window shows the sample without connecting or sharing setup", async () => {
+    const count = sessions.length;
+    assert.equal(await page.locator("#project").count(), 1);
+    const opened = page.waitForEvent("popup", {timeout: 4000});
+    await page.focus("#project");
+    await page.keyboard.press("Enter");
+    const screen = await opened;
+    screen.setDefaultTimeout(4000);
+    screen.on("pageerror", e => errors.push(String(e)));
+    const caption = screen.locator("#caption");
+    assert.equal(await screen.title(), "Fun-ASR Captions");
+    assert.equal(await screen.evaluate(() => window.opener === null), true);
+    assert.equal(await screen.locator("body").textContent(), "欢迎参加今天的会议。");
+    assert.equal(await screen.locator("input, a, button, script, iframe, audio").count(), 0);
+    await page.check("#green");
+    assert.equal(await screen.evaluate(() => getComputedStyle(document.body).backgroundColor), "rgb(0, 255, 0)");
+    await page.click("#blank");
+    assert.equal(await caption.textContent(), "");
+    await page.click("#locale");
+    assert.equal(await page.textContent("#blank"), "恢复显示");
+    await page.click("#blank");
+    await screen.waitForFunction(() => document.body.textContent === "Can we start with the demo?", null, {timeout: 6000});
+    await page.click("#locale");
+    assert.equal(JSON.parse(await download("json", "sample")).sentence_info.length, 3);
+    assert.equal(sessions.length, count);
+    await screen.close();
+    await page.waitForFunction(() => document.getElementById("project").textContent === "Open captions");
+    assert.ok(await page.isHidden("#blank"));
+  });
+
+  await t.test("a blocked popup preserves downloads and needs no second socket", async () => {
+    const count = sessions.length;
+    await page.evaluate(() => {
+      const open = window.open;
+      window.open = () => { window.open = open; return null; };
+    });
+    await page.click("#project");
+    assert.match(await page.textContent("#projectNote"), /Allow pop-ups/);
+    assert.equal(await page.textContent("#status"), "Offline sample");
+    assert.equal(sessions.length, count);
+  });
+
+  await t.test("only the latest sentence projects, drafts require opt-in and blanking sticks", async () => {
+    await start("slow");
+    await page.waitForSelector(".partial");
+    const opened = page.waitForEvent("popup", {timeout: 4000});
+    await page.click("#project");
+    const screen = await opened;
+    screen.setDefaultTimeout(4000);
+    const text = () => screen.locator("body").textContent();
+    assert.equal(await text(), "");
+    const shown = {is_final: false, duration_ms: 100, sentences: [
+      {...sentence, text: "earlier private line"}, {...sentence, text: "Only this <img src=x>"}
+    ], partial: "<b>draft</b>"};
+    last().send(shown);
+    await screen.waitForFunction(() => document.body.textContent === "Only this <img src=x>");
+    await page.check("#drafts");
+    assert.equal(await text(), "<b>draft</b>");
+    assert.equal(await screen.locator("b, img").count(), 0);
+    await page.click("#blank");
+    last().send(final);
+    await state("final");
+    assert.equal(await text(), "");
+    await page.click("#blank");
+    assert.equal(await text(), "A & <b>字</b> --> B");
+    assert.deepEqual(JSON.parse(await download("json")), {sentence_info: [sentence]});
+    await start("slow");
+    await page.waitForSelector(".partial");
+    assert.equal(await text(), "");
+    assert.equal(await page.isChecked("#drafts"), false);
+    await page.check("#drafts");
+    assert.equal(await text(), "");
+    await page.click("#blank");
+    assert.equal(await text(), "<b>draft</b>");
+    await page.click("#cancel");
+    await state("error");
+    assert.equal(await text(), "");
+    await locked();
+    await Promise.all([screen.waitForEvent("close"), page.click("#project")]);
+  });
+
   await t.test("no audio before acknowledgement, cancel and retry", async () => {
     await start("hold");
     await page.waitForFunction(() => document.querySelector("#status").textContent === "Connecting…");
