@@ -165,6 +165,7 @@ args=(--jev-source "$JEV_SOURCE" --train "$WORK/data/train.jsonl"
 python "$RECIPE/train.py" "${args[@]}" --validate-only
 </code></pre>
 <p>使用自己的通话录音训练前，可以先<a href="https://github.com/modelscope/FunASR/blob/main/examples/qwen_audio_jev/finetune/task-guide_zh.md#检查重复录音和说话人">检查重复录音和说话人</a>。上面的 <code>VALID</code> 表示格式、标签、路径和划分 ID 检查通过。两段不同的录音仍然可能来自同一位用户。</p>
+<p>如果只有一份训练数据，可以用 <code>wav.scp</code> 和 <code>--utt2spk</code> 或 Parquet 的说话人列，<a href="https://github.com/modelscope/FunASR/blob/main/examples/qwen_audio_jev/finetune/task-guide_zh.md#从一份训练清单按说话人留出验证集">按说话人留出验证集</a>，再在 CPU 上检查两份清单。</p>
 <h3 id="复用-fun-asr-nano-的录音索引">复用 Fun-ASR-Nano 的录音索引</h3>
 <p>设置好 <code>JEV_SOURCE</code> 后，可以在 FunASR 根目录运行下面这段命令，直接用语音训练。示例读取 Nano 已发布的录音索引，按录音 ID 附上英语或中文标签。首次运行会下载 20 条训练录音和 10 条验证录音。两个集合中有相同的说话人，这个示例适合跑通训练流程。要评估对新说话人的泛化能力，请按说话人划分数据集。</p>
 <pre id="code-3"><code class="language-bash">export RECIPE="$PWD/examples/qwen_audio_jev/finetune"
@@ -197,6 +198,7 @@ args=(--jev-source "$JEV_SOURCE" --train "$WORK/data/train.jsonl" --validation "
 python "$RECIPE/train.py" "${args[@]}" --validate-only
 </code></pre>
 <p>导入器逐字节保存原始音频，在清单旁生成 <code>train.jsonl.audio/</code> 或 <code>validation.jsonl.audio/</code>。移动清单时一并携带对应目录。数据中的原始音频文件名可以为空。导入器保留已有清单，失败后重新执行可复用已完整写入的音频。</p>
+<p>要保留说话人编号，在上面的 <code>prep</code> 中加入 <code>--speaker-column caller</code>，把 <code>caller</code> 换成实际的顶层列名。支持非空字符串、整数，或各分片中名称能稳定标识说话人的 <code>ClassLabel</code>。程序会按每个分片的类别表解码后写入 <code>provenance.speaker_id</code>。省略该参数时不复制说话人信息。建议使用匿名代号，分享清单前检查内容。</p>
 <p>Choice 会读取各分片的 Hugging Face <code>ClassLabel</code> 元数据，将编号还原为候选名称。例如 <a href="https://huggingface.co/datasets/PolyAI/minds14/tree/40ce77cb32a384e4d50a568e1ec39ac804019d33/en-US">MINDS-14 英语分片</a> 对应 <code>--id-column path --target-column intent_class</code>，编号 11 表示 <code>joint_account</code>。纯文本标签需与候选名称一致，Noul 和 Score 沿用普通 Jev 清单的数值目标。如果音频列只存放路径，请使用上一节的录音索引。安装权重后可执行 <code>python "$RECIPE/train.py" "${args[@]}" --checkpoint "$JEV_CHECKPOINT" --check-inputs</code>，在训练前逐条解码检查。<a href="https://huggingface.co/docs/datasets/audio_load">Hugging Face Audio 格式</a></p>
 <h3 id="安装训练依赖并获取-tiny-权重">安装训练依赖并获取 Tiny 权重</h3>
 <p>Jev 训练优先使用 <code>PATH</code> 中的 FFmpeg。若环境中没有 FFmpeg 可执行文件，可运行 <code>python -m pip install imageio-ffmpeg==0.6.0</code> 安装可选解码器。请安装版本匹配的 PyTorch 和 torchaudio。Tiny 的决策头可以在 CPU 上以 FP32 训练。在新的 Linux CPU 环境中可先安装以下两个包。</p>
