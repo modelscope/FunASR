@@ -48,6 +48,9 @@ button:disabled, input:disabled, select:disabled { opacity: .52; cursor: default
 .line { height: 1px; margin: 20px 0; background: var(--border) }
 #fileName, #hwInfo, #status { overflow-wrap: anywhere }
 #fileName, #hwInfo { margin: 6px 0 8px }
+#fileTools { margin-bottom: 12px }
+#fileTools .row { margin: 9px 0; font-size: 14px }
+#player { width: 100%; height: 42px; min-width: 0 }
 .actions { display: grid; gap: 10px; margin-bottom: 14px }
 .transcript { display: flex; flex-direction: column }
 .transcript > div { padding: 18px 22px }
@@ -121,6 +124,20 @@ footer { padding-top: 22px }
     <input type="file" id="fileInput" accept="audio/*,.wav,.mp3,.flac,.mp4,.m4a" hidden>
     <button id="btnFile" class="wide" data-zh="选择音频文件">Choose audio file</button>
     <p id="fileName" class="note" role="status" data-zh="尚未选择文件">No file selected</p>
+    <div id="fileTools" hidden>
+      <label for="channel" data-zh="文件声道（默认只发第一声道）">File channel (only the first by default)</label>
+      <select id="channel">
+        <option value="1" data-zh="1 · 单声道或左声道">1 · Mono or left</option>
+        <option value="2" data-zh="2 · 右声道">2 · Right</option>
+        <option value="mix" data-zh="混合左右声道（仅限双声道）">Mix left and right (stereo only)</option>
+      </select>
+      <div class="row">
+        <button id="preview" data-zh="本地试听">Preview locally</button>
+        <a id="saveWav" hidden download data-zh="保存 WAV">Save WAV</a>
+      </div>
+      <audio id="player" hidden controls preload="metadata"></audio>
+      <p class="note" id="previewInfo" role="status"></p>
+    </div>
     <div class="actions">
       <button id="sendFile" class="primary" disabled data-zh="发送文件">Send file</button>
       <button id="btnMic" data-zh="开始麦克风转写">Start microphone</button>
@@ -196,6 +213,8 @@ function controls() {
                     "hotwordFile", "clearWords", "btnHw"]) {
     $(id).disabled = !!active || loadingWords;
   }
+  $("fileTools").hidden = !audioFile || (!!active && active.phase !== "preview");
+  $("preview").disabled = $("channel").disabled = !!active || loadingWords;
   $("sendFile").disabled = !!active || loadingWords || !audioFile;
   $("cancel").hidden = !active;
   $("btnStop").hidden = active?.phase !== "recording";
@@ -326,6 +345,8 @@ $("btnFile").onclick = () => $("fileInput").click();
 $("fileInput").onchange = event => {
   const file = event.target.files[0];
   if (file) {
+    clearPreview();
+    $("channel").value = "1";
     audioFile = file;
     bilingual($("fileName"), file.name, file.name);
   }
@@ -378,11 +399,107 @@ function end(s, en, cn) {
   releaseAudio(s);
   s.ws?.close();
   controls();
+  if (s.phase === "preview") {
+    if (en) bilingual($("previewInfo"), en, cn);
+    return;
+  }
   if (en) {
     clearResult();
     status("error", en, cn);
   }
 }
+
+// Keep the preview and the file upload on exactly the same PCM samples.
+let prepared = null;
+
+function clearPreview() {
+  $("player").pause();
+  $("player").removeAttribute("src");
+  $("player").load();
+  $("player").hidden = $("saveWav").hidden = true;
+  $("saveWav").removeAttribute("href");
+  if (prepared) URL.revokeObjectURL(prepared.url);
+  prepared = null;
+  bilingual($("previewInfo"), "", "");
+}
+
+function pcm16(samples) {
+  const pcm = new Int16Array(samples.length);
+  for (let i = 0; i < samples.length; i++) {
+    pcm[i] = Math.max(-32768, Math.min(32767, Math.round(samples[i] * 32768)));
+  }
+  return pcm;
+}
+
+function localWav(pcm) {
+  const header = new DataView(new ArrayBuffer(44));
+  if (pcm.byteLength > 0xffffffff - 36) throw Error("WAV too large");
+  header.setUint32(0, 0x52494646); // RIFF
+  header.setUint32(4, 36 + pcm.byteLength, true);
+  header.setUint32(8, 0x57415645); // WAVE
+  header.setUint32(12, 0x666d7420); // fmt
+  header.setUint32(16, 16, true);
+  header.setUint16(20, 1, true);
+  header.setUint16(22, 1, true);
+  header.setUint32(24, 16000, true);
+  header.setUint32(28, 32000, true);
+  header.setUint16(32, 2, true);
+  header.setUint16(34, 16, true);
+  header.setUint32(36, 0x64617461); // data
+  header.setUint32(40, pcm.byteLength, true);
+  return new Blob([header, pcm], {type: "audio/wav"});
+}
+
+class ChannelError extends Error {}
+
+async function decodeFile(s, file) {
+  const channel = $("channel").value;
+  if (prepared?.file === file && prepared.channel === channel) return prepared.pcm;
+  s.ctx = new AudioContext({sampleRate: 16000});
+  if (s.ctx.sampleRate !== 16000) throw Error("Unsupported sample rate");
+  const bytes = await file.arrayBuffer();
+  if (active !== s) return;
+  const buffer = await s.ctx.decodeAudioData(bytes);
+  if (active !== s) return;
+  releaseAudio(s);
+  if (!buffer.length) throw Error("Empty audio");
+  if (channel === "mix") {
+    if (buffer.numberOfChannels !== 2) throw new ChannelError();
+    const left = buffer.getChannelData(0), right = buffer.getChannelData(1);
+    for (let i = 0; i < left.length; i++) left[i] = (left[i] + right[i]) / 2;
+    return pcm16(left);
+  }
+  if (channel === "2" && buffer.numberOfChannels < 2) throw new ChannelError();
+  return pcm16(buffer.getChannelData(Number(channel) - 1));
+}
+
+function decodeError(error) {
+  return error instanceof ChannelError
+    ? ["Channel 2 needs a second channel. Mix requires stereo.", "声道 2 需要至少两个声道，混合仅适用于双声道。"]
+    : ["Cannot decode audio or open device", "无法解码音频或打开设备"];
+}
+
+$("channel").onchange = clearPreview;
+$("preview").onclick = async () => {
+  if (active || loadingWords || !audioFile) return;
+  clearPreview();
+  const s = active = {phase: "preview"};
+  controls();
+  bilingual($("previewInfo"), "Preparing locally…", "正在本地准备试听…");
+  try {
+    const pcm = await decodeFile(s, audioFile);
+    if (active !== s) return;
+    const url = URL.createObjectURL(localWav(pcm));
+    prepared = {file: audioFile, channel: $("channel").value, pcm, url};
+    $("player").src = $("saveWav").href = url;
+    $("saveWav").download = "channel-" + prepared.channel + ".wav";
+    $("player").hidden = $("saveWav").hidden = false;
+    bilingual($("previewInfo"), "Local preview · 16 kHz mono. Start at low volume.", "本地试听 · 16 kHz 单声道。请先调低音量。");
+    end(s);
+  } catch (error) {
+    end(s, ...decodeError(error));
+  }
+};
 
 function waitFor(s, phase) {
   s.phase = phase;
@@ -405,11 +522,8 @@ function send(s, samples) {
     end(s, "Connection too slow or closed", "连接速度过慢或已断开");
     return;
   }
-  const pcm = new Int16Array(samples.length);
-  for (let i = 0; i < samples.length; i++) {
-    pcm[i] = Math.max(-32768, Math.min(32767, Math.round(samples[i] * 32768)));
-  }
-  s.ws.send(pcm.buffer);
+  const pcm = samples instanceof Int16Array ? samples : pcm16(samples);
+  s.ws.send(pcm);
   s.sent += pcm.length;
 }
 
@@ -480,6 +594,7 @@ function receive(s, data) {
 
 async function start(file) {
   if (active || loadingWords) return;
+  $("player").pause();
   const s = {sent: 0, phase: "preparing", commands: []};
   active = s;
   controls();
@@ -495,20 +610,16 @@ async function start(file) {
     return end(s, "Check the WebSocket URL", "请检查 WebSocket 地址");
   }
   try {
-    s.ctx = new AudioContext({sampleRate: 16000});
-    if (s.ctx.sampleRate !== 16000) throw Error("Unsupported sample rate");
     if (file) {
       status("busy", "Decoding…", "正在解码…");
-      const data = await file.arrayBuffer();
+      s.samples = await decodeFile(s, file);
       if (active !== s) return;
-      const buffer = await s.ctx.decodeAudioData(data);
-      if (active !== s) return;
-      s.samples = buffer.getChannelData(0);
-      if (!s.samples.length) throw Error("Empty audio");
-      releaseAudio(s);
+    } else {
+      s.ctx = new AudioContext({sampleRate: 16000});
+      if (s.ctx.sampleRate !== 16000) throw Error("Unsupported sample rate");
     }
-  } catch {
-    return end(s, "Cannot decode audio or open device", "无法解码音频或打开设备");
+  } catch (error) {
+    return end(s, ...decodeError(error));
   }
   status("busy", "Connecting…", "正在连接…");
   const failed = () => end(s, "Connection closed before final reply", "连接已断开，未收到终稿");
@@ -538,7 +649,10 @@ $("sendFile").onclick = () => start(audioFile);
 $("btnMic").onclick = () => start(null);
 $("btnStop").onclick = () => { if (active) finish(active); };
 $("cancel").onclick = () => { if (active) end(active, "Cancelled", "已取消"); };
-window.addEventListener("pagehide", () => { if (active) end(active, "Cancelled", "已取消"); });
+window.addEventListener("pagehide", () => {
+  if (active) end(active, "Cancelled", "已取消");
+  clearPreview();
+});
 translate();
 controls();
 downloads();

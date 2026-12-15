@@ -10,6 +10,9 @@ Usage:
     # File mode
     python client_python.py --server ws://localhost:10095 --file audio.wav
 
+    # Right channel only, or use --channel mix to average both sides of a stereo file
+    python client_python.py --file call.wav --channel 2
+
     # Save just the final sentences
     python client_python.py --file audio.wav --output captions.srt
 
@@ -163,9 +166,21 @@ async def run_file(args):
     audio, sr = sf.read(args.file)
     if len(audio) == 0:
         raise SessionError("input contains no audio frames")
-    # soundfile returns (frames, channels), librosa resamples the last axis
-    if audio.ndim > 1:
-        audio = audio[:, 0]
+    # Select before resampling. Preserve the first-channel default so an
+    # existing command never starts transmitting another channel silently.
+    channels = 1 if audio.ndim == 1 else audio.shape[1]
+    selection = args.channel or "1"
+    if selection == "mix":
+        if channels != 2:
+            raise SessionError("--channel mix needs exactly two channels")
+        audio = audio.mean(axis=1)
+    elif int(selection) > channels:
+        raise SessionError("--channel 2 needs a file with at least two channels")
+    elif channels > 1:
+        audio = audio[:, int(selection) - 1]
+    if channels > 1:
+        print(f"File has {channels} channels. Sending {selection}. "
+              "Use --channel 1 or 2 to select one, or --channel mix for stereo.")
     if sr != SAMPLE_RATE:
         try:
             import librosa
@@ -179,7 +194,11 @@ async def run_file(args):
     print(f"File: {args.file} ({duration:.1f}s)")
 
     async def send_chunks(ws):
-        int16 = (audio * 32768).clip(-32768, 32767).astype(np.int16)
+        scaled = audio * 32768
+        if selection == "mix":
+            # Match the browser's Math.round for half-sample averages.
+            scaled = np.floor(scaled + 0.5)
+        int16 = scaled.clip(-32768, 32767).astype(np.int16)
         for i in range(0, len(int16), CHUNK_SAMPLES):
             await ws.send(int16[i:i+CHUNK_SAMPLES].tobytes())
             await asyncio.sleep(CHUNK_DURATION_MS / 1000 * 0.5)
@@ -352,6 +371,8 @@ def main():
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--mic", action="store_true", help="Use microphone input")
     source.add_argument("--file", type=str, help="Audio file to transcribe")
+    parser.add_argument("--channel", choices=("1", "2", "mix"),
+                        help="File only. Send channel 1 (default), 2, or the stereo average (mix)")
     parser.add_argument("--response-timeout", type=positive_seconds, default=60.0, metavar="SECONDS",
                         help="Wait per acknowledgement and after STOP (default: 60 seconds)")
     parser.add_argument("--hotwords", type=str, default="", help="Hotwords (comma-separated)")
@@ -360,6 +381,8 @@ def main():
     parser.add_argument("--output", type=Path, metavar="PATH",
                         help="Save final sentences to a new .srt, .vtt or .json file")
     args = parser.parse_args()
+    if args.mic and args.channel is not None:
+        parser.error("--channel requires --file")
     if args.output is not None:
         if args.output.suffix.lower() not in {".srt", ".vtt", ".json"}:
             parser.error("--output must end in .srt, .vtt or .json")
