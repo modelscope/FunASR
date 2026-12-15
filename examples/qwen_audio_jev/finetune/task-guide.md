@@ -26,7 +26,7 @@ These four hypothetical training rows illustrate the business schema independent
 
 To evaluate new callers, give each person a stable pseudonymous ID across all files. Set `provenance.speaker_id` on every row. For a pair of different speakers, supply both IDs, for example `["caller-058","caller-104"]`. Use the same ID for two turns from one caller.
 
-The training revision in the quickstart predates this optional check. With network access, download and unpack the [Jev source ZIP](https://codeload.github.com/QwenAudio/Qwen-Audio-Jev/zip/a67324dcedb823d6a7af6e447bb9aa33bbd82799) once. Set `JEV_CHECKER` to the absolute path of the unpacked directory containing `benchmark/` and `src/`. Leave `JEV_SOURCE` on the training revision. From the FunASR root, run the following in Bash with Python 3.10+ on CPU. All recordings stay local. No model is loaded.
+The training revision in the quickstart predates this optional check. With network access, download and unpack the [Jev source ZIP](https://codeload.github.com/QwenAudio/Qwen-Audio-Jev/zip/59e076811f4ae543ac0abeea0723515eae92af99) once. Set `JEV_CHECKER` to the absolute path of the unpacked directory containing `benchmark/` and `src/`. Leave `JEV_SOURCE` on the training revision. From the FunASR root, run the following in Bash with Python 3.10+ on CPU. All recordings stay local. No model is loaded.
 
 ```bash
 DATA="$PWD/support-data"
@@ -38,7 +38,76 @@ python "$JEV_CHECKER/benchmark/check_splits.py" \
 
 Change `TASK` to `intent`, `quality` or `vad` to check another labelled test file. Each run checks training and validation against each other and against that test file. Omit `--test "$DATA/test-$TASK.jsonl"` when there is no test file. Without `--group-key speaker_id`, the check covers IDs and audio only.
 
-Exit 0 means the selected checks found no overlap. Exit 1 reports matches in `comparisons`. Check `affected_records` and `examples`. If a validation match shows `slot` 1 and a test match shows 0, the same recording appears in both positions. Keep that caller together when building your own splits. Exit 2 means an input needs attention, such as a missing speaker ID. [What the audio checks can detect](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/a67324dcedb823d6a7af6e447bb9aa33bbd82799/finetune/check-splits.md)
+Exit 0 means the selected checks found no overlap. Exit 1 reports matches in `comparisons`. Check `affected_records` and `examples`. If a validation match shows `slot` 1 and a test match shows 0, the same recording appears in both positions. Keep that caller together when building your own splits. Exit 2 means an input needs attention, such as a missing speaker ID. [What the audio checks can detect](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/59e076811f4ae543ac0abeea0723515eae92af99/finetune/check-splits.md)
+
+## Hold out speakers from one training pool
+
+Use this route if you have training recordings and no validation split. Keep
+official validation and test data out of the pool. Set `JEV_SOURCE` as in the
+[quickstart](README.md#validate-the-data) and `JEV_CHECKER` as above. The
+following CPU commands need no model. From the FunASR root, put four files
+in `calls/` with one row per recording in each index.
+
+| File | Example entry |
+| --- | --- |
+| `wav.scp` | `turn-17 audio/17.wav` (path relative to the index) |
+| `targets` | `turn-17 refund` |
+| `utt2spk` | `turn-17 caller-03` |
+| `request.json` | `{"task":"choice","question":"What does the caller need?","criteria":["billing","refund"]}` |
+
+Use matching recording IDs and one pseudonymous speaker ID per turn.
+Rows can be in any order. For paired audio, pass two indexes to each flag,
+for example `--wav-scp ref.scp query.scp --utt2spk ref.spk query.spk`.
+Both speaker IDs are stored in attachment order in `provenance.speaker_id`.
+Without `--utt2spk`, the importer omits speaker metadata.
+
+Choose a target smaller than your pool in place of 140. Start with a fresh
+`support-data/` path and no existing `calls/pool.jsonl`. Keep the audio files
+in place after splitting.
+
+```bash
+RECIPE="$PWD/examples/qwen_audio_jev/finetune"
+POOL="$PWD/calls"
+DATA="$PWD/support-data"
+python "$RECIPE/prepare_scp.py" --jev-source "$JEV_SOURCE" \
+  --wav-scp "$POOL/wav.scp" --utt2spk "$POOL/utt2spk" \
+  --request "$POOL/request.json" --targets "$POOL/targets" \
+  --split train --output "$POOL/pool.jsonl" &&
+python "$JEV_CHECKER/benchmark/split_train.py" --train "$POOL/pool.jsonl" \
+  --group-key speaker_id --validation-size 140 --seed 42 --out-dir "$DATA" &&
+python "$JEV_CHECKER/benchmark/check_splits.py" --group-key speaker_id \
+  --train "$DATA/train.jsonl" --validation "$DATA/validation.jsonl" &&
+python "$RECIPE/train.py" --jev-source "$JEV_SOURCE" --validate-only \
+  --train "$DATA/train.jsonl" --validation "$DATA/validation.jsonl"
+```
+
+For Parquet, put the training shards in `calls/` and install
+[the Parquet reader](README.md#import-a-hugging-face-audio-dataset). Replace
+only the `prepare_scp.py` command above with this invocation. Keep the
+remaining split and check steps.
+
+```bash
+python "$RECIPE/prepare_parquet.py" --jev-source "$JEV_SOURCE" \
+  --parquet "$POOL"/part-*.parquet --id-column id --target-column label \
+  --speaker-column caller --request "$POOL/request.json" \
+  --split train --output "$POOL/pool.jsonl"
+```
+
+Expect `NO_OVERLAP_DETECTED` and then `VALID`. Check the actual row counts
+and label distribution. The splitter keeps related speakers and identical
+audio together, even through intermediate pairs. The requested size can
+change. If all rows are connected, add independent recordings. A speaker
+can say different words, so this example does not require one label per
+speaker. [Grouping and optional Choice stratification](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/59e076811f4ae543ac0abeea0723515eae92af99/finetune/check-splits.md#hold-out-whole-recordings)
+
+For a concrete comparison, the [Speech Commands training subset](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/59e076811f4ae543ac0abeea0723515eae92af99/finetune/speech_commands.md#prepare-the-data)
+has 704 speech clips from 538 speakers after excluding the 64 generated
+silence examples. Shuffling just those clips in manifest order with Python
+3.12's `random.Random(42).shuffle` and holding out the last 140 put 50
+speakers on both sides. That affected 54 validation clips. Importing the
+same pool through either format above gave the same 564 training and 140
+validation clips, with 436 and 102 speakers and no shared speaker. This
+compares split membership only. Keep the official evaluation files intact.
 
 ## Train and export
 

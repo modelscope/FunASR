@@ -42,6 +42,14 @@ def label_names(schema, column):
     return names
 
 
+def decode_label(value, names, column):
+    if names is None:
+        return value
+    if type(value) is not int or not 0 <= value < len(names):
+        raise ValueError(f"Invalid ClassLabel index for {column!r}")
+    return names[value]
+
+
 def convert(args):
     try:
         import pyarrow.parquet as pq
@@ -62,7 +70,11 @@ def convert(args):
         raise ValueError(f"Audio cache must not be a symbolic link: {media}")
     media.mkdir(exist_ok=True)
     ids = set()
-    columns = list(dict.fromkeys([args.id_column, args.audio_column, args.target_column]))
+    speaker = getattr(args, "speaker_column", None)
+    columns = [args.id_column, args.audio_column, args.target_column]
+    if speaker is not None:
+        columns.append(speaker)
+    columns = list(dict.fromkeys(columns))
     with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=output.parent, newline="\n") as staged:
         for path in args.parquet:
             position = 0
@@ -73,6 +85,7 @@ def convert(args):
                         if schema.names.count(column) != 1:
                             raise ValueError(f"Expected one top-level column named {column!r}")
                     names = label_names(schema, args.target_column)
+                    speaker_names = label_names(schema, speaker) if speaker is not None else None
                     if names is not None and task != "choice":
                         raise ValueError("Use ClassLabel for Choice or supply a numeric Noul/Score target column")
                     for batch in shard.iter_batches(columns=columns, batch_size=16):
@@ -83,15 +96,17 @@ def convert(args):
                                 key = str(key)
                             if not isinstance(key, str) or not key.strip() or key in ids:
                                 raise ValueError(f"Missing or duplicate recording ID: {key!r}")
-                            target = row[args.target_column]
-                            if names is not None:
-                                if type(target) is not int or not 0 <= target < len(names):
-                                    raise ValueError(f"Invalid ClassLabel index: {target!r}")
-                                target = names[target]
+                            target = decode_label(row[args.target_column], names, args.target_column)
+                            if speaker is not None:
+                                speaker_id = decode_label(row[speaker], speaker_names, speaker)
+                                if type(speaker_id) not in (str, int) or not str(speaker_id).strip():
+                                    raise ValueError(f"Expected a nonempty string or integer speaker ID in {speaker!r}")
                             audio = save_audio(row[args.audio_column], media)
                             request = {**template, "audio": [audio.relative_to(output.parent).as_posix()]}
                             validate_target(normalize_request(request, output.parent), target)
                             record = {"id": key, "split": args.split, "request": request, "target": target}
+                            if speaker is not None:
+                                record["provenance"] = {"speaker_id": speaker_id}
                             staged.write(json.dumps(record, ensure_ascii=False, allow_nan=False) + "\n")
                             ids.add(key)
             except (OSError, ValueError) as error:
@@ -110,6 +125,7 @@ def main():
     parser.add_argument("--parquet", type=Path, nargs="+", required=True, help="Local shards of one source split")
     parser.add_argument("--audio-column", default="audio", help="Embedded Audio column (default: audio)")
     parser.add_argument("--id-column", required=True, help="Stable recording ID (string or integer)")
+    parser.add_argument("--speaker-column", help="Optional speaker ID column (string, integer or ClassLabel)")
     parser.add_argument("--target-column", required=True, help="ClassLabel, Choice name, or numeric Noul/Score target")
     parser.add_argument("--request", type=Path, required=True, help="Shared request JSON without audio")
     parser.add_argument("--split", choices=("train", "validation", "test"), required=True)

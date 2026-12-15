@@ -26,7 +26,7 @@
 
 如果要评估新用户的通话，先给每位说话人分配固定的匿名编号，在所有清单的每条记录中填写 `provenance.speaker_id`。同一位用户的不同通话使用相同编号。双音频样本中如果是两位不同的说话人，请同时写出两人的编号，例如 `["caller-058","caller-104"]`。
 
-入门教程固定的训练版本早于这项可选检查。允许联网时，下载并解压一次 [Jev 源码 ZIP](https://codeload.github.com/QwenAudio/Qwen-Audio-Jev/zip/a67324dcedb823d6a7af6e447bb9aa33bbd82799)。把 `JEV_CHECKER` 设为解压后同时包含 `benchmark/` 和 `src/` 的目录绝对路径。训练用的 `JEV_SOURCE` 保持原版本。在 FunASR 根目录用 Bash 和 Python 3.10 或更高版本运行以下命令。检查只在本机 CPU 上读取文件，不上传录音，也不加载模型。
+入门教程固定的训练版本早于这项可选检查。允许联网时，下载并解压一次 [Jev 源码 ZIP](https://codeload.github.com/QwenAudio/Qwen-Audio-Jev/zip/59e076811f4ae543ac0abeea0723515eae92af99)。把 `JEV_CHECKER` 设为解压后同时包含 `benchmark/` 和 `src/` 的目录绝对路径。训练用的 `JEV_SOURCE` 保持原版本。在 FunASR 根目录用 Bash 和 Python 3.10 或更高版本运行以下命令。检查只在本机 CPU 上读取文件，不上传录音，也不加载模型。
 
 ```bash
 DATA="$PWD/support-data"
@@ -38,7 +38,51 @@ python "$JEV_CHECKER/benchmark/check_splits.py" \
 
 把 `TASK` 改为 `intent`、`quality` 或 `vad` 可以检查对应的带标签测试清单。每次比较训练集、验证集与指定测试集的所有组合。还没有测试集时省略 `--test "$DATA/test-$TASK.jsonl"`。省略 `--group-key speaker_id` 时只检查样本 ID 和音频。
 
-退出码 0 表示所选项目未检出重叠。退出码 1 时，查看 `comparisons` 里的 `affected_records` 和 `examples`。例如，验证集命中 `slot` 1、测试集命中 0，说明同一条录音在两组中换了位置。重新划分自己的数据时，应把该用户的录音放在同一个集合。退出码 2 表示输入有问题，例如缺少说话人编号。[检查范围与示例](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/a67324dcedb823d6a7af6e447bb9aa33bbd82799/finetune/check-splits.md#中文指南)
+退出码 0 表示所选项目未检出重叠。退出码 1 时，查看 `comparisons` 里的 `affected_records` 和 `examples`。例如，验证集命中 `slot` 1、测试集命中 0，说明同一条录音在两组中换了位置。重新划分自己的数据时，应把该用户的录音放在同一个集合。退出码 2 表示输入有问题，例如缺少说话人编号。[检查范围与示例](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/59e076811f4ae543ac0abeea0723515eae92af99/finetune/check-splits.md#中文指南)
+
+## 从一份训练清单按说话人留出验证集
+
+只有训练录音时，可以使用这条路径。官方验证和测试数据请单独保留。按[入门教程](README_zh.md)设置 `JEV_SOURCE`，按上一节设置 `JEV_CHECKER`。以下命令只用 CPU，无需模型权重。在 FunASR 仓库根目录的 `calls/` 下准备四个文件，前三个索引中每条录音各占一行。
+
+| 文件 | 示例 |
+| --- | --- |
+| `wav.scp` | `turn-17 audio/17.wav`，音频路径相对于索引 |
+| `targets` | `turn-17 refund` |
+| `utt2spk` | `turn-17 caller-03` |
+| `request.json` | `{"task":"choice","question":"What does the caller need?","criteria":["billing","refund"]}` |
+
+三个索引的录音 ID 必须一一对应，行序可以不同。每条录音对应一个不含空格的说话人代号。双音频任务给两个参数各传两份索引，例如 `--wav-scp ref.scp query.scp --utt2spk ref.spk query.spk`。程序按音频顺序将两人的编号写入 `provenance.speaker_id` 列表。省略 `--utt2spk` 时不写说话人信息。
+
+将 140 换成期望的验证样本数，需小于总条数。开始时 `support-data/` 和 `calls/pool.jsonl` 都应尚不存在。划分后保留原音频。
+
+```bash
+RECIPE="$PWD/examples/qwen_audio_jev/finetune"
+POOL="$PWD/calls"
+DATA="$PWD/support-data"
+python "$RECIPE/prepare_scp.py" --jev-source "$JEV_SOURCE" \
+  --wav-scp "$POOL/wav.scp" --utt2spk "$POOL/utt2spk" \
+  --request "$POOL/request.json" --targets "$POOL/targets" \
+  --split train --output "$POOL/pool.jsonl" &&
+python "$JEV_CHECKER/benchmark/split_train.py" --train "$POOL/pool.jsonl" \
+  --group-key speaker_id --validation-size 140 --seed 42 --out-dir "$DATA" &&
+python "$JEV_CHECKER/benchmark/check_splits.py" --group-key speaker_id \
+  --train "$DATA/train.jsonl" --validation "$DATA/validation.jsonl" &&
+python "$RECIPE/train.py" --jev-source "$JEV_SOURCE" --validate-only \
+  --train "$DATA/train.jsonl" --validation "$DATA/validation.jsonl"
+```
+
+用 Parquet 时，将训练分片放在 `calls/` 下，先按[入门教程](README_zh.md)安装 PyArrow。只将上面的 `prepare_scp.py` 命令换成下面这条，保留后续的划分和检查步骤。
+
+```bash
+python "$RECIPE/prepare_parquet.py" --jev-source "$JEV_SOURCE" \
+  --parquet "$POOL"/part-*.parquet --id-column id --target-column label \
+  --speaker-column caller --request "$POOL/request.json" \
+  --split train --output "$POOL/pool.jsonl"
+```
+
+预期先看到 `NO_OVERLAP_DETECTED`，再看到 `VALID`。训练前核对实际条数和类别分布。共用说话人或音频的样本会分在一起，间接相连的样本也算，因此实际条数可能与目标不同。如果所有样本都连在一起，需要补充独立录音。同一位说话人可能说出不同的词，示例允许每组有多种标签。[分组规则和可选的 Choice 分层](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/59e076811f4ae543ac0abeea0723515eae92af99/finetune/check-splits.md#中文指南)
+
+以 [Speech Commands 训练子集](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/59e076811f4ae543ac0abeea0723515eae92af99/finetune/speech_commands_zh.md)为例，去掉 64 条合成的静音样本后，剩下 538 位说话人的 704 段语音。按原清单顺序读取这批语音，用 Python 3.12 的 `random.Random(42).shuffle` 打乱再取最后 140 条做验证，两个集合会有 50 位相同的说话人，涉及 54 条验证样本。用上面两种格式分别导入再分组，得到完全相同的 564 条训练样本和 140 条验证样本，分别来自 436 人和 102 人，双方没有共同的说话人。这里只比较数据划分，正式评估保留原始验证集和测试集。
 
 ## 训练并导出
 
