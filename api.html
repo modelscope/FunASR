@@ -15385,7 +15385,7 @@
             encoder_outs = encoder_layer(xs_pad, masks)
             xs_pad, masks = encoder_outs[0], encoder_outs[1]
 </code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/sense_voice/model.py#L623" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e237" tabindex="-1"><span class="dtag badge-c">class</span><h2><code>SenseVoiceSmall(specaug: str = None, specaug_conf: dict = None, normalize: str = None, normalize_conf: dict = None, encoder: str = None, encoder_conf: dict = None, ctc_conf: dict = None, input_size: int = 80, vocab_size: int = -1, ignore_id: int = -1, blank_id: int = 0, sos: int = 1, eos: int = 2, length_normalized_loss: bool = False, **kwargs)</code></h2><div class="dmod">funasr.models.sense_voice · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/models/sense_voice/model.py#L659" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><ul>
+<div class="api-detail" id="e237" tabindex="-1"><span class="dtag badge-c">class</span><h2><code>SenseVoiceSmall(specaug: str = None, specaug_conf: dict = None, normalize: str = None, normalize_conf: dict = None, encoder: str = None, encoder_conf: dict = None, ctc_conf: dict = None, input_size: int = 80, vocab_size: int = -1, ignore_id: int = -1, blank_id: int = 0, sos: int = 1, eos: int = 2, length_normalized_loss: bool = False, **kwargs)</code></h2><div class="dmod">funasr.models.sense_voice · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/models/sense_voice/model.py#L683" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><ul>
 <li><code>CTC</code> — attention hybrid Encoder-Decoder model</li>
 </ul>
 </div><details class="src-block"><summary>Source code</summary><pre><code>class SenseVoiceSmall(nn.Module):
@@ -15418,7 +15418,7 @@
                 normalize: TODO.
                 normalize_conf: Configuration dict for normalize.
                 encoder: TODO.
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/sense_voice/model.py#L659" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details><h3 class="mt">Constructor</h3><div class="mblk"><a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/sense_voice/model.py#L662">L662</a><p>Initialize SenseVoiceSmall.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/sense_voice/model.py#L683" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details><h3 class="mt">Constructor</h3><div class="mblk"><a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/sense_voice/model.py#L686">L686</a><p>Initialize SenseVoiceSmall.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>specaug</code> — TODO.</li>
@@ -15437,7 +15437,7 @@
 <li><code>length_normalized_loss</code> — TODO.</li>
 <li><code>**kwargs</code> — Additional keyword arguments.</li>
 </ul>
-</div><h3 class="mt">Methods</h3><div class="mblk"><code>.from_pretrained(model: str = None, **kwargs)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/sense_voice/model.py#L754" rel="noopener noreferrer" target="_blank">L754</a><div class="mdoc"><p>From pretrained.</p>
+</div><h3 class="mt">Methods</h3><div class="mblk"><code>.from_pretrained(model: str = None, **kwargs)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/sense_voice/model.py#L778" rel="noopener noreferrer" target="_blank">L778</a><div class="mdoc"><p>From pretrained.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>model</code> — Model instance or model name.</li>
@@ -15455,7 +15455,7 @@
         model, kwargs = AutoModel.build_model(model=model, trust_remote_code=True, **kwargs)
 
         return model, kwargs
-</code></pre></details></div><div class="mblk"><code>.forward(speech: torch.Tensor, speech_lengths: torch.Tensor, text: torch.Tensor, text_lengths: torch.Tensor, **kwargs)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/sense_voice/model.py#L767" rel="noopener noreferrer" target="_blank">L767</a><div class="mdoc"><p>Encoder + Decoder + Calc loss</p>
+</code></pre></details></div><div class="mblk"><code>.forward(speech: torch.Tensor, speech_lengths: torch.Tensor, text: torch.Tensor, text_lengths: torch.Tensor, **kwargs)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/sense_voice/model.py#L791" rel="noopener noreferrer" target="_blank">L791</a><div class="mdoc"><p>Encoder + Decoder + Calc loss</p>
 <h4>Args:</h4>
 <ul>
 <li><code>speech</code> — (Batch, Length, ...)</li>
@@ -15493,7 +15493,7 @@
         loss_ctc, cer_ctc = None, None
         loss_rich, acc_rich = None, None
         stats = dict()
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/sense_voice/model.py#L767" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.encode(speech: torch.Tensor, speech_lengths: torch.Tensor, text: torch.Tensor, **kwargs)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/sense_voice/model.py#L817" rel="noopener noreferrer" target="_blank">L817</a><div class="mdoc"><p>Frontend + Encoder. Note that this method is used by asr_inference.py</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/sense_voice/model.py#L791" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.encode(speech: torch.Tensor, speech_lengths: torch.Tensor, text: torch.Tensor, **kwargs)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/sense_voice/model.py#L841" rel="noopener noreferrer" target="_blank">L841</a><div class="mdoc"><p>Frontend + Encoder. Note that this method is used by asr_inference.py</p>
 <h4>Args:</h4>
 <ul>
 <li><code>speech</code> — (Batch, Length, ...)</li>
@@ -15530,11 +15530,12 @@
                         if torch.rand(1) &gt; 0.2 and int(lid) in self.lid_int_dict
                         else 0
                     )
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/sense_voice/model.py#L817" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.inference(data_in, data_lengths=None, key: list = ["wav_file_tmp_name"], tokenizer=None, frontend=None, **kwargs)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/sense_voice/model.py#L918" rel="noopener noreferrer" target="_blank">L918</a><div class="mdoc"><p>Run inference on input data.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/sense_voice/model.py#L841" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.inference(data_in, data_lengths=None, key: list = ["wav_file_tmp_name"], tokenizer=None, frontend=None, **kwargs)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/sense_voice/model.py#L942" rel="noopener noreferrer" target="_blank">L942</a><div class="mdoc"><p>Run inference on input data.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>data_in</code> — Input data (audio samples, file paths, or text).</li>
-<li><code>data_lengths</code> — Lengths of each input sample in the batch.</li>
+<li><code>data_lengths</code> — For fbank tensors, pass the valid frame count per row</li>
+<li class="sub">before query tokens. Omit only when all frames are valid.</li>
 <li><code>key</code> — Sample identifiers.</li>
 <li><code>tokenizer</code> — Tokenizer instance for text encoding/decoding.</li>
 <li><code>frontend</code> — Audio frontend for feature extraction.</li>
@@ -15554,7 +15555,8 @@
         
             Args:
                 data_in: Input data (audio samples, file paths, or text).
-                data_lengths: Lengths of each input sample in the batch.
+                data_lengths: For fbank tensors, pass the valid frame count per row
+                    before query tokens. Omit only when all frames are valid.
                 key: Sample identifiers.
                 tokenizer: Tokenizer instance for text encoding/decoding.
                 frontend: Audio frontend for feature extraction.
@@ -15564,13 +15566,12 @@
         if (
             isinstance(data_in, torch.Tensor) and kwargs.get("data_type", "sound") == "fbank"
         ):  # fbank
-            speech, speech_lengths = data_in, data_lengths
-            if len(speech.shape) &lt; 3:
-                speech = speech[None, :, :]
-            if speech_lengths is None:
-                speech_lengths = speech.shape[1]
+            speech, speech_lengths = _prepare_fbank(data_in, data_lengths)
         else:
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/sense_voice/model.py#L918" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.post(timestamp)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/sense_voice/model.py#L1093" rel="noopener noreferrer" target="_blank">L1093</a><div class="mdoc"><p>Post.</p>
+            # extract fbank feats
+            time1 = time.perf_counter()
+            audio_sample_list = load_audio_text_image_video(
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/sense_voice/model.py#L942" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.post(timestamp)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/sense_voice/model.py#L1113" rel="noopener noreferrer" target="_blank">L1113</a><div class="mdoc"><p>Post.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>timestamp</code> — TODO.</li>
@@ -15605,7 +15606,7 @@
                 timestamp_new[-1][1] = end
                 words_new[-1] = word
             else:
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/sense_voice/model.py#L1093" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.export(**kwargs)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/sense_voice/model.py#L1129" rel="noopener noreferrer" target="_blank">L1129</a><div class="mdoc"><p>Export.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/sense_voice/model.py#L1113" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.export(**kwargs)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/sense_voice/model.py#L1149" rel="noopener noreferrer" target="_blank">L1149</a><div class="mdoc"><p>Export.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>**kwargs</code> — Additional keyword arguments.</li>
@@ -15625,7 +15626,7 @@
 
         return results, meta_data
 </code></pre></details></div></div>
-<div class="api-detail" id="e238" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>SenseVoiceSmall.from_pretrained(model: str = None, **kwargs)</code></h2><div class="dmod">funasr.models.sense_voice.SenseVoiceSmall · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/models/sense_voice/model.py#L754" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>From pretrained.</p>
+<div class="api-detail" id="e238" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>SenseVoiceSmall.from_pretrained(model: str = None, **kwargs)</code></h2><div class="dmod">funasr.models.sense_voice.SenseVoiceSmall · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/models/sense_voice/model.py#L778" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>From pretrained.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>model</code> — Model instance or model name.</li>
@@ -15644,7 +15645,7 @@
 
         return model, kwargs
 </code></pre></details></div>
-<div class="api-detail" id="e239" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>SenseVoiceSmall.forward(speech: torch.Tensor, speech_lengths: torch.Tensor, text: torch.Tensor, text_lengths: torch.Tensor, **kwargs)</code></h2><div class="dmod">funasr.models.sense_voice.SenseVoiceSmall · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/models/sense_voice/model.py#L767" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Encoder + Decoder + Calc loss</p>
+<div class="api-detail" id="e239" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>SenseVoiceSmall.forward(speech: torch.Tensor, speech_lengths: torch.Tensor, text: torch.Tensor, text_lengths: torch.Tensor, **kwargs)</code></h2><div class="dmod">funasr.models.sense_voice.SenseVoiceSmall · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/models/sense_voice/model.py#L791" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Encoder + Decoder + Calc loss</p>
 <h4>Args:</h4>
 <ul>
 <li><code>speech</code> — (Batch, Length, ...)</li>
@@ -15682,8 +15683,8 @@
         loss_ctc, cer_ctc = None, None
         loss_rich, acc_rich = None, None
         stats = dict()
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/sense_voice/model.py#L767" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e240" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>SenseVoiceSmall.encode(speech: torch.Tensor, speech_lengths: torch.Tensor, text: torch.Tensor, **kwargs)</code></h2><div class="dmod">funasr.models.sense_voice.SenseVoiceSmall · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/models/sense_voice/model.py#L817" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Frontend + Encoder. Note that this method is used by asr_inference.py</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/sense_voice/model.py#L791" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
+<div class="api-detail" id="e240" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>SenseVoiceSmall.encode(speech: torch.Tensor, speech_lengths: torch.Tensor, text: torch.Tensor, **kwargs)</code></h2><div class="dmod">funasr.models.sense_voice.SenseVoiceSmall · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/models/sense_voice/model.py#L841" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Frontend + Encoder. Note that this method is used by asr_inference.py</p>
 <h4>Args:</h4>
 <ul>
 <li><code>speech</code> — (Batch, Length, ...)</li>
@@ -15720,12 +15721,13 @@
                         if torch.rand(1) &gt; 0.2 and int(lid) in self.lid_int_dict
                         else 0
                     )
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/sense_voice/model.py#L817" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e241" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>SenseVoiceSmall.inference(data_in, data_lengths=None, key: list = ["wav_file_tmp_name"], tokenizer=None, frontend=None, **kwargs)</code></h2><div class="dmod">funasr.models.sense_voice.SenseVoiceSmall · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/models/sense_voice/model.py#L918" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Run inference on input data.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/sense_voice/model.py#L841" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
+<div class="api-detail" id="e241" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>SenseVoiceSmall.inference(data_in, data_lengths=None, key: list = ["wav_file_tmp_name"], tokenizer=None, frontend=None, **kwargs)</code></h2><div class="dmod">funasr.models.sense_voice.SenseVoiceSmall · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/models/sense_voice/model.py#L942" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Run inference on input data.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>data_in</code> — Input data (audio samples, file paths, or text).</li>
-<li><code>data_lengths</code> — Lengths of each input sample in the batch.</li>
+<li><code>data_lengths</code> — For fbank tensors, pass the valid frame count per row</li>
+<li class="sub">before query tokens. Omit only when all frames are valid.</li>
 <li><code>key</code> — Sample identifiers.</li>
 <li><code>tokenizer</code> — Tokenizer instance for text encoding/decoding.</li>
 <li><code>frontend</code> — Audio frontend for feature extraction.</li>
@@ -15745,7 +15747,8 @@
         
             Args:
                 data_in: Input data (audio samples, file paths, or text).
-                data_lengths: Lengths of each input sample in the batch.
+                data_lengths: For fbank tensors, pass the valid frame count per row
+                    before query tokens. Omit only when all frames are valid.
                 key: Sample identifiers.
                 tokenizer: Tokenizer instance for text encoding/decoding.
                 frontend: Audio frontend for feature extraction.
@@ -15755,14 +15758,13 @@
         if (
             isinstance(data_in, torch.Tensor) and kwargs.get("data_type", "sound") == "fbank"
         ):  # fbank
-            speech, speech_lengths = data_in, data_lengths
-            if len(speech.shape) &lt; 3:
-                speech = speech[None, :, :]
-            if speech_lengths is None:
-                speech_lengths = speech.shape[1]
+            speech, speech_lengths = _prepare_fbank(data_in, data_lengths)
         else:
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/sense_voice/model.py#L918" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e242" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>SenseVoiceSmall.post(timestamp)</code></h2><div class="dmod">funasr.models.sense_voice.SenseVoiceSmall · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/models/sense_voice/model.py#L1093" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Post.</p>
+            # extract fbank feats
+            time1 = time.perf_counter()
+            audio_sample_list = load_audio_text_image_video(
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/sense_voice/model.py#L942" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
+<div class="api-detail" id="e242" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>SenseVoiceSmall.post(timestamp)</code></h2><div class="dmod">funasr.models.sense_voice.SenseVoiceSmall · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/models/sense_voice/model.py#L1113" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Post.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>timestamp</code> — TODO.</li>
@@ -15797,8 +15799,8 @@
                 timestamp_new[-1][1] = end
                 words_new[-1] = word
             else:
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/sense_voice/model.py#L1093" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e243" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>SenseVoiceSmall.export(**kwargs)</code></h2><div class="dmod">funasr.models.sense_voice.SenseVoiceSmall · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/models/sense_voice/model.py#L1129" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Export.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/sense_voice/model.py#L1113" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
+<div class="api-detail" id="e243" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>SenseVoiceSmall.export(**kwargs)</code></h2><div class="dmod">funasr.models.sense_voice.SenseVoiceSmall · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/models/sense_voice/model.py#L1149" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Export.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>**kwargs</code> — Additional keyword arguments.</li>
