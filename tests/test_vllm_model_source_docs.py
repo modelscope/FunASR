@@ -133,46 +133,34 @@ def test_primary_vllm_guides_bound_native_transcription_to_request_response(
         assert marker in text, f"{relpath} is missing {marker}"
 
 
-@pytest.mark.parametrize(
-    ("relpath", "required_markers", "stale_claim"),
-    [
-        (
-            "docs/vllm_guide.md",
-            (
-                "https://github.com/modelscope/FunASR/issues/3496",
-                "incomplete CTC weights",
-                "timestamps or speaker diarization",
-                "Use the ModelScope\ncheckpoint",
-            ),
-            "does contain the complete `model.pt` at its root",
-        ),
-        (
-            "docs/vllm_guide_zh.md",
-            (
-                "https://github.com/modelscope/FunASR/issues/3496",
-                "CTC 权重不完整",
-                "时间戳或说话人分离",
-                "ModelScope checkpoint",
-            ),
-            "实际包含完整的 `model.pt`",
-        ),
-        (
-            "docs/vllm_guide_zh_v2.md",
-            (
-                "https://github.com/modelscope/FunASR/issues/3496",
-                "CTC 权重不完整",
-                "时间戳或说话人分离",
-                "ModelScope checkpoint",
-            ),
-            "实际包含完整的 `model.pt`",
-        ),
-    ],
+NANO_CTC_REVISION = (
+    "https://huggingface.co/FunAudioLLM/Fun-ASR-Nano-2512/tree/"
+    "ed5c98c5b042d340472622e03ae56e40ff752bb2"
 )
-def test_vllm_guides_document_hf_incomplete_ctc_checkpoint(
-    relpath, required_markers, stale_claim
-):
-    text = (ROOT / relpath).read_text(encoding="utf-8")
 
-    for marker in required_markers:
+
+@pytest.mark.parametrize("relpath", VLLM_GUIDES + ["docs/vllm_guide_zh_v2.md"])
+def test_vllm_guides_distinguish_native_ctc_weights_from_exports(relpath):
+    text = (ROOT / relpath).read_text(encoding="utf-8")
+    for marker in (
+        NANO_CTC_REVISION,
+        "https://github.com/QwenAudio/Fun-ASR",
+        "`model.py`",
+        'result[0]["timestamps"]',
+        "Fun-ASR-Nano-2512-hf",
+        "Fun-ASR-Nano-2512-vllm",
+        "https://github.com/modelscope/FunASR/issues/3496",
+    ):
         assert marker in text, f"{relpath} is missing {marker}"
-    assert stale_claim not in text, f"{relpath} still claims HF has complete CTC"
+    prose = " ".join(text.split())
+    assert "current Hugging Face `model.pt` has incomplete CTC weights" not in prose
+    assert "当前 Hugging Face 的 `model.pt` CTC 权重不完整" not in prose
+
+
+@pytest.mark.parametrize("suffix", ["", "_zh", "_ja", "_ko"])
+def test_historical_timestamp_note_precedes_the_archived_nano_row(suffix):
+    text = (ROOT / f"docs/benchmark/historical_asr{suffix}.md").read_text(encoding="utf-8")
+    before_row, link, _ = text.partition("https://github.com/QwenAudio/Fun-ASR/issues/106")
+    assert link
+    assert NANO_CTC_REVISION in before_row
+    assert "`timestamps`" in before_row
