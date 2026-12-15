@@ -30252,6 +30252,8 @@ Then run Python (api_key is a placeholder, not authentication):
         pbar.update(1)
         pbar.set_description(f"cpu: {id}")
         lines = line.strip().split(maxsplit=1)
+        if not lines:
+            continue
         key = lines[0]
         line = lines[1] if len(lines) &gt; 1 else ""
         line = line.strip()
@@ -30266,9 +30268,8 @@ Then run Python (api_key is a placeholder, not authentication):
         else:
             context_len = len(line.split()) if " " in line else len(line)
         res[key] = {data_type: line, f"{data_type}_len": context_len}
-    return res
-</code></pre></details></div>
-<div class="api-detail" id="e628" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>main_hydra(cfg: DictConfig)</code></h2><div class="dmod">funasr.datasets.scp2jsonl · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/datasets/audio_datasets/scp2jsonl.py#L115" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Main hydra.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/datasets/audio_datasets/scp2jsonl.py#L83" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
+<div class="api-detail" id="e628" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>main_hydra(cfg: DictConfig)</code></h2><div class="dmod">funasr.datasets.scp2jsonl · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/datasets/audio_datasets/scp2jsonl.py#L117" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Main hydra.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>cfg</code> — Configuration overrides.</li>
@@ -30357,6 +30358,8 @@ Then run Python (api_key is a placeholder, not authentication):
         pbar.update(1)
         pbar.set_description(f"cpu: {id}")
         lines = line.strip().split(maxsplit=1)
+        if not lines:
+            continue
         key = lines[0]
         line = lines[1] if len(lines) &gt; 1 else ""
         line = line.strip()
@@ -30369,7 +30372,7 @@ Then run Python (api_key is a placeholder, not authentication):
         res[key] = {data_type: line, f"{data_type}_len": context_len}
     return res
 </code></pre></details></div>
-<div class="api-detail" id="e631" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>main_hydra(cfg: DictConfig)</code></h2><div class="dmod">funasr.datasets.scp2len · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/datasets/audio_datasets/scp2len.py#L113" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Main hydra.</p>
+<div class="api-detail" id="e631" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>main_hydra(cfg: DictConfig)</code></h2><div class="dmod">funasr.datasets.scp2len · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/datasets/audio_datasets/scp2len.py#L115" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Main hydra.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>cfg</code> — Configuration overrides.</li>
