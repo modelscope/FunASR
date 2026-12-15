@@ -202,6 +202,8 @@ Additional fields such as `words`, `ctc_timestamps`, or speaker embeddings are m
 
 For this toolkit's SenseVoice path, request `output_timestamp=True` in `generate()`. Pair the returned `words` with `timestamp` in **milliseconds**. These are model alignment units: English subwords can merge into words, while other languages can retain character units. Neither the raw rich-tagged text nor `rich_transcription_postprocess(text)` is a character-by-character index into the timestamps. Display postprocessing and text replacements do not realign audio.
 
+For Korean, SenseVoice can return several pieces for one space-separated word, such as `접`, `시`, `의` for `접시의`. Pass `merge_korean_subwords=True` to `generate()` to join a Hangul piece to the preceding Hangul piece of the same word. Each joined unit keeps the first start and the last end. A `▁` marker, punctuation, digits and other scripts still start a new unit, so `4위` stays `4`, `위`. The default is `False`, which keeps the units above.
+
 Use this helper on each result that has alignment fields. The length check prevents silent truncation; missing fields require explicit application handling, not invented timestamps.
 
 ```python

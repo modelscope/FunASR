@@ -201,6 +201,8 @@ python speakers.py ./asr ./vad ./punc ./campp ./call.wav --speakers 2
 
 在本工具包的 SenseVoice 路径中，通过 `generate()` 的 `output_timestamp=True` 请求对齐。应将返回的 `words` 与**毫秒**单位的 `timestamp` 配对。这些是模型的对齐单元：英文子词可能合并成词，其他语言则可能保留字符单元。原始富标签文本和 `rich_transcription_postprocess(text)` 都不能作为时间戳的逐字符索引；显示后处理和文本替换不会重新对齐音频。
 
+韩语中，SenseVoice 可能把一个以空格分隔的词拆成多个片段，例如 `접시의` 返回 `접`、`시`、`의`。向 `generate()` 传入 `merge_korean_subwords=True`，可将同一词内的韩文片段并入前一个韩文片段。合并后的单元保留第一个起始时间和最后一个结束时间。`▁` 标记、标点、数字和其他文字仍开始新单元，因此 `4위` 仍为 `4`、`위`。默认值为 `False`，保持上述单元不变。
+
 对含对齐字段的每个结果使用下面的辅助函数。长度检查避免静默截断；缺少字段时应由应用显式处理，不能编造时间戳。
 
 ```python

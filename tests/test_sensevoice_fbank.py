@@ -31,7 +31,7 @@ def _decode(features, lengths=None, *, timestamps=False):
         embed=torch.nn.Embedding(3, 8),
         encoder=encoder,
         ctc=SimpleNamespace(log_softmax=lambda x: x.log_softmax(-1)),
-        post=lambda spans: SenseVoiceSmall.post(None, spans),
+        post=lambda spans, **kwargs: SenseVoiceSmall.post(None, spans, **kwargs),
     )
     results, _ = SenseVoiceSmall.inference(
         model,
