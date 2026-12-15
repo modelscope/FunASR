@@ -100,6 +100,34 @@ python client_python.py --server ws://127.0.0.1:10095 \
 
 服务收到完整音频和 `STOP` 后，应返回 `is_final: true` 及 `sentences` 列表。客户端会显示 `Done.` 并以 0 退出。空列表也是合法的最终结果。只看到临时文字、单独的 `stopped` 通知或断线时，还没有拿到完整转写。手动中断文件模式会以非零状态退出。
 
+### 保存字幕或结构化终稿
+
+发送前选一个新文件名。多声道录音使用第一声道。同一段录音只需发送一次。以下命令替代上方的发送命令，适用于已有授权的本机服务。
+
+```bash
+python client_python.py --server ws://127.0.0.1:10095 \
+  --file ../../../runtime/llama.cpp/tests/sample.wav --output meeting.srt
+```
+
+出现 `Done.` 且退出码为 0 后，把 `meeting.srt` 和原音视频一起打开，核对第一句、最后一句和停顿。时间来自服务端的句子区间，单位为毫秒。终端上反复更新的临时文字不会写进文件。[如何检查字幕时间](https://www.funasr.com/blog/generate-subtitles-srt-vtt-from-audio-video.html)
+
+| 需要的结果 | 文件名示例 | 内容 |
+| --- | --- | --- |
+| 播放器字幕 | `meeting.srt` | 从 1 开始的序号和逗号分隔的毫秒 |
+| 网页字幕 | `meeting.vtt` | WebVTT，正文中的标记按普通文字转义 |
+| 程序处理 | `meeting.json` | `sentence_info` 列表，每句有 `text`、`start`、`end`，可选整数 `spk` |
+
+两种字幕都把连续空白合为一个空格，不加入说话人编号。SRT 正文将 `-->` 换为 `→`，防止它被误读成时间行。需要保留原文和换行时选 JSON。加 `--no-spk` 可省略 JSON 里的说话人编号。收到空终稿时，SRT 为空文件，VTT 只有文件头，JSON 为 `{"sentence_info":[]}`。
+
+仅在发完音频并请求 `STOP` 后保存 `is_final` 为真的最终回复。服务需提供整数 `duration_ms`，各句的起点不能倒退，终点须晚于起点且不超过总时长。文件名后缀不支持、目标已存在或父目录不存在时，客户端会在连接前退出。请使用支持硬链接的本地目录。写入失败、终稿缺失或时间无效时会以非零状态退出，不覆盖已有文件。先核对错误，避免自动重传录音。输出含转写内容，请妥善保管。
+
+三种格式都能与同一时间原点的单声道 16 kHz PCM16 WAV 一起用于 [Jev 按音质复听](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/06e45804628b52eb85532b297de0ae33302023c7/docs/transcript-review.md#中文指南)。在 Jev 仓库根目录用下面的命令检查字幕时间是否落在录音范围内。将两个路径换成实际文件路径。这一步只需要 Python，不会加载模型或上传文件。检查 `ready` 了解有多少段满足 1 到 30 秒的评分长度要求。它无法判断文字正误或区分时长相同的不同录音。
+
+```bash
+python examples/review_transcript.py --audio /path/to/meeting.wav \
+  --transcript /path/to/meeting.srt --validate-only
+```
+
 ### 用麦克风录音并拿到最后一句
 
 声音会实时发送给指定的服务。取得录音和传输许可后，确认服务地址可信、系统已有 PortAudio 库，默认设备支持 16 kHz 单声道输入。在上面的客户端环境和示例目录中运行以下命令，`--mic` 和 `--file` 只能选一个。
@@ -108,6 +136,8 @@ python client_python.py --server ws://127.0.0.1:10095 \
 python -m pip install sounddevice
 python client_python.py --server ws://127.0.0.1:10095 --mic --response-timeout 60
 ```
+
+需要导出时可在上方命令末尾添加 `--output meeting.json`。麦克风模式只保存转写，不保存录音。
 
 看到 `Recording...` 后说一句话，按一次 **Ctrl+C** 停止录音。客户端会关闭输入设备、发完已采集的音频，再发送一次 `STOP`。请等到 `Done.` 再读取最后的句子。等待最终结果时再次中断可能拿不到末句。如果显示 `0 sentences`，先检查默认输入设备和音量。
 

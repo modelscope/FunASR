@@ -152,3 +152,126 @@ def test_empty_file_stops_before_connecting(tmp_path):
                             capture_output=True, timeout=10)
     assert result.returncode == 1 and b"no audio frames" in result.stderr
     assert b"Connecting" not in result.stdout
+
+
+@pytest.mark.parametrize("suffix,flags", [
+    (".json", []), (".JSON", ["--no-spk"]), (".srt", []), (".vtt", []),
+])
+@pytest.mark.parametrize("case", ["final", "empty", "invalid", "stopped"])
+def test_export_only_after_stop(tmp_path, suffix, flags, case):
+    out = tmp_path / ("字幕 A" + suffix)
+    audio = tmp_path / "short.wav"
+    with wave.open(str(audio), "wb") as f:
+        f.setparams((1, 2, 16000, 0, "NONE", ""))
+        f.writeframes(b"\x01\x00" * 3200)
+    observed = []
+
+    async def run():
+        async def handler(ws, path=None):
+            async for message in ws:
+                observed.append((message, out.exists()))
+                if message == "START":
+                    await ws.send('{"event":"started"}')
+                elif message == "STOP":
+                    if case == "stopped":
+                        await ws.send('{"event":"stopped"}')
+                        return
+                    rows = [{"start": 5, "end": 120, "spk": 0, "text": "你好\n\n世界"},
+                            {"start_ms": 115, "end_ms": 200, "text": "A & B"}]
+                    if case == "invalid":
+                        rows[-1]["end_ms"] = 201
+                    await ws.send(json.dumps({"is_final": True, "duration_ms": 200,
+                                              "sentences": [] if case == "empty" else rows}))
+                else:
+                    await ws.send(json.dumps({"is_final": False, "partial": "DRAFT",
+                                              "sentences": [{"text": "provisional"}]}))
+
+        async with serve(handler, "127.0.0.1", 0) as server:
+            port = server.sockets[0].getsockname()[1]
+            proc = await asyncio.create_subprocess_exec(
+                sys.executable, str(CLIENT), "--server", f"ws://127.0.0.1:{port}",
+                "--file", str(audio), "--output", str(out), *flags,
+                stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE)
+            try:
+                stdout, stderr = await asyncio.wait_for(proc.communicate(), 10)
+            finally:
+                if proc.returncode is None:
+                    proc.kill()
+                    await proc.wait()
+            return proc.returncode, stdout.decode(), stderr.decode()
+
+    code, stdout, stderr = asyncio.run(run())
+    assert code == (0 if case in ("final", "empty") else 1), stderr
+    assert observed[0][0] == "START" and observed[-1][0] == "STOP"
+    assert not any(exists for _, exists in observed)
+    assert "DRAFT" in stdout and "Traceback" not in stderr
+    assert ("Done." in stdout) == (code == 0)
+    if code:
+        assert not out.exists() and list(tmp_path.iterdir()) == [audio]
+        return
+    text = out.read_text(encoding="utf-8")
+    assert "DRAFT" not in text and "provisional" not in text and "\x1b" not in text
+    if suffix.lower() == ".json":
+        first = {"start": 5, "end": 120, "text": "你好\n\n世界"}
+        if not flags:
+            first["spk"] = 0
+        expected = [first, {"start": 115, "end": 200, "text": "A & B"}]
+        assert json.loads(text) == {"sentence_info": [] if case == "empty" else expected}
+    elif suffix == ".srt":
+        assert text == ("" if case == "empty" else
+                        "1\n00:00:00,005 --> 00:00:00,120\n你好 世界\n\n"
+                        "2\n00:00:00,115 --> 00:00:00,200\nA & B\n\n")
+    else:
+        assert text == ("WEBVTT\n\n" if case == "empty" else
+                        "WEBVTT\n\n00:00:00.005 --> 00:00:00.120\n你好 世界\n\n"
+                        "00:00:00.115 --> 00:00:00.200\nA &amp; B\n\n")
+
+
+@pytest.mark.parametrize("path", ["old.json", "unsupported.txt", "missing/track.vtt"])
+def test_bad_output_stops_before_input_or_upload(tmp_path, path):
+    old = tmp_path / "old.json"
+    old.write_bytes(b"keep")
+    result = subprocess.run([sys.executable, str(CLIENT), "--file", "not-opened.wav",
+                             "--output", str(tmp_path / path)], capture_output=True, timeout=10)
+    assert result.returncode == 2 and b"unrecognized arguments" not in result.stderr
+    assert b"Connecting" not in result.stdout and b"Traceback" not in result.stderr
+    assert old.read_bytes() == b"keep"
+
+
+def test_export_race_and_time_format(client, tmp_path):
+    path = tmp_path / "lecture.srt"
+    data = {"is_final": True, "duration_ms": 3600500,
+            "sentences": [{"start": 3599999, "end": 3600500, "text": "new"}]}
+    client.save_final(path, data, True)
+    before = path.read_bytes()
+    assert before == b"1\n00:59:59,999 --> 01:00:00,500\nnew\n\n"
+    data["sentences"][0]["text"] = "replacement"
+    with pytest.raises(client.SessionError):
+        client.save_final(path, data, True)
+    assert path.read_bytes() == before and list(tmp_path.iterdir()) == [path]
+
+
+@pytest.mark.parametrize("bad", [
+    {"start": True}, {"start": -1}, {"start": 10}, {"end": 0}, {"end": "9"},
+    {"end": 10.0}, {"end": 11}, {"start_ms": 1}, {"text": None}, {"text": " "},
+    {"text": "bad\x00cue"}, {"spk": "0"}, {"spk": False},
+])
+def test_malformed_export_never_publishes(client, tmp_path, bad):
+    row = {"start": 0, "end": 10, "text": "valid"}
+    data = {"is_final": True, "duration_ms": 10, "sentences": [row, dict(row, **bad)]}
+    with pytest.raises(client.SessionError):
+        client.save_final(tmp_path / "output.vtt", data, True)
+    assert not list(tmp_path.iterdir())
+
+
+def test_export_rejects_nonfinal_and_decreasing_cues(client, tmp_path):
+    out = tmp_path / "output.vtt"
+    row = {"start": 1, "end": 10, "text": "<b> & -->"}
+    result = {"is_final": True, "duration_ms": 10, "sentences": [row]}
+    for bad in [dict(result, is_final=1), dict(result, sentences=[row, dict(row, start=0)]),
+                dict(result, duration_ms=True), dict(result, sentences=[None])]:
+        with pytest.raises(client.SessionError):
+            client.save_final(out, bad, True)
+        assert not out.exists()
+    client.save_final(out, result, True)
+    assert "&lt;b&gt; &amp; --&gt;" in out.read_text(encoding="utf-8")
