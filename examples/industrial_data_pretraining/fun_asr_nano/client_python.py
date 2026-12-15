@@ -10,6 +10,12 @@ Usage:
     # File mode
     python client_python.py --server ws://localhost:10095 --file audio.wav
 
+    # Right channel only, or use --channel mix to average both sides of a stereo file
+    python client_python.py --file call.wav --channel 2
+
+    # Save just the final sentences
+    python client_python.py --file audio.wav --output captions.srt
+
     # With hotwords
     python client_python.py --server ws://localhost:10095 --file audio.wav --hotwords "张三,李四,北京"
 
@@ -19,10 +25,15 @@ Usage:
 
 import asyncio
 import argparse
+from html import escape
 import json
 import math
+import os
+from pathlib import Path
 import signal
 import sys
+import tempfile
+
 import numpy as np
 
 try:
@@ -155,9 +166,21 @@ async def run_file(args):
     audio, sr = sf.read(args.file)
     if len(audio) == 0:
         raise SessionError("input contains no audio frames")
-    # soundfile returns (frames, channels), librosa resamples the last axis
-    if audio.ndim > 1:
-        audio = audio[:, 0]
+    # Select before resampling. Preserve the first-channel default so an
+    # existing command never starts transmitting another channel silently.
+    channels = 1 if audio.ndim == 1 else audio.shape[1]
+    selection = args.channel or "1"
+    if selection == "mix":
+        if channels != 2:
+            raise SessionError("--channel mix needs exactly two channels")
+        audio = audio.mean(axis=1)
+    elif int(selection) > channels:
+        raise SessionError("--channel 2 needs a file with at least two channels")
+    elif channels > 1:
+        audio = audio[:, int(selection) - 1]
+    if channels > 1:
+        print(f"File has {channels} channels. Sending {selection}. "
+              "Use --channel 1 or 2 to select one, or --channel mix for stereo.")
     if sr != SAMPLE_RATE:
         try:
             import librosa
@@ -171,7 +194,11 @@ async def run_file(args):
     print(f"File: {args.file} ({duration:.1f}s)")
 
     async def send_chunks(ws):
-        int16 = (audio * 32768).clip(-32768, 32767).astype(np.int16)
+        scaled = audio * 32768
+        if selection == "mix":
+            # Match the browser's Math.round for half-sample averages.
+            scaled = np.floor(scaled + 0.5)
+        int16 = scaled.clip(-32768, 32767).astype(np.int16)
         for i in range(0, len(int16), CHUNK_SAMPLES):
             await ws.send(int16[i:i+CHUNK_SAMPLES].tobytes())
             await asyncio.sleep(CHUNK_DURATION_MS / 1000 * 0.5)
@@ -233,6 +260,8 @@ async def stream_session(args, send_chunks, *, recording):
                 final = await asyncio.wait_for(receiver, args.response_timeout)
             except asyncio.TimeoutError as exc:
                 raise SessionError("timed out waiting for a final result") from exc
+            if getattr(args, "output", None) is not None:
+                save_final(args.output, final, args.spk)
             print_result(final, show_spk=args.spk)
         finally:
             sender.cancel()
@@ -242,6 +271,81 @@ async def stream_session(args, send_chunks, *, recording):
 
 class SessionError(Exception):
     pass
+
+
+def final_rows(data, show_spk):
+    """Keep only final, timed sentences. Both supported servers use milliseconds."""
+    duration = data.get("duration_ms")
+    sentences = data.get("sentences")
+    if (data.get("is_final") is not True or not isinstance(sentences, list)
+            or type(duration) is not int or duration < 0):
+        raise SessionError("export requires final sentences and an integer duration_ms")
+
+    rows = []
+    previous = 0
+    for i, sentence in enumerate(sentences, 1):
+        if not isinstance(sentence, dict):
+            raise SessionError(f"invalid sentence {i}")
+        row = {}
+        for field in ("start", "end"):
+            keys = (field, field + "_ms")
+            times = [sentence[key] for key in keys if key in sentence]
+            if not times or any(type(t) is not int or t != times[0] for t in times):
+                raise SessionError(f"sentence {i} needs an unambiguous integer {field} in milliseconds")
+            row[field] = times[0]
+        if not previous <= row["start"] < row["end"] <= duration:
+            raise SessionError(f"invalid time range in sentence {i}")
+        previous = row["start"]
+        text = sentence.get("text")
+        if not isinstance(text, str) or not text.strip() or "\x00" in text:
+            raise SessionError(f"invalid text in sentence {i}")
+        row["text"] = text
+        if show_spk and "spk" in sentence:
+            if type(sentence["spk"]) is not int:
+                raise SessionError(f"invalid speaker ID in sentence {i}")
+            row["spk"] = sentence["spk"]
+        rows.append(row)
+    return rows
+
+
+def render_export(rows, suffix):
+    """Produce UTF-8 transcript text or a plain subtitle track."""
+    if suffix == ".json":
+        return json.dumps({"sentence_info": rows}, ensure_ascii=False, indent=2) + "\n"
+
+    vtt = suffix == ".vtt"
+    separator = "." if vtt else ","
+
+    def clock(value):
+        seconds, ms = divmod(value, 1000)
+        hours, seconds = divmod(seconds, 3600)
+        return f"{hours:02}:{seconds // 60:02}:{seconds % 60:02}{separator}{ms:03}"
+
+    blocks = ["WEBVTT\n\n"] if vtt else []
+    for index, row in enumerate(rows, 1):
+        if not vtt:
+            blocks.append(f"{index}\n")
+        blocks.append(f'{clock(row["start"])} --> {clock(row["end"])}\n')
+        text = " ".join(row["text"].split())
+        blocks.append((escape(text, quote=False) if vtt else text.replace("-->", "→")) + "\n\n")
+    return "".join(blocks)
+
+
+def save_final(path, data, show_spk):
+    """Publish a complete file without replacing a concurrent writer's result."""
+    rows = final_rows(data, show_spk)
+    try:
+        content = render_export(rows, path.suffix.lower()).encode("utf-8")
+        tmp = tempfile.NamedTemporaryFile(dir=path.parent, delete=False)
+        try:
+            with tmp:
+                tmp.write(content)
+            # Publish only after close. Never overwrite a file created during upload.
+            os.link(tmp.name, path)
+        finally:
+            os.unlink(tmp.name)
+    except (OSError, UnicodeError) as exc:
+        raise SessionError(f"cannot save final result to {path}: {exc}") from exc
 
 
 def parse_response(message):
@@ -267,12 +371,23 @@ def main():
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--mic", action="store_true", help="Use microphone input")
     source.add_argument("--file", type=str, help="Audio file to transcribe")
+    parser.add_argument("--channel", choices=("1", "2", "mix"),
+                        help="File only. Send channel 1 (default), 2, or the stereo average (mix)")
     parser.add_argument("--response-timeout", type=positive_seconds, default=60.0, metavar="SECONDS",
                         help="Wait per acknowledgement and after STOP (default: 60 seconds)")
     parser.add_argument("--hotwords", type=str, default="", help="Hotwords (comma-separated)")
     parser.add_argument("--spk", action="store_true", default=True, help="Show speaker IDs")
     parser.add_argument("--no-spk", dest="spk", action="store_false")
+    parser.add_argument("--output", type=Path, metavar="PATH",
+                        help="Save final sentences to a new .srt, .vtt or .json file")
     args = parser.parse_args()
+    if args.mic and args.channel is not None:
+        parser.error("--channel requires --file")
+    if args.output is not None:
+        if args.output.suffix.lower() not in {".srt", ".vtt", ".json"}:
+            parser.error("--output must end in .srt, .vtt or .json")
+        if os.path.lexists(args.output) or not args.output.parent.is_dir():
+            parser.error("--output needs a new file in an existing directory")
 
     mode = "Microphone" if args.mic else "File"
     try:

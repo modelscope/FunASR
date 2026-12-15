@@ -13,7 +13,7 @@ from dataset import load_rows
 from train import use_jev_source
 
 
-def read_index(path):
+def read_index(path, expected_ids=None):
     entries = {}
     with path.open(encoding="utf-8-sig") as stream:
         for line_number, line in enumerate(stream, 1):
@@ -28,6 +28,11 @@ def read_index(path):
             entries[key] = value
     if not entries:
         raise ValueError(f"{path}: empty index")
+    if expected_ids is not None and expected_ids != entries.keys():
+        missing = expected_ids - entries.keys()
+        extra = entries.keys() - expected_ids
+        raise ValueError(f"{path}: mismatched IDs (first missing: {min(missing, default=None)!r}, "
+                         f"first extra: {min(extra, default=None)!r})")
     return entries
 
 
@@ -86,21 +91,25 @@ def relative_audio(path, directory):
         return str(path.resolve())
 
 
-def convert(wav_scp, targets, request_file, split, output, download_dir=None):
+def convert(wav_scp, targets, request_file, split, output, download_dir=None, utt2spk=None):
     if not 1 <= len(wav_scp) <= 2:
         raise ValueError("--wav-scp takes one or two indexes in attachment order")
+    if utt2spk is not None and len(utt2spk) != len(wav_scp):
+        raise ValueError("--utt2spk expects one index per --wav-scp attachment in the same order")
     if output.exists():
         raise FileExistsError(f"Output already exists: {output}")
     template, task = read_request(request_file)
-    indexes = [read_index(path) for path in wav_scp]
-    labels = read_index(targets)
+    indexes = [read_index(wav_scp[0])]
     keys = indexes[0].keys()
-    for path, entries in zip([*wav_scp[1:], targets], [*indexes[1:], labels]):
-        missing = keys - entries.keys()
-        extra = entries.keys() - keys
-        if missing or extra:
-            raise ValueError(f"{path}: mismatched IDs (first missing: {min(missing, default=None)!r}, "
-                             f"first extra: {min(extra, default=None)!r})")
+    indexes.extend(read_index(path, keys) for path in wav_scp[1:])
+    labels = read_index(targets, keys)
+    speakers = []
+    for path in utt2spk or ():
+        entries = read_index(path, keys)
+        for key, value in entries.items():
+            if len(value.split()) != 1:
+                raise ValueError(f"{path}: expected one speaker ID for {key!r}")
+        speakers.append(entries)
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=output.parent,
                                      suffix=".jsonl", delete=False) as stream:
@@ -117,6 +126,9 @@ def convert(wav_scp, targets, request_file, split, output, download_dir=None):
                     audio = [relative_audio(local_audio(entries[key], path.parent, download_dir), output.parent)
                              for path, entries in zip(wav_scp, indexes)]
                     record = {"id": key, "split": split, "request": {**template, "audio": audio}, "target": target}
+                    if speakers:
+                        ids = [index[key] for index in speakers]
+                        record["provenance"] = {"speaker_id": ids[0] if len(ids) == 1 else ids}
                     stream.write(json.dumps(record, ensure_ascii=False, allow_nan=False) + "\n")
                 except (ValueError, OSError) as error:
                     raise ValueError(f"ID {key!r}: {error}") from error
@@ -133,6 +145,8 @@ def main():
     parser.add_argument("--wav-scp", required=True, type=Path, nargs="+", metavar="INDEX",
                         help="One index per attachment, in request order; each line is ID then path or URL")
     parser.add_argument("--targets", required=True, type=Path, help="ID followed by the decision target")
+    parser.add_argument("--utt2spk", type=Path, nargs="+", metavar="INDEX",
+                        help="Optional ID-to-speaker index per attachment, in --wav-scp order")
     parser.add_argument("--request", required=True, type=Path, help="Shared JSON request template, omitting audio")
     parser.add_argument("--split", required=True, choices=("train", "validation", "test"))
     parser.add_argument("--output", required=True, type=Path, help="New labelled JSONL file")
@@ -140,7 +154,8 @@ def main():
     args = parser.parse_args()
     try:
         use_jev_source(args.jev_source, for_training=True)
-        count = convert(args.wav_scp, args.targets, args.request, args.split, args.output, args.download_dir)
+        count = convert(args.wav_scp, args.targets, args.request, args.split, args.output,
+                        args.download_dir, args.utt2spk)
     except (OSError, ValueError) as error:
         parser.exit(1, f"{error}\n")
     print(f"Wrote {count} {args.split} recordings to {args.output}")
@@ -148,4 +163,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-

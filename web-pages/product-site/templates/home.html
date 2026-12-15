@@ -50,6 +50,17 @@
       <img src="{{ assets['lucide/arrow-right.svg'] }}" alt="">
     </a>
   </div>
+  <div class="jev-guides" data-jev-guides>
+    <div>
+      <h3>Qwen-Audio-Jev</h3>
+      <p>{{ '给录音分类或评分。已有转写稿？按音质找出值得重听的片段。' if language == 'zh' else 'Classify or rate audio. Already have a transcript? Find the clips worth replaying.' }}</p>
+    </div>
+    <div class="jev-guide-links">
+      <a href="{{ '/docs/qwen-audio-jev.html' if language == 'zh' else '/en/docs/qwen-audio-jev.html' }}">{{ '识别乐器' if language == 'zh' else 'Identify an instrument' }}</a>
+      <a href="{{ '/docs/qwen-audio-jev-finetuning.html' if language == 'zh' else '/en/docs/qwen-audio-jev-finetuning.html' }}">{{ '用自己的录音微调' if language == 'zh' else 'Fine-tune on your audio' }}</a>
+      <a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/9e2d72772d6bd57ae703ff9b9c13c3a21a6fdecb/docs/transcript-review.md{{ '#中文指南' if language == 'zh' else '' }}">{{ '按音质复听 · GitHub' if language == 'zh' else 'Review clips · GitHub' }}</a>
+    </div>
+  </div>
 </section>
 
 <section class="section knowledge-entry" data-section="documentation">

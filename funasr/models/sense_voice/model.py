@@ -667,6 +667,30 @@ class SenseVoiceEncoderSmall(nn.Module):
         return xs_pad, olens
 
 
+def _prepare_fbank(features, lengths):
+    """Return a batch and one valid frame count per row, excluding the query tokens."""
+    if features.ndim == 2:
+        features = features.unsqueeze(0)
+    if features.ndim != 3:
+        raise ValueError("Expected fbank features shaped (frames, bins) or (batch, frames, bins)")
+
+    batch, frames, _ = features.shape
+    if lengths is None:
+        return features, torch.full((batch,), frames, dtype=torch.long, device=features.device)
+
+    lengths = torch.as_tensor(lengths)
+    if lengths.ndim == 0 or lengths.shape == (batch, 1):
+        lengths = lengths.reshape(-1)
+    if lengths.shape != (batch,):
+        raise ValueError("Expected one data_lengths value per fbank sample")
+    if lengths.dtype == torch.bool or lengths.is_complex():
+        raise ValueError("data_lengths must contain integer frame counts")
+    counts = lengths.long()
+    if not ((lengths == counts) & (counts >= 0) & (counts <= frames)).all():
+        raise ValueError(f"data_lengths must contain integer frame counts between 0 and {frames}")
+    return features, counts
+
+
 @tables.register("model_classes", "SenseVoiceSmall")
 class SenseVoiceSmall(nn.Module):
     """CTC-attention hybrid Encoder-Decoder model"""
@@ -941,7 +965,8 @@ class SenseVoiceSmall(nn.Module):
         
             Args:
                 data_in: Input data (audio samples, file paths, or text).
-                data_lengths: Lengths of each input sample in the batch.
+                data_lengths: For fbank tensors, pass the valid frame count per row
+                    before query tokens. Omit only when all frames are valid.
                 key: Sample identifiers.
                 tokenizer: Tokenizer instance for text encoding/decoding.
                 frontend: Audio frontend for feature extraction.
@@ -951,11 +976,7 @@ class SenseVoiceSmall(nn.Module):
         if (
             isinstance(data_in, torch.Tensor) and kwargs.get("data_type", "sound") == "fbank"
         ):  # fbank
-            speech, speech_lengths = data_in, data_lengths
-            if len(speech.shape) < 3:
-                speech = speech[None, :, :]
-            if speech_lengths is None:
-                speech_lengths = speech.shape[1]
+            speech, speech_lengths = _prepare_fbank(data_in, data_lengths)
         else:
             # extract fbank feats
             time1 = time.perf_counter()
@@ -997,15 +1018,14 @@ class SenseVoiceSmall(nn.Module):
         textnorm_query = self.embed(
             torch.LongTensor([[self.textnorm_dict[textnorm]]]).to(speech.device)
         ).repeat(speech.size(0), 1, 1)
-        speech = torch.cat((textnorm_query, speech), dim=1)
-        speech_lengths += 1
 
         event_emo_query = self.embed(torch.LongTensor([[1, 2]]).to(speech.device)).repeat(
             speech.size(0), 1, 1
         )
-        input_query = torch.cat((language_query, event_emo_query), dim=1)
+        input_query = torch.cat((language_query, event_emo_query, textnorm_query), dim=1)
         speech = torch.cat((input_query, speech), dim=1)
-        speech_lengths += 3
+        # The caller may reuse the same lengths for a second pass with timestamps.
+        speech_lengths = speech_lengths + input_query.size(1)
 
         # Encoder
         encoder_out, encoder_out_lens = self.encoder(speech, speech_lengths)

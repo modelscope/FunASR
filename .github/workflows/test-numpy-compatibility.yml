@@ -19,6 +19,7 @@ on:
       - "tests/test_qwen_audio_jev_split.py"
       - "funasr/download/download_model_from_hub.py"
       - "tests/test_download_from_hf_model_path.py"
+      - "tests/test_modelscope_local_only.py"
       - "funasr/utils/misc.py"
       - "tests/test_misc_deep_update.py"
       - "tests/test_misc_deep_update_boundaries.py"
@@ -67,6 +68,7 @@ on:
       - "tests/test_numpy_cluster_compatibility.py"
       - "tests/test_cluster_backend.py"
       - "tests/test_eend_feature_compatibility.py"
+      - "tests/test_sensevoice_fbank.py"
       - "tests/test_sensevoice_word_timestamps.py"
       - "tests/test_pypi_metadata.py"
       - ".github/workflows/test-numpy-compatibility.yml"
@@ -89,6 +91,7 @@ on:
       - "tests/test_qwen_audio_jev_split.py"
       - "funasr/download/download_model_from_hub.py"
       - "tests/test_download_from_hf_model_path.py"
+      - "tests/test_modelscope_local_only.py"
       - "funasr/utils/misc.py"
       - "tests/test_misc_deep_update.py"
       - "tests/test_misc_deep_update_boundaries.py"
@@ -137,6 +140,7 @@ on:
       - "tests/test_numpy_cluster_compatibility.py"
       - "tests/test_cluster_backend.py"
       - "tests/test_eend_feature_compatibility.py"
+      - "tests/test_sensevoice_fbank.py"
       - "tests/test_sensevoice_word_timestamps.py"
       - "tests/test_pypi_metadata.py"
       - ".github/workflows/test-numpy-compatibility.yml"
@@ -191,6 +195,7 @@ jobs:
             tests/test_speaker_optional_dependency.py \
             tests/test_eend_feature_compatibility.py \
             tests/test_pypi_metadata.py \
+            tests/test_sensevoice_fbank.py \
             tests/test_sensevoice_word_timestamps.py \
             tests/test_sentencepiece_tokenizer.py \
             tests/test_char_tokenizer_non_linguistic_symbols.py \
@@ -219,6 +224,7 @@ jobs:
             tests/test_qwen_audio_jev.py \
             tests/test_qwen_audio_jev_split.py \
             tests/test_download_from_hf_model_path.py \
+            tests/test_modelscope_local_only.py \
             tests/test_misc_deep_update.py \
             tests/test_misc_deep_update_boundaries.py \
             --junitxml=numpy-results.xml

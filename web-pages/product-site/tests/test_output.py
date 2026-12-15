@@ -84,12 +84,16 @@ def test_homepage_routes_each_project_by_workload(built_site, relative, markers)
         (
             'index.html',
             '为你的应用，选对模型。',
-            ('/go/fun-asr', '/go/sensevoice', '/go/funclip', '/docs/moss-transcribe-diarize.html'),
+            ('/go/fun-asr', '/go/sensevoice', '/go/funclip', '/docs/moss-transcribe-diarize.html',
+             '/docs/qwen-audio-jev.html', '/docs/qwen-audio-jev-finetuning.html',
+             'https://github.com/QwenAudio/Qwen-Audio-Jev/blob/9e2d72772d6bd57ae703ff9b9c13c3a21a6fdecb/docs/transcript-review.md#中文指南'),
         ),
         (
             'en/index.html',
             'The right model for your application.',
-            ('/go/fun-asr', '/go/sensevoice', '/go/funclip', '/en/docs/moss-transcribe-diarize.html'),
+            ('/go/fun-asr', '/go/sensevoice', '/go/funclip', '/en/docs/moss-transcribe-diarize.html',
+             '/en/docs/qwen-audio-jev.html', '/en/docs/qwen-audio-jev-finetuning.html',
+             'https://github.com/QwenAudio/Qwen-Audio-Jev/blob/9e2d72772d6bd57ae703ff9b9c13c3a21a6fdecb/docs/transcript-review.md'),
         ),
     ),
 )
@@ -105,6 +109,13 @@ def test_homepage_surfaces_focused_repository_router_before_deployment_choice(
     assert router.get_text(' ', strip=True).find(heading) >= 0
     assert list(soup.select('section')).index(router) < list(soup.select('section')).index(selector)
     assert tuple(link['href'] for link in router.select('a[href]')) == routes
+    entry = router.select_one('[data-jev-guides]')
+    assert entry.h3.get_text(strip=True) == 'Qwen-Audio-Jev'
+    assert [a['href'] for a in entry.select('a')] == list(routes[4:])
+    for path in routes[4:6]:
+        guide = read_soup(route_path(built_site, path))
+        assert 'jev' in guide.select_one('.docs-article').get_text().lower()
+    assert 'GitHub' in entry.select('a')[-1].get_text()
 
 
 def test_every_deployment_page_has_operational_contract(built_site):

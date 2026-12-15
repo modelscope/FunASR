@@ -47,6 +47,8 @@ python "$RECIPE/train.py" "${args[@]}" --validate-only
 
 使用自己的通话录音训练前，可以先[检查重复录音和说话人](task-guide_zh.md#检查重复录音和说话人)。上面的 `VALID` 表示格式、标签、路径和划分 ID 检查通过。两段不同的录音仍然可能来自同一位用户。
 
+如果只有一份训练数据，可以用 `wav.scp` 和 `--utt2spk` 或 Parquet 的说话人列，[按说话人留出验证集](task-guide_zh.md#从一份训练清单按说话人留出验证集)，再在 CPU 上检查两份清单。
+
 ### 复用 Fun-ASR-Nano 的录音索引
 
 设置好 `JEV_SOURCE` 后，可以在 FunASR 根目录运行下面这段命令，直接用语音训练。示例读取 Nano 已发布的录音索引，按录音 ID 附上英语或中文标签。首次运行会下载 20 条训练录音和 10 条验证录音。两个集合中有相同的说话人，这个示例适合跑通训练流程。要评估对新说话人的泛化能力，请按说话人划分数据集。
@@ -89,6 +91,8 @@ python "$RECIPE/train.py" "${args[@]}" --validate-only
 ```
 
 导入器逐字节保存原始音频，在清单旁生成 `train.jsonl.audio/` 或 `validation.jsonl.audio/`。移动清单时一并携带对应目录。数据中的原始音频文件名可以为空。导入器保留已有清单，失败后重新执行可复用已完整写入的音频。
+
+要保留说话人编号，在上面的 `prep` 中加入 `--speaker-column caller`，把 `caller` 换成实际的顶层列名。支持非空字符串、整数，或各分片中名称能稳定标识说话人的 `ClassLabel`。程序会按每个分片的类别表解码后写入 `provenance.speaker_id`。省略该参数时不复制说话人信息。建议使用匿名代号，分享清单前检查内容。
 
 Choice 会读取各分片的 Hugging Face `ClassLabel` 元数据，将编号还原为候选名称。例如 [MINDS-14 英语分片](https://huggingface.co/datasets/PolyAI/minds14/tree/40ce77cb32a384e4d50a568e1ec39ac804019d33/en-US) 对应 `--id-column path --target-column intent_class`，编号 11 表示 `joint_account`。纯文本标签需与候选名称一致，Noul 和 Score 沿用普通 Jev 清单的数值目标。如果音频列只存放路径，请使用上一节的录音索引。安装权重后可执行 `python "$RECIPE/train.py" "${args[@]}" --checkpoint "$JEV_CHECKPOINT" --check-inputs`，在训练前逐条解码检查。[Hugging Face Audio 格式](https://huggingface.co/docs/datasets/audio_load)
 

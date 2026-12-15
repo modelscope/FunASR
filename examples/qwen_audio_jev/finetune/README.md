@@ -47,6 +47,8 @@ python "$RECIPE/train.py" "${args[@]}" --validate-only
 
 Before training on your own calls, [check for shared audio and speakers](task-guide.md#check-for-shared-recordings-and-speakers). The `VALID` result above checks the schema, labels, paths and split IDs. Two different clips can still come from the same caller.
 
+If you have only a training pool, [hold out complete speakers](task-guide.md#hold-out-speakers-from-one-training-pool) using `wav.scp` with `--utt2spk` or a Parquet speaker column. The example generates both manifests before the CPU check.
+
 ### Use existing Fun-ASR-Nano recordings
 
 To train on speech, run this block in the FunASR root after setting `JEV_SOURCE`. It reads the published Nano recording indexes and attaches an English or Chinese label to each utterance. It downloads 20 training clips and 10 validation clips on the first run. Some speakers occur in both splits. Use the example to exercise training and use speaker-disjoint splits to measure generalization to new speakers.
@@ -89,6 +91,8 @@ python "$RECIPE/train.py" "${args[@]}" --validate-only
 ```
 
 The importer copies the original encoded bytes beside each manifest, into `train.jsonl.audio/` or `validation.jsonl.audio/`. Keep that directory with the JSONL when moving the split. The source filename can be missing. Existing manifests are preserved. After a failed conversion, a retry can reuse complete audio files.
+
+To keep speaker IDs, add `--speaker-column caller` to `prep` above, replacing `caller` with your top-level column name. Use nonempty strings, integers or a `ClassLabel` whose names identify speakers across shards. Each shard's class names are decoded before writing `provenance.speaker_id`. Without this flag no speaker metadata is copied. Use pseudonymous IDs and check the resulting files before sharing.
 
 For Choice, a Hugging Face `ClassLabel` maps through the names in each shard's metadata. For example, [MINDS-14 en-US](https://huggingface.co/datasets/PolyAI/minds14/tree/40ce77cb32a384e4d50a568e1ec39ac804019d33/en-US) uses `--id-column path --target-column intent_class`; index 11 means `joint_account`. Plain text labels must already match a criterion. Noul and Score accept the same numeric targets as other Jev manifests. For path-only audio, use the recording indexes above. Once the checkpoint is installed, run `python "$RECIPE/train.py" "${args[@]}" --checkpoint "$JEV_CHECKPOINT" --check-inputs` to decode the recordings before training. [Hugging Face Audio features](https://huggingface.co/docs/datasets/audio_load)
 

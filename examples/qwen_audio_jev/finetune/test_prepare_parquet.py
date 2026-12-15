@@ -34,23 +34,61 @@ class ParquetInputTest(unittest.TestCase):
             wav.writeframes(bytes(3200))
         self.wav = buf.getvalue()
 
-    def shard(self, name, ids, targets, names=None, audio=None):
+    def shard(self, name, ids, targets, names=None, audio=None, speakers=None, speaker_names=None):
         values = audio or [{"path": "../../escape.wav", "bytes": self.wav} for _ in ids]
         table = pa.table({"uid": ids, "recording": pa.array(values, type=pa.struct([
             ("bytes", pa.binary()), ("path", pa.string())])), "label": targets})
-        if names is not None:
-            info = {"info": {"features": {"label": {"_type": "ClassLabel", "names": names}}}}
+        if speakers is not None:
+            table = table.append_column("caller", pa.array(speakers))
+        features = {key: {"_type": "ClassLabel", "names": labels}
+                    for key, labels in [("label", names), ("caller", speaker_names)] if labels is not None}
+        if features:
+            info = {"info": {"features": features}}
             table = table.replace_schema_metadata({b"huggingface": json.dumps(info).encode()})
         dest = self.root / name
         pq.write_table(table, dest)
         return dest
 
-    def run_cli(self, *shards):
+    def run_cli(self, *shards, speaker_column=None):
+        options = ["--speaker-column", speaker_column] if speaker_column is not None else []
         return subprocess.run([sys.executable, str(Path(__file__).with_name("prepare_parquet.py")),
                                "--jev-source", os.environ["JEV_SOURCE"], "--parquet", *map(str, shards),
                                "--audio-column", "recording", "--id-column", "uid", "--target-column", "label",
-                               "--request", str(self.request), "--split", "train", "--output", str(self.output)],
+                               "--request", str(self.request), "--split", "train", "--output", str(self.output),
+                               *options],
                               capture_output=True, text=True)
+
+    def test_speaker_ids_preserve_text_and_numbers_and_decode_each_shard(self):
+        a = self.shard("a.parquet", ["1", "2"], [1, 0], ["pay", "balance"],
+                       speakers=[0, 1], speaker_names=["甲", "乙"])
+        b = self.shard("b.parquet", ["3"], ["pay"], speakers=[1], speaker_names=["乙", "甲"])
+        c = self.shard("c.parquet", ["4"], ["pay"], speakers=[0])
+        d = self.shard("d.parquet", ["5"], ["pay"], speakers=["001"])
+        result = self.run_cli(a, b, c, d, speaker_column="caller")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        rows = [json.loads(line) for line in self.output.read_text(encoding="utf-8").splitlines()]
+        self.assertEqual([r["provenance"]["speaker_id"] for r in rows], ["甲", "乙", "甲", 0, "001"])
+        self.assertEqual([r["target"] for r in rows], ["balance", "pay", "pay", "pay", "pay"])
+
+    def test_speaker_column_is_opt_in(self):
+        shard = self.shard("rows.parquet", [1], ["pay"], speakers=["private"])
+        result = self.run_cli(shard)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn("provenance", json.loads(self.output.read_text()))
+        self.assertNotIn("private", self.output.read_text())
+
+    def test_missing_or_invalid_speaker_does_not_publish_a_partial_split(self):
+        first = self.shard("good.parquet", [1], ["pay"], speakers=[42])
+        for values, names in [(None, None), ([None], None), ([" "], None), ([True], None), ([1.5], None),
+                              ([2], ["a", "b"]), ([-1], ["a", "b"]), ([0], [" "])]:
+            with self.subTest(values=values):
+                bad = self.shard("bad.parquet", [2], ["pay"], speakers=values, speaker_names=names)
+                result = self.run_cli(first, bad, speaker_column="caller")
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("bad.parquet", result.stderr)
+                self.assertIn("caller", result.stderr)
+                self.assertNotIn("Traceback", result.stderr)
+                self.assertFalse(self.output.exists())
 
     def test_shard_class_names_exact_bytes_and_template_order(self):
         a = self.shard("part1.parquet", ["folder/a b"], [1], ["balance", "pay"])
