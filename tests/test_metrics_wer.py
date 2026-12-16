@@ -60,6 +60,26 @@ def test_cer_detail_for_empty_reference_does_not_divide_by_zero():
     assert print_cer_detail(out_item).endswith("corr:0.00%,cer:100.00%")
 
 
+@pytest.mark.parametrize(
+    "hyp, ref, cor, ins, deletions, sub",
+    [
+        ("ab", "ba", 0, 0, 0, 2),
+        ("aba", "bcab", 2, 1, 2, 0),
+        ("bcab", "aba", 1, 1, 0, 2),
+    ],
+)
+def test_wer_preserves_edit_breakdown_for_tied_alignments(hyp, ref, cor, ins, deletions, sub):
+    # Both directions have the same distance but can choose different alignments.
+    assert compute_wer_by_line(list(hyp), list(ref)) == {
+        "nwords": len(ref),
+        "cor": cor,
+        "wrong": ins + deletions + sub,
+        "ins": ins,
+        "del": deletions,
+        "sub": sub,
+    }
+
+
 def test_wer_by_line_handles_inputs_at_the_int16_boundary():
     # 32768 tokens used to raise OverflowError: the cost matrix was int16, so
     # initialising its first row/column could not store the index 32768.
