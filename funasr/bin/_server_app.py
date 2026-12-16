@@ -481,6 +481,12 @@ def create_app(
     else:
         _load_fallback(preload_model)
 
+    def _available_models():
+        all_models = ["fun-asr-nano"] + list(FALLBACK_CONFIGS.keys())
+        if app.state.model_path:
+            all_models.append("custom")
+        return all_models
+
     @app.post("/v1/audio/transcriptions")
     async def transcribe(
         file: UploadFile = File(...),
@@ -511,7 +517,7 @@ def create_app(
                     )
                 finally:
                     os.unlink(tmp_path)
-        elif model in FALLBACK_CONFIGS or model == "custom":
+        elif model in _available_models():
             suffix = os.path.splitext(file.filename)[1] if file.filename else ".wav"
             with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
                 tmp.write(content)
@@ -523,7 +529,7 @@ def create_app(
             finally:
                 os.unlink(tmp_path)
         else:
-            available = ["fun-asr-nano", "custom"] + list(FALLBACK_CONFIGS.keys())
+            available = _available_models()
             raise HTTPException(400, f"Unknown model '{model}'. Available: {', '.join(available)}")
 
         t1 = time.perf_counter()
@@ -570,10 +576,7 @@ def create_app(
 
     @app.get("/v1/models")
     async def list_models():
-        all_models = ["fun-asr-nano"] + list(FALLBACK_CONFIGS.keys())
-        if app.state.model_path:
-            all_models.append("custom")
-        return JSONResponse({"object": "list", "data": [{"id": n, "object": "model"} for n in all_models]})
+        return JSONResponse({"object": "list", "data": [{"id": n, "object": "model"} for n in _available_models()]})
 
     @app.get("/health")
     async def health():
