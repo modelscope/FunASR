@@ -59,6 +59,9 @@ if(FUNASR_BUILD_TESTS)
     add_executable(funasr-result-json-test "tests/result-json-test.cpp")
     target_link_libraries(funasr-result-json-test PRIVATE funasr-result-json)
     add_test(NAME funasr-result-json-test COMMAND funasr-result-json-test)
+    add_executable(funasr-audio-split-test "tests/audio-split-test.cpp")
+    target_link_libraries(funasr-audio-split-test PRIVATE funasr)
+    add_test(NAME funasr-audio-split-test COMMAND funasr-audio-split-test)
     add_test(
         NAME funasr-cli-output-format-test
         COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/cli-output-format-test.py

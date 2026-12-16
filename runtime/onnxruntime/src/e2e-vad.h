@@ -388,7 +388,7 @@ private:
     bool max_time_out;
     std::vector<float> decibel;
     int data_buf_size = 0;
-    int data_buf_all_size = 0;
+    int64_t data_buf_all_size = 0;
     std::vector<float> waveform;
 
     void AllResetDetection() {
@@ -463,7 +463,7 @@ private:
       while (data_buf_start_frame < frame_idx) {
         if (data_buf_size >= frame_sample_length) {
           data_buf_start_frame += 1;
-          data_buf_size = data_buf_all_size - data_buf_start_frame * frame_sample_length;
+          data_buf_size = data_buf_all_size - (int64_t)data_buf_start_frame * frame_sample_length;
         }
       }
     }

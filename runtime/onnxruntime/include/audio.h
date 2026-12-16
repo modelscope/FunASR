@@ -98,7 +98,7 @@ class DLLAPI Audio {
 
     // 2pass
     vector<float> all_samples;
-    int offset = 0;
+    int64_t offset = 0;
     int speech_start=-1, speech_end=0;
     int speech_offline_start=-1;
     int64_t start = 0;
