@@ -106,10 +106,11 @@ def train(args):
     train_path, valid_path = args.train.resolve(), args.validation.resolve()
     checkpoint = args.checkpoint.expanduser().resolve(strict=True) if args.checkpoint else None
     base_info = inspect_hf_checkpoint(checkpoint) if checkpoint else {}
+    manifest_options = dict(variant=base_info.get("variant"), trainable=args.trainable)
     if args.check_inputs:
         if checkpoint is None:
             raise ValueError("--check-inputs requires --checkpoint for its tokenizer and mel filters")
-        training, validation, heads = load_manifests(train_path, valid_path, variant=base_info["variant"])
+        training, validation, heads = load_manifests(train_path, valid_path, **manifest_options)
         from model import load_processor
 
         processor = load_processor(checkpoint, source, args.seq_length)
@@ -117,7 +118,7 @@ def train(args):
                               processor)
         print(json.dumps({"status": "INPUTS_CHECKED", "active_heads": heads, "splits": splits}))
         return
-    heads = validate_manifests(train_path, valid_path, variant=base_info.get("variant"))
+    heads = validate_manifests(train_path, valid_path, **manifest_options)
     if args.validate_only:
         print(json.dumps({"status": "VALID", "active_heads": heads}))
         return

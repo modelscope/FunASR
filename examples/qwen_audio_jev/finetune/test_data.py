@@ -60,6 +60,26 @@ class DatasetTests(unittest.TestCase):
                                self.write("val.jsonl", "validation", "one"))
 
     @requires_jev_data
+    def test_head_only_validation_needs_a_trainable_decision(self):
+        train = self.write("train.jsonl", "train", "one")
+        val = self.write("val.jsonl", "validation", "two")
+        row = json.loads(val.read_text())
+        row["request"].update(task="score", criteria=["low", "high"])
+        row["target"] = 1
+        val.write_text(json.dumps(row) + "\n")
+
+        with self.assertRaisesRegex(ValueError, "choice.*score"):
+            validate_manifests(train, val)
+        for mode in ("adaptor", "all"):
+            with self.subTest(trainable=mode):
+                self.assertEqual(validate_manifests(train, val, trainable=mode), ["choice"])
+
+        # A mixed validation set can still measure changes to the Choice head.
+        other = self.write("more.jsonl", "validation", "three")
+        val.write_text(val.read_text() + other.read_text())
+        self.assertEqual(validate_manifests(train, val), ["choice"])
+
+    @requires_jev_data
     def test_base_rejects_streaming_on_either_split(self):
         for split in ("train", "validation"):
             train = self.write("train.jsonl", "train", "one")

@@ -28,10 +28,10 @@ Get the Jev source used by the trainer. You can also set `JEV_SOURCE` to an exis
 ```bash
 git clone https://github.com/QwenAudio/Qwen-Audio-Jev.git ../Qwen-Audio-Jev
 export JEV_SOURCE="$(cd ../Qwen-Audio-Jev && pwd)"
-git -C "$JEV_SOURCE" switch --detach 0f4e74c39c41905ad4e0fc46cd49df6b804f8515
+git -C "$JEV_SOURCE" switch --detach 7d5243230a4606effd69b42549402f3c1af38d80
 ```
 
-Choose one data preparation block. Generate the tones below, or start with the six recordings in CSV, Fun-ASR-Nano indexes or a Hugging Face dataset. Each block sets `WORK` and training arguments.
+Choose one data preparation block. Generate the tones below, or start with the six recordings in CSV, labelled ChatML, Fun-ASR-Nano indexes or a Hugging Face dataset. Each block sets `WORK` and training arguments.
 
 ### Validate the data
 
@@ -53,7 +53,7 @@ If you have only a training pool, [hold out complete speakers](task-guide.md#hol
 
 ### Train on six recordings from CSV
 
-Run this block from the FunASR root. The Jev checkout includes the audio, so validation needs no dataset or model download. The [training CSV](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/0f4e74c39c41905ad4e0fc46cd49df6b804f8515/finetune/commands-train.csv) and [validation CSV](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/0f4e74c39c41905ad4e0fc46cd49df6b804f8515/finetune/commands-validation.csv) each contain one recording of `down`, `go` and `up`. Each recording has a different speaker.
+Run this block from the FunASR root. The Jev checkout includes the audio, so validation needs no dataset or model download. The [training CSV](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/7d5243230a4606effd69b42549402f3c1af38d80/finetune/commands-train.csv) and [validation CSV](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/7d5243230a4606effd69b42549402f3c1af38d80/finetune/commands-validation.csv) each contain one recording of `down`, `go` and `up`. Each recording has a different speaker.
 
 ```bash
 export RECIPE="$PWD/examples/qwen_audio_jev/finetune"
@@ -69,9 +69,34 @@ args=(--jev-source "$JEV_SOURCE" --train "$WORK/data/train.jsonl"
 python "$RECIPE/train.py" "${args[@]}" --validate-only
 ```
 
-Once you see `VALID` and `choice`, skip to “Install training dependencies and get the Tiny checkpoint” in the same shell. For [your own CSV](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/0f4e74c39c41905ad4e0fc46cd49df6b804f8515/finetune/README.md#import-csv-data), keep the `id,audio_0,target` columns. Relative audio paths start at the CSV directory.
+Once you see `VALID` and `choice`, skip to “Install training dependencies and get the Tiny checkpoint” in the same shell. For [your own CSV](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/7d5243230a4606effd69b42549402f3c1af38d80/finetune/README.md#import-csv-data), keep the `id,audio_0,target` columns. Relative audio paths start at the CSV directory.
 
 The validation clips cover only three of the 12 possible classes. Both checkpoints got all three right in our run. The nine absent classes each count as zero F1, giving a macro-F1 of 0.25. Use this example to check the workflow. Measuring an improvement requires a separate test set.
+
+### Select a question from multi-question ChatML
+
+If you imported multi-question data with an older reader, rebuild both manifests from the original labels. It could keep only the first question even when you gave the task a different name.
+
+For example, each recording might have a word classification and a word count. To train the count, use the same key `words` in `questions` and `answers` in both splits. With Score levels `["none", "one", "two or more"]`, one word has target `1`. See the [complete ChatML example](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/7d5243230a4606effd69b42549402f3c1af38d80/finetune/README.md#select-a-question-from-labelled-chatml) for the message and audio fields.
+
+Place your labelled files in `annotations/train.jsonl` and `annotations/validation.jsonl` under the FunASR root. Recording paths are relative to each input file. Keep each speaker and all questions about a recording in one split. Install FFmpeg and replace `words` with your question ID. The `--task` argument names the dataset task.
+
+```bash
+export RECIPE="$PWD/examples/qwen_audio_jev/finetune"
+mkdir -p runs
+export WORK="$(mktemp -d "$PWD/runs/jev-chatml.XXXXXXXX")"
+QUESTION_ID=words
+for split in train validation; do
+    PYTHONPATH="$JEV_SOURCE/src" python "$JEV_SOURCE/benchmark/prepare.py" \
+        --native "$PWD/annotations/$split.jsonl" --question-id "$QUESTION_ID" \
+        --task word_count --split "$split" --output "$WORK/data/$split.jsonl" || break
+done
+args=(--jev-source "$JEV_SOURCE" --train "$WORK/data/train.jsonl"
+      --validation "$WORK/data/validation.jsonl")
+python "$RECIPE/train.py" "${args[@]}" --validate-only
+```
+
+Expect `VALID` and `["score"]` for this example. Continue with the Tiny installation below. With `--trainable heads`, validation must exercise at least one head you train. A frozen classifier alone cannot tell which scoring checkpoint is better. This check compares head types only. Check the question, label meanings and candidate order yourself.
 
 ### Use existing Fun-ASR-Nano recordings
 
@@ -227,7 +252,7 @@ for tag in original tuned; do
 done
 ```
 
-Read `records`, `accuracy` and `macro_f1` in the two `.metrics.json` files. In the generated tone example with the linked Tiny weights, both checkpoints classified the two clips correctly (accuracy and macro-F1 of 1.0). The per-clip probabilities changed after training. The tones check the training and export workflow. To measure performance on your task, use a separate test manifest with held-out speakers or recordings. [Label formats, training modes and task metrics](task-guide.md)
+For Score, compare `mae_normalized` and `rmse_normalized` in the two `.metrics.json` files. For Choice, read `records`, `accuracy` and `macro_f1` in the two `.metrics.json` files. In the generated tone example with the linked Tiny weights, both checkpoints classified the two clips correctly (accuracy and macro-F1 of 1.0). The per-clip probabilities changed after training. The tones check the training and export workflow. To measure performance on your task, use a separate test manifest with held-out speakers or recordings. [Label formats, training modes and task metrics](task-guide.md)
 
 ## If a step fails
 

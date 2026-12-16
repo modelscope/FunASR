@@ -32,7 +32,7 @@ jobs:
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: QwenAudio/Qwen-Audio-Jev
-          ref: a48647ef5c0da4d68a27c73787d0b108ec6af934
+          ref: 7d5243230a4606effd69b42549402f3c1af38d80
           path: jev-sdk
           sparse-checkout: src/qwen_audio_jev
           persist-credentials: false
