@@ -284,3 +284,24 @@ for (const prefix of ['', '/en']) {
     });
   }
 }
+
+test.describe('Jev instrument sample', () => {
+  test.use({ javaScriptEnabled: false });
+  for (const prefix of ['', '/en']) {
+    test('play the four-second clip without loading the demo ' + (prefix || '/zh'), async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 800 });
+      await page.goto(prefix + '/docs/qwen-audio-jev.html');
+      const audio = page.locator('.docs-article audio');
+      await expect(audio).toBeVisible();
+      await expect(audio).toHaveAccessibleName(prefix ? 'Play the four-second instrument clip' : '播放四秒乐器录音');
+      const box = await audio.boundingBox();
+      expect(box!.x).toBeGreaterThanOrEqual(0);
+      expect(box!.x + box!.width).toBeLessThanOrEqual(320);
+      await audio.evaluate((el: HTMLAudioElement) => el.play());
+      await expect.poll(() => audio.evaluate((el: HTMLAudioElement) => el.currentTime)).toBeGreaterThan(0);
+      await audio.evaluate((el: HTMLAudioElement) => el.pause());
+      await expect(audio).toHaveJSProperty('paused', true);
+      await expect(audio).toHaveJSProperty('duration', 4);
+    });
+  }
+});
