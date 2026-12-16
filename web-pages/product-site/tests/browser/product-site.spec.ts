@@ -21,6 +21,14 @@ for (const prefix of ['', '/en']) {
         await expect(page.locator('.docs-article')).toContainText('Jev');
       }
       await page.goto(`${prefix}/`);
+      const repository = row.getByRole('link', { name: 'Qwen-Audio-Jev', exact: true });
+      await expect(repository).toBeVisible();
+      await expect(repository).toHaveAttribute('href', 'https://github.com/QwenAudio/Qwen-Audio-Jev');
+      await repository.focus();
+      await page.keyboard.press('Tab');
+      await expect(row.locator(`a[href="${prefix}/docs/qwen-audio-jev.html"]`)).toBeFocused();
+      await page.keyboard.press('Shift+Tab');
+      await expect(repository).toBeFocused();
       await expect(row.getByRole('link', { name: /GitHub/ })).toHaveAttribute('href', /transcript-review\.md/);
       const limit = page.locator('[data-result-limitation]');
       await expect(limit).not.toHaveText('');
