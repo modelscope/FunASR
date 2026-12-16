@@ -4,6 +4,8 @@
 
 ## 安装训练环境
 
+先进入 `examples/industrial_data_pretraining/fun_asr_nano` 目录，再执行以下命令。
+
 ```
 pip install "funasr>=1.3.26"
 ```
@@ -68,11 +70,13 @@ BAC009S0764W0121 甚至出现交易几乎停滞的情况
 BAC009S0916W0489 湖北一公司以员工名义贷款数十员工负债千万
 ```
 
+两份清单首列的样本 ID 必须唯一且一一对应，行顺序可以不同。工具忽略空行，按音频清单顺序写入。如果 ID 重复或缺失、行格式错误，或音频无法读取，转换会报错。只有全部样本成功后才会替换目标 JSONL。
+
 ```
 python tools/scp2jsonl.py \
   ++scp_file=data/train_wav.scp \
   ++transcript_file=data/train_text.txt \
-  ++jsonl_file=data/train_example.jsonl
+  ++jsonl_file=data/train_custom.jsonl
 ```
 
 ## 启动训练
@@ -83,8 +87,10 @@ python tools/scp2jsonl.py \
 
 更多参数细节参考：[SenseVoice 模型训练与测试](https://github.com/modelscope/FunASR/blob/main/docs/tutorial/README_zh.md#%E6%A8%A1%E5%9E%8B%E8%AE%AD%E7%BB%83%E4%B8%8E%E6%B5%8B%E8%AF%95)
 
-```
-bash finetune.sh
+使用下方命令训练刚转换的数据。若有独立验证集，可用相同方式转换，再通过 `VAL_DATA` 指定验证集 JSONL 的路径。两种微调方式均支持这两个变量。未设置时，默认使用仓库自带的训练和验证样例。
+
+```bash
+TRAIN_DATA="$PWD/data/train_custom.jsonl" bash finetune.sh
 ```
 
 ### 推荐配置
@@ -98,8 +104,8 @@ bash finetune.sh
 作为全量/部分微调的替代方案，可以对 Qwen3-0.6B LLM 做 LoRA 微调（在其
 `q_proj` / `v_proj` 线性层上挂适配器）：
 
-```
-bash lora_finetune.sh
+```bash
+TRAIN_DATA="$PWD/data/train_custom.jsonl" bash lora_finetune.sh
 ```
 
 关键参数说明：

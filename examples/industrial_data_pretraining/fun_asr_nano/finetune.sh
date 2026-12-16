@@ -10,9 +10,9 @@ gpu_num=$(echo $CUDA_VISIBLE_DEVICES | awk -F "," '{print NF}')
 # model_name from model_hub, or model_dir in local path
 model_name_or_model_dir="FunAudioLLM/Fun-ASR-Nano-2512"
 
-# data dir, which contains: train.json, val.json
-train_data=${workspace}/data/train_example.jsonl
-val_data=${workspace}/data/val_example.jsonl
+# Override these paths for converted training and validation manifests.
+train_data="${TRAIN_DATA:-${workspace}/data/train_example.jsonl}"
+val_data="${VAL_DATA:-${workspace}/data/val_example.jsonl}"
 
 # exp output dir
 output_dir="./outputs"
