@@ -3,6 +3,7 @@
 from unittest.mock import MagicMock, patch
 
 import numpy as np
+import pytest
 
 VAD_SEGMENTS = [[0, 4000], [5000, 9000]]
 
@@ -11,20 +12,22 @@ def _token(token, start, end):
     return {"token": token, "start_time": start, "end_time": end, "score": 1.0}
 
 
-def _segment_result(index):
+def _segment_result(index, shared):
     # Segment-relative times in seconds, as FunASRNano.inference_llm returns them.
+    token = _token(f"word{index}", 0.12, 0.48)
     return {
         "text": f"word{index}",
         "ctc_text": f"word{index}",
-        "timestamps": [_token(f"word{index}", 0.12, 0.48)],
-        "ctc_timestamps": [_token(f"word{index}", 0.12, 0.48)],
+        "timestamps": [token],
+        "ctc_timestamps": [token if shared else token.copy()],
     }
 
 
+@pytest.mark.parametrize("shared", [False, True])
 @patch("funasr.auto.auto_model.slice_padding_audio_samples")
 @patch("funasr.auto.auto_model.load_audio_text_image_video")
 @patch("funasr.auto.auto_model.prepare_data_iterator")
-def test_vad_offset_is_applied_to_ctc_timestamps(mock_prep, mock_load, mock_slice):
+def test_vad_offset_is_applied_to_ctc_timestamps(mock_prep, mock_load, mock_slice, shared):
     from funasr.auto.auto_model import AutoModel
 
     am = AutoModel.__new__(AutoModel)
@@ -50,13 +53,13 @@ def test_vad_offset_is_applied_to_ctc_timestamps(mock_prep, mock_load, mock_slic
     def mock_inference(data, input_len=None, model=None, kwargs=None, **cfg):
         if model is am.vad_model:
             return [{"key": "utt", "value": [list(s) for s in VAD_SEGMENTS]}]
-        return [_segment_result(int(sample[0])) for sample in data]
+        return [_segment_result(int(sample[0]), shared) for sample in data]
 
     am.inference = MagicMock(side_effect=mock_inference)
     mock_prep.return_value = (["utt"], [np.zeros(16000 * 9, dtype=np.float32)])
     mock_load.return_value = np.zeros(16000 * 9, dtype=np.float32)
     # Tag each sliced segment with its VAD index so the fake model knows which one it got.
-    mock_slice.side_effect = lambda speech, speech_lengths, segments: (
+    mock_slice.side_effect = lambda speech, speech_lengths, segments, *, sample_rate: (
         [np.full(16, VAD_SEGMENTS.index(seg), dtype=np.float32) for seg, _ in segments],
         [16 for _ in segments],
     )
