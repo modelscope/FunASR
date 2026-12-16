@@ -138,7 +138,7 @@ def test_einsum_list_operands_supports_complex_tensor():
     assert torch.allclose(out.imag, expected.imag)
 
 
-def test_einsum_rejects_empty_operands_and_mixed_3op_complex_tensor():
+def test_einsum_empty_and_three_operands():
     with pytest.raises(ValueError, match="0 or More than 2 operands"):
         complex_utils.einsum("ij->ji")
     with pytest.raises(ValueError, match="0 or More than 2 operands"):
@@ -153,10 +153,33 @@ def test_einsum_rejects_empty_operands_and_mixed_3op_complex_tensor():
     assert torch.allclose(complex_utils.einsum("ij,jk,kl->il", [a, b, c]), expected3)
 
     ct = ComplexTensor(torch.randn(2, 2), torch.randn(2, 2))
-    with pytest.raises(ValueError, match="0 or More than 2 operands"):
-        complex_utils.einsum("ij,jk,kl->il", [a, ct, ct])
-    with pytest.raises(ValueError, match="0 or More than 2 operands"):
-        complex_utils.einsum("ij,jk,kl->il", [ct, a, ct])
+    native = torch.complex(a, b)
+    for operands in ([ct, native, ct], [native, ct, ct]):
+        with pytest.raises(ValueError, match="ComplexTensor"):
+            complex_utils.einsum("ij,jk,kl->il", operands)
+
+
+@pytest.mark.parametrize("container", [list, tuple])
+def test_einsum_three_complex_tensor_operands_preserve_promotion(container):
+    ct = ComplexTensor(torch.tensor([1.0, 2.0]), torch.tensor([2.0, 3.0]))
+    wide = ComplexTensor(ct.real.double(), ct.imag.double())
+    result = complex_utils.einsum("i,i,i->i", container([wide, ct, ct]))
+    z = torch.complex(ct.real, ct.imag)
+    torch.testing.assert_close(torch.complex(result.real, result.imag), z.cdouble() * z * z)
+
+
+@pytest.mark.parametrize("real_index", [0, 1, 2])
+def test_einsum_complex_tensor_with_real_weights(real_index):
+    ct = ComplexTensor(torch.tensor([1.0, 2.0]), torch.tensor([2.0, 3.0]))
+    weights = torch.tensor([2.0, 3.0])
+    operands = [ct, ct]
+    operands.insert(real_index, weights)
+    z = torch.complex(ct.real, ct.imag)
+    for result in (
+        complex_utils.einsum("i,i,i->i", operands),
+        complex_utils.einsum("i,i,i->i", *operands),
+    ):
+        torch.testing.assert_close(torch.complex(result.real, result.imag), z * z * weights)
 
 
 @pytest.mark.parametrize("container", [list, tuple])

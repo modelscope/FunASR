@@ -145,19 +145,14 @@ def einsum(equation, *operands):
     if len(operands) == 1:
         complex_module = FC if _is_complex_tensor(operands[0]) else torch
         return complex_module.einsum(equation, *operands)
-    elif len(operands) != 2:
-        has_ct = [_is_complex_tensor(op) for op in operands]
-        if all(has_ct):
-            if all(op.dtype == operands[0].dtype for op in operands[1:]):
-                return FC.einsum(equation, *operands)
-            raise ValueError("0 or More than 2 operands are not supported.")
-        if any(has_ct):
-            raise ValueError("0 or More than 2 operands are not supported.")
+    if any(_is_complex_tensor(op) for op in operands):
+        if any(is_torch_complex_tensor(op) for op in operands):
+            raise ValueError("Do not mix ComplexTensor and native complex tensors.")
+        return FC.einsum(equation, *operands)
+    if len(operands) != 2:
         return torch.einsum(equation, *operands)
     a, b = operands
-    if _is_complex_tensor(a) or _is_complex_tensor(b):
-        return FC.einsum(equation, a, b)
-    elif is_torch_1_9_plus and (torch.is_complex(a) or torch.is_complex(b)):
+    if is_torch_1_9_plus and (torch.is_complex(a) or torch.is_complex(b)):
         if not torch.is_complex(a):
             o_real = torch.einsum(equation, a, b.real)
             o_imag = torch.einsum(equation, a, b.imag)
