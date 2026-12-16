@@ -108,10 +108,11 @@ def test_homepage_surfaces_focused_repository_router_before_deployment_choice(
     assert selector
     assert router.get_text(' ', strip=True).find(heading) >= 0
     assert list(soup.select('section')).index(router) < list(soup.select('section')).index(selector)
-    assert tuple(link['href'] for link in router.select('a[href]')) == routes
+    assert tuple(link['href'] for link in router.select('.repository-router-links a[href]')) == routes[:4]
     entry = router.select_one('[data-jev-guides]')
-    assert entry.h3.get_text(strip=True) == 'Qwen-Audio-Jev'
-    assert [a['href'] for a in entry.select('a')] == list(routes[4:])
+    assert entry.h3.a.get_text(strip=True) == 'Qwen-Audio-Jev'
+    assert entry.h3.a['href'] == 'https://github.com/QwenAudio/Qwen-Audio-Jev'
+    assert [a['href'] for a in entry.select('.jev-guide-links a')] == list(routes[4:])
     for path in routes[4:6]:
         guide = read_soup(route_path(built_site, path))
         assert 'jev' in guide.select_one('.docs-article').get_text().lower()
