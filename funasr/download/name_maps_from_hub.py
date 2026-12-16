@@ -23,6 +23,7 @@ name_maps_hf = {
     "paraformer-zh": "funasr/paraformer-zh",
     "paraformer-en": "funasr/paraformer-en",
     "paraformer-zh-streaming": "funasr/paraformer-zh-streaming",
+    "iic/SenseVoiceSmall": "FunAudioLLM/SenseVoiceSmall",
     "fsmn-vad": "funasr/fsmn-vad",
     "ct-punc": "funasr/ct-punc",
     "ct-punc-c": "iic/punc_ct-transformer_zh-cn-common-vocab272727-pytorch",
