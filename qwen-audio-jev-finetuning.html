@@ -152,9 +152,9 @@ cd FunASR
 <p>Get the Jev source used by the trainer. You can also set <code>JEV_SOURCE</code> to an existing checkout at the revision below. Run the remaining blocks in the same shell.</p>
 <pre id="code-1"><code class="language-bash">git clone https://github.com/QwenAudio/Qwen-Audio-Jev.git ../Qwen-Audio-Jev
 export JEV_SOURCE="$(cd ../Qwen-Audio-Jev &amp;&amp; pwd)"
-git -C "$JEV_SOURCE" switch --detach 0f4e74c39c41905ad4e0fc46cd49df6b804f8515
+git -C "$JEV_SOURCE" switch --detach 7d5243230a4606effd69b42549402f3c1af38d80
 </code></pre>
-<p>Choose one data preparation block. Generate the tones below, or start with the six recordings in CSV, Fun-ASR-Nano indexes or a Hugging Face dataset. Each block sets <code>WORK</code> and training arguments.</p>
+<p>Choose one data preparation block. Generate the tones below, or start with the six recordings in CSV, labelled ChatML, Fun-ASR-Nano indexes or a Hugging Face dataset. Each block sets <code>WORK</code> and training arguments.</p>
 <h3 id="validate-the-data">Validate the data</h3>
 <p>The following CPU check runs before installing training dependencies or downloading weights. The generator creates one low and one high tone in each split, with different frequencies across splits. The trainer resolves audio paths relative to each manifest. Expect <code>{"status": "VALID", "active_heads": ["choice"]}</code>.</p>
 <pre id="code-2"><code class="language-bash">export RECIPE="$PWD/examples/qwen_audio_jev/finetune"
@@ -168,7 +168,7 @@ python "$RECIPE/train.py" "${args[@]}" --validate-only
 <p>Before training on your own calls, <a href="https://github.com/modelscope/FunASR/blob/main/examples/qwen_audio_jev/finetune/task-guide.md#check-for-shared-recordings-and-speakers">check for shared audio and speakers</a>. The <code>VALID</code> result above checks the schema, labels, paths and split IDs. Two different clips can still come from the same caller.</p>
 <p>If you have only a training pool, <a href="https://github.com/modelscope/FunASR/blob/main/examples/qwen_audio_jev/finetune/task-guide.md#hold-out-speakers-from-one-training-pool">hold out complete speakers</a> using <code>wav.scp</code> with <code>--utt2spk</code> or a Parquet speaker column. The example generates both manifests before the CPU check.</p>
 <h3 id="train-on-six-recordings-from-csv">Train on six recordings from CSV</h3>
-<p>Run this block from the FunASR root. The Jev checkout includes the audio, so validation needs no dataset or model download. The <a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/0f4e74c39c41905ad4e0fc46cd49df6b804f8515/finetune/commands-train.csv">training CSV</a> and <a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/0f4e74c39c41905ad4e0fc46cd49df6b804f8515/finetune/commands-validation.csv">validation CSV</a> each contain one recording of <code>down</code>, <code>go</code> and <code>up</code>. Each recording has a different speaker.</p>
+<p>Run this block from the FunASR root. The Jev checkout includes the audio, so validation needs no dataset or model download. The <a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/7d5243230a4606effd69b42549402f3c1af38d80/finetune/commands-train.csv">training CSV</a> and <a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/7d5243230a4606effd69b42549402f3c1af38d80/finetune/commands-validation.csv">validation CSV</a> each contain one recording of <code>down</code>, <code>go</code> and <code>up</code>. Each recording has a different speaker.</p>
 <pre id="code-3"><code class="language-bash">export RECIPE="$PWD/examples/qwen_audio_jev/finetune"
 mkdir -p runs
 export WORK="$(mktemp -d "$PWD/runs/jev-commands.XXXXXXXX")"
@@ -181,11 +181,29 @@ args=(--jev-source "$JEV_SOURCE" --train "$WORK/data/train.jsonl"
       --validation "$WORK/data/validation.jsonl")
 python "$RECIPE/train.py" "${args[@]}" --validate-only
 </code></pre>
-<p>Once you see <code>VALID</code> and <code>choice</code>, skip to “Install training dependencies and get the Tiny checkpoint” in the same shell. For <a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/0f4e74c39c41905ad4e0fc46cd49df6b804f8515/finetune/README.md#import-csv-data">your own CSV</a>, keep the <code>id,audio_0,target</code> columns. Relative audio paths start at the CSV directory.</p>
+<p>Once you see <code>VALID</code> and <code>choice</code>, skip to “Install training dependencies and get the Tiny checkpoint” in the same shell. For <a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/7d5243230a4606effd69b42549402f3c1af38d80/finetune/README.md#import-csv-data">your own CSV</a>, keep the <code>id,audio_0,target</code> columns. Relative audio paths start at the CSV directory.</p>
 <p>The validation clips cover only three of the 12 possible classes. Both checkpoints got all three right in our run. The nine absent classes each count as zero F1, giving a macro-F1 of 0.25. Use this example to check the workflow. Measuring an improvement requires a separate test set.</p>
+<h3 id="select-a-question-from-multi-question-chatml">Select a question from multi-question ChatML</h3>
+<p>If you imported multi-question data with an older reader, rebuild both manifests from the original labels. It could keep only the first question even when you gave the task a different name.</p>
+<p>For example, each recording might have a word classification and a word count. To train the count, use the same key <code>words</code> in <code>questions</code> and <code>answers</code> in both splits. With Score levels <code>["none", "one", "two or more"]</code>, one word has target <code>1</code>. See the <a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/7d5243230a4606effd69b42549402f3c1af38d80/finetune/README.md#select-a-question-from-labelled-chatml">complete ChatML example</a> for the message and audio fields.</p>
+<p>Place your labelled files in <code>annotations/train.jsonl</code> and <code>annotations/validation.jsonl</code> under the FunASR root. Recording paths are relative to each input file. Keep each speaker and all questions about a recording in one split. Install FFmpeg and replace <code>words</code> with your question ID. The <code>--task</code> argument names the dataset task.</p>
+<pre id="code-4"><code class="language-bash">export RECIPE="$PWD/examples/qwen_audio_jev/finetune"
+mkdir -p runs
+export WORK="$(mktemp -d "$PWD/runs/jev-chatml.XXXXXXXX")"
+QUESTION_ID=words
+for split in train validation; do
+    PYTHONPATH="$JEV_SOURCE/src" python "$JEV_SOURCE/benchmark/prepare.py" \
+        --native "$PWD/annotations/$split.jsonl" --question-id "$QUESTION_ID" \
+        --task word_count --split "$split" --output "$WORK/data/$split.jsonl" || break
+done
+args=(--jev-source "$JEV_SOURCE" --train "$WORK/data/train.jsonl"
+      --validation "$WORK/data/validation.jsonl")
+python "$RECIPE/train.py" "${args[@]}" --validate-only
+</code></pre>
+<p>Expect <code>VALID</code> and <code>["score"]</code> for this example. Continue with the Tiny installation below. With <code>--trainable heads</code>, validation must exercise at least one head you train. A frozen classifier alone cannot tell which scoring checkpoint is better. This check compares head types only. Check the question, label meanings and candidate order yourself.</p>
 <h3 id="use-existing-fun-asr-nano-recordings">Use existing Fun-ASR-Nano recordings</h3>
 <p>To train on speech, run this block in the FunASR root after setting <code>JEV_SOURCE</code>. It reads the published Nano recording indexes and attaches an English or Chinese label to each utterance. It downloads 20 training clips and 10 validation clips on the first run. Some speakers occur in both splits. Use the example to exercise training and use speaker-disjoint splits to measure generalization to new speakers.</p>
-<pre id="code-4"><code class="language-bash">export RECIPE="$PWD/examples/qwen_audio_jev/finetune"
+<pre id="code-5"><code class="language-bash">export RECIPE="$PWD/examples/qwen_audio_jev/finetune"
 mkdir -p runs
 export WORK="$(mktemp -d "$PWD/runs/jev-nano.XXXXXXXX")"
 nano="$PWD/examples/industrial_data_pretraining/fun_asr_nano/data"
@@ -203,7 +221,7 @@ python "$RECIPE/train.py" "${args[@]}" --validate-only
 <p>For paired recordings, pass <code>--wav-scp reference.scp comparison.scp</code> and set <code>"audio_roles": ["reference", "comparison"]</code> in the request. Both entries for a pair share its trial ID. Choice targets are exact candidate names, Noul accepts probabilities in <code>[0, 1]</code>, and Score accepts fractional level indices from <code>0</code> through <code>K-1</code> for <code>K</code> levels. For a fixed classifier, reuse the same request template for training, validation and inference, including candidate order, descriptions and question ID. <a href="https://github.com/modelscope/FunASR/blob/main/examples/qwen_audio_jev/finetune/nano_language">Example request and labels</a></p>
 <h3 id="import-a-hugging-face-audio-dataset">Import a Hugging Face Audio dataset</h3>
 <p>Use this route for downloaded Parquet shards with one embedded recording per row. Prepare a shared Jev <code>request.json</code> containing your task, question and criteria in inference order, omitting <code>audio</code>. In the commands below, replace <code>id</code> and <code>label</code> with your top-level column names. Use <code>--audio-column</code> if the recording column is named something other than <code>audio</code>. Supply your training and validation shards separately.</p>
-<pre id="code-5"><code class="language-bash">export RECIPE="$PWD/examples/qwen_audio_jev/finetune"
+<pre id="code-6"><code class="language-bash">export RECIPE="$PWD/examples/qwen_audio_jev/finetune"
 export WORK="$PWD/runs/jev-parquet"
 python -m pip install pyarrow==24.0.0
 prep=(--jev-source "$JEV_SOURCE" --id-column id --target-column label --request request.json)
@@ -219,23 +237,23 @@ python "$RECIPE/train.py" "${args[@]}" --validate-only
 <p>For Choice, a Hugging Face <code>ClassLabel</code> maps through the names in each shard's metadata. For example, <a href="https://huggingface.co/datasets/PolyAI/minds14/tree/40ce77cb32a384e4d50a568e1ec39ac804019d33/en-US">MINDS-14 en-US</a> uses <code>--id-column path --target-column intent_class</code>; index 11 means <code>joint_account</code>. Plain text labels must already match a criterion. Noul and Score accept the same numeric targets as other Jev manifests. For path-only audio, use the recording indexes above. Once the checkpoint is installed, run <code>python "$RECIPE/train.py" "${args[@]}" --checkpoint "$JEV_CHECKPOINT" --check-inputs</code> to decode the recordings before training. <a href="https://huggingface.co/docs/datasets/audio_load">Hugging Face Audio features</a></p>
 <h3 id="install-training-dependencies-and-get-the-tiny-checkpoint">Install training dependencies and get the Tiny checkpoint</h3>
 <p>The Jev trainer uses FFmpeg from <code>PATH</code>. If your environment has no FFmpeg executable, install the optional binary with <code>python -m pip install imageio-ffmpeg==0.6.0</code>. Install matching PyTorch and torchaudio builds. For a Tiny CPU run on Linux, install the CPU wheels in a fresh environment and select the device for the commands below.</p>
-<pre id="code-6"><code class="language-bash">python -m pip install torch==2.10.0 torchaudio==2.10.0 --index-url https://download.pytorch.org/whl/cpu
+<pre id="code-7"><code class="language-bash">python -m pip install torch==2.10.0 torchaudio==2.10.0 --index-url https://download.pytorch.org/whl/cpu
 export JEV_TRAIN_DEVICE=cpu
 </code></pre>
 <p>On macOS, install the same versions from the default Python package index and set <code>JEV_TRAIN_DEVICE=cpu</code>. For a GPU run on Linux, install the CUDA pair for the available BF16-capable GPU and set <code>CUDA_VISIBLE_DEVICES=0</code>. The trainer defaults to CUDA. Then install the shared dependencies.</p>
-<pre id="code-7"><code class="language-bash">python -m pip install -e '.[train]' -r "$JEV_SOURCE/requirements/hf.txt" openai-whisper
+<pre id="code-8"><code class="language-bash">python -m pip install -e '.[train]' -r "$JEV_SOURCE/requirements/hf.txt" openai-whisper
 </code></pre>
 <p>Download the complete <a href="https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny/tree/63057b786f90c0faf5a98ffaa285e05c9bb76a5d">official Tiny snapshot</a>. The Hub reuses files in its local cache. If you already have the complete snapshot at this revision, set <code>JEV_CHECKPOINT</code> to its absolute path and skip the download block.</p>
-<pre id="code-8"><code class="language-bash">JEV_CHECKPOINT=$(python -c 'from huggingface_hub import snapshot_download; print(snapshot_download("FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny", revision="63057b786f90c0faf5a98ffaa285e05c9bb76a5d"))')
+<pre id="code-9"><code class="language-bash">JEV_CHECKPOINT=$(python -c 'from huggingface_hub import snapshot_download; print(snapshot_download("FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny", revision="63057b786f90c0faf5a98ffaa285e05c9bb76a5d"))')
 </code></pre>
 <p>Check the checkpoint and its task compatibility before starting the optimizer.</p>
-<pre id="code-9"><code class="language-bash">export JEV_CHECKPOINT
+<pre id="code-10"><code class="language-bash">export JEV_CHECKPOINT
 args+=(--checkpoint "$JEV_CHECKPOINT")
 python "$RECIPE/train.py" "${args[@]}" --validate-only
 </code></pre>
 <h2 id="train-resume-and-export">Train, resume and export</h2>
 <p>CPU training (<code>--device cpu</code>) loads Tiny in float32 and updates the decision heads selected by the training manifest. On GPU, Tiny and Base keep their existing BF16 training modes. Keep the same device for every epoch of a run.</p>
-<pre id="code-10"><code class="language-bash">args+=(--device "${JEV_TRAIN_DEVICE:-cuda}")
+<pre id="code-11"><code class="language-bash">args+=(--device "${JEV_TRAIN_DEVICE:-cuda}")
 python "$RECIPE/train.py" "${args[@]}" --trainable heads --output "$WORK/run" --epochs 1
 python "$RECIPE/train.py" "${args[@]}" --trainable heads --output "$WORK/run" --epochs 2 --resume
 python "$RECIPE/export.py" --run "$WORK/run" --weights model.pt.best --output "$WORK/export"
@@ -269,7 +287,7 @@ python "$RECIPE/export.py" --run "$WORK/run" --weights model.pt.best --output "$
 </table>
 <h2 id="export-one-lightweight-decision-head">Export one lightweight decision head</h2>
 <p>For a run trained with <code>--trainable heads</code> and exactly one active task, export the two tensors and a JSON descriptor together. The same method supports Choice, Noul and Score. The commands below load the head from the run above and score the first validation recording. Write its request beside the manifest so its audio paths resolve correctly.</p>
-<pre id="code-11"><code class="language-bash">python "$RECIPE/export.py" --run "$WORK/run" --weights model.pt.best \
+<pre id="code-12"><code class="language-bash">python "$RECIPE/export.py" --run "$WORK/run" --weights model.pt.best \
   --decision-head --output "$WORK/compact"
 python - "$WORK/data/validation.jsonl" &lt;&lt;'PY'
 import json
@@ -290,7 +308,7 @@ PYTHONPATH="$JEV_SOURCE/src" python -m qwen_audio_jev.cli --gpus 0 \
 <p>New single-task runs record the verified base receipt SHA-256 in <code>config.yaml</code>. Earlier runs require their original base files and <code>--base-receipt-sha256</code> from an independently recorded training revision. A missing training fingerprint or conflicting receipt stops the export. <code>--jev-source</code> can point to the SDK 0.3.0 checkout if the training source path is unavailable. Export publishes into a new directory only after both files pass SDK verification. An interrupted export can be retried at the same unused path.</p>
 <h2 id="calibrate-after-supervised-training">Calibrate after supervised training</h2>
 <p>Start from the exported supervised checkpoint. The <code>rlcd</code> objective uses the same labels and masks as SFT. Each question samples 32 decisions from one model forward, mixing in 5% uniform exploration. The example updates only the decision heads. Choose a learning rate and number of epochs on a separate validation set. <a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/2379a53f6a5fdb6923d1a557ffa0df808fd963b3/finetune/README.md#calibrate-a-supervised-checkpoint">Training objective and label conventions</a></p>
-<pre id="code-12"><code class="language-bash">rlcd=(--jev-source "$JEV_SOURCE" --checkpoint "$WORK/export" --objective rlcd
+<pre id="code-13"><code class="language-bash">rlcd=(--jev-source "$JEV_SOURCE" --checkpoint "$WORK/export" --objective rlcd
       --train "$WORK/data/train.jsonl" --validation "$WORK/data/validation.jsonl"
       --device "${JEV_TRAIN_DEVICE:-cuda}" --trainable heads --learning-rate 0.00005 --output "$WORK/rlcd")
 python "$RECIPE/train.py" "${rlcd[@]}" --epochs 1
@@ -300,7 +318,7 @@ python "$RECIPE/export.py" --run "$WORK/rlcd" --weights model.pt.best --output "
 <p>The training log reports a sampled policy-gradient loss that can be negative. Validation uses the exact Brier discrepancy, with an additional normalized ranked-probability term for Score. <code>model.pt.best</code> selects the lowest validation discrepancy. Keep the RLCD run directory to resume both the optimizer and the sampling sequence. To measure the effect, evaluate the SFT and RLCD exports on the same held-out recordings. Choice evaluation accepts <code>--choice-calibration</code> for Brier and expected calibration error alongside accuracy.</p>
 <h2 id="score-the-original-and-exported-models">Score the original and exported models</h2>
 <p>Use the same validation manifest for both checkpoints. The official benchmark writes predictions keyed by recording ID and a metrics report for each checkpoint. Use fresh filenames for a second run.</p>
-<pre id="code-13"><code class="language-bash">gpus=1; if [[ "${JEV_TRAIN_DEVICE:-cuda}" == cpu ]]; then gpus=0; fi
+<pre id="code-14"><code class="language-bash">gpus=1; if [[ "${JEV_TRAIN_DEVICE:-cuda}" == cpu ]]; then gpus=0; fi
 for tag in original tuned; do
   ckpt="$JEV_CHECKPOINT"
   if [[ "$tag" == tuned ]]; then ckpt="$WORK/export"; fi
@@ -310,7 +328,7 @@ for tag in original tuned; do
     --data "$WORK/data/validation.jsonl" --predictions "$WORK/$tag.predictions.jsonl" --output "$WORK/$tag.metrics.json"
 done
 </code></pre>
-<p>Read <code>records</code>, <code>accuracy</code> and <code>macro_f1</code> in the two <code>.metrics.json</code> files. In the generated tone example with the linked Tiny weights, both checkpoints classified the two clips correctly (accuracy and macro-F1 of 1.0). The per-clip probabilities changed after training. The tones check the training and export workflow. To measure performance on your task, use a separate test manifest with held-out speakers or recordings. <a href="https://github.com/modelscope/FunASR/blob/main/examples/qwen_audio_jev/finetune/task-guide.md">Label formats, training modes and task metrics</a></p>
+<p>For Score, compare <code>mae_normalized</code> and <code>rmse_normalized</code> in the two <code>.metrics.json</code> files. For Choice, read <code>records</code>, <code>accuracy</code> and <code>macro_f1</code> in the two <code>.metrics.json</code> files. In the generated tone example with the linked Tiny weights, both checkpoints classified the two clips correctly (accuracy and macro-F1 of 1.0). The per-clip probabilities changed after training. The tones check the training and export workflow. To measure performance on your task, use a separate test manifest with held-out speakers or recordings. <a href="https://github.com/modelscope/FunASR/blob/main/examples/qwen_audio_jev/finetune/task-guide.md">Label formats, training modes and task metrics</a></p>
 <h2 id="if-a-step-fails">If a step fails</h2>
 <table>
 <thead>
@@ -348,6 +366,7 @@ done
 <li><a href="#set-up-the-two-repositories-and-weights">Set up the two repositories and weights</a><ul>
 <li><a href="#validate-the-data">Validate the data</a></li>
 <li><a href="#train-on-six-recordings-from-csv">Train on six recordings from CSV</a></li>
+<li><a href="#select-a-question-from-multi-question-chatml">Select a question from multi-question ChatML</a></li>
 <li><a href="#use-existing-fun-asr-nano-recordings">Use existing Fun-ASR-Nano recordings</a></li>
 <li><a href="#import-a-hugging-face-audio-dataset">Import a Hugging Face Audio dataset</a></li>
 <li><a href="#install-training-dependencies-and-get-the-tiny-checkpoint">Install training dependencies and get the Tiny checkpoint</a></li>
