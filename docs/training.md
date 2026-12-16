@@ -73,19 +73,36 @@ Nano does not consume the plain Paraformer schema in its provided recipe. See th
 {"messages":[{"role":"system","content":"You are a helpful assistant."},{"role":"user","content":"语音转写：<|startofspeech|>!data/audio/utt001.wav<|endofspeech|>"},{"role":"assistant","content":"你好"}],"speech_length":198,"text_length":1}
 ```
 
-`messages` is a list of role/content dictionaries; assistant content is the target transcript. The [recipe converter](../examples/industrial_data_pretraining/fun_asr_nano/tools/scp2jsonl.py) pairs SCP/transcript lines in order, requires matching IDs, computes `speech_length = int((duration * 1000 - 25) // 10 + 1)`, and obtains `text_length` from `Qwen/Qwen3-0.6B` tokenization. It may fetch that tokenizer or URL audio. Line-count mismatches are only warnings, and bad pairs can be omitted: check the resulting counts and every error.
+The `assistant` message contains the reference transcript. The [Nano converter](../examples/industrial_data_pretraining/fun_asr_nano/tools/scp2jsonl.py) matches audio and transcripts by the unique ID in the first column. Both files must contain the same IDs. Blank lines are ignored. Transcript rows can be in any order, and the JSONL follows the audio list.
 
-Use your prepared inputs and output files rather than overwriting the shipped examples:
+The converter computes `speech_length = int((duration * 1000 - 25) // 10 + 1)` and counts transcript tokens with `Qwen/Qwen3-0.6B` for `text_length`. It may download the tokenizer and any audio referenced by URL.
+
+Prepare `train_wav.scp`, `train_text.txt`, `val_wav.scp` and `val_text.txt` under `data/list/`. **Use absolute paths for local recordings** because the training scripts run from the Nano directory. Start in the repository root and keep the same Bash session for both steps.
 
 ```bash
-python examples/industrial_data_pretraining/fun_asr_nano/tools/scp2jsonl.py \
-  ++scp_file=data/list/train_wav.scp \
-  ++transcript_file=data/list/train_text.txt \
-  ++jsonl_file=data/list/nano_train.jsonl
-python examples/industrial_data_pretraining/fun_asr_nano/tools/scp2jsonl.py \
-  ++scp_file=data/list/val_wav.scp \
-  ++transcript_file=data/list/val_text.txt \
-  ++jsonl_file=data/list/nano_val.jsonl
+nano=examples/industrial_data_pretraining/fun_asr_nano
+nano_ready=no
+prepare_nano() {
+  python "$nano/tools/scp2jsonl.py" \
+    ++scp_file="data/list/${1}_wav.scp" \
+    ++transcript_file="data/list/${1}_text.txt" \
+    ++jsonl_file="data/list/nano_${1}.jsonl"
+}
+prepare_nano train && prepare_nano val && nano_ready=yes
+```
+
+**Stop if either conversion fails.** Missing or duplicate IDs, malformed rows and unreadable audio cause an error. Each conversion replaces its own JSONL only on success. A previous file may still exist after a failure. Fix the input and rerun the entire preparation block.
+
+Check both record counts and a few audio and transcript pairs. The next block sets both absolute paths before changing directories. Run it as shown for standard fine-tuning. For LoRA, replace `bash finetune.sh` with `bash lora_finetune.sh`. Both scripts default to the bundled examples when the variables are unset.
+
+```bash
+(
+  test "$nano_ready" = yes || exit 1
+  export TRAIN_DATA="$PWD/data/list/nano_train.jsonl"
+  export VAL_DATA="$PWD/data/list/nano_val.jsonl"
+  cd "$nano" || exit 1
+  bash finetune.sh
+)
 ```
 
 ## Validate Small, Then Launch

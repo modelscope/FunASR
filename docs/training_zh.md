@@ -73,19 +73,36 @@ Nano 提供的 recipe 不使用普通 Paraformer 数据结构。实际文件见[
 {"messages":[{"role":"system","content":"You are a helpful assistant."},{"role":"user","content":"语音转写：<|startofspeech|>!data/audio/utt001.wav<|endofspeech|>"},{"role":"assistant","content":"你好"}],"speech_length":198,"text_length":1}
 ```
 
-`messages` 是 role/content 字典列表；assistant 内容为参考转写。[recipe 转换器](../examples/industrial_data_pretraining/fun_asr_nano/tools/scp2jsonl.py)按行配对 SCP 和文本并要求 ID 一致，计算 `speech_length = int((duration * 1000 - 25) // 10 + 1)`，用 `Qwen/Qwen3-0.6B` 分词得到 `text_length`。可能下载分词器或 URL 音频。行数不一致只会产生警告，错误样本可能被省略，必须核对输出数量和全部错误。
+`assistant` 消息保存参考转写。[Nano 转换工具](../examples/industrial_data_pretraining/fun_asr_nano/tools/scp2jsonl.py)按首列的唯一 ID 匹配录音与文本。两份清单的 ID 必须一一对应。工具会忽略空行，文本行可以打乱顺序，输出 JSONL 按音频清单的顺序排列。
 
-使用自己的输入输出文件，不要覆盖仓库示例：
+工具按 `speech_length = int((duration * 1000 - 25) // 10 + 1)` 计算帧数，用 `Qwen/Qwen3-0.6B` 对转写文本分词得到 `text_length`。转换时可能下载分词器和通过网址指定的音频。
+
+在 `data/list/` 下准备 `train_wav.scp`、`train_text.txt`、`val_wav.scp` 和 `val_text.txt`。训练脚本在 Nano 示例目录中运行，因此**本地录音请使用绝对路径**。从仓库根目录开始，在同一个 Bash 会话中完成以下两步。
 
 ```bash
-python examples/industrial_data_pretraining/fun_asr_nano/tools/scp2jsonl.py \
-  ++scp_file=data/list/train_wav.scp \
-  ++transcript_file=data/list/train_text.txt \
-  ++jsonl_file=data/list/nano_train.jsonl
-python examples/industrial_data_pretraining/fun_asr_nano/tools/scp2jsonl.py \
-  ++scp_file=data/list/val_wav.scp \
-  ++transcript_file=data/list/val_text.txt \
-  ++jsonl_file=data/list/nano_val.jsonl
+nano=examples/industrial_data_pretraining/fun_asr_nano
+nano_ready=no
+prepare_nano() {
+  python "$nano/tools/scp2jsonl.py" \
+    ++scp_file="data/list/${1}_wav.scp" \
+    ++transcript_file="data/list/${1}_text.txt" \
+    ++jsonl_file="data/list/nano_${1}.jsonl"
+}
+prepare_nano train && prepare_nano val && nano_ready=yes
+```
+
+**任一转换失败时，请停止训练流程。** 缺失或重复的 ID、格式错误的记录以及无法读取的音频都会导致转换报错。每次转换只在成功后替换对应的 JSONL，失败后可能仍有旧文件。请修正输入并重新运行整个准备代码块。
+
+核对两个数据集的记录数，并抽查音频和文本是否匹配。下方命令在切换目录前设置两个绝对路径，直接执行可启动普通微调。若要使用 LoRA，请将 `bash finetune.sh` 替换为 `bash lora_finetune.sh`。未设置这两个变量时，两种脚本默认使用仓库自带的样例。
+
+```bash
+(
+  test "$nano_ready" = yes || exit 1
+  export TRAIN_DATA="$PWD/data/list/nano_train.jsonl"
+  export VAL_DATA="$PWD/data/list/nano_val.jsonl"
+  cd "$nano" || exit 1
+  bash finetune.sh
+)
 ```
 
 ## 先做小规模验证
