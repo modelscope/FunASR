@@ -183,8 +183,10 @@ class ReferenceContracts(unittest.TestCase):
             for file in audio:
                 single = {**request, "audio": [file], "audio_roles": ["input"]}
                 self.assertLessEqual(check({**row, "request": single})["max_tokens"], processor.max_length)
-            with self.assertRaisesRegex(ValueError, r"validation.jsonl: validation example 'pair'.*sequence length"):
+            with self.assertRaisesRegex(ValueError, r"validation\.jsonl: validation example 'pair'") as error:
                 check(row)
+            self.assertIn(f"requires {report['max_tokens']} tokens", str(error.exception))
+            self.assertIn(f"max_length is {processor.max_length}", str(error.exception))
 
             processor.max_length = 2048
             stream = {"task": "noul", "question": "Is speech present?", "audio": audio[:1], "streaming": True}

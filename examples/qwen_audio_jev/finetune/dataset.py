@@ -31,7 +31,7 @@ class JevDataset:
         return {"rows": rows}
 
 
-def load_manifests(train_path, validation_path, *, variant=None):
+def load_manifests(train_path, validation_path, *, variant=None, trainable="heads"):
     """Read validated training and validation datasets and their active training heads."""
     train = JevDataset(train_path, is_training=True)
     validation = JevDataset(validation_path, is_training=False)
@@ -46,8 +46,18 @@ def load_manifests(train_path, validation_path, *, variant=None):
     overlap = next((row["id"] for row in validation if row["id"] in train_ids), None)
     if overlap is not None:
         raise ValueError(f"ID {overlap!r} occurs in both training and validation")
-    return train, validation, sorted({row["request"]["task"] for row in train})
+    heads = {row["request"]["task"] for row in train}
+    if trainable == "heads":
+        # With the shared layers frozen, an unrelated validation loss cannot
+        # distinguish checkpoints, even when the training loss is improving.
+        validation_heads = {row["request"]["task"] for row in validation}
+        if heads.isdisjoint(validation_heads):
+            raise ValueError(
+                f"--trainable heads updates {sorted(heads)}, but validation uses only frozen "
+                f"heads {sorted(validation_heads)}. Include a trained head in validation."
+            )
+    return train, validation, sorted(heads)
 
 
-def validate_manifests(train_path, validation_path, *, variant=None):
-    return load_manifests(train_path, validation_path, variant=variant)[2]
+def validate_manifests(train_path, validation_path, *, variant=None, trainable="heads"):
+    return load_manifests(train_path, validation_path, variant=variant, trainable=trainable)[2]
