@@ -281,6 +281,16 @@ class TestLoadAudioBytes(unittest.TestCase):
             actual.detach().cpu().numpy(), expected, atol=1e-6, rtol=0
         )
 
+    def test_empty_waveform_at_another_sample_rate_stays_empty(self):
+        backends = [None] if LOAD_UTILS.torchaudio is None else [LOAD_UTILS.torchaudio, None]
+        for torchaudio in backends:
+            with self.subTest(torchaudio=torchaudio is not None):
+                with mock.patch.object(LOAD_UTILS, "torchaudio", torchaudio):
+                    actual = LOAD_UTILS.load_audio_text_image_video(
+                        LOAD_UTILS.load_bytes(b""), fs=16000, audio_fs=8000
+                    )
+                self.assertEqual(tuple(actual.shape), (0,))
+
     def test_corrupt_container_error_is_actionable(self):
         corrupt_wav = b"RIFF\x10\x00\x00\x00WAVEbroken"
 
