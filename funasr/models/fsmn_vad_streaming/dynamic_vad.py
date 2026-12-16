@@ -58,7 +58,8 @@ class DynamicStreamingVAD:
         silence_schedule: 动态阈值配置表，格式为
             [(累积时长上限ms, 对应的静音阈值ms), ...]。
             当累积时长 <= 上限时，使用对应的静音阈值。
-            默认值适合实时对话场景。设为 None 禁用动态调整（使用固定阈值）。
+            省略或设为 None 时使用默认动态阈值表。
+            如需固定静音阈值，可传入单项表，例如 [(float("inf"), 800)]。
         sample_rate: 采样率，默认 16000。
 
     Example:
