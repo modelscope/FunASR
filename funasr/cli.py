@@ -8,6 +8,7 @@ import re
 import sys
 import time
 import unicodedata
+from contextlib import redirect_stdout
 
 MODEL_CONFIGS = {
     "sensevoice": {"model": "iic/SenseVoiceSmall", "vad_model": "fsmn-vad", "vad_kwargs": {"max_single_segment_time": 30000}},
@@ -643,7 +644,9 @@ def main():
     p.add_argument("--spk", action="store_true", help="Enable speaker diarization")
     p.add_argument("--hotwords", default=None, help="Comma-separated hotwords")
     p.add_argument("--verbose", "-v", action="store_true", help="Show loading/timing info on stderr")
-    p.add_argument("--version", action="version", version=f"%(prog)s {_get_version()}")
+    with redirect_stdout(sys.stderr):
+        version = _get_version()
+    p.add_argument("--version", action="version", version=f"%(prog)s {version}")
     args = p.parse_args()
 
     for audio_path in args.audio:
@@ -651,6 +654,13 @@ def main():
             print(f"Error: file not found: {audio_path}", file=sys.stderr)
             sys.exit(1)
 
+    # Keep dependency and model diagnostics out of the result stream.
+    output_stream = sys.stdout
+    with redirect_stdout(sys.stderr):
+        _transcribe(args, output_stream)
+
+
+def _transcribe(args, output_stream):
     if args.verbose:
         print(f"Loading model: {args.model} ...", file=sys.stderr)
 
@@ -752,7 +762,7 @@ def main():
             if args.verbose:
                 print(f"Written: {out_path}", file=sys.stderr)
         else:
-            print(output)
+            print(output, file=output_stream)
 
         if args.verbose:
             print(f"Done in {elapsed:.2f}s", file=sys.stderr)

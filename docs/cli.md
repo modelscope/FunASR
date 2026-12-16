@@ -51,13 +51,17 @@ removed, so this is not an emotion/event-tag output interface.
 funasr audio.wav -f text -o ./transcripts
 ```
 
-Without `-o`, the CLI prints results to stdout. `--verbose` adds CLI loading and
-timing messages to stderr; dependency/model logging may still appear on stdout.
-Use output files for automation that needs isolated payloads.
+Without `-o`, the CLI writes results to stdout. It directs Python diagnostics
+from model loading and transcription to stderr. `--verbose` adds loading and
+timing details there. Keep stderr separate when piping a result to another program.
+
+The pipe example below uses the latest source checkout. If FunASR 1.4.29
+prints a version line before the JSON, use the `-o` example to read the file instead.
 
 ### json
 
 ```bash
+funasr audio.wav --timestamps -f json | jq -r '.text'
 funasr audio.wav --timestamps -f json -o ./results
 jq '.text' ./results/audio.json
 ```

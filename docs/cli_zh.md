@@ -57,14 +57,19 @@ funasr --version
 funasr audio.wav -f text -o ./transcripts
 ```
 
-未指定 `-o` 时，CLI 将结果打印到标准输出。`--verbose` 将 CLI 的加载与计时信息写到
-标准错误；模型或依赖仍可能向标准输出打印日志。需要独立结果载荷的自动化应使用输出文件。
+未指定 `-o` 时，CLI 将转写结果写到标准输出，模型加载和转写期间的 Python 诊断信息
+写到标准错误。`--verbose` 会在标准错误中补充加载与计时信息。用管道处理结果时，
+请保持这两个输出流分离。
+
+下面的管道示例适用于最新源码。如果 FunASR 1.4.29 在 JSON 前打印版本号，
+请使用下方带 `-o` 的命令，再读取生成的文件。
 
 <span id="json"></span>
 
 ### 结构化结果
 
 ```bash
+funasr audio.wav --timestamps -f json | jq -r '.text'
 funasr audio.wav --timestamps -f json -o ./results
 jq '.text' ./results/audio.json
 ```

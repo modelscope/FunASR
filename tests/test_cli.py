@@ -1,4 +1,5 @@
 import io
+import json
 import sys
 import types
 from contextlib import redirect_stdout
@@ -78,6 +79,70 @@ def test_cli_rejects_invalid_audio_paths_before_loading_model(tmp_path, capsys, 
     assert capsys.readouterr().err == f"Error: file not found: {invalid_path}\n"
     model.assert_not_called()
     assert not out_dir.exists()
+
+
+@pytest.mark.parametrize("fmt", ["json", "text", "srt", "tsv"])
+@pytest.mark.parametrize("verbose", [False, True])
+def test_cli_reserves_stdout_for_results(tmp_path, monkeypatch, capsys, fmt, verbose):
+    audio = tmp_path / "audio.wav"
+    audio.touch()
+
+    class NoisyModel:
+        def __init__(self, **kwargs):
+            print("funasr version: fixture")
+
+        def generate(self, **kwargs):
+            print("inference diagnostic")
+            return [{"text": "hello", "timestamp": [[0, 1200]]}]
+
+    class Package:
+        @property
+        def __version__(self):
+            print("version lookup")
+            return "fixture"
+
+        @property
+        def AutoModel(self):
+            print("model import")
+            return NoisyModel
+
+    monkeypatch.setitem(sys.modules, "funasr", Package())
+    monkeypatch.setitem(sys.modules, "torch", types.SimpleNamespace())
+    argv = ["funasr", str(audio), "--device", "cpu", "--timestamps", "-f", fmt]
+    monkeypatch.setattr(sys, "argv", argv + (["--verbose"] if verbose else []))
+    cli.main()
+    out, err = capsys.readouterr()
+    if fmt == "json":
+        assert json.loads(out)["timestamps"] == [[0, 1200]]
+    else:
+        assert out == {
+            "text": "hello\n",
+            "srt": "1\n00:00:00,000 --> 00:00:01,200\nhello\n\n",
+            "tsv": "start\tend\ttext\n0.000\t0.000\thello\n",
+        }[fmt]
+    for message in ("version lookup", "model import", "funasr version: fixture", "inference diagnostic"):
+        assert message in err
+    assert ("Done in" in err) == verbose
+
+
+def test_cli_restores_stdout_when_inference_fails(tmp_path, monkeypatch, capsys):
+    audio = tmp_path / "audio.wav"
+    audio.touch()
+
+    class BrokenModel(DummyAutoModel):
+        def generate(self, **kwargs):
+            print("inference diagnostic")
+            raise RuntimeError("failure")
+
+    monkeypatch.setitem(sys.modules, "funasr", types.SimpleNamespace(AutoModel=BrokenModel))
+    monkeypatch.setitem(sys.modules, "torch", types.SimpleNamespace())
+    monkeypatch.setattr(sys, "argv", ["funasr", str(audio), "--device", "cpu", "-f", "json"])
+    with pytest.raises(RuntimeError, match="failure"):
+        cli.main()
+    print("restored")
+    out, err = capsys.readouterr()
+    assert out == "restored\n"
+    assert "inference diagnostic" in err
 
 
 def test_cli_passes_hub_to_auto_model(tmp_path):
