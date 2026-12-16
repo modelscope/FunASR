@@ -2,8 +2,10 @@ import hydra
 import json
 import os
 import threading
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import ThreadPoolExecutor
 from io import BytesIO
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Dict, Optional, Tuple
 from urllib.request import urlopen
 
@@ -65,6 +67,34 @@ class LineProcessor:
             return {"error": f"Error processing {wav_path}: {str(e)}"}
 
 
+def _read_manifest(path):
+    records = {}
+    with open(path, encoding="utf-8") as stream:
+        for number, line in enumerate(stream, 1):
+            fields = line.split(maxsplit=1)
+            if not fields:
+                continue
+            if len(fields) != 2:
+                raise ValueError(f"{path}:{number}: missing value for {fields[0]!r}")
+            utt = fields[0]
+            if utt in records:
+                raise ValueError(f"{path}:{number}: duplicate utterance ID {utt!r}")
+            records[utt] = line
+    if not records:
+        raise ValueError(f"{path}: no utterances")
+    return records
+
+
+def _pair_lines(scp_file, transcript_file):
+    audio = _read_manifest(scp_file)
+    text = _read_manifest(transcript_file)
+    for records, other, path in ((audio, text, transcript_file), (text, audio, scp_file)):
+        for utt in records:
+            if utt not in other:
+                raise ValueError(f"{path}: missing utterance ID {utt!r}")
+    return [(audio[utt], text[utt]) for utt in audio]
+
+
 @hydra.main(config_name=None, version_base=None)
 def main_hydra(cfg: DictConfig):
     def to_plain_list(cfg_item):
@@ -74,48 +104,44 @@ def main_hydra(cfg: DictConfig):
             return {k: to_plain_list(v) for k, v in cfg_item.items()}
         else:
             return cfg_item
-
     kwargs = to_plain_list(cfg)
     scp_file = kwargs["scp_file"]
     transcript_file = kwargs["transcript_file"]
     max_workers = kwargs.get("max_workers", os.cpu_count())
     jsonl_file = kwargs["jsonl_file"]
 
-    with open(scp_file, "r") as f1, open(transcript_file, "r") as f2:
-        scp_lines = f1.readlines()
-        transcript_lines = f2.readlines()
-
-    if len(scp_lines) != len(transcript_lines):
-        print(f"Warning: Line count mismatch - scp: {len(scp_lines)}, transcript: {len(transcript_lines)}")
+    output = Path(jsonl_file)
+    if output.resolve() in (Path(scp_file).resolve(), Path(transcript_file).resolve()):
+        raise ValueError("jsonl_file must differ from both input files")
+    data_pairs = _pair_lines(scp_file, transcript_file)
 
     tokenizer = AutoTokenizer.from_pretrained("Qwen/Qwen3-0.6B")
     processor = LineProcessor(tokenizer)
-
-    data_pairs = list(zip(scp_lines, transcript_lines))
 
     processed_count = 0
     failed_count = 0
     error_messages = []
 
-    with tqdm(total=len(data_pairs), desc="Processing") as pbar:
-        with ThreadPoolExecutor(max_workers=max_workers) as executor:
-            with open(jsonl_file, "w") as f_out:
-                futures = {executor.submit(processor.process_line, pair): i for i, pair in enumerate(data_pairs)}
-
-                for future in as_completed(futures):
-                    result = future.result()
-
+    with TemporaryDirectory(dir=output.parent) as temp_dir:
+        staged = Path(temp_dir) / "output.jsonl"
+        with staged.open("w", encoding="utf-8") as f_out, tqdm(
+            total=len(data_pairs), desc="Processing"
+        ) as pbar:
+            with ThreadPoolExecutor(max_workers=max_workers) as executor:
+                for result in executor.map(processor.process_line, data_pairs):
                     if result and "success" in result:
-                        with processor.lock:
-                            json.dump(result["success"], f_out, ensure_ascii=False)
-                            f_out.write("\n")
+                        json.dump(result["success"], f_out, ensure_ascii=False)
+                        f_out.write("\n")
                         processed_count += 1
-                    elif result and "error" in result:
+                    else:
                         failed_count += 1
-                        error_messages.append(result["error"])
-
+                        error_messages.append((result or {}).get("error", "Invalid record"))
                     pbar.update(1)
-                    pbar.set_postfix({"processed": processed_count, "failed": failed_count})
+                    pbar.set_postfix(
+                        {"processed": processed_count, "failed": failed_count}
+                    )
+        if not failed_count:
+            staged.replace(output)
 
     print(f"\nProcessing completed:")
     print(f"  Total lines: {len(data_pairs)}")
@@ -131,6 +157,9 @@ def main_hydra(cfg: DictConfig):
         for error in error_messages[:10]:
             print(f"  - {error}")
         print(f"  ... and {len(error_messages) - 10} more errors")
+
+    if failed_count:
+        raise ValueError(f"Conversion failed. {output} was not updated.")
 
 
 if __name__ == "__main__":
