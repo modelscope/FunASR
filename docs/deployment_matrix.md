@@ -35,6 +35,8 @@ Use the [Colab quickstart](../examples/colab/) when you want a browser-only smok
 
 Use the OpenAI-compatible API. It exposes `/v1/audio/transcriptions`, `/v1/models`, `/health`, and Swagger docs. Start with `sensevoice`, run `examples/openai_api/smoke_test.sh` or `examples/openai_api/smoke_test.py`, then connect existing SDK or HTTP clients using [client recipes](../examples/openai_api/CLIENTS.md) and [JavaScript/TypeScript recipes](../examples/openai_api/JAVASCRIPT.md). For browser upload or microphone demos, use the [Gradio browser demo](../examples/openai_api/GRADIO.md). For Dify, n8n, HTTP nodes, or webhook workers, follow the [workflow recipes](../examples/openai_api/WORKFLOWS.md). For API gateways, developer portals, and schema-driven imports, use the [OpenAPI spec](../examples/openai_api/OPENAPI.md). Before sharing the service, review the [security and gateway guide](../examples/openai_api/SECURITY.md).
 
+To transcribe a recording on a Linux CPU, follow the [Fun-ASR-Nano example for BentoML and OpenLLM](https://github.com/QwenAudio/Fun-ASR/tree/main/examples/bentoml). Start the local service, upload the sample with `curl` and check the English transcript.
+
 ### I already run Xinference
 
 Use Xinference when your stack already standardizes on its model registry,
