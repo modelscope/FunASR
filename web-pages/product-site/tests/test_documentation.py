@@ -1,5 +1,6 @@
 from pathlib import Path
 import ast
+import hashlib
 import json
 import re
 import shlex
@@ -65,6 +66,22 @@ def test_bilingual_docs_have_navigation_and_real_source_content(output):
         assert 'OpenMOSS' in moss.select_one('.docs-article').get_text()
         assert moss.select_one('.docs-article pre code')
         assert moss.select_one('[data-source-link]')['href'].endswith('.md')
+
+
+@pytest.mark.parametrize('prefix', ['', 'en/'])
+def test_jev_instrument_guide_serves_the_demo_recording_locally(output, prefix):
+    guide = output / prefix / 'docs/qwen-audio-jev.html'
+    article = BeautifulSoup(guide.read_text(), 'html.parser').select_one('.docs-article')
+    player = article.select_one('audio[controls][src]')
+    assert player and player['aria-label'] and 'autoplay' not in player.attrs
+    assert player['preload'] == 'none'
+    digest = '3663e6f8e84efd2f1d2feb0bc5d18cfa2646f0c0feaec2c00833a6eaf71df995'
+    assert player['src'] == f'/assets/audio/jev-instrument.{digest[:12]}.wav'
+    assert hashlib.sha256((output / player['src'][1:]).read_bytes()).hexdigest() == digest
+    assert article.select_one('a[download]')['href'] == player['src']
+    assert article.select_one('a[href="https://magenta.tensorflow.org/datasets/nsynth"]')
+    assert article.select_one('a[href="https://creativecommons.org/licenses/by/4.0/"]')
+    assert article.select_one('a[href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/examples/choice.json"]')
 
 
 @pytest.mark.parametrize(('language', 'prefix', 'source_suffix'), [('zh', '', '_zh'), ('en', 'en/', '')])
