@@ -106,6 +106,10 @@ def write_search_indexes(stage: Path) -> None:
         url = urlsplit(canonical['href']).path
         if url in {'/', '/en/'} or '/static/' in url or '/voice/' in url:
             continue
+        # An alias may sort before its canonical page and contain outdated instructions.
+        canonical_path = url + 'index.html' if url.endswith('/') else url
+        if f'/{path.relative_to(stage).as_posix()}' != canonical_path:
+            continue
         content = soup.select_one('.docs-article') or soup.select_one('main') or soup.select_one('article') or soup.body
         if content is None:
             continue

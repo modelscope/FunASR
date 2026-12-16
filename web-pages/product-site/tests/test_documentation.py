@@ -4,6 +4,7 @@ import json
 import re
 import shlex
 import sys
+import xml.etree.ElementTree as ET
 from urllib.parse import unquote, urlsplit
 
 from bs4 import BeautifulSoup
@@ -12,6 +13,7 @@ import pytest
 SITE_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(SITE_ROOT))
 from build import build
+from documentation import write_search_indexes
 
 
 @pytest.fixture(scope='module')
@@ -174,6 +176,33 @@ def test_deployment_limitations_use_short_heading_and_preserve_full_body(output)
             assert summary is not None, (language, entry['id'])
             assert summary.get_text() == expected, (language, entry['id'])
             assert not callout.select('.eyebrow')
+
+
+@pytest.mark.parametrize(('language', 'prefix'), [('zh', ''), ('en', 'en/')])
+def test_search_uses_canonical_content_even_when_an_alias_sorts_first(tmp_path, language, prefix):
+    route = f'/{prefix}deploy/llama-cpp.html'
+    for name, title in [('alias.html', 'Old'), ('deploy/llama-cpp.html', 'Current'), ('llama-cpp.html', 'Legacy')]:
+        page = tmp_path / prefix / name
+        page.parent.mkdir(parents=True, exist_ok=True)
+        page.write_text(
+            f'<link rel="canonical" href="https://www.funasr.com{route}">'
+            f'<h1>{title}</h1><main>{title} download</main>'
+        )
+
+    write_search_indexes(tmp_path)
+    rows = json.loads((tmp_path / f'search-{language}.json').read_text())
+    assert rows == [{'url': route, 'title': 'Current', 'text': 'Current download'}]
+
+
+def test_search_indexes_cover_each_non_homepage_sitemap_route_once(output):
+    sitemap = ET.parse(output / 'sitemap.xml')
+    routes = [urlsplit(loc.text).path for loc in sitemap.findall('.//{*}loc')]
+    for language, prefix in [('zh', ''), ('en', 'en/')]:
+        rows = json.loads((output / f'search-{language}.json').read_text())
+        expected = [url for url in routes if url not in ('/', '/en/')
+                    and url.startswith('/en/') == (language == 'en')]
+        assert f'/{prefix}docs/' in expected
+        assert sorted(row['url'] for row in rows) == sorted(expected)
 
 
 def test_search_index_is_bilingual_and_links_to_emitted_pages(output):
