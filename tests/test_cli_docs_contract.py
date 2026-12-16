@@ -193,6 +193,12 @@ def test_scoped_claims_and_required_boundaries(path):
         assert marker in text
 
 
+def test_timestamps_help_matches_json_contract(parser):
+    help_text = ' '.join(parser.format_help().split())
+    assert 'Include word-level timestamps' not in help_text
+    assert 'Retain available timestamps in JSON' in help_text
+
+
 def test_timestamps_flag_retains_existing_json_data_without_requesting_alignment(tmp_path, monkeypatch, capsys):
     audio = tmp_path / 'audio.wav'
     audio.write_bytes(b'fixture; no decoder invoked')
