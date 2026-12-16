@@ -70,7 +70,7 @@ def process_cardinal_1(instance: Instance) -> Instance:
     un_normalized = instance.un_normalized
     normalized = instance.normalized
     un_normalized = re.sub(r"[^0-9]", "", un_normalized)
-    normalized = re.sub(r"[^a-z ]", "", normalized)
+    normalized = re.sub(r"[^a-z\p{Hangul} ]", "", normalized)
     return Instance(
         token_type=instance.token_type, un_normalized=un_normalized, normalized=normalized
     )
