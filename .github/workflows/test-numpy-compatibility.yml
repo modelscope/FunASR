@@ -62,6 +62,7 @@ on:
       - "tests/test_stft.py"
       - "funasr/models/normalize/utterance_mvn.py"
       - "tests/test_utterance_mvn.py"
+      - "tests/test_fused_frontends.py"
       - "funasr/models/emotion2vec/**"
       - "funasr/models/campplus/**"
       - "funasr/models/sense_voice/model.py"
@@ -136,6 +137,7 @@ on:
       - "tests/test_stft.py"
       - "funasr/models/normalize/utterance_mvn.py"
       - "tests/test_utterance_mvn.py"
+      - "tests/test_fused_frontends.py"
       - "funasr/models/emotion2vec/**"
       - "funasr/models/campplus/**"
       - "funasr/models/sense_voice/model.py"
@@ -233,6 +235,7 @@ jobs:
             tests/test_modelscope_local_only.py \
             tests/test_misc_deep_update.py \
             tests/test_misc_deep_update_boundaries.py \
+            tests/test_fused_frontends.py \
             --junitxml=numpy-results.xml
       - uses: actions/upload-artifact@v4
         if: always()
