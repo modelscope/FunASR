@@ -622,7 +622,7 @@ def main():
                "  funasr audio.wav\n"
                "  funasr audio.wav --model sensevoice -f json\n"
                "  funasr audio.wav -f srt -o ./subs\n"
-               "  funasr audio.wav --spk --timestamps\n"
+               "  funasr audio.wav --spk --timestamps -f json\n"
                "  funasr audio.wav --hub hf --model fun-asr-nano\n",
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
@@ -639,7 +639,7 @@ def main():
         help="SRT cue grouping: readable (default) or raw model sentence boundaries",
     )
     p.add_argument("--output-dir", "-o", default=None, help="Write output files to directory")
-    p.add_argument("--timestamps", action="store_true", help="Include word-level timestamps")
+    p.add_argument("--timestamps", action="store_true", help="Retain available timestamps in JSON without requesting alignment")
     p.add_argument("--spk", action="store_true", help="Enable speaker diarization")
     p.add_argument("--hotwords", default=None, help="Comma-separated hotwords")
     p.add_argument("--verbose", "-v", action="store_true", help="Show loading/timing info on stderr")
