@@ -709,6 +709,26 @@ def test_partial_vllm_setup_is_not_cached_after_fallback_failure(monkeypatch):
     assert len([attempt for attempt in DummyAutoModel.attempts if attempt.get("model") == "fsmn-vad"]) == 2
 
 
+def test_custom_transcription_requires_model_path(monkeypatch):
+    module = load_server_app(monkeypatch)
+    install_dummy_funasr(monkeypatch)
+    app = module.create_app(device="cpu", preload_model="sensevoice")
+    transcribe = app.routes[("POST", "/v1/audio/transcriptions")]
+
+    listed = asyncio.run(app.routes[("GET", "/v1/models")]())
+    available = [item["id"] for item in listed["data"]]
+    assert "custom" not in available
+    with pytest.raises(module.HTTPException) as exc:
+        asyncio.run(
+            transcribe(
+                file=DummyUpload(), model="custom", language="ko", response_format="json", spk=False
+            )
+        )
+
+    assert exc.value.args[0] == 400
+    assert exc.value.args[1].endswith(", ".join(available))
+
+
 def test_custom_model_path_fallback_uses_empty_config_and_requested_hub(monkeypatch):
     module = load_server_app(monkeypatch)
     DummyAutoModel = install_dummy_funasr(monkeypatch)
