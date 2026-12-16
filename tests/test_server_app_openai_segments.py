@@ -667,6 +667,40 @@ def test_fun_asr_nano_reuses_fallback_after_vllm_failure(monkeypatch):
     assert len(nano_fallbacks) == 1
 
 
+@pytest.mark.parametrize(
+    "texts, expected",
+    [
+        (["Hello world.", "How are you?"], "Hello world. How are you?"),
+        (["안녕하세요.", "반갑습니다"], "안녕하세요. 반갑습니다"),
+        (["Привет", "как дела"], "Привет как дела"),
+        (["今天天气很好。", "我们出去玩吧"], "今天天气很好。我们出去玩吧"),
+        (["今天,", "我们用 iPhone"], "今天,我们用 iPhone"),
+        (["こんにちは", "元気ですか？"], "こんにちは元気ですか？"),
+        (["我用 iPhone", "打电话"], "我用 iPhone打电话"),
+        (["Hello.", "", "Bye."], "Hello. Bye."),
+    ],
+)
+def test_vllm_text_keeps_word_boundaries_between_vad_segments(monkeypatch, texts, expected):
+    module = load_server_app(monkeypatch)
+    DummyAutoModel = install_dummy_funasr(monkeypatch)
+    DummyVLLM = install_dummy_vllm(monkeypatch)
+    vad_segments = [[index * 1000, (index + 1) * 1000] for index in range(len(texts))]
+    monkeypatch.setattr(
+        DummyAutoModel, "generate", lambda self, **kwargs: [{"value": vad_segments}]
+    )
+    monkeypatch.setattr(
+        DummyVLLM, "generate", lambda self, inputs, **kwargs: [{"text": text} for text in texts]
+    )
+    monkeypatch.setattr(
+        module.sf,
+        "read",
+        lambda stream: (module.np.ones(16000 * len(texts), dtype=module.np.float32), 16000),
+    )
+    app = module.create_app(device="cuda", preload_model="fun-asr-nano", hub="ms")
+
+    assert transcribe_nano(app) == {"text": expected}
+
+
 def test_asr_endpoint_forwards_hotwords_to_fun_asr_nano_fallback(monkeypatch):
     module = load_server_app(monkeypatch)
     DummyAutoModel = install_dummy_funasr(monkeypatch)
