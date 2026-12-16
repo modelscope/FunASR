@@ -268,7 +268,8 @@ async def record_from_scp(chunk_begin, chunk_size, completion_queue):
             with open(wav_path, "rb") as f:
                 audio_bytes = f.read()
 
-        stride = int(60 * args.chunk_size[1] / args.chunk_interval / 1000 * sample_rate * 2)
+        # whole 16-bit samples: 60 ms at 11025 Hz is 661.5 samples, and the server rejects half of one
+        stride = int(60 * args.chunk_size[1] / args.chunk_interval / 1000 * sample_rate) * 2
         chunk_num = (len(audio_bytes) - 1) // stride + 1
 
         # send first control message
