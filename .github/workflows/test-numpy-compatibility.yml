@@ -61,6 +61,7 @@ on:
       - "funasr/frontends/**"
       - "tests/test_stft.py"
       - "funasr/models/normalize/utterance_mvn.py"
+      - "tests/test_complex_utils.py"
       - "tests/test_utterance_mvn.py"
       - "tests/test_fused_frontends.py"
       - "funasr/models/emotion2vec/**"
@@ -136,6 +137,7 @@ on:
       - "funasr/frontends/**"
       - "tests/test_stft.py"
       - "funasr/models/normalize/utterance_mvn.py"
+      - "tests/test_complex_utils.py"
       - "tests/test_utterance_mvn.py"
       - "tests/test_fused_frontends.py"
       - "funasr/models/emotion2vec/**"
@@ -195,6 +197,7 @@ jobs:
         run: |
           python -m pytest -q \
             tests/test_numpy_compatibility.py \
+            tests/test_complex_utils.py \
             tests/test_utterance_mvn.py \
             tests/test_stft.py \
             tests/test_numpy_cluster_compatibility.py \
