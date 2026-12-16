@@ -16,6 +16,9 @@
 | 中文转写与时间戳 | Paraformer | 离线模型与流式模型的推理契约不同。 |
 | 一次请求返回转写、时间戳和匿名说话人 | [MOSS-Transcribe-Diarize](https://huggingface.co/OpenMOSS-Team/MOSS-Transcribe-Diarize) | OpenMOSS 第三方模型；统一离线路径不需要外部 VAD 或说话人模型，不是已知人物识别。 |
 
+打开[韩语转写演示](https://huggingface.co/spaces/FunAudioLLM/Fun-ASR-Nano)，
+选择 **Korean · Fun-ASR-MLT-Nano** 自动载入示例录音，再点击 **Transcribe**。无需上传文件。
+
 具体场景参见[模型选择](../docs/model_selection_zh.md)，参数与返回值参见
 [SDK 参考](../docs/python_api_zh.md)，服务路径参见[部署矩阵](../docs/deployment_matrix_zh.md)。
 
