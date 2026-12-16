@@ -17,6 +17,10 @@ FunASR 工具包采用 [MIT 软件许可](../LICENSE)，模型权重的许可需
 ## 模型仓库
 这里我们提供了在不同数据集上预训练的模型。模型和数据集的详细信息可在 [ModelScope](https://www.modelscope.cn/models?page=1&tasks=auto-speech-recognition)中找到.
 
+### 音频判断
+
+[Qwen-Audio-3.1-Jev](https://modelscope.cn/models/FunAudioLLM/Qwen-Audio-3.1-Jev) 对整段音频做选择、二元判断或量表评分；较小的 [Qwen-Audio-3.1-Jev-Tiny](https://modelscope.cn/models/FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny) 也支持文件上的逐步判断。要文字请选下方的识别模型。[FunASR 源码示例](../examples/qwen_audio_jev/README_zh.md)。
+
 ### 语音识别模型
 #### Paraformer模型
 

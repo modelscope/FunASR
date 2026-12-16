@@ -75,6 +75,23 @@ def test_task_table_names_checkpoint_runtime_and_boundaries(name):
     assert all(len(row.find_all("td")) == 4 for row in table.select("tbody tr"))
 
 
+@pytest.mark.parametrize(("name", "cpu_scope", "cuda_scope"), [
+    ("README.md", "Tiny on CPU", "either model on CUDA"),
+    ("README_zh.md", "Tiny 可用 CPU", "两款均支持 CUDA"),
+    ("README_ja.md", "CPU は Tiny のみ", "CUDA は両モデル"),
+    ("README_ko.md", "CPU는 Tiny만", "CUDA는 두 모델 모두"),
+])
+def test_jev_selector_distinguishes_native_devices_from_vllm(name, cpu_scope, cuda_scope):
+    table = section(name, LANGUAGES[name][0]).find("table")
+    row, = [r for r in table.select("tbody tr") if "Qwen-Audio-Jev" in r.get_text()]
+    guide = "./examples/qwen_audio_jev/" + ("README_zh.md" if name == "README_zh.md" else "README.md")
+    sdk, = row.find_all("a", href=guide)
+    label = sdk.get_text(" ", strip=True)
+    assert cpu_scope in label and cuda_scope in label
+    batch, = row.find_all("a", href=guide + "#jev-vllm")
+    assert "vllm" in batch.get_text().lower() and "CPU" not in batch.get_text()
+
+
 @pytest.mark.parametrize("name", LANGUAGES)
 def test_benchmark_links_evidence_instead_of_generalizing_vendor_performance(name):
     body = section(name, LANGUAGES[name][1])
@@ -122,10 +139,41 @@ def test_model_zoo_retains_third_party_moss_and_recording_scope(name):
 
 
 @pytest.mark.parametrize("name", LANGUAGES)
-def test_news_stays_three_items_and_keeps_release_history(name):
+def test_news_highlights_features_and_links_release_history(name):
     body = section(name, LANGUAGES[name][2])
-    assert len(body.select("li")) == 3
+    items = body.select("li")
+    assert 1 <= len(items) <= 3
+    for item in items:
+        # Count visible text, not Markdown bullets: a continuation can hide a changelog.
+        assert len(item.get_text(" ", strip=True)) <= 240
+    assert not re.search(r"funasr\s*(?:==|v?\d+\.\d+\.\d+)|pip install", body.get_text(" "), re.I)
+    assert not any("/releases/tag/" in a["href"] for a in body.select("a[href]"))
     assert any(a.get("href") == "https://github.com/modelscope/FunASR/releases" for a in body.find_all("a"))
+
+
+@pytest.mark.parametrize("name", LANGUAGES)
+def test_jev_and_tiny_are_models_in_the_zoo_not_just_tutorial_links(name):
+    rows = section(name, LANGUAGES[name][3]).select("tr")
+    for model in ("Qwen-Audio-3.1-Jev", "Qwen-Audio-3.1-Jev-Tiny"):
+        row, = [r for r in rows if r.find("td") and r.td.get_text(strip=True) == model]
+        cells = row.find_all("td")
+        assert len(cells) == 5 and cells[1].get_text(strip=True)
+        links = {a["href"] for a in row.select("a[href]")}
+        assert f"https://huggingface.co/FunAudioLLM/{model}" in links
+        assert f"https://modelscope.cn/models/FunAudioLLM/{model}" in links
+
+
+@pytest.mark.parametrize(("file", "hub"), [
+    ("huggingface_models.md", "https://huggingface.co"),
+    ("modelscope_models.md", "https://modelscope.cn/models"),
+    ("modelscope_models_zh.md", "https://modelscope.cn/models"),
+])
+def test_jev_weight_catalogs_list_both_decision_checkpoints(file, hub):
+    title = "音频判断" if file.endswith("_zh.md") else "Audio decisions"
+    links = {a["href"] for a in section(f"model_zoo/{file}", title).select("a[href]")}
+    for name in ("Qwen-Audio-3.1-Jev", "Qwen-Audio-3.1-Jev-Tiny"):
+        assert f"{hub}/FunAudioLLM/{name}" in links
+    assert any("examples/qwen_audio_jev/" in href for href in links)
 
 
 @pytest.mark.parametrize("name", LANGUAGES)

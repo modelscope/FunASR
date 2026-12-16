@@ -21,6 +21,7 @@
 | Your task | Guide |
 | --- | --- |
 | Select a recipe, prepare data, train and evaluate | [Fine-tuning](training.md) / [中文](training_zh.md) |
+| Train an audio classifier on your own labels | [Qwen-Audio-Jev fine-tuning](../examples/qwen_audio_jev/finetune/README.md) / [中文](../examples/qwen_audio_jev/finetune/README_zh.md) |
 | Add a custom architecture to AutoModel | [Model registration](model_registration.md) / [中文](model_registration_zh.md) |
 | Locate supported checkpoints and individual licenses | [Model Zoo](../model_zoo/readme.md) / [中文](../model_zoo/readme_zh.md) |
 
@@ -29,11 +30,13 @@
 | Your task | Guide |
 | --- | --- |
 | Compare CPU, GPU, realtime and API runtimes | [Deployment matrix](deployment_matrix.md) / [中文](deployment_matrix_zh.md) |
+| Transcribe a WAV with an exported Paraformer graph in Python | [Local CPU example (`funasr-onnx`)](../runtime/python/onnxruntime/README.md#paraformer) |
 | Handle streaming speech boundaries and finalization | [Streaming VAD](streaming_vad.md) / [中文](streaming_vad_zh.md) |
 | Detect keywords and manage utterance-end KWS results | [Keyword spotting](keyword_spotting.md) / [中文](keyword_spotting_zh.md) |
 | Distinguish speaker vectors, anonymous labels and emotion tags | [Speakers and emotion tags](speaker_emotion.md) / [中文](speaker_emotion_zh.md) |
 | Transcribe and diarize with third-party MOSS | [MOSS](moss_transcribe_diarize.md) / [中文](moss_transcribe_diarize_zh.md) |
 | Accelerate with the FunASR vLLM split engine | [vLLM](vllm_guide.md) / [中文](vllm_guide_zh.md) |
+| Batch Qwen-Audio-Jev audio decisions on one GPU | [Jev vLLM setup and example](../examples/qwen_audio_jev/README.md#jev-vllm) / [中文](../examples/qwen_audio_jev/README_zh.md#jev-vllm) |
 | Evaluate official native vLLM serving | [Official checkpoint validation](vllm_official_native_validation.md) / [中文](vllm_official_native_validation_zh.md) |
 | Inspect the historical community native vLLM run (2026-08-13) | [Historical community record](vllm_native_funasr_validation.md) |
 | Deploy llama.cpp, TensorRT, Docker or Kubernetes | [Deployment manuals](https://www.funasr.com/en/deploy/) |

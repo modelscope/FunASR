@@ -11,6 +11,7 @@ import copy
 import librosa
 import numpy as np
 
+from ._export import load_auto_model
 from .utils.utils import (
     CharTokenizer,
     Hypothesis,
@@ -67,12 +68,7 @@ class Paraformer:
             model_file = os.path.join(model_dir, "model_quant.onnx")
         if not os.path.exists(model_file):
             print(".onnx does not exist, begin to export onnx")
-            try:
-                from funasr import AutoModel
-            except ImportError as e:
-                raise ImportError(
-                    "You are exporting onnx, please install funasr and try it again. To install funasr, you could:\n" "\npip3 install -U funasr\n" "For the users in China, you could install with the command:\n" "\npip3 install -U funasr -i https://mirror.sjtu.edu.cn/pypi/web/simple"
-                ) from e
+            AutoModel = load_auto_model()
 
             model = AutoModel(model=model_dir)
             model_dir = model.export(type="onnx", quantize=quantize, **kwargs)
@@ -131,10 +127,10 @@ class Paraformer:
                             pred = sentence_postprocess(pred)
                         asr_res.append({"preds": pred})
                 else:
-                    for pred, us_peaks_ in zip(preds, us_peaks):
+                    for pred, us_peaks_, feat_len in zip(preds, us_peaks, feats_len):
                         raw_tokens = pred
                         timestamp, timestamp_raw = time_stamp_lfr6_onnx(
-                            us_peaks_, copy.copy(raw_tokens)
+                            us_peaks_[: feat_len * 3], copy.copy(raw_tokens)
                         )
                         text_proc, timestamp_proc, _ = sentence_postprocess(
                             raw_tokens, timestamp_raw
@@ -296,12 +292,7 @@ class ContextualParaformer(Paraformer):
 
         if not (os.path.exists(model_eb_file) and os.path.exists(model_bb_file)):
             print(".onnx does not exist, begin to export onnx")
-            try:
-                from funasr import AutoModel
-            except ImportError as e:
-                raise ImportError(
-                    "You are exporting onnx, please install funasr and try it again. To install funasr, you could:\n" "\npip3 install -U funasr\n" "For the users in China, you could install with the command:\n" "\npip3 install -U funasr -i https://mirror.sjtu.edu.cn/pypi/web/simple"
-                ) from e
+            AutoModel = load_auto_model()
 
             model = AutoModel(model=model_dir)
             model_dir = model.export(type="onnx", quantize=quantize, **kwargs)
@@ -384,10 +375,10 @@ class ContextualParaformer(Paraformer):
                             pred = sentence_postprocess(pred)
                         asr_res.append({"preds": pred})
                 else:
-                    for pred, us_peaks_ in zip(preds, us_peaks):
+                    for pred, us_peaks_, feat_len in zip(preds, us_peaks, feats_len):
                         raw_tokens = pred
                         timestamp, timestamp_raw = time_stamp_lfr6_onnx(
-                            us_peaks_, copy.copy(raw_tokens)
+                            us_peaks_[: feat_len * 3], copy.copy(raw_tokens)
                         )
                         text_proc, timestamp_proc, _ = sentence_postprocess(
                             raw_tokens, timestamp_raw
@@ -407,7 +398,10 @@ class ContextualParaformer(Paraformer):
         return asr_res
 
     def proc_hotword(self, hotwords):
-        hotwords = hotwords.split(" ")
+        # Like the C++ runtime, skip empty hotwords and keep the first max_hotword_len
+        # characters of longer ones: the exported embedding model takes that many per hotword.
+        max_hotword_len = 10
+        hotwords = [hotword[:max_hotword_len] for hotword in hotwords.split()]
         hotwords_length = [len(i) - 1 for i in hotwords]
         hotwords_length.append(0)
         hotwords_length = np.array(hotwords_length)
@@ -428,7 +422,7 @@ class ContextualParaformer(Paraformer):
         hotword_int = [word_map(i) for i in hotwords]
 
         hotword_int.append(np.array([1]))
-        hotwords = pad_list(hotword_int, pad_value=0, max_len=10)
+        hotwords = pad_list(hotword_int, pad_value=0, max_len=max_hotword_len)
         
         return hotwords, hotwords_length
 

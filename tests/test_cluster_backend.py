@@ -218,3 +218,56 @@ def test_speaker_cap_preserves_labels_already_within_limit(labels):
     actual = ClusterBackend().merge_to_max_spks(labels, embeddings, 2)
 
     np.testing.assert_array_equal(actual, labels)
+
+
+@pytest.mark.parametrize("num_embeddings", [2, 12, 19])
+@pytest.mark.parametrize("as_tensor", [False, True])
+def test_known_speaker_count_is_honoured_for_short_inputs(num_embeddings, as_tensor):
+    backend = ClusterBackend()
+    expected = np.arange(num_embeddings) % 2
+    embeddings = np.eye(2, dtype=np.float32)[expected]
+    if as_tensor:
+        embeddings = torch.from_numpy(embeddings)
+
+    labels = backend(embeddings, oracle_num=2)
+
+    np.testing.assert_array_equal(labels[:, None] == labels, expected[:, None] == expected)
+
+
+@pytest.mark.parametrize("oracle_num", [None, 1])
+def test_short_inputs_without_multi_speaker_hint_stay_single_speaker(oracle_num):
+    backend = ClusterBackend()
+    embeddings = np.eye(2, dtype=np.float32)[np.arange(12) % 2]
+
+    labels = backend(embeddings, oracle_num=oracle_num)
+
+    np.testing.assert_array_equal(labels, np.zeros(12, dtype=int))
+
+
+def test_known_speaker_count_above_short_input_size_is_capped():
+    backend = ClusterBackend()
+    embeddings = np.eye(3, dtype=np.float32)
+
+    labels = backend(embeddings, oracle_num=5)
+
+    assert np.unique(labels).size == 3
+
+
+def test_known_speaker_count_for_short_bfloat16_tensor():
+    backend = ClusterBackend()
+    expected = np.arange(12) % 2
+    embeddings = torch.eye(2, dtype=torch.bfloat16)[torch.from_numpy(expected)]
+
+    labels = np.asarray(backend(embeddings, oracle_num=2))
+
+    np.testing.assert_array_equal(labels[:, None] == labels, expected[:, None] == expected)
+
+
+def test_known_speaker_count_for_short_tensor_requiring_grad():
+    backend = ClusterBackend()
+    expected = np.arange(12) % 2
+    embeddings = torch.eye(2)[torch.from_numpy(expected)].requires_grad_()
+
+    labels = np.asarray(backend(embeddings, oracle_num=2))
+
+    np.testing.assert_array_equal(labels[:, None] == labels, expected[:, None] == expected)

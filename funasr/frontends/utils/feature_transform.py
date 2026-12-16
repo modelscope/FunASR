@@ -231,12 +231,15 @@ class GlobalMVN(torch.nn.Module):
                 x: TODO.
                 ilens: TODO.
             """
+        mask = make_pad_mask(ilens, x, 1)
         if self.norm_means:
-            x += self.bias.type_as(x)
-            x.masked_fill(make_pad_mask(ilens, x, 1), 0.0)
+            x = x + self.bias.type_as(x)
+            x = x.masked_fill(mask, 0.0)
 
         if self.norm_vars:
-            x *= self.scale.type_as(x)
+            x = x * self.scale.type_as(x)
+            if not self.norm_means:
+                x = x.masked_fill(mask, 0.0)
         return x, ilens
 
 
@@ -289,24 +292,19 @@ def utterance_mvn(
         eps:
 
     """
+    mask = make_pad_mask(ilens, x, 1)
+    x = x.masked_fill(mask, 0.0)
     ilens_ = ilens.type_as(x)
     # mean: (B, D)
     mean = x.sum(dim=1) / ilens_[:, None]
+    centered = (x - mean[:, None, :]).masked_fill(mask, 0.0)
+    out = centered if norm_means else x
 
-    if norm_means:
-        x -= mean[:, None, :]
-        x_ = x
-    else:
-        x_ = x - mean[:, None, :]
-
-    # Zero padding
-    x_.masked_fill(make_pad_mask(ilens, x_, 1), 0.0)
     if norm_vars:
-        var = x_.pow(2).sum(dim=1) / ilens_[:, None]
+        var = centered.pow(2).sum(dim=1) / ilens_[:, None]
         var = torch.clamp(var, min=eps)
-        x /= var.sqrt()[:, None, :]
-        x_ = x
-    return x_, ilens
+        out = out / var.sqrt()[:, None, :]
+    return out, ilens
 
 
 def feature_transform_for(args, n_fft):

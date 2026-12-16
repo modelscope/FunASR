@@ -257,12 +257,22 @@ class ClusterBackend(torch.nn.Module):
         k = params["oracle_num"] if "oracle_num" in params else None
         assert len(X.shape) == 2, "modelscope error: the shape of input should be [N, C]"
         if X.shape[0] < 20:
+            # Too few embeddings to estimate the speaker count, but a known
+            # count can still be honoured with fixed-K clustering.
+            if k is not None and int(k) > 1 and X.shape[0] > 1:
+                if isinstance(X, torch.Tensor):
+                    X = X.detach().cpu()
+                    if X.dtype == torch.bfloat16:
+                        X = X.float()
+                return self.kmeans_cluster(X, min(int(k), X.shape[0]))
             return np.zeros(X.shape[0], dtype="int")
         if X.shape[0] < 2048:
             labels = self.spectral_cluster(X, k)
         elif k is not None:
             labels = self.kmeans_cluster(X, k)
         else:
+            if isinstance(X, torch.Tensor):
+                X = X.detach().cpu().numpy()
             labels = self.umap_hdbscan_cluster(X)
             labels = self.merge_to_max_spks(labels, X, self.spectral_cluster.max_num_spks)
 

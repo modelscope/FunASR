@@ -7,6 +7,29 @@ const viewports = [
   { name: 'wide', width: 1920, height: 1080 },
 ];
 
+for (const prefix of ['', '/en']) {
+  for (const width of [320, 1440]) {
+    test(`Jev tasks from ${prefix}/ at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      const row = page.locator('[data-jev-guides]');
+      for (const slug of ['qwen-audio-jev', 'qwen-audio-jev-finetuning']) {
+        await page.goto(`${prefix}/`);
+        await expect(row.getByRole('heading', { name: 'Qwen-Audio-Jev' })).toBeVisible();
+        const href = `${prefix}/docs/${slug}.html`;
+        await row.locator(`a[href="${href}"]`).click();
+        await expect(page).toHaveURL(new RegExp(`${href}$`));
+        await expect(page.locator('.docs-article')).toContainText('Jev');
+      }
+      await page.goto(`${prefix}/`);
+      await expect(row.getByRole('link', { name: /GitHub/ })).toHaveAttribute('href', /transcript-review\.md/);
+      const limit = page.locator('[data-result-limitation]');
+      await expect(limit).not.toHaveText('');
+      expect(await limit.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
+    });
+  }
+}
+
 for (const viewport of viewports) {
   test(`home layout is stable at ${viewport.name}`, async ({ page }, testInfo) => {
     await page.setViewportSize(viewport);

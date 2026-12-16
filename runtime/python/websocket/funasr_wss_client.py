@@ -207,15 +207,21 @@ async def record_from_scp(chunk_begin, chunk_size, completion_queue):
             with open(args.hotword, encoding="utf-8") as f_scp:
                 hot_lines = f_scp.readlines()
 
-            hot_list = []
+            # the protocol's {"hotword": weight} JSON object, as in record_microphone
+            fst_dict = {}
             for line in hot_lines:
                 words = line.strip().split()
                 if not words:
                     continue
-                # Python AutoModel: 用逗号分隔多个热词
-                hot_list.append(words[0])
+                if len(words) < 2:
+                    print("Please checkout format of hotwords")
+                    continue
+                try:
+                    fst_dict[" ".join(words[:-1])] = int(words[-1])
+                except ValueError:
+                    print("Please checkout format of hotwords")
 
-            hotword_msg = ",".join(hot_list)
+            hotword_msg = json.dumps(fst_dict, ensure_ascii=False)
         else:
             hotword_msg = args.hotword
 
@@ -231,10 +237,13 @@ async def record_from_scp(chunk_begin, chunk_size, completion_queue):
         wavs = wavs[chunk_begin: chunk_begin + chunk_size]
 
     for wav in wavs:
-        wav_splits = wav.strip().split()
-
-        wav_name = wav_splits[0] if len(wav_splits) > 1 else "demo"
-        wav_path = wav_splits[1] if len(wav_splits) > 1 else wav_splits[0]
+        if args.audio_in.endswith(".scp"):
+            fields = wav.strip().split(maxsplit=1)
+            if not fields:
+                raise ValueError("empty file entry in SCP manifest")
+            wav_name, wav_path = fields if len(fields) == 2 else ("demo", fields[0])
+        else:
+            wav_name, wav_path = "demo", wav
         if not len(wav_path.strip()) > 0:
             continue
 
@@ -244,6 +253,13 @@ async def record_from_scp(chunk_begin, chunk_size, completion_queue):
         elif wav_path.endswith(".wav"):
             import wave
             with wave.open(wav_path, "rb") as wav_file:
+                channels, width = wav_file.getnchannels(), wav_file.getsampwidth()
+                if channels != 1 or width != 2:
+                    raise ValueError(
+                        f"{wav_path}: expected mono 16-bit PCM WAV, got "
+                        f"{channels} channel(s), {width * 8}-bit; "
+                        "convert the file before sending it"
+                    )
                 sample_rate = wav_file.getframerate()
                 frames = wav_file.readframes(wav_file.getnframes())
                 audio_bytes = bytes(frames)
@@ -581,4 +597,6 @@ if __name__ == "__main__":
         for p in process_list:
             p.join()
 
+        if any(p.exitcode != 0 for p in process_list):
+            raise SystemExit(1)
         print("end")

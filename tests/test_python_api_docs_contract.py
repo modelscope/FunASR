@@ -1,10 +1,15 @@
 """Lightweight documentation contracts; no SDK import, network, or model weights."""
 
 import ast
+from contextlib import redirect_stderr
+import io
 from pathlib import Path
 import re
+import sys
+from tempfile import TemporaryDirectory
 import types
 import unittest
+from unittest.mock import Mock, patch
 from urllib.parse import unquote, urlsplit
 
 
@@ -62,6 +67,32 @@ class PythonApiDocsContract(unittest.TestCase):
 
     def test_translations_keep_identical_executable_examples(self):
         self.assertEqual(python_blocks(DOCS[0]), python_blocks(DOCS[1]))
+
+    def test_speaker_example_passes_count_only_to_generate(self):
+        with TemporaryDirectory() as folder:
+            root = Path(folder).resolve()
+            audio = root / "call.wav"
+            audio.touch()
+            args = ["speakers.py", *([str(root)] * 4), str(audio)]
+            for path in DOCS:
+                block, = [s for s in python_blocks(path) if "spk_model=" in s]
+                for extra, count in [([], None), (["--speakers", "2"], 2), (["--speakers", "0"], 0)]:
+                    model = Mock()
+                    model.return_value.generate.return_value = []
+                    sdk = types.SimpleNamespace(AutoModel=model)
+                    with self.subTest(doc=path.name, args=extra), patch.object(sys, "argv", args + extra), \
+                            patch.dict(sys.modules, {"funasr": sdk}), redirect_stderr(io.StringIO()):
+                        if count == 0:
+                            with self.assertRaises(SystemExit) as error:
+                                exec(block, {})
+                            self.assertEqual(error.exception.code, 2)
+                            model.assert_not_called()
+                            continue
+                        exec(block, {})
+                        self.assertEqual(model.call_args.kwargs["max_num_spks"], 5)
+                        self.assertNotIn("preset_spk_num", model.call_args.kwargs)
+                        model.return_value.generate.assert_called_once_with(
+                            input=str(audio), return_spk_res=True, preset_spk_num=count)
 
     def alignment_helper(self, path):
         blocks = [block for block in python_blocks(path)

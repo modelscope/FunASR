@@ -19,6 +19,10 @@ Start with [model selection](../docs/model_selection.md), the
 ## Model Zoo
 Here we provided several pretrained models on different datasets. The details of models and datasets can be found on [ModelScope](https://www.modelscope.cn/models?page=1&tasks=auto-speech-recognition).
 
+### Audio decisions
+
+[Qwen-Audio-3.1-Jev](https://modelscope.cn/models/FunAudioLLM/Qwen-Audio-3.1-Jev) chooses, judges or scores a whole clip. The smaller [Qwen-Audio-3.1-Jev-Tiny](https://modelscope.cn/models/FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny) can also return stepwise decisions on a file. For a transcript use an ASR model below. [FunASR source example](../examples/qwen_audio_jev/README.md).
+
 ### Speech Recognition
 #### Paraformer
 

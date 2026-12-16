@@ -25,7 +25,7 @@ def slice_padding_fbank(speech, speech_lengths, vad_segments):
     return feats_pad, speech_lengths_pad
 
 
-def slice_padding_audio_samples(speech, speech_lengths, vad_segments):
+def slice_padding_audio_samples(speech, speech_lengths, vad_segments, sample_rate=16000):
 
     """Slice audio into VAD segments with proper padding.
 
@@ -34,6 +34,7 @@ def slice_padding_audio_samples(speech, speech_lengths, vad_segments):
         speech_lengths (int): Total audio length.
         vad_segments (list): List of (segment_info, original_index) tuples,
             where segment_info is [start_ms, end_ms].
+        sample_rate (int): Rate in Hz of the supplied (already resampled) waveform.
 
     Returns:
         tuple: (speech_list, speech_lengths_list) - lists of numpy arrays and their lengths.
@@ -41,12 +42,11 @@ def slice_padding_audio_samples(speech, speech_lengths, vad_segments):
     speech_list = []
     speech_lengths_list = []
     for i, segment in enumerate(vad_segments):
-        bed_idx = int(segment[0][0] * 16)
-        end_idx = min(int(segment[0][1] * 16), speech_lengths)
+        bed_idx = int(segment[0][0] * sample_rate / 1000)
+        end_idx = min(int(segment[0][1] * sample_rate / 1000), speech_lengths)
         speech_i = speech[bed_idx:end_idx]
-        speech_lengths_i = end_idx - bed_idx
         speech_list.append(speech_i)
-        speech_lengths_list.append(speech_lengths_i)
+        speech_lengths_list.append(len(speech_i))
 
     return speech_list, speech_lengths_list
 

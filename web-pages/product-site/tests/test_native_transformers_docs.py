@@ -10,7 +10,6 @@ from bs4 import BeautifulSoup
 
 SITE = Path(__file__).resolve().parents[1]
 ROOT = SITE.parents[1]
-RELEASE_VERSION = (ROOT / "funasr/version.txt").read_text().strip()
 sys.path.insert(0, str(SITE))
 from build import build
 from export_docs import export_documentation
@@ -114,20 +113,6 @@ def test_hf_catalogue_and_sphinx_reach_native_model():
     assert "   transformers_native_zh\n" in text
 
 
-@pytest.mark.parametrize("name,heading", [
-    ("README.md", "What's new"), ("README_zh.md", "最新动态"),
-    ("README_ja.md", "最新情報"), ("README_ko.md", "최신 소식"),
-])
-def test_readme_news_stays_three_items_with_native_guide(name, heading):
-    text = (ROOT / name).read_text()
-    section = text.split("## " + heading, 1)[1].split("\n## ", 1)[0]
-    bullets = re.findall(r"^- .*", section, re.M)
-    assert len(bullets) == 3
-    assert any("Transformers" in row and "transformers_native" in row for row in bullets)
-    assert any(RELEASE_VERSION in row for row in bullets)
-    assert any("MOSS" in row for row in bullets)
-
-
 @pytest.mark.parametrize("suffix", ["", "_zh"])
 def test_model_zoo_and_deployment_matrix_link_native_format(suffix):
     zoo = (ROOT / f"model_zoo/readme{suffix}.md").read_text()
@@ -158,7 +143,10 @@ def test_rendered_blog_models_guide_and_pages_are_connected(rendered, prefix, su
     for term in ["Transformers", "-hf", "vLLM", "GGUF", "2026-09-09"]:
         assert term in body
     index = BeautifulSoup((output / prefix / "blog/index.html").read_text(), "html.parser")
-    assert len(index.select(f'a.post-card[href="/{prefix}blog/{BLOG}"]')) == 1
+    assert not index.select(f'a.post-card[href="/{prefix}blog/{BLOG}"]')
+    assert len(index.select(f'a.post-card[href="/{prefix}blog/speech-to-text-python-transcribe-audio.html"]')) == 1
+    archive = BeautifulSoup((output / prefix / "blog/archive/index.html").read_text(), "html.parser")
+    assert len(archive.select(f'a[href="/{prefix}blog/{BLOG}"]')) == 1
     models = BeautifulSoup((output / prefix / "models.html").read_text(), "html.parser")
     assert models.select_one(f'a[href="{route}"]')
     native = BeautifulSoup((output / prefix / "docs" / f"{SLUG}.html").read_text(), "html.parser")

@@ -6,6 +6,8 @@
 
 Use this guide for `from funasr import AutoModel`. For a packaged C++ service, start with [Docker and runtime images](./docker.md). After installation, continue to the [SDK tutorial](../tutorial/README.md).
 
+To batch Qwen-Audio-Jev decisions with `AutoModelVLLM`, use the [Jev Python 3.12 and vLLM setup](../../examples/qwen_audio_jev/README.md#jev-vllm).
+
 ## 1. Create an isolated environment
 
 The commands below use an already installed Python 3.11 interpreter. This is an environment example, not a promise that every model/backend supports every Python version. [setup.py](../../setup.py) declares `python_requires=">=3.7.0"`, but resolved dependencies and individual models can require newer Python. [pyproject.toml](../../pyproject.toml) defines the build backend, not a locked inference environment.

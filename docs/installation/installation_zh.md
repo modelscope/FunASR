@@ -6,6 +6,8 @@
 
 本页适用于 `from funasr import AutoModel`。需要打包好的 C++ 服务时，请先看 [Docker 与运行时镜像](./docker_zh.md)。安装完成后进入 [SDK 教程](../tutorial/README_zh.md)。
 
+使用 `AutoModelVLLM` 批量处理 Qwen-Audio-Jev 判断请求时，请按 [Jev 的 Python 3.12 与 vLLM 安装步骤](../../examples/qwen_audio_jev/README_zh.md#jev-vllm)准备环境。
+
 ## 1. 创建独立环境
 
 以下命令以已安装的 Python 3.11 为例，不表示所有模型或后端都支持所有 Python 版本。[setup.py](../../setup.py) 声明 `python_requires=">=3.7.0"`，但实际解析出的依赖和具体模型可能要求更高版本。[pyproject.toml](../../pyproject.toml) 定义构建后端，不是锁定的推理环境。

@@ -79,7 +79,7 @@ def test_compatibility_export_uses_canonical_docs_without_changing_api(tmp_path)
     (built / 'assets').mkdir()
     (built / 'assets/example.css').write_text('body { color: black; }')
     for prefix in ('', 'en/'):
-        (built / prefix / 'docs/quickstart.html').write_text('<html><head><link rel="canonical" href="https://www.funasr.com/docs/quickstart.html"><link rel="stylesheet" href="/assets/example.css"></head><body><a href="/docs/python-api.html">API</a><a href="#step">Step</a><h1 id="step">Guide</h1></body></html>')
+        (built / prefix / 'docs/quickstart.html').write_text('<html><head><link rel="canonical" href="https://www.funasr.com/docs/quickstart.html"><link rel="stylesheet" href="/assets/example.css"></head><body><a href="/docs/quickstart.html?v=1#step">Chinese tutorial</a><a href="/docs/python-api.html">API</a><a href="#step">Step</a><h1 id="step">Guide</h1></body></html>')
     output = tmp_path / 'pages'
     output.mkdir()
     (output / 'api.html').write_text('existing generated API')
@@ -88,6 +88,8 @@ def test_compatibility_export_uses_canonical_docs_without_changing_api(tmp_path)
         soup = BeautifulSoup((output / relative).read_text(), 'html.parser')
         assert soup.select_one('a[href="https://www.funasr.com/docs/python-api.html"]')
         assert soup.select_one('a[href="#step"]')
+        translated = 'tutorial.html' if relative.startswith('zh/') else 'zh/tutorial.html'
+        assert soup.select_one(f'a[href="{translated}?v=1#step"]')
         asset = soup.select_one('link[rel="stylesheet"]')['href']
         assert not asset.startswith(('/', 'http'))
         assert ((output / relative).parent / asset).read_text() == 'body { color: black; }'

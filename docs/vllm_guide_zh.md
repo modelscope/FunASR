@@ -34,6 +34,8 @@
 
 ## 1. 安装与环境
 
+使用 Jev 或 Jev-Tiny 时，请按 [Jev 环境与批量推理示例](../examples/qwen_audio_jev/README_zh.md#jev-vllm)安装音频判断所需的 FunASR worker 插件和 Jev SDK。下文的安装命令用于 Nano 语音转写示例。
+
 本指南的 SDK、离线与 WebSocket 服务使用 **FunASR 拆分引擎**；不要把它的环境与下文原生 `vllm serve` 的验证环境混用。先选定 vLLM 版本和对应的 GPU wheel，再在独立虚拟环境中安装。`nvidia-smi` 的 CUDA 数字是驱动支持的上限，不是已安装的 CUDA runtime，也不能仅凭“12.x / 13.x”判断 wheel 是否兼容。
 
 下面以拆分引擎使用过的 `vllm==0.19.1` 和固定 FunASR 源码为起点。它固定了两个项目的版本，但**不是完整依赖锁文件，也不是所有 GPU 的干净安装验收**。GPU 构建与驱动要求请核对该版本的 [vLLM 安装文档](https://github.com/vllm-project/vllm/blob/v0.19.1/docs/getting_started/installation/gpu.md)。
@@ -62,12 +64,19 @@ python -m pip freeze > environment.txt
 #### A. FunASR 拆分引擎路径（本指南）
 
 请从 [ModelScope](https://modelscope.cn/models/FunAudioLLM/Fun-ASR-Nano-2512)
-或 [Hugging Face](https://huggingface.co/FunAudioLLM/Fun-ASR-Nano-2512)
-下载官方 `FunAudioLLM/Fun-ASR-Nano-2512`。当前 Hugging Face 的 `model.pt`
-CTC 权重不完整，因此仍可用于转写，但 FunASR 会禁用受影响的 CTC 路径，避免
-返回不可靠的时间戳或说话人分离结果。部署需要时间戳或说话人分离时，请使用
-ModelScope checkpoint；权重发布修复进度见 [#3496](https://github.com/modelscope/FunASR/issues/3496)。
-`Qwen3-0.6B/` 子目录按设计只保存 LLM 配置与 tokenizer，不是可以单独加载的权重目录。
+或 [Hugging Face](https://huggingface.co/FunAudioLLM/Fun-ASR-Nano-2512/tree/ed5c98c5b042d340472622e03ae56e40ff752bb2)
+下载原生模型 `FunAudioLLM/Fun-ASR-Nano-2512`。两处的 `model.pt` 都包含相同的
+86 个已训练 CTC 张量，用于对齐文本和音频。请下载完整模型，`Qwen3-0.6B/`
+子目录只包含语言模型配置和分词器。
+
+启动 vLLM 前，可先在 [Fun-ASR 仓库](https://github.com/QwenAudio/Fun-ASR)
+中使用当前的 `model.py` 运行 CPU 时间戳示例，从 `result[0]["timestamps"]`
+读取各个 token 的起止时间，单位为秒。如果只返回文本，请检查本地缓存或指定的
+模型版本是否仍在使用[旧权重](https://github.com/modelscope/FunASR/issues/3496)。
+可将上方链接中的 Hugging Face 版本下载到新目录，再把目录路径传给 `AutoModel` 的 `model` 参数。
+
+本次只更新了原生模型。单独发布的 Transformers 版本 `Fun-ASR-Nano-2512-hf`
+保持不变。路径 B 的官方 `Fun-ASR-Nano-2512-vllm` 接口仅提供转写。
 
 ```python
 from funasr.auto.auto_model_vllm import AutoModelVLLM
@@ -184,9 +193,12 @@ FunASR 的 vLLM 集成将 ASR 模型拆分为两部分独立运行：
 |------|---------|---------------|-----------|
 | **Fun-ASR-Nano** | Qwen3-0.6B | SenseVoice | 专用 split engine |
 | **GLM-ASR-Nano** | Llama-2B | Whisper-like | 专用 split engine |
+| **Qwen-Audio-Jev / Jev-Tiny** | Qwen3.5 MoE / 稠密 | Jev 音频编码器 | [单卡拆分引擎](../examples/qwen_audio_jev/README_zh.md#jev-vllm) |
 | LLMASR | Qwen/Vicuna | Whisper | ✓ |
 | Paraformer | 无 LLM | — | ✗ 非自回归 |
 | SenseVoice | 无 LLM | — | ✗ encoder-decoder |
+
+Jev 的 `AutoModelVLLM.generate` 接收判断请求字典。FunASR 对 vLLM 返回的隐藏状态应用 Choice、Noul（是/否）或 Score 输出头，每项结果包含请求的 `key` 和对应的 `decision`。Jev-Tiny 可返回文件中每个 160 ms 窗的判断。实时到达的波形可使用 [native 逐包会话](../examples/qwen_audio_jev/README_zh.md#jev-live)。
 
 ### 关键实现细节
 

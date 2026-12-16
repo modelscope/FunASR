@@ -65,6 +65,42 @@ def test_bilingual_docs_have_navigation_and_real_source_content(output):
         assert moss.select_one('[data-source-link]')['href'].endswith('.md')
 
 
+@pytest.mark.parametrize(('language', 'prefix', 'source_suffix'), [('zh', '', '_zh'), ('en', 'en/', '')])
+def test_jev_vllm_guide_is_searchable_from_the_model_and_engine_guides(output, language, prefix, source_suffix):
+    route = f'/{prefix}docs/qwen-audio-jev.html'
+    jev = BeautifulSoup((output / route.lstrip('/')).read_text(), 'html.parser')
+    assert jev.select_one('[data-source-link]')['href'].endswith(f'/examples/qwen_audio_jev/README{source_suffix}.md')
+    assert jev.select_one('.docs-article #jev-vllm')
+    demo = 'https://huggingface.co/spaces/FunAudioLLM/qwen-audio-jev?demo=tiny-instrument'
+    link = jev.select_one(f'.docs-article a[href="{demo}"]')
+    assert link and 'Decide with Tiny' in link.parent.get_text()
+    for slug in ('model-selection', 'vllm'):
+        page = BeautifulSoup((output / prefix / f'docs/{slug}.html').read_text(), 'html.parser')
+        assert page.select_one(f'.docs-article a[href="{route}#jev-vllm"]')
+    search = json.loads((output / f'search-{language}.json').read_text())
+    assert any(row['url'] == route and 'vLLM' in row['title'] for row in search)
+
+
+@pytest.mark.parametrize(('language', 'prefix'), [('zh', ''), ('en', 'en/')])
+def test_jev_finetuning_is_reachable_from_training_and_search(output, language, prefix):
+    route = f'/{prefix}docs/qwen-audio-jev-finetuning.html'
+    training = BeautifulSoup((output / prefix / 'docs/training.html').read_text(), 'html.parser')
+    assert training.select_one(f'.docs-article a[href="{route}"]')
+    recipe = BeautifulSoup((output / route.lstrip('/')).read_text(), 'html.parser')
+    assert recipe.select_one('.docs-article a[href$="/finetune/esc10.ipynb"]')
+    demo = 'https://huggingface.co/spaces/FunAudioLLM/qwen-audio-jev?demo=esc10-waves'
+    link = recipe.select_one(f'.docs-article a[href="{demo}"]')
+    assert link and 'Classify sound' in link.parent.get_text()
+    commands = '\n'.join(block.get_text() for block in recipe.select('.docs-article pre code'))
+    pin = re.search(r'switch --detach ([0-9a-f]{40})', commands)
+    assert pin and '--task speech_command --csv "$JEV_SOURCE/finetune/commands-$split.csv"' in commands
+    for split in ('train', 'validation'):
+        path = f'/blob/{pin.group(1)}/finetune/commands-{split}.csv'
+        assert recipe.select_one(f'.docs-article a[href$="{path}"]')
+    search = json.loads((output / f'search-{language}.json').read_text())
+    assert any(row['url'] == route for row in search)
+
+
 def test_official_native_record_has_local_language_links_and_search(output):
     for language, prefix, suffix in (('zh', '', '_zh'), ('en', 'en/', '')):
         route = '/' + prefix + 'docs/official-native-vllm.html'
@@ -220,6 +256,13 @@ def test_agent_guide_has_shared_sources_discovery_and_six_sections(output, langu
     page = BeautifulSoup(path.read_text(), 'html.parser')
     article = page.select_one('.docs-article')
     assert len(article.select('h2')) == 6
+    voice = article.find('h3', string=lambda value: value and 'Chatbox' in value)
+    assert voice is not None
+    setup = voice.find_next_sibling('ol')
+    assert setup is not None
+    for field in ('http://127.0.0.1:8000/v1', 'sensevoice', 'Speech recognition',
+                  'Correct recognition errors with AI'):
+        assert field in setup.get_text(' ', strip=True), (language, field)
     assert page.select_one('[data-source-link]')['href'].endswith(f'/docs/agent_integration{suffix}.md')
     links = {a['href'] for a in article.select('a[href]')}
     assert peer in links

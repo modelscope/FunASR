@@ -673,6 +673,10 @@ class AutoModel:
                 kwargs contains the resolved configuration.
         """
         assert "model" in kwargs
+        if kwargs["model"] == "Qwen-Audio-Jev":
+            if any(kwargs.get(name) for name in ("vad_model", "punc_model", "spk_model")):
+                raise ValueError("Qwen-Audio-Jev returns decisions and cannot use ASR postprocessors")
+            kwargs.setdefault("model_conf", {})
         # Silero VAD is loaded by its optional Python package rather than a
         # FunASR model repository. Supplying model_conf keeps it on the normal
         # AutoModel construction path while bypassing hub config resolution.
@@ -700,6 +704,9 @@ class AutoModel:
             or kwargs.get("ngpu", 1) == 0
         ):
             if kwargs.get("ngpu", 1) != 0:
+                if kwargs["model"] == "Qwen-Audio-Jev":
+                    raise ValueError(f"Requested device {device!r} is unavailable; "
+                                     "select device='cpu' explicitly for Jev-Tiny")
                 logging.warning(
                     "AutoModel: requested device '%s' is unavailable for model '%s'; "
                     "falling back to CPU. Check your PyTorch build and accelerator "
@@ -872,7 +879,9 @@ class AutoModel:
                 - batch_size_s (int): Dynamic batch total duration in seconds.
                 - is_final (bool): Last chunk flag for streaming mode.
                 - return_spk_res (bool): Return speaker diarization results.
-                - sentence_timestamp (bool): Return sentence-level timestamps.
+                - sentence_timestamp (bool or "vad"): Return sentence timestamps.
+                  Use "vad" without a punctuation model to retain VAD segments
+                  even when the recognizer also supplies token timestamps.
                 - use_itn (bool): Apply inverse text normalization (SenseVoice).
 
         Returns:
@@ -942,10 +951,25 @@ class AutoModel:
         # if kwargs.get("device", "cpu") == "cpu":
         #     batch_size = 1
 
-        key_list, data_list = prepare_data_iterator(
-            input, input_len=input_len, data_type=kwargs.get("data_type", None), key=key,
-            input_format=kwargs.get("input_format", "auto"),
-        )
+        if kwargs.get("model") == "Qwen-Audio-Jev":
+            if isinstance(batch_size, bool) or not isinstance(batch_size, (int, np.integer)) or batch_size <= 0:
+                raise ValueError("batch_size must be a positive integer")
+            batch_size = int(batch_size)
+            requests = input if isinstance(input, (list, tuple)) else [input]
+            if not requests or not all(isinstance(item, dict) for item in requests):
+                raise ValueError("Pass a Jev decision request dictionary or a nonempty list of dictionaries")
+            if key is None:
+                key_list, data_list = prepare_data_iterator(requests)
+            else:
+                keys = key if isinstance(key, (list, tuple)) else [key] * len(requests)
+                if len(keys) != len(requests) or not all(isinstance(k, str) and k for k in keys):
+                    raise ValueError("Expected a nonempty string key for each Jev request")
+                key_list, data_list = list(keys), requests
+        else:
+            key_list, data_list = prepare_data_iterator(
+                input, input_len=input_len, data_type=kwargs.get("data_type", None), key=key,
+                input_format=kwargs.get("input_format", "auto"),
+            )
 
         speed_stats = {}
         asr_result_list = []
@@ -983,7 +1007,9 @@ class AutoModel:
             speed_stats["extract_feat"] = meta_data.get("extract_feat", 0.0)
             speed_stats["forward"] = f"{time_escape:0.3f}"
             speed_stats["batch_size"] = f"{len(results)}"
-            speed_stats["rtf"] = f"{(time_escape) / batch_data_time:0.3f}"
+            # Input shorter than one feature frame reports zero speech time.
+            rtf = time_escape / batch_data_time if batch_data_time else float("nan")
+            speed_stats["rtf"] = f"{rtf:0.3f}"
             description = f"{speed_stats}, "
             if pbar:
                 pbar.update(end_idx - beg_idx)
@@ -998,7 +1024,8 @@ class AutoModel:
 
         if pbar:
             # pbar.update(1)
-            pbar.set_description(f"rtf_avg: {time_escape_total/time_speech_total:0.3f}")
+            rtf_avg = time_escape_total / time_speech_total if time_speech_total else float("nan")
+            pbar.set_description(f"rtf_avg: {rtf_avg:0.3f}")
 
         device = next(model.parameters()).device
         if device.type == "cuda":
@@ -1095,7 +1122,7 @@ class AutoModel:
 
             beg_idx = 0
             beg_asr_total = time.time()
-            time_speech_total_per_sample = speech_lengths / 16000
+            time_speech_total_per_sample = speech_lengths / fs
             time_speech_total_all_samples += time_speech_total_per_sample
 
             # pbar_sample = tqdm(colour="blue", total=n, dynamic_ncols=True)
@@ -1118,7 +1145,7 @@ class AutoModel:
                     continue
 
                 speech_j, speech_lengths_j = slice_padding_audio_samples(
-                    speech, speech_lengths, sorted_data[beg_idx:end_idx]
+                    speech, speech_lengths, sorted_data[beg_idx:end_idx], sample_rate=fs
                 )
                 results = self.inference(
                     speech_j, input_len=None, model=model, kwargs=kwargs, **{**cfg, "fs": fs}
@@ -1133,7 +1160,7 @@ class AutoModel:
                                 np.array(speech_j[_b]),
                             ]
                         ]
-                        segments = sv_chunk(vad_segments)
+                        segments = sv_chunk(vad_segments, fs=fs)
                         all_segments.extend(segments)
                         speech_b = [i[2] for i in segments]
                         spk_res = self.inference(
@@ -1217,6 +1244,19 @@ class AutoModel:
             return_raw_text = kwargs.get("return_raw_text", False)
             aligned_words = result.get("words")
             aligned_timestamps = result.get("timestamp")
+            # A text-only VAD chunk contributes no entries to the merged timing
+            # list. Even equal punctuation and timestamp counts can then put
+            # words (and speakers) in the wrong chunk. Ignore tag-only chunks.
+            partial_timing = (
+                isinstance(aligned_timestamps, list)
+                and bool(aligned_timestamps)
+                and "timestamps" not in result
+                and any(
+                    len(item.get("timestamp", [])) == 0
+                    and _join_vad_texts([item.get("text", "")])
+                    for item in restored_data
+                )
+            )
             aligned_word_text = None
             if (
                 isinstance(aligned_words, list)
@@ -1260,7 +1300,7 @@ class AutoModel:
             )
             sentence_timestamps = result.get("timestamp", [])
             punc_alignment_failed = False
-            if punc_res is not None:
+            if punc_res is not None and not partial_timing:
                 try:
                     punc_length = len(punc_array)
                 except TypeError:
@@ -1282,7 +1322,7 @@ class AutoModel:
                     punc_array = None
                     punc_alignment_failed = True
             surface_sentence_list = None
-            if aligned_word_text is not None and punc_array is not None:
+            if not partial_timing and aligned_word_text is not None and punc_array is not None:
                 surface_sentence_list = _timestamp_sentences_from_surface(
                     punc_input_text,
                     sentence_timestamps,
@@ -1291,13 +1331,19 @@ class AutoModel:
                     return_raw_text=return_raw_text,
                 )
 
+            use_vad_sentences = (
+                self.punc_model is None and kwargs.get("sentence_timestamp") == "vad"
+            )
             # speaker embedding cluster after resorted
             if self.spk_model is not None and kwargs.get("return_spk_res", True):
-                if raw_text is None and self.spk_mode == "punc_segment":
-                    logging.warning("punc_model is missing, falling back to vad_segment mode for speaker diarization.")
-                    self.spk_mode = "vad_segment"
-                elif raw_text is None:
-                    logging.error("Missing punc_model, which is required by spk_model.")
+                if partial_timing and self.spk_mode == "punc_segment":
+                    use_vad_sentences = True
+                if raw_text is None and not use_vad_sentences:
+                    if self.spk_mode == "punc_segment":
+                        logging.warning("punc_model is missing, falling back to vad_segment mode for speaker diarization.")
+                        self.spk_mode = "vad_segment"
+                    elif self.spk_mode != "vad_segment":
+                        logging.error("Missing punc_model, which is required by spk_model.")
                 all_segments = sorted(all_segments, key=lambda x: x[0])
                 spk_embedding = result["spk_embedding"]
                 labels = self.cb_model(
@@ -1316,10 +1362,15 @@ class AutoModel:
                     result["spk_embedding_center"] = spk_center
                 else:
                     sv_output = postprocess(all_segments, None, labels, spk_embedding_np)
-                if self.spk_mode == "punc_segment" and "timestamp" not in result and "timestamps" not in result:
+                if (
+                    not use_vad_sentences and self.spk_mode == "punc_segment"
+                    and "timestamp" not in result and "timestamps" not in result
+                ):
                     logging.warning("No timestamps in ASR result (e.g. SenseVoice), falling back to vad_segment mode for speaker diarization.")
                     self.spk_mode = "vad_segment"
-                if self.spk_mode == "vad_segment":  # recover sentence_list
+                if use_vad_sentences:
+                    sentence_list = _vad_segment_sentences(restored_data, vadsegments)
+                elif self.spk_mode == "vad_segment":  # recover sentence_list
                     sentence_list = []
                     for rest, vadsegment in zip(restored_data, vadsegments):
                         if "timestamp" in rest:
@@ -1330,7 +1381,7 @@ class AutoModel:
                                 for t in rest["timestamps"]
                             ]
                         else:
-                            logging.error("No timestamp found in ASR result. Speaker diarization relies on timestamps.")
+                            # This mode assigns speakers using VAD boundaries.
                             ts = []
                         sentence_list.append(
                             {
@@ -1374,7 +1425,9 @@ class AutoModel:
             elif kwargs.get("sentence_timestamp", False):
                 if not len(result["text"].strip()):
                     sentence_list = []
-                elif self.punc_model is None and punc_res is None and not sentence_timestamps:
+                elif partial_timing or use_vad_sentences or (
+                    self.punc_model is None and punc_res is None and not sentence_timestamps
+                ):
                     sentence_list = _vad_segment_sentences(restored_data, vadsegments)
                 elif punc_res is None:
                     logging.warning(

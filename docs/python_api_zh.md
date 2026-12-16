@@ -126,11 +126,15 @@ from pathlib import Path
 from funasr import AutoModel
 
 parser = argparse.ArgumentParser()
-for name in ("asr_dir", "vad_dir", "punc_dir", "spk_dir", "audio"):
+path_args = ("asr_dir", "vad_dir", "punc_dir", "spk_dir", "audio")
+for name in path_args:
     parser.add_argument(name)
+parser.add_argument("--speakers", type=int, help="Known number of speakers")
 args = parser.parse_args()
-paths = {name: Path(value).expanduser().resolve(strict=True)
-         for name, value in vars(args).items()}
+if args.speakers is not None and args.speakers < 1:
+    parser.error("--speakers must be a positive integer")
+paths = {name: Path(getattr(args, name)).expanduser().resolve(strict=True)
+         for name in path_args}
 if not all(paths[name].is_dir() for name in ("asr_dir", "vad_dir", "punc_dir", "spk_dir")):
     raise ValueError("All model arguments must be complete local directories")
 model = AutoModel(
@@ -143,7 +147,8 @@ model = AutoModel(
     device="cpu",
     disable_update=True,
 )
-for result in model.generate(input=str(paths["audio"]), return_spk_res=True):
+for result in model.generate(input=str(paths["audio"]), return_spk_res=True,
+                             preset_spk_num=args.speakers):
     print(result.get("text", ""))
     for sentence in result.get("sentence_info", []):
         print(sentence.get("start"), sentence.get("end"),
@@ -152,11 +157,29 @@ for result in model.generate(input=str(paths["audio"]), return_spk_res=True):
 
 配置 `vad_model` 后，包装层检测语音区域、按时长排序组批识别、恢复原始顺序，再将时间戳偏移到原始录音坐标。通用说话人聚类在这条 VAD 路径运行；只设置 `spk_model` 不会给直接推理增加说话人分离。`punc_segment` 依赖可用的标点和时间戳，缺少标点或时间戳字段可能使模式变为 `vad_segment`。VAD 边界是语音区域边界，不一定是说话人切换点。`spk=0` 等标签是本次结果内的匿名标签，不是已验证的身份，也不是跨录音稳定的 ID。
 
-`AutoModel(..., max_num_spks=5)` 将自动推断的人数限制为最多五人，并不强制分成五人。该顶层参数在构建时配置。声纹片段达到 2048 个时，UMAP/HDBSCAN 超出上限的簇按声纹中心余弦相似度合并；噪声标签保留，且不计入人数。默认上限为 15。上限低于实际人数时可能合并不同的人，应按录音设置。传入 `preset_spk_num` 时，已知人数的谱聚类或 KMeans 路径优先于此自动上限。
+`AutoModel(..., max_num_spks=5)` 将自动推断的人数限制为最多五人，默认上限为 15。声纹向量达到 2,048 条时，聚类后端按簇中心的余弦相似度合并超出上限的簇，并保留噪声标签。上限过低可能把不同的人合并到一起。传入 `preset_spk_num` 时，已知人数优先。
 
 在 `spk_kwargs` 或 `spk_kwargs["cb_kwargs"]` 内传入 `max_num_spks` 会抛出 `TypeError`；该参数只接受顶层入口。`merge_thr` 等其他聚类选项仍通过 `spk_kwargs["cb_kwargs"]` 配置。
 
 没有说话人模型而设置 `sentence_timestamp=True` 时，当前包装层可在标点和 token 时间戳均缺失，或标点与时间戳长度无法对齐时，返回按 VAD 区域对齐的句子记录。其他组合可能返回空的 `sentence_info`，包括已有时间戳但没有标点结果的情形。该开关不会创建强制对齐模型。
+
+### 为什么短对话只有一个说话人标签？
+
+如果确定有两个人说话，把上面的代码保存为 `speakers.py`，将五个路径换成本地模型目录和录音路径，加上 `--speakers 2`。省略这个选项时自动估计人数。
+
+```bash
+python speakers.py ./asr ./vad ./punc ./campp ./call.wav --speakers 2
+```
+
+脚本在这次 `generate()` 调用中传入 `preset_spk_num=2`。构建模型时把 `max_num_spks` 调成 2 只会限制自动估计的上限。当前源码的[聚类后端](../funasr/models/campplus/cluster_backend.py)按声纹向量条数选择方法。[CAM++](../funasr/models/campplus/utils.py) 在每个检测到的语音区域内按 1.5 秒的窗口、0.75 秒的步长切分。只看文件时长无法确定向量条数。
+
+| 声纹向量条数 | 自动估计 | 已知两人 |
+|---|---|---|
+| 2–19 | 归为一组 | K-means，K = 2 |
+| 20–2,047 | 用谱聚类估计人数 | 谱聚类，K = 2 |
+| 2,048 及以上 | UMAP 和 HDBSCAN | K-means，K = 2 |
+
+只有一条声纹向量时无法区分两个人。即使聚成两组，每句话也只会按累计重叠时长分配一个 `spk` 标签。如果整段对话只有一个标签，先检查句子的起止时间，看是否把两个人的话合在了一句里。使用旧版时，可核对[短录音人数提示修复](https://github.com/modelscope/FunASR/pull/4079)和[长录音 UMAP 0.6.0 兼容修复](https://github.com/modelscope/FunASR/pull/3909)。
 
 ### 返回字段
 
@@ -177,6 +200,8 @@ for result in model.generate(input=str(paths["audio"]), return_spk_res=True):
 ### 使用 SenseVoice 对齐结果
 
 在本工具包的 SenseVoice 路径中，通过 `generate()` 的 `output_timestamp=True` 请求对齐。应将返回的 `words` 与**毫秒**单位的 `timestamp` 配对。这些是模型的对齐单元：英文子词可能合并成词，其他语言则可能保留字符单元。原始富标签文本和 `rich_transcription_postprocess(text)` 都不能作为时间戳的逐字符索引；显示后处理和文本替换不会重新对齐音频。
+
+韩语中，SenseVoice 可能把一个以空格分隔的词拆成多个片段，例如 `접시의` 返回 `접`、`시`、`의`。向 `generate()` 传入 `merge_korean_subwords=True`，可将同一词内的韩文片段并入前一个韩文片段。合并后的单元保留第一个起始时间和最后一个结束时间。`▁` 标记、标点、数字和其他文字仍开始新单元，因此 `4위` 仍为 `4`、`위`。默认值为 `False`，保持上述单元不变。
 
 对含对齐字段的每个结果使用下面的辅助函数。长度检查避免静默截断；缺少字段时应由应用显式处理，不能编造时间戳。
 
@@ -258,7 +283,7 @@ for start in range(0, len(speech), stride):
 1. SDK 版本/commit、依赖版本与模型文件必须分别锁定。记录 ASR 及每个辅助模型的平台、完整模型 ID、解析后的上游版本、配置和权重哈希。别名或持续变化的 `master` 不是可复现的版本锁定。
 2. 通用 ModelScope 加载器会向快照下载器转发 `model_revision`。通用 Hugging Face 助手虽然接收该参数，当前实际调用却是 **`snapshot_download(model)`**，没有传入 `revision`、`local_files_only` 或 `check_latest`。不能宣称 `hub="hf", model_revision=...` 能锁定这条路径。有些适配器使用自己的加载逻辑，也要检查实际选用的适配器。
 3. 离线运行前，应在联网环境准备并验证完整本地快照，包括 tokenizer/前端文件、配置、权重、嵌套编码器/LLM 以及可选对齐器。为所有组件传入已存在的本地目录。本地路径绕过通用平台下载解析，但嵌套模型代码仍可能联网或缺少依赖，必须在实际网络限制下验证。
-4. `disable_update=True` 只跳过包更新检查。`check_latest=False` 不保证离线，这些通用下载助手也没有统一的 `local_files_only` 开关。URL 音频和 URL 热词仍需联网；已有缓存的模型别名也可能触发平台请求。
+4. `disable_update=True` 只跳过包更新检查。`check_latest=False` 不保证离线，这些通用下载助手也没有统一的 `local_files_only` 开关。URL 音频和 URL 热词仍需联网；已有缓存的模型别名也可能触发平台请求。 本版源码支持在后端进程中设置 `FUNASR_MODELSCOPE_LOCAL_ONLY=1`，让通用 ModelScope 加载器按模型 ID 或别名只读取缓存。请按实际使用的版本和缓存目录提前下载主模型及所有辅助模型，并配合 `disable_update=True` 使用。此设置不改变 Hugging Face、自定义适配器、远程代码和 URL 输入的行为。参见 [LocalAI 示例](localai_zh.md)中的双模型准备步骤和 1.4.29 适用方案。
 5. 除非审查过的模型代码确实需要，否则保持 `trust_remote_code=False`。ModelScope 通用加载器在信任开启时可以导入 `remote_code`，默认值为 `"model"`；两个通用平台加载器都可能在信任开启时安装模型的 `requirements.txt`，但代码导入行为并不相同。本地快照不等于安全代码。
 
 FunASR 软件采用 [MIT 许可证](../LICENSE)；模型权重、数据集、第三方适配器和依赖可能采用不同许可证。再分发或部署前，请检查具体模型自身的许可证和使用条件。
@@ -271,6 +296,7 @@ FunASR 软件采用 [MIT 许可证](../LICENSE)；模型权重、数据集、第
 | `funasr-server` | 打包的 [CLI](../funasr/bin/server.py) 创建[服务应用](../funasr/bin/_server_app.py)。`/v1/audio/transcriptions` 是 OpenAI 风格的语音接口子集；`/asr` 是另一个服务特有接口。表单参数、默认值、单位及说话人行为属于该服务，不属于 `generate()`。 |
 | OpenAI 兼容示例服务 | [示例服务](../examples/openai_api/server.py) 与打包服务不是同一实现。可查阅它的 [OpenAPI 说明](../examples/openai_api/OPENAPI_zh.md)、[客户端示例](../examples/openai_api/CLIENTS.md) 和[安全/网关指南](../examples/openai_api/SECURITY_zh.md)，再核对实际部署服务的 `/openapi.json`。不要假设二者默认值或响应字段相同。 |
 | vLLM | `AutoModelVLLM`、FunASR 模型专用服务与原生 `vllm serve` 是不同入口。SDK 的 `cache` 或一个 HTTP 转写端点，都不能证明兼容实时会话协议。按所选路线与 checkpoint 格式阅读 [vLLM 指南](vllm_guide_zh.md)。 |
+| Qwen-Audio-Jev 拆分引擎 | 向 `AutoModelVLLM.generate(inputs, key=..., jev_base_dir=...)` 传入判断请求字典或字典列表。每项结果包含 `key` 和 `decision`。[Jev 批量推理示例](../examples/qwen_audio_jev/README_zh.md#jev-vllm)演示如何读取 Choice 问题的答案。 |
 | llama.cpp / GGUF | 独立的 C++ 可执行程序与 GGUF 文件，不使用 Python `AutoModel` 的 kwargs 或结果结构。请参考[运行时指南](../runtime/llama.cpp/README.md)。仅有 VAD 不等于说话人分离。 |
 
 [Hydra 推理入口](../funasr/bin/inference.py) 从配置构建 `AutoModel` 后调用 `generate()`，不会把所有 CLI/配置项变成 HTTP 表单字段。开放服务前，应在相应边界落实鉴权、TLS、上传限制、超时及访问限制。OpenAI 客户端的占位 API key 不是访问控制。

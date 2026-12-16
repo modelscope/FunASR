@@ -59,6 +59,8 @@ def load_scp_as_dict(scp_path, value_type="str", kv_sep=" "):
         ret_dict = OrderedDict()
         for one_line in f.readlines():
             one_line = one_line.strip()
+            if not one_line:
+                continue
             pos = one_line.find(kv_sep)
             key, value = one_line[:pos], one_line[pos + 1 :]
             if value_type == "list":
@@ -79,6 +81,8 @@ def load_scp_as_list(scp_path, value_type="str", kv_sep=" "):
         ret_dict = []
         for one_line in f.readlines():
             one_line = one_line.strip()
+            if not one_line:
+                continue
             pos = one_line.find(kv_sep)
             key, value = one_line[:pos], one_line[pos + 1 :]
             if value_type == "list":
@@ -98,7 +102,7 @@ def deep_update(original, update):
         update (dict): Source dict with new values.
     """
     for key, value in update.items():
-        if isinstance(value, dict) and key in original:
+        if isinstance(value, dict) and isinstance(original.get(key), dict):
             if len(value) == 0:
                 original[key] = value
             deep_update(original[key], value)

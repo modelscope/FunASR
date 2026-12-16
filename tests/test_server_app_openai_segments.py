@@ -12,6 +12,11 @@ SERVICE_PATH = REPO_ROOT / "funasr" / "bin" / "_server_app.py"
 SERVER_CLI_PATH = REPO_ROOT / "funasr" / "bin" / "server.py"
 
 
+class PlainTextResponseStub:
+    def __init__(self, content=None):
+        self.content = content
+
+
 def load_server_app(monkeypatch):
     class DummyFastAPI:
         def __init__(self, *args, **kwargs):
@@ -57,6 +62,7 @@ def load_server_app(monkeypatch):
 
     responses_stub = types.ModuleType("fastapi.responses")
     responses_stub.JSONResponse = lambda content=None: content
+    responses_stub.PlainTextResponse = PlainTextResponseStub
 
     monkeypatch.setitem(sys.modules, "fastapi", fastapi_stub)
     monkeypatch.setitem(sys.modules, "fastapi.middleware", middleware_stub)
@@ -93,6 +99,7 @@ def install_dummy_funasr(
     class DummyAutoModel:
         instances = []
         attempts = []
+        generate_calls = []
 
         def __init__(self, **kwargs):
             self.__class__.attempts.append(kwargs)
@@ -104,6 +111,7 @@ def install_dummy_funasr(
             self.__class__.instances.append(kwargs)
 
         def generate(self, **kwargs):
+            self.__class__.generate_calls.append(kwargs)
             if self.kwargs.get("model") == "fsmn-vad":
                 return [{"value": [[0, 1000]]}]
             if generated_result is not None:
@@ -258,6 +266,28 @@ def test_n8n_whisper_model_alias_uses_preloaded_model(monkeypatch):
     assert [instance["model"] for instance in DummyAutoModel.instances] == [
         "iic/SenseVoiceSmall"
     ]
+
+
+def test_text_response_format_returns_plain_text(monkeypatch):
+    module = load_server_app(monkeypatch)
+    install_dummy_funasr(monkeypatch, generated_text='say "hi"')
+    monkeypatch.setattr(module.sf, "info", lambda path: types.SimpleNamespace(duration=1.25))
+    app = module.create_app(device="cpu", preload_model="sensevoice")
+    transcribe = app.routes[("POST", "/v1/audio/transcriptions")]
+
+    response = asyncio.run(
+        transcribe(
+            file=DummyUpload(),
+            model="sensevoice",
+            language=None,
+            response_format="text",
+            spk=False,
+        )
+    )
+
+    # OpenAI returns the bare transcript, not a JSON-encoded string.
+    assert isinstance(response, PlainTextResponseStub)
+    assert response.content == 'say "hi"'
 
 
 def test_openai_verbose_json_preserves_speaker_labels(monkeypatch):
@@ -635,6 +665,22 @@ def test_fun_asr_nano_reuses_fallback_after_vllm_failure(monkeypatch):
     ]
     assert len(DummyVLLM.calls) == 1
     assert len(nano_fallbacks) == 1
+
+
+def test_asr_endpoint_forwards_hotwords_to_fun_asr_nano_fallback(monkeypatch):
+    module = load_server_app(monkeypatch)
+    DummyAutoModel = install_dummy_funasr(monkeypatch)
+    install_dummy_vllm(monkeypatch, raise_on_load=True)
+    monkeypatch.setattr(module.sf, "info", lambda path: types.SimpleNamespace(duration=1.0))
+    app = module.create_app(device="cuda", preload_model="fun-asr-nano", hub="ms")
+    asr = app.routes[("POST", "/asr")]
+
+    asr_result = asyncio.run(
+        asr(file=DummyUpload(), language=None, hotwords="FunASR, 达摩院,", spk=False)
+    )
+
+    assert asr_result["text"] == "transcript"
+    assert DummyAutoModel.generate_calls[-1]["hotwords"] == ["FunASR", "达摩院"]
 
 
 def test_partial_vllm_setup_is_not_cached_after_fallback_failure(monkeypatch):

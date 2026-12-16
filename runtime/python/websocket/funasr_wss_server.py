@@ -45,7 +45,7 @@ parser.add_argument("--port", type=int, default=10095, required=False, help="grp
 parser.add_argument(
     "--asr_model",
     type=str,
-    default="iic/speech_paraformer-large-contextual_asr_nat-zh-cn-16k-common-vocab8404",
+    default="paraformer-zh",
     help="model from modelscope",
 )
 parser.add_argument("--asr_model_revision", type=str, default="v2.0.4", help="")
@@ -155,6 +155,42 @@ def _safe_int(v, default):
         return default
 
 
+# Sample rates the models are told about. AutoModel resamples PCM input from fs to
+# the model's rate; from these rates that is cheap, while an arbitrary value (0, a
+# negative or a rate such as 44101) would fail or build a very large resampling
+# kernel on every call. Any other audio_fs keeps the models at 16000 Hz, as before.
+MODEL_AUDIO_FS = (8000, 11025, 12000, 16000, 22050, 24000, 32000, 44100, 48000)
+
+
+def _model_audio_fs(audio_fs):
+    if audio_fs in MODEL_AUDIO_FS:
+        return audio_fs
+    print(
+        f"audio_fs {audio_fs} is not a supported sample rate; the models read the audio as 16000 Hz",
+        flush=True,
+    )
+    return 16000
+
+
+def _model_hotwords(hotwords):
+    """Turn protocol hotwords into the space-separated string AutoModel reads.
+
+    Clients send hotwords as a JSON object string with weights, such as
+    '{"阿里巴巴": 20, "通义实验室": 30}' (runtime/docs/websocket_protocol.md).
+    AutoModel splits a hotword string on whitespace and takes no weights, so
+    keep only the words, as the C++ server does for NN hotwords. Any other
+    value is returned unchanged.
+    """
+    if isinstance(hotwords, str):
+        try:
+            parsed = json.loads(hotwords)
+        except ValueError:
+            return hotwords
+        if isinstance(parsed, dict):
+            return " ".join(parsed)
+    return hotwords
+
+
 # ========= speaker db：加缓存，避免每段都读盘 =========
 _SPEAKER_DB_CACHE = {}
 _SPEAKER_DB_CACHE_TS = 0.0
@@ -235,8 +271,8 @@ from funasr import AutoModel  # noqa
 
 # ====== 离线 ASR ======
 model_asr = AutoModel(
-    model="paraformer-zh",
-    model_revision="v2.0.4",
+    model=args.asr_model,
+    model_revision=args.asr_model_revision,
     ngpu=args.ngpu,
     ncpu=args.ncpu,
     device=args.device,
@@ -344,7 +380,10 @@ async def ws_serve(websocket, path=None):
     if path is None:
         path = getattr(websocket, "path", None)
     frames = []
-    frames_asr = []
+    # Stream byte offset of frames[0]; VAD times map to offsets in this stream.
+    frames_offset = 0
+    # Stream byte offset where the open speech segment starts, or None.
+    segment_start = None
     frames_asr_online = []
     pending_offline_audio = []
     global websocket_users
@@ -353,11 +392,19 @@ async def ws_serve(websocket, path=None):
     websocket.status_dict_asr = {}  # hotword 等
     websocket.status_dict_asr_online = {"cache": {}, "is_final": False}
     websocket.status_dict_vad = {"cache": {}, "is_final": False}
+    # Every call names its sample rate, so one connection never reads its audio at
+    # another connection's rate through the shared models' settings.
+    websocket.model_audio_fs = 16000
+    for status in (
+        websocket.status_dict_asr,
+        websocket.status_dict_asr_online,
+        websocket.status_dict_vad,
+    ):
+        status["fs"] = websocket.model_audio_fs
     websocket.status_dict_punc = {"cache": {}}
 
     websocket.chunk_interval = 10
     websocket.vad_pre_idx = 0
-    speech_start = False
     speech_end_i = -1
     online_needs_finalization = False
     session_errors = []
@@ -376,6 +423,17 @@ async def ws_serve(websocket, path=None):
         print(f"[SAVE_OFFLINE_SEG] enabled, dir={websocket.offline_save_dir}")
 
     print("new user connected", flush=True)
+
+    def stream_offset(vad_ms):
+        """Byte offset of VAD time vad_ms in the mono 16-bit input stream."""
+        return int(round(vad_ms * websocket.audio_fs / 1000)) * 2
+
+    def stream_audio(start, end=None):
+        """Return input bytes [start, end) that are still buffered in frames."""
+        buffered = b"".join(frames)
+        lo = max(start - frames_offset, 0)
+        hi = len(buffered) if end is None else max(end - frames_offset, lo)
+        return buffered[lo:hi]
 
     def record_error(message):
         if message not in session_errors:
@@ -400,13 +458,15 @@ async def ws_serve(websocket, path=None):
         online_needs_finalization = False
 
     async def finish_input(send_end_ack):
-        nonlocal frames, frames_asr, frames_asr_online, pending_offline_audio
-        nonlocal speech_start, speech_end_i, online_needs_finalization
+        nonlocal frames, frames_offset, segment_start, frames_asr_online
+        nonlocal pending_offline_audio, speech_end_i, online_needs_finalization
 
         await finalize_online_segment()
 
         if websocket.mode in ("2pass", "offline"):
-            audio_in = b"".join(frames_asr)
+            audio_in = b""
+            if segment_start is not None:
+                audio_in = stream_audio(segment_start)
             if not audio_in:
                 audio_in = b"".join(pending_offline_audio)
 
@@ -433,10 +493,10 @@ async def ws_serve(websocket, path=None):
         errors = list(session_errors)
 
         frames = []
-        frames_asr = []
+        frames_offset = 0
+        segment_start = None
         frames_asr_online = []
         pending_offline_audio = []
-        speech_start = False
         speech_end_i = -1
         online_needs_finalization = False
         websocket.vad_pre_idx = 0
@@ -458,6 +518,65 @@ async def ws_serve(websocket, path=None):
             session_errors.clear()
         elif errors:
             raise RuntimeError("; ".join(errors))
+
+    async def close_segment(end, reason):
+        """Send input [segment_start, end) to the offline model and reset state.
+
+        end is a stream byte offset, or None for all buffered audio.
+        """
+        nonlocal segment_start, frames_asr_online, pending_offline_audio
+        nonlocal online_needs_finalization
+
+        await finalize_online_segment()
+
+        if websocket.mode in ("2pass", "offline"):
+            # Keep the unconfirmed remainder only at a duration split. A
+            # normal VAD end can precede silence in the very same packet.
+            remainder = []
+            if segment_start is not None:
+                audio_in = stream_audio(segment_start, end)
+                vad_opts = getattr(getattr(model_vad, "model", None), "vad_opts", None)
+                limit_ms = getattr(vad_opts, "max_single_segment_time", None)
+                if end is not None and limit_ms and end - segment_start >= stream_offset(limit_ms):
+                    # A later start takes precedence. At EOF this tail still
+                    # belongs to the stream even if no start was confirmed.
+                    tail = stream_audio(end)
+                    if tail:
+                        remainder.append(tail)
+            elif reason == "vad_end":
+                # An end without a start closes only the pending prefix.
+                pending = b"".join(pending_offline_audio)
+                pending_start = frames_offset + sum(map(len, frames)) - len(pending)
+                audio_in = pending[: max(0, end - pending_start)]
+            else:
+                audio_in = b""
+
+            # 保存 wav：放线程池，避免磁盘 IO 卡 loop
+            if websocket.save_offline_segments and audio_in:
+                try:
+                    await run_blocking(
+                        save_offline_wav_segment_sync,
+                        websocket,
+                        audio_in,
+                        reason,
+                        sem=SEM_WAV,
+                    )
+                except Exception as e:
+                    print("[SAVE_OFFLINE_SEG] async failed:", e)
+
+            if audio_in:
+                try:
+                    await async_asr(websocket, audio_in)
+                    pending_offline_audio = remainder
+                except Exception as e:
+                    print("error in asr offline:", e)
+                    record_error(f"offline inference failed: {e}")
+
+        segment_start = None
+        frames_asr_online = []
+        websocket.status_dict_asr_online["cache"] = {}
+        websocket.status_dict_asr_online["is_final"] = False
+        online_needs_finalization = False
 
     try:
         async for message in websocket:
@@ -502,10 +621,14 @@ async def ws_serve(websocket, path=None):
                     ]
 
                 if "hotwords" in messagejson:
-                    hotword_data = messagejson["hotwords"]
+                    hotword_data = _model_hotwords(messagejson["hotwords"])
                     websocket.status_dict_asr["hotword"] = hotword_data
                     websocket.status_dict_asr_online["hotword"] = hotword_data
                     print(f"热词已更新: {hotword_data}")
+
+                if isinstance(messagejson.get("itn"), bool):
+                    websocket.status_dict_asr["use_itn"] = messagejson["itn"]
+                    websocket.status_dict_asr_online["use_itn"] = messagejson["itn"]
 
                 if "mode" in messagejson:
                     requested_mode = messagejson["mode"]
@@ -517,6 +640,12 @@ async def ws_serve(websocket, path=None):
 
                 if "audio_fs" in messagejson:
                     websocket.audio_fs = _safe_int(messagejson["audio_fs"], 16000)
+                    # AutoModel reads PCM input at fs (16000 by default) and resamples it
+                    # to the model's rate, as the C++ servers do with audio_fs.
+                    websocket.model_audio_fs = _model_audio_fs(websocket.audio_fs)
+                    websocket.status_dict_vad["fs"] = websocket.model_audio_fs
+                    websocket.status_dict_asr_online["fs"] = websocket.model_audio_fs
+                    websocket.status_dict_asr["fs"] = websocket.model_audio_fs
 
                 if end_of_input:
                     await finish_input(send_end_ack=bool(messagejson.get("is_end")))
@@ -565,72 +694,46 @@ async def ws_serve(websocket, path=None):
                         record_error(f"online inference failed: {e}")
                 frames_asr_online = []
 
-            if speech_start:
-                frames_asr.append(pcm)
-
             # vad online
             try:
-                speech_start_i, speech_end_i = await async_vad(websocket, pcm)
+                boundaries = await async_vad(websocket, pcm)
             except Exception as e:
                 print("error in vad:", e)
                 record_error(f"vad inference failed: {e}")
-                speech_start_i, speech_end_i = -1, -1
-
-            if speech_start_i != -1:
-                speech_start = True
-                if duration_ms > 0:
-                    beg_bias = (websocket.vad_pre_idx - speech_start_i) // duration_ms
-                else:
-                    beg_bias = 0
-                frames_pre = frames[-beg_bias:] if beg_bias > 0 else []
-                frames_asr = []
-                frames_asr.extend(frames_pre)
+                boundaries = []
 
             # ========== 3) 2pass：离线阶段触发点 ==========
-            if (speech_end_i != -1) or (not websocket.is_speaking):
-                await finalize_online_segment()
-
-                if websocket.mode in ("2pass", "offline"):
-                    audio_in = b"".join(frames_asr)
-                    if not audio_in and speech_end_i != -1:
-                        audio_in = b"".join(pending_offline_audio)
-                    reason = "vad_end" if speech_end_i != -1 else "not_speaking"
-
-                    # 保存 wav：放线程池，避免磁盘 IO 卡 loop
-                    if websocket.save_offline_segments and audio_in:
-                        try:
-                            await run_blocking(
-                                save_offline_wav_segment_sync,
-                                websocket,
-                                audio_in,
-                                reason,
-                                sem=SEM_WAV,
-                            )
-                        except Exception as e:
-                            print("[SAVE_OFFLINE_SEG] async failed:", e)
-
-                    if audio_in:
-                        try:
-                            await async_asr(websocket, audio_in)
-                            pending_offline_audio = []
-                        except Exception as e:
-                            print("error in asr offline:", e)
-                            record_error(f"offline inference failed: {e}")
-
-                frames_asr = []
-                speech_start = False
-                frames_asr_online = []
-                websocket.status_dict_asr_online["cache"] = {}
-                websocket.status_dict_asr_online["is_final"] = False
-                online_needs_finalization = False
-                speech_end_i = -1
-
-                if not websocket.is_speaking:
-                    websocket.vad_pre_idx = 0
-                    frames = []
-                    websocket.status_dict_vad["cache"] = {}
+            # One chunk can carry several boundaries, e.g. the end of one segment
+            # and the start of the next, or two complete segments. Consume them
+            # in order and cut the audio at the sample each boundary names.
+            segment_closed = False
+            for kind, vad_ms in boundaries:
+                if kind == "start":
+                    segment_start = stream_offset(vad_ms)
                 else:
-                    frames = frames[-20:]
+                    await close_segment(stream_offset(vad_ms), "vad_end")
+                    segment_closed = True
+
+            if not websocket.is_speaking:
+                await close_segment(None, "not_speaking")
+                websocket.vad_pre_idx = 0
+                frames = []
+                frames_offset = 0
+                websocket.status_dict_vad["cache"] = {}
+            elif segment_closed:
+                # Keep a short history for a start reported in the past, but
+                # never drop audio of a segment that is still open.
+                keep = len(frames) - 20
+                if segment_start is not None:
+                    offset = frames_offset
+                    for index, frame in enumerate(frames):
+                        if offset + len(frame) > segment_start:
+                            keep = min(keep, index)
+                            break
+                        offset += len(frame)
+                for frame in frames[: max(keep, 0)]:
+                    frames_offset += len(frame)
+                frames = frames[max(keep, 0) :]
 
     except websockets.ConnectionClosed:
         print("ConnectionClosed...", websocket_users, flush=True)
@@ -660,20 +763,28 @@ async def async_vad(websocket, audio_in: bytes):
     # model_vad.generate 是阻塞的，必须 offload
     out = await run_blocking(_generate_sync, model_vad, audio_in, websocket.status_dict_vad, sem=SEM_VAD)
     segments_result = out[0].get("value", [])
-
-    speech_start = -1
-    speech_end = -1
-
-    if len(segments_result) == 0 or len(segments_result) > 1:
-        return speech_start, speech_end
-    if segments_result[0][0] != -1:
-        speech_start = segments_result[0][0]
-    if segments_result[0][1] != -1:
-        speech_end = segments_result[0][1]
-    return speech_start, speech_end
+    return _vad_boundaries(segments_result)
 
 
-def _sv_and_match_sync(audio_in: bytes, reload_sec: int):
+def _vad_boundaries(segments_result):
+    """List the speech boundaries of one chunk's streaming VAD output in order.
+
+    Each segment is ``[beg, end]`` in ms, with -1 for a boundary outside this
+    chunk. A chunk can hold several segments, e.g. ``[[-1, e1], [b2, -1]]`` when
+    the VAD splits a long utterance at ``max_single_segment_time``, or
+    ``[[-1, e1], [b2, e2]]`` when a large audio message holds two utterances.
+    Returns ``[("start", ms) | ("end", ms), ...]`` so no boundary is lost.
+    """
+    boundaries = []
+    for beg, end in segments_result:
+        if beg != -1:
+            boundaries.append(("start", beg))
+        if end != -1:
+            boundaries.append(("end", end))
+    return boundaries
+
+
+def _sv_and_match_sync(audio_in: bytes, reload_sec: int, fs: int = 16000):
     """
     同步执行：SV embedding + speaker_db 匹配
     返回 (spk_name, best_score)
@@ -681,7 +792,7 @@ def _sv_and_match_sync(audio_in: bytes, reload_sec: int):
     spk_name = "unknown"
     best_score = 0.0
 
-    sv_out = model_sv.generate(input=audio_in, embedding=True)[0]
+    sv_out = model_sv.generate(input=audio_in, embedding=True, fs=fs)[0]
     embedding = sv_out["spk_embedding"][0].cpu().numpy()
 
     now_ts = time.time()
@@ -738,6 +849,7 @@ async def async_asr(websocket, audio_in: bytes):
             _sv_and_match_sync,
             audio_in,
             int(args.speaker_db_reload_sec),
+            websocket.model_audio_fs,
             sem=SEM_SV,
         )
     except Exception as e:

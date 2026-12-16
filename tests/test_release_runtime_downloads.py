@@ -129,10 +129,8 @@ def test_release_on_tag_workflow_builds_and_uploads_python_packages():
     assert 'gzip -n' in workflow
     assert "funasr/version.txt" in workflow
     assert "github.ref_name" in workflow
-    assert "gh release upload" in workflow
-    assert "dist/funasr-*.whl" in workflow
-    assert "dist/funasr-*.tar.gz" in workflow
-    assert "--clobber" in workflow
+    assert 'python scripts/upload_release_packages.py "$GITHUB_REF_NAME"' in workflow
+    assert "--clobber" not in workflow
 
 
 @pytest.mark.parametrize("mutation", ("missing", "unexpected"))

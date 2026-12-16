@@ -50,6 +50,27 @@ Each stdout line is one JSON object:
 
 Use a timestamp-capable model to receive timestamp values. If a model returns no timestamp, or the native payload is empty, malformed, or not a JSON array, the corresponding field is `[]`.
 
+## Convert a single recording to SRT (no Python)
+
+If you already have one offline JSONL record with sentence times, use the
+[Node.js converter](../../examples/subtitle/sentence-srt.mjs). From the
+repository root in a POSIX shell, try the sample record below. This only
+needs Node.js 18 or later; it does not load a model or send audio anywhere.
+
+```sh
+work=$(mktemp -d)
+printf '%s\n' '{"key":"demo","mode":"offline","stamp_sents":[{"start":250,"end":1250,"text_seg":"Hello","punc":"!"}]}' > "$work/sample.jsonl"
+node examples/subtitle/sentence-srt.mjs "$work/sample.jsonl" demo
+```
+
+The output is cue 1, `00:00:00,250 --> 00:00:01,250`, and `Hello!`. For
+your own audio, replace the file and key with the JSONL produced by the
+offline binary above and its exact recording key. Success writes SRT to
+stdout (redirect to a **new** file to keep it). Invalid input exits 2 with
+a diagnostic on stderr and no partial subtitles. Empty sentence timing
+cannot be reconstructed just by pairing transcript characters with token
+timestamps. The example deliberately rejects multiple recordings.
+
 ## Streaming and batch behavior
 
 - JSON records are written only to stdout. Runtime diagnostics and existing progress logs remain on stderr.

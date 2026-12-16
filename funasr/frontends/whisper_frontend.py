@@ -123,11 +123,17 @@ class WhisperFrontend(nn.Module):
         feats_lens = []
         input = input.to(torch.float32)
         for i in range(batch_size):
+            input_len = input_lengths[i]
             if self.do_pad_trim:
                 feat = self.pad_or_trim(input[i], self.pad_samples)
+                input_len = (
+                    torch.clamp(input_len, max=self.pad_samples)
+                    if isinstance(input_len, torch.Tensor)
+                    else min(input_len, self.pad_samples)
+                )
             else:
                 feat = input[i]
-            feat, feat_len = self.log_mel_spectrogram(feat[None, :], input_lengths[0])
+            feat, feat_len = self.log_mel_spectrogram(feat[None, :], input_len)
             feats.append(feat[0])
             feats_lens.append(feat_len)
         feats_lens = torch.as_tensor(feats_lens)

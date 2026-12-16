@@ -1,0 +1,105 @@
+import pytest
+import torch
+from torch_complex.tensor import ComplexTensor
+
+from funasr.frontends.utils.stft import Stft
+
+
+@pytest.mark.parametrize("window", ["hann", "hamming", "povey", "POVEY", None])
+def test_stft_inverse_roundtrip_across_windows(window):
+    torch.manual_seed(0)
+    wavs = torch.randn(2, 1600)
+    ilens = torch.tensor([1600, 1600], dtype=torch.long)
+
+    stft = Stft(n_fft=512, win_length=400, hop_length=160, window=window)
+    spec, _ = stft(wavs, ilens)
+    rec, rec_lens = stft.inverse(spec, ilens)
+
+    assert torch.equal(rec_lens, ilens)
+    assert rec.shape == wavs.shape
+    assert torch.allclose(rec, wavs, atol=1e-5)
+
+
+@pytest.mark.parametrize("input_kind", ["real_imag", "torch_complex", "complex_tensor"])
+@pytest.mark.parametrize("window", ["hann", "povey"])
+def test_stft_inverse_accepts_all_complex_representations(input_kind, window):
+    torch.manual_seed(1)
+    wavs = torch.randn(2, 1600)
+    ilens = torch.tensor([1600, 1600], dtype=torch.long)
+
+    stft = Stft(n_fft=512, win_length=400, hop_length=160, window=window)
+    spec, _ = stft(wavs, ilens)
+
+    if input_kind == "real_imag":
+        inv_input = spec
+    elif input_kind == "torch_complex":
+        inv_input = torch.complex(spec[..., 0], spec[..., 1])
+    else:
+        inv_input = ComplexTensor(spec[..., 0], spec[..., 1])
+
+    rec, rec_lens = stft.inverse(inv_input, ilens)
+    assert torch.equal(rec_lens, ilens)
+    assert torch.allclose(rec, wavs, atol=1e-5)
+
+
+@pytest.mark.parametrize("onesided", [True, False])
+@pytest.mark.parametrize("normalized", [False, True])
+def test_stft_inverse_onesided_normalized_and_default_ilens(onesided, normalized):
+    torch.manual_seed(2)
+    wavs = torch.randn(2, 1600)
+
+    stft = Stft(
+        n_fft=512,
+        win_length=400,
+        hop_length=160,
+        window="povey",
+        onesided=onesided,
+        normalized=normalized,
+    )
+    spec, _ = stft(wavs)
+    rec, rec_lens = stft.inverse(spec)
+
+    assert rec_lens is None
+    assert rec.shape == wavs.shape
+    assert torch.allclose(rec, wavs, atol=1e-5)
+
+
+@pytest.mark.parametrize("dtype", [torch.float32, torch.float64])
+def test_stft_inverse_preserves_dtype_and_autograd(dtype):
+    torch.manual_seed(3)
+    wavs = torch.randn(2, 1600, dtype=dtype)
+    ilens = torch.tensor([1600, 1600], dtype=torch.long)
+
+    stft = Stft(n_fft=512, win_length=400, hop_length=160, window="povey")
+    spec, _ = stft(wavs, ilens)
+    spec = spec.detach().clone().requires_grad_(True)
+
+    rec, _ = stft.inverse(spec, ilens)
+    assert rec.dtype == dtype
+    atol = 1e-12 if dtype == torch.float64 else 1e-5
+    assert torch.allclose(rec, wavs, atol=atol)
+
+    rec.pow(2).sum().backward()
+    assert spec.grad is not None
+    assert torch.isfinite(spec.grad).all()
+
+
+@pytest.mark.parametrize("window", ["hann", "povey"])
+@pytest.mark.parametrize(
+    "bad_input",
+    [
+        torch.tensor(1.0),
+        torch.randn(2, 11, 257),
+        torch.randn(2, 11, 2),
+        torch.randn(2, 11, 257, 3),
+        torch.zeros(2, 11, 257, 2, dtype=torch.int64),
+        torch.zeros(2, 11, 257, 2, dtype=torch.bool),
+        torch.randn(11, 257, dtype=torch.complex64),
+        torch.randn(2, 11, 1, 257, dtype=torch.complex64),
+        ComplexTensor(torch.randn(11, 257), torch.randn(11, 257)),
+    ],
+)
+def test_stft_inverse_rejects_invalid_input(window, bad_input):
+    stft = Stft(n_fft=512, win_length=400, hop_length=160, window=window)
+    with pytest.raises(TypeError, match="Invalid input type"):
+        stft.inverse(bad_input)

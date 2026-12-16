@@ -48,7 +48,7 @@ class TestMergeVadLength(unittest.TestCase):
     def _asr_segments(self, am, mock_prep, mock_load, mock_slice, **cfg):
         mock_prep.return_value = (["utt"], [np.zeros(16000 * 14, dtype=np.float32)])
         mock_load.return_value = np.zeros(16000 * 14, dtype=np.float32)
-        mock_slice.side_effect = lambda speech, speech_lengths, segments: (
+        mock_slice.side_effect = lambda speech, speech_lengths, segments, sample_rate: (
             [np.zeros(16000, dtype=np.float32) for _ in segments],
             [16000 for _ in segments],
         )

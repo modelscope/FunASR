@@ -51,16 +51,35 @@ def download_from_ms(**kwargs):
     if model_or_path in name_maps_ms:
         model_or_path = name_maps_ms[model_or_path]
     model_revision = kwargs.get("model_revision", "master")
-    if not os.path.exists(model_or_path) and "model_path" not in kwargs:
+    resolve_id = "model_path" not in kwargs and not os.path.exists(model_or_path)
+    cache_only = resolve_id and os.environ.get("FUNASR_MODELSCOPE_LOCAL_ONLY") == "1"
+    if resolve_id:
         try:
             model_or_path = get_or_download_model_dir(
                 model_or_path,
                 model_revision,
                 is_training=kwargs.get("is_training"),
                 check_latest=kwargs.get("check_latest", True),
+                local_files_only=cache_only,
             )
         except Exception as e:
+            # A bare name can still resolve to a registered model class.
+            if cache_only and "/" in os.fspath(model_or_path):
+                raise RuntimeError(
+                    f"Cannot load {model_or_path} (revision {model_revision}) from the "
+                    "ModelScope cache. Download the complete snapshot before starting "
+                    "with FUNASR_MODELSCOPE_LOCAL_ONLY=1, or pass its local directory."
+                ) from e
             print(f"Download: {model_or_path} failed!: {e}")
+        else:
+            if cache_only and not any(
+                os.path.isfile(os.path.join(model_or_path, name))
+                for name in ("configuration.json", "config.yaml")
+            ):
+                raise FileNotFoundError(
+                    f"No configuration.json or config.yaml for {kwargs['model']} "
+                    f"(revision {model_revision}) in {model_or_path}"
+                )
 
     kwargs["model_path"] = model_or_path if "model_path" not in kwargs else kwargs["model_path"]
     model_or_path = kwargs["model_path"]
@@ -70,7 +89,13 @@ def download_from_ms(**kwargs):
 
             cfg = {}
             if "file_path_metas" in conf_json:
-                add_file_root_path(model_or_path, conf_json["file_path_metas"], cfg)
+                metas = conf_json["file_path_metas"]
+                add_file_root_path(model_or_path, metas, cfg)
+                # Missing weights would otherwise silently drop init_param.
+                if cache_only and isinstance(metas, dict):
+                    for key in ("config", "init_param"):
+                        if isinstance(metas.get(key), str) and key not in cfg and key not in kwargs:
+                            raise FileNotFoundError(os.path.join(model_or_path, metas[key]))
             # cfg.update(kwargs)
             cfg = OmegaConf.merge(cfg, kwargs)
             if "config" in cfg:
@@ -141,6 +166,7 @@ def download_from_hf(**kwargs):
             print(f"Download: {model_or_path} failed!: {e}")
 
     kwargs["model_path"] = model_or_path if "model_path" not in kwargs else kwargs["model_path"]
+    model_or_path = kwargs["model_path"]
 
     if os.path.exists(os.path.join(model_or_path, "configuration.json")):
         with open(os.path.join(model_or_path, "configuration.json"), "r", encoding="utf-8") as f:
@@ -243,13 +269,16 @@ def get_or_download_model_dir(
     model_revision=None,
     is_training=False,
     check_latest=True,
+    local_files_only=False,
 ):
     """Get local model directory or download model if necessary.
 
     Args:
         model (str): model id or path to local model directory.
         model_revision  (str, optional): model version number.
-        :param is_training:
+        is_training (bool): Identify training requests to ModelScope.
+        check_latest (bool): Check the revision of a local model.
+        local_files_only (bool): Restrict ModelScope lookups to cached snapshots.
     """
     from modelscope.hub.check_model import check_local_model_is_latest
     from modelscope.hub.snapshot_download import snapshot_download
@@ -257,6 +286,16 @@ def get_or_download_model_dir(
     from modelscope.utils.constant import Invoke, ThirdParty
 
     key = Invoke.LOCAL_TRAINER if is_training else Invoke.PIPELINE
+
+    if local_files_only:
+        if os.path.exists(model):
+            return model if os.path.isdir(model) else os.path.dirname(model)
+        return snapshot_download(
+            model,
+            revision=model_revision,
+            user_agent={Invoke.KEY: key, ThirdParty.KEY: "funasr"},
+            local_files_only=True,
+        )
 
     if os.path.exists(model) and check_latest:
         model_cache_dir = model if os.path.isdir(model) else os.path.dirname(model)
