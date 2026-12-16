@@ -6,6 +6,8 @@
 
 你拿到一段没有歌词的音乐，想给它加上“贝斯”或“吉他”这样的标签。转写模型回答的是“说了什么”，并不负责从一组乐器名中选一个。这里用 FunASR 的 Python 接口调用 **Qwen-Audio-Jev-Tiny**，让它从十个乐器类别中选一个，最后生成应用能读取的 `decision.json`。
 
+[在浏览器里试听这段四秒的音乐](https://huggingface.co/spaces/FunAudioLLM/qwen-audio-jev?demo=tiny-instrument)，点击 **Decide with Tiny**，看看模型能否从十种乐器中选出贝斯（`bass`）。无需安装。
+
 **怎么选：** FunASR 是调用模型的工具包。要逐字稿，选适合语言和录音条件的 ASR 模型（如 Fun-ASR）；要转写及 SenseVoice 支持的语音、事件标签，看 [SenseVoice](https://github.com/QwenAudio/SenseVoice)；要按转写文字剪视频，看 [FunClip](https://github.com/modelscope/FunClip)。当**问题和允许的答案事先已知**时，再考虑 Jev。它既不回答自由聊天，也不返回逐字稿、说话人或事件的起止时间。
 
 同一张 CUDA GPU 上需要连续处理多个问题时，可直接跳到[使用常驻 vLLM 引擎批量判断](#jev-vllm)。
@@ -75,6 +77,8 @@ python -c 'import json; r=json.load(open("decision.json")); print(r["decision"][
 同一份官方 Tiny 快照在 CPU（无可见 GPU）和单张 NVIDIA L20Z 上都返回了 `bass`。两次均在 x86-64 Linux 上断网运行，使用 Python 3.12.3、CUDA 构建的 PyTorch/TorchAudio 2.10.0 和 Transformers 5.3.0。本次只验证这段录音，不是准确率、速度或全新 CPU 软件包安装测试。
 
 ## 接到应用里
+
+Choice 题如果需要候选说明，本指南固定的两个 SDK 版本都接受名称到描述的对象，例如 `"criteria": {"zither": "plucked", "bass": null}`。序列化时请保留这个顺序；按键名排序会把 `bass` 移到第一项。纯名称数组并不等价：解析器会把名称本身当作描述。[新版 Jev 的记录数组写法](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/c4ffe59b8062f13853d800922ea9d0415577a62b/docs/input-output.md)可以同时保留顺序和描述，但本指南的两个固定版本都会报 `Choice options must be distinct strings`。
 
 CPU 推理时向 `AutoModel` 显式传入 `device="cpu"` 并使用 Tiny 快照。旧版 Jev 推理程序只支持单卡，需使用上面固定的源码修订。请求了不可用的 CUDA 设备不会自动改跑 CPU。两种设备的结果字段相同，概率值不保证逐位一致。
 

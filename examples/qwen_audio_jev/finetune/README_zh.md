@@ -4,7 +4,7 @@
 
 这个示例训练 Jev-Tiny 判断一段音频是低音还是高音。FunASR 负责优化器、验证和断点保存，Jev 提供音频处理器、决策头和监督损失。用 CPU 或单张 GPU 和四段自动生成的 WAV 音频，可以依次跑通训练、续训、HF 导出和评分。
 
-ESC-10 示例用十类环境音微调 Choice 决策头。用第 1–3 折的 240 段录音训练，在第 4 折的 80 段录音上选择检查点，再用留出的第 5 折 80 段录音对比微调模型和原版 Tiny。[运行 Notebook](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/finetune/esc10.ipynb) · [下载微调权重](https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny-ESC10) · [在 Environmental sounds (ESC-10) 标签页试玩](https://huggingface.co/spaces/FunAudioLLM/qwen-audio-jev)
+ESC-10 示例用十类环境音微调 Choice 决策头。用第 1–3 折的 240 段录音训练，在第 4 折的 80 段录音上选择检查点，再用留出的第 5 折 80 段录音对比微调模型和原版 Tiny。[运行 Notebook](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/finetune/esc10.ipynb) · [下载微调权重](https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny-ESC10) · [试听五秒环境音](https://huggingface.co/spaces/FunAudioLLM/qwen-audio-jev?demo=esc10-waves)，点击 **Classify sound**，查看模型能否识别出海浪声。
 
 ## 按标签选择训练任务
 
@@ -28,8 +28,10 @@ cd FunASR
 ```bash
 git clone https://github.com/QwenAudio/Qwen-Audio-Jev.git ../Qwen-Audio-Jev
 export JEV_SOURCE="$(cd ../Qwen-Audio-Jev && pwd)"
-git -C "$JEV_SOURCE" switch --detach a48647ef5c0da4d68a27c73787d0b108ec6af934
+git -C "$JEV_SOURCE" switch --detach 7d5243230a4606effd69b42549402f3c1af38d80
 ```
+
+选择一种数据准备方式。可以生成下面的测试音，也可以直接用 CSV 里的六段录音、多题 ChatML 标注、Fun-ASR-Nano 索引或 Hugging Face 数据集。每组命令都会设置 `WORK` 和训练参数。
 
 ### 校验数据
 
@@ -44,6 +46,57 @@ args=(--jev-source "$JEV_SOURCE" --train "$WORK/data/train.jsonl"
       --validation "$WORK/data/validation.jsonl")
 python "$RECIPE/train.py" "${args[@]}" --validate-only
 ```
+
+使用自己的通话录音训练前，可以先[检查重复录音和说话人](task-guide_zh.md#检查重复录音和说话人)。上面的 `VALID` 表示格式、标签、路径和划分 ID 检查通过。两段不同的录音仍然可能来自同一位用户。
+
+如果只有一份训练数据，可以用 `wav.scp` 和 `--utt2spk` 或 Parquet 的说话人列，[按说话人留出验证集](task-guide_zh.md#从一份训练清单按说话人留出验证集)，再在 CPU 上检查两份清单。
+
+### 用 CSV 里的六段录音训练
+
+在 FunASR 根目录运行下面的命令。Jev 仓库已包含录音，无需下载数据集或模型权重就能校验。[训练表](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/7d5243230a4606effd69b42549402f3c1af38d80/finetune/commands-train.csv)和[验证表](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/7d5243230a4606effd69b42549402f3c1af38d80/finetune/commands-validation.csv)各有三位说话人，两个集合没有重复的说话人。每个集合都包含 `down`、`go`、`up` 各一段。
+
+```bash
+export RECIPE="$PWD/examples/qwen_audio_jev/finetune"
+mkdir -p runs
+export WORK="$(mktemp -d "$PWD/runs/jev-commands.XXXXXXXX")"
+for split in train validation; do
+    PYTHONPATH="$JEV_SOURCE/src" python "$JEV_SOURCE/benchmark/prepare.py" \
+        --task speech_command --csv "$JEV_SOURCE/finetune/commands-$split.csv" \
+        --split "$split" --output "$WORK/data/$split.jsonl"
+done
+args=(--jev-source "$JEV_SOURCE" --train "$WORK/data/train.jsonl"
+      --validation "$WORK/data/validation.jsonl")
+python "$RECIPE/train.py" "${args[@]}" --validate-only
+```
+
+看到 `VALID` 和 `choice` 后，在同一终端跳到“安装训练依赖并获取 Tiny 权重”。换成[自己的 CSV](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/7d5243230a4606effd69b42549402f3c1af38d80/finetune/README.md#import-csv-data) 时，保留 `id,audio_0,target` 列，音频相对路径从 CSV 所在目录算起。
+
+这三段验证录音只覆盖 12 个候选类别中的 3 个。实测原版和微调后都答对了三段，另外 9 类的 F1 计为零，因此宏平均 F1 为 0.25。这个例子只用来检查训练流程，无法判断微调是否提升了准确率。
+
+### 从多题 ChatML 中选择训练问题
+
+如果用旧版导入过多题数据，请从原始标注重新生成训练和验证清单。旧版可能只保留第一道题，改任务名也无法选中后面的题目。
+
+例如，同一段录音既标了“说了哪个词”，又标了“说了几个词”。训练词数评分时，两个分区的 `questions` 和 `answers` 都用 `words` 作为题目编号。Score 的三个等级为 `["none", "one", "two or more"]` 时，一个词的目标值为 `1`。消息和音频字段见[完整 ChatML 示例](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/7d5243230a4606effd69b42549402f3c1af38d80/finetune/README.md#select-a-question-from-labelled-chatml)。
+
+把两份标注放在 FunASR 根目录下的 `annotations/train.jsonl` 和 `annotations/validation.jsonl`。音频路径相对各自的标注文件解析。同一说话人、同一段录音上的所有问题都要放在同一个分区。安装 FFmpeg 后，把下面的 `words` 换成你的题目编号。`--task` 用于命名数据集中的任务。
+
+```bash
+export RECIPE="$PWD/examples/qwen_audio_jev/finetune"
+mkdir -p runs
+export WORK="$(mktemp -d "$PWD/runs/jev-chatml.XXXXXXXX")"
+QUESTION_ID=words
+for split in train validation; do
+    PYTHONPATH="$JEV_SOURCE/src" python "$JEV_SOURCE/benchmark/prepare.py" \
+        --native "$PWD/annotations/$split.jsonl" --question-id "$QUESTION_ID" \
+        --task word_count --split "$split" --output "$WORK/data/$split.jsonl" || break
+done
+args=(--jev-source "$JEV_SOURCE" --train "$WORK/data/train.jsonl"
+      --validation "$WORK/data/validation.jsonl")
+python "$RECIPE/train.py" "${args[@]}" --validate-only
+```
+
+本例应显示 `VALID` 和 `["score"]`，随后可直接安装训练依赖并获取 Tiny 权重。使用 `--trainable heads` 时，验证集必须覆盖至少一个参与训练的决策头。只用冻结的分类头验证，无法比较评分头在不同轮次的表现。校验只比较决策头类型，仍需核对题目、标签含义和候选项顺序。
 
 ### 复用 Fun-ASR-Nano 的录音索引
 
@@ -87,6 +140,8 @@ python "$RECIPE/train.py" "${args[@]}" --validate-only
 ```
 
 导入器逐字节保存原始音频，在清单旁生成 `train.jsonl.audio/` 或 `validation.jsonl.audio/`。移动清单时一并携带对应目录。数据中的原始音频文件名可以为空。导入器保留已有清单，失败后重新执行可复用已完整写入的音频。
+
+要保留说话人编号，在上面的 `prep` 中加入 `--speaker-column caller`，把 `caller` 换成实际的顶层列名。支持非空字符串、整数，或各分片中名称能稳定标识说话人的 `ClassLabel`。程序会按每个分片的类别表解码后写入 `provenance.speaker_id`。省略该参数时不复制说话人信息。建议使用匿名代号，分享清单前检查内容。
 
 Choice 会读取各分片的 Hugging Face `ClassLabel` 元数据，将编号还原为候选名称。例如 [MINDS-14 英语分片](https://huggingface.co/datasets/PolyAI/minds14/tree/40ce77cb32a384e4d50a568e1ec39ac804019d33/en-US) 对应 `--id-column path --target-column intent_class`，编号 11 表示 `joint_account`。纯文本标签需与候选名称一致，Noul 和 Score 沿用普通 Jev 清单的数值目标。如果音频列只存放路径，请使用上一节的录音索引。安装权重后可执行 `python "$RECIPE/train.py" "${args[@]}" --checkpoint "$JEV_CHECKPOINT" --check-inputs`，在训练前逐条解码检查。[Hugging Face Audio 格式](https://huggingface.co/docs/datasets/audio_load)
 
@@ -189,7 +244,7 @@ python "$RECIPE/export.py" --run "$WORK/rlcd" --weights model.pt.best --output "
 
 ## 对比原模型与导出模型
 
-用相同的两段验证音频和相同的问题分别运行两个模型。官方评测脚本按录音 ID 写出预测，并为每个模型生成指标文件。再次运行时换一组新的输出文件名。
+用同一份验证清单里的录音和问题分别运行两个模型。官方评测脚本按录音 ID 写出预测，并为每个模型生成指标文件。再次运行时换一组新的输出文件名。
 
 ```bash
 gpus=1
@@ -204,7 +259,7 @@ for tag in original tuned; do
 done
 ```
 
-对照两份 `.metrics.json` 里的 `records`、`accuracy` 和 `macro_f1`。用上方 Tiny 权重实测，两个模型均答对了这两段音频，准确率和宏平均 F1 均为 1.0。训练后每条预测的候选概率发生了变化。合成音频用于检验训练和导出流程。要衡量业务效果，请用留出说话人或录音的独立测试集。[标签格式、训练模式与任务指标](task-guide_zh.md)
+Score 任务对照两份 `.metrics.json` 里的 `mae_normalized` 和 `rmse_normalized`。Choice 任务对照 `records`、`accuracy` 和 `macro_f1`。在合成测试音示例中，用上方 Tiny 权重实测，两个模型均答对了这两段音频，准确率和宏平均 F1 均为 1.0。训练后每条预测的候选概率发生了变化。合成音频用于检验训练和导出流程。要衡量业务效果，请用留出说话人或录音的独立测试集。[标签格式、训练模式与任务指标](task-guide_zh.md)
 
 ## 遇到错误时
 

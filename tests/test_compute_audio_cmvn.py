@@ -31,6 +31,28 @@ class _BatchSampler(dict):
         super().__init__(batch_size=1)
 
 
+def test_near_constant_features_keep_their_variance(tmp_path, monkeypatch):
+    class NearConstantDataset(_FbankDataset):
+        def __init__(self, *args, **kwargs):
+            self.feats = [torch.tensor([[20.0 - 1 / 1024]]), torch.tensor([[20.0 + 1 / 1024]])]
+
+    monkeypatch.setitem(tables.dataset_classes, "NearConstantDataset", NearConstantDataset)
+    monkeypatch.setitem(tables.batch_sampler_classes, "CmvnTestSampler", _BatchSampler)
+    output = tmp_path / "cmvn.json"
+    compute_audio_cmvn.main(
+        dataset="NearConstantDataset",
+        dataset_conf={"batch_sampler": "CmvnTestSampler"},
+        train_data_set_list="unused.jsonl",
+        cmvn_file=str(output),
+    )
+
+    stats = json.loads(output.read_text())
+    assert stats["var_stats"] == [800.0 + 2 / 1024**2]
+    torch.testing.assert_close(
+        load_cmvn(str(output.with_name("am.mvn"))), torch.tensor([[-20.0], [1024.0]])
+    )
+
+
 def test_am_mvn_is_written_next_to_a_cmvn_file_without_directory(tmp_path, monkeypatch):
     monkeypatch.setitem(tables.dataset_classes, "CmvnTestDataset", _FbankDataset)
     monkeypatch.setitem(tables.batch_sampler_classes, "CmvnTestSampler", _BatchSampler)

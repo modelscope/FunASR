@@ -6,6 +6,8 @@ To train Jev on your own labelled audio, see the [FunASR fine-tuning recipe](fin
 
 Suppose you are tagging a four-second music clip. A transcript answers "what was said?" Here the question is "which of these ten instruments do I hear?" Use the FunASR Python SDK to ask Jev-Tiny the latter question and write one machine-readable `decision.json`.
 
+[Listen to the four-second clip in your browser](https://huggingface.co/spaces/FunAudioLLM/qwen-audio-jev?demo=tiny-instrument) and select **Decide with Tiny**. See if the model picks `bass` from the ten instruments before you install anything.
+
 FunASR is the toolkit, not the checkpoint. Use an ASR model such as Fun-ASR for words, [SenseVoice](https://github.com/QwenAudio/SenseVoice) for transcription and its supported speech/event labels, or [FunClip](https://github.com/modelscope/FunClip) for transcript-based editing. Choose Jev when you can specify the question and the allowed answers. A decision is not free-form chat, a transcript, diarization or an event timestamp.
 
 For repeated requests on one CUDA GPU, [reuse a vLLM engine across batches](#jev-vllm).
@@ -78,6 +80,8 @@ Success is exit 0 and a new JSON file. The outer `key` identifies the request (`
 The same Tiny snapshot returned `bass` on CPU with no visible GPU and on one NVIDIA L20Z. Both runs were offline on x86-64 Linux with Python 3.12.3, CUDA builds of PyTorch/TorchAudio 2.10.0 and Transformers 5.3.0. This checks one clip, not accuracy, speed or a fresh CPU-wheel installation.
 
 ## Application contract
+
+For a Choice request with descriptions, the two SDK revisions pinned in this guide accept a named object, for example `"criteria": {"zither": "plucked", "bass": null}`. Keep that order when serializing; a JSON encoder that sorts keys changes which candidate comes first. A list of names is not equivalent: the parser uses each name as its own description. The [newer Jev record-array format](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/c4ffe59b8062f13853d800922ea9d0415577a62b/docs/input-output.md) preserves order and descriptions across sorting encoders, but both pinned revisions reject it with `Choice options must be distinct strings`.
 
 For native CPU inference, pass `device="cpu"` to `AutoModel` and use the Tiny checkpoint. Older Jev runners accept only one GPU, so use the source revision in the setup above. Requesting an unavailable CUDA device does not opt into CPU inference. The output keys are the same on both devices; probability values need not be identical.
 

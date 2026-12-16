@@ -16,6 +16,10 @@ listed here is not automatically supported by every server or export backend.
 | Mandarin transcription with timestamps | Paraformer | Offline and streaming checkpoints have different inference contracts. |
 | Offline text, timestamps and anonymous speakers together | [MOSS-Transcribe-Diarize](https://huggingface.co/OpenMOSS-Team/MOSS-Transcribe-Diarize) | Third-party OpenMOSS model; no external VAD or speaker model is needed for its unified path. Not known-person identification. |
 
+Open the [Korean transcription demo](https://huggingface.co/spaces/FunAudioLLM/Fun-ASR-Nano).
+Select **Korean · Fun-ASR-MLT-Nano** to load the sample recording, then click
+**Transcribe**. No upload needed.
+
 Use the [selection guide](../docs/model_selection.md) for workload choices,
 the [SDK contract](../docs/python_api.md) for parameters and return values, and
 the [deployment matrix](../docs/deployment_matrix.md) for serving options.

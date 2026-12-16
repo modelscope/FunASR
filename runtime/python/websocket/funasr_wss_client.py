@@ -253,6 +253,13 @@ async def record_from_scp(chunk_begin, chunk_size, completion_queue):
         elif wav_path.endswith(".wav"):
             import wave
             with wave.open(wav_path, "rb") as wav_file:
+                channels, width = wav_file.getnchannels(), wav_file.getsampwidth()
+                if channels != 1 or width != 2:
+                    raise ValueError(
+                        f"{wav_path}: expected mono 16-bit PCM WAV, got "
+                        f"{channels} channel(s), {width * 8}-bit; "
+                        "convert the file before sending it"
+                    )
                 sample_rate = wav_file.getframerate()
                 frames = wav_file.readframes(wav_file.getnframes())
                 audio_bytes = bytes(frames)

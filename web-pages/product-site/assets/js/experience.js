@@ -22,11 +22,17 @@
         const entries = await getSearchData();
         if (query !== input.value.trim().toLocaleLowerCase()) return;
         const terms = query.split(/\s+/);
+        // A complete word such as "Dify" should beat the same letters in "modify".
+        // Only interpolate ASCII letters and digits. Keep all other queries literal.
+        const words = terms.filter(term => /^[a-z0-9]+$/.test(term))
+          .map(term => new RegExp(`\\b${term}\\b`));
         const ranked = entries.map((entry) => {
           const title = entry.title.toLocaleLowerCase();
           const text = entry.text.toLocaleLowerCase();
-          return { ...entry, score: terms.every((term) => (title + text).includes(term))
-            ? terms.reduce((score, term) => score + (title.includes(term) ? 10 : 1), 0) : 0 };
+          if (!terms.every(term => title.includes(term) || text.includes(term))) return { ...entry, score: 0 };
+          const score = terms.reduce((sum, term) => sum + (title.includes(term) ? 10 : 1), 0);
+          const whole = words.filter(word => word.test(title) || word.test(text)).length;
+          return { ...entry, score: score + whole * 10 };
         }).filter((entry) => entry.score).sort((a, b) => b.score - a.score).slice(0, 10);
         results.replaceChildren();
         for (const entry of ranked) {

@@ -27,6 +27,12 @@
 模型原始输出包含标签，不代表 HTTP 接口一定返回这些标签；旧时间戳限制也不能代替
 当前的[模型选型说明](../model_selection_zh.md)。
 
+**Fun-ASR-Nano 时间戳。** 表中 GPU 行的时间戳限制来自原报告。
+[更新后的原生模型](https://huggingface.co/FunAudioLLM/Fun-ASR-Nano-2512/tree/ed5c98c5b042d340472622e03ae56e40ff752bb2)
+包含已训练的 CTC 权重。使用 [Fun-ASR](https://github.com/QwenAudio/Fun-ASR)
+当前的 `model.py` 运行 `AutoModel` 示例，即可从 `timestamps` 读取各个 token
+的起止时间，单位为秒。下表保留原始评测数值。
+
 | 模型 | 设备 | RTF | 速度 | CER | 说明 |
 | --- | --- | --- | --- | --- | --- |
 | SenseVoice-Small | GPU | 0.005896 | 169.6x | 7.81% | ASR + 语种 / 情感 / 事件标签；CER 已去除标签后计算。 |

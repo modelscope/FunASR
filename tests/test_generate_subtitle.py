@@ -3,6 +3,8 @@ import sys
 import types
 from pathlib import Path
 
+import pytest
+
 
 def load_generate_subtitle_module():
     script_path = Path(__file__).resolve().parents[1] / "examples" / "subtitle" / "generate_subtitle.py"
@@ -10,6 +12,47 @@ def load_generate_subtitle_module():
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
+
+
+def test_korean_vtt_uses_vad_and_preserves_speakers(monkeypatch, tmp_path):
+    module = load_generate_subtitle_module()
+    path = tmp_path / "recording.wav"
+    path.touch()
+
+    class KoreanModel:
+        def __init__(self, **kwargs):
+            assert "punc_model" not in kwargs
+            assert kwargs["spk_model"] == "cam++"
+
+        def generate(self, **kwargs):
+            assert kwargs["language"] == "ko"
+            assert kwargs["sentence_timestamp"] == "vad"
+            assert kwargs["output_timestamp"] is True
+            return [{"sentence_info": [
+                {"text": "네", "start": 100, "end": 300, "spk": 1},
+                {"text": "맞습니다", "start": 360, "end": 810, "spk": 2},
+            ]}]
+
+    monkeypatch.setitem(sys.modules, "funasr", types.SimpleNamespace(AutoModel=KoreanModel))
+    monkeypatch.setattr(sys, "argv", ["generate_subtitle.py", str(path), "--format", "vtt",
+                                      "--lang", "ko", "--spk", "--device", "cpu"])
+    module.main()
+    assert path.with_suffix(".vtt").read_text(encoding="utf-8") == (
+        "WEBVTT\n\n00:00:00.100 --> 00:00:00.300\n[Speaker 1] 네\n\n"
+        "00:00:00.360 --> 00:00:00.810\n[Speaker 2] 맞습니다\n\n"
+    )
+
+
+def test_korean_vtt_explains_how_to_upgrade_before_loading_models(monkeypatch, tmp_path, capsys):
+    module = load_generate_subtitle_module()
+    path = tmp_path / "recording.wav"
+    path.touch()
+    monkeypatch.delattr(sys.modules["funasr.cli"], "_korean_subtitle_segments")
+    monkeypatch.setattr(sys, "argv", ["generate_subtitle.py", str(path), "--lang", "ko"])
+    with pytest.raises(SystemExit) as stopped:
+        module.main()
+    assert stopped.value.code == 2
+    assert "python -m pip install -e ." in capsys.readouterr().err
 
 
 def test_generate_subtitle_requests_sentence_timestamps_and_writes_segmented_srt(

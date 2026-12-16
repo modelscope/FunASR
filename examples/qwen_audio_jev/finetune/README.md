@@ -4,7 +4,7 @@
 
 Train Jev-Tiny to answer “Is this a low or high tone?” FunASR runs the optimizer, validation and checkpointing. Jev supplies the audio processor, decision heads and supervised loss. This walkthrough takes four generated WAV files through training, resume, HF export and scoring on a CPU or one BF16 GPU.
 
-The ESC-10 example uses the Choice head to classify ten environmental sounds. It trains on 240 clips from folds 1–3, selects the checkpoint on 80 clips from fold 4, and compares it with the original Tiny on 80 held-out clips from fold 5. [Run the notebook](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/finetune/esc10.ipynb) · [Download the trained checkpoint](https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny-ESC10) · [Try the Environmental sounds (ESC-10) tab](https://huggingface.co/spaces/FunAudioLLM/qwen-audio-jev)
+The ESC-10 example uses the Choice head to classify ten environmental sounds. It trains on 240 clips from folds 1–3, selects the checkpoint on 80 clips from fold 4, and compares it with the original Tiny on 80 held-out clips from fold 5. [Run the notebook](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/finetune/esc10.ipynb) · [Download the trained checkpoint](https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny-ESC10) · [Listen to a five-second recording](https://huggingface.co/spaces/FunAudioLLM/qwen-audio-jev?demo=esc10-waves) and select **Classify sound** to see if the model recognizes sea waves.
 
 ## Choose a training target
 
@@ -28,8 +28,10 @@ Get the Jev source used by the trainer. You can also set `JEV_SOURCE` to an exis
 ```bash
 git clone https://github.com/QwenAudio/Qwen-Audio-Jev.git ../Qwen-Audio-Jev
 export JEV_SOURCE="$(cd ../Qwen-Audio-Jev && pwd)"
-git -C "$JEV_SOURCE" switch --detach a48647ef5c0da4d68a27c73787d0b108ec6af934
+git -C "$JEV_SOURCE" switch --detach 7d5243230a4606effd69b42549402f3c1af38d80
 ```
+
+Choose one data preparation block. Generate the tones below, or start with the six recordings in CSV, labelled ChatML, Fun-ASR-Nano indexes or a Hugging Face dataset. Each block sets `WORK` and training arguments.
 
 ### Validate the data
 
@@ -44,6 +46,57 @@ args=(--jev-source "$JEV_SOURCE" --train "$WORK/data/train.jsonl"
       --validation "$WORK/data/validation.jsonl")
 python "$RECIPE/train.py" "${args[@]}" --validate-only
 ```
+
+Before training on your own calls, [check for shared audio and speakers](task-guide.md#check-for-shared-recordings-and-speakers). The `VALID` result above checks the schema, labels, paths and split IDs. Two different clips can still come from the same caller.
+
+If you have only a training pool, [hold out complete speakers](task-guide.md#hold-out-speakers-from-one-training-pool) using `wav.scp` with `--utt2spk` or a Parquet speaker column. The example generates both manifests before the CPU check.
+
+### Train on six recordings from CSV
+
+Run this block from the FunASR root. The Jev checkout includes the audio, so validation needs no dataset or model download. The [training CSV](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/7d5243230a4606effd69b42549402f3c1af38d80/finetune/commands-train.csv) and [validation CSV](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/7d5243230a4606effd69b42549402f3c1af38d80/finetune/commands-validation.csv) each contain one recording of `down`, `go` and `up`. Each recording has a different speaker.
+
+```bash
+export RECIPE="$PWD/examples/qwen_audio_jev/finetune"
+mkdir -p runs
+export WORK="$(mktemp -d "$PWD/runs/jev-commands.XXXXXXXX")"
+for split in train validation; do
+    PYTHONPATH="$JEV_SOURCE/src" python "$JEV_SOURCE/benchmark/prepare.py" \
+        --task speech_command --csv "$JEV_SOURCE/finetune/commands-$split.csv" \
+        --split "$split" --output "$WORK/data/$split.jsonl"
+done
+args=(--jev-source "$JEV_SOURCE" --train "$WORK/data/train.jsonl"
+      --validation "$WORK/data/validation.jsonl")
+python "$RECIPE/train.py" "${args[@]}" --validate-only
+```
+
+Once you see `VALID` and `choice`, skip to “Install training dependencies and get the Tiny checkpoint” in the same shell. For [your own CSV](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/7d5243230a4606effd69b42549402f3c1af38d80/finetune/README.md#import-csv-data), keep the `id,audio_0,target` columns. Relative audio paths start at the CSV directory.
+
+The validation clips cover only three of the 12 possible classes. Both checkpoints got all three right in our run. The nine absent classes each count as zero F1, giving a macro-F1 of 0.25. Use this example to check the workflow. Measuring an improvement requires a separate test set.
+
+### Select a question from multi-question ChatML
+
+If you imported multi-question data with an older reader, rebuild both manifests from the original labels. It could keep only the first question even when you gave the task a different name.
+
+For example, each recording might have a word classification and a word count. To train the count, use the same key `words` in `questions` and `answers` in both splits. With Score levels `["none", "one", "two or more"]`, one word has target `1`. See the [complete ChatML example](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/7d5243230a4606effd69b42549402f3c1af38d80/finetune/README.md#select-a-question-from-labelled-chatml) for the message and audio fields.
+
+Place your labelled files in `annotations/train.jsonl` and `annotations/validation.jsonl` under the FunASR root. Recording paths are relative to each input file. Keep each speaker and all questions about a recording in one split. Install FFmpeg and replace `words` with your question ID. The `--task` argument names the dataset task.
+
+```bash
+export RECIPE="$PWD/examples/qwen_audio_jev/finetune"
+mkdir -p runs
+export WORK="$(mktemp -d "$PWD/runs/jev-chatml.XXXXXXXX")"
+QUESTION_ID=words
+for split in train validation; do
+    PYTHONPATH="$JEV_SOURCE/src" python "$JEV_SOURCE/benchmark/prepare.py" \
+        --native "$PWD/annotations/$split.jsonl" --question-id "$QUESTION_ID" \
+        --task word_count --split "$split" --output "$WORK/data/$split.jsonl" || break
+done
+args=(--jev-source "$JEV_SOURCE" --train "$WORK/data/train.jsonl"
+      --validation "$WORK/data/validation.jsonl")
+python "$RECIPE/train.py" "${args[@]}" --validate-only
+```
+
+Expect `VALID` and `["score"]` for this example. Continue with the Tiny installation below. With `--trainable heads`, validation must exercise at least one head you train. A frozen classifier alone cannot tell which scoring checkpoint is better. This check compares head types only. Check the question, label meanings and candidate order yourself.
 
 ### Use existing Fun-ASR-Nano recordings
 
@@ -87,6 +140,8 @@ python "$RECIPE/train.py" "${args[@]}" --validate-only
 ```
 
 The importer copies the original encoded bytes beside each manifest, into `train.jsonl.audio/` or `validation.jsonl.audio/`. Keep that directory with the JSONL when moving the split. The source filename can be missing. Existing manifests are preserved. After a failed conversion, a retry can reuse complete audio files.
+
+To keep speaker IDs, add `--speaker-column caller` to `prep` above, replacing `caller` with your top-level column name. Use nonempty strings, integers or a `ClassLabel` whose names identify speakers across shards. Each shard's class names are decoded before writing `provenance.speaker_id`. Without this flag no speaker metadata is copied. Use pseudonymous IDs and check the resulting files before sharing.
 
 For Choice, a Hugging Face `ClassLabel` maps through the names in each shard's metadata. For example, [MINDS-14 en-US](https://huggingface.co/datasets/PolyAI/minds14/tree/40ce77cb32a384e4d50a568e1ec39ac804019d33/en-US) uses `--id-column path --target-column intent_class`; index 11 means `joint_account`. Plain text labels must already match a criterion. Noul and Score accept the same numeric targets as other Jev manifests. For path-only audio, use the recording indexes above. Once the checkpoint is installed, run `python "$RECIPE/train.py" "${args[@]}" --checkpoint "$JEV_CHECKPOINT" --check-inputs` to decode the recordings before training. [Hugging Face Audio features](https://huggingface.co/docs/datasets/audio_load)
 
@@ -183,7 +238,7 @@ The training log reports a sampled policy-gradient loss that can be negative. Va
 
 ## Score the original and exported models
 
-Use the same two validation clips and question for both checkpoints. The official benchmark writes predictions keyed by recording ID and a metrics report for each checkpoint. Use fresh filenames for a second run.
+Use the same validation manifest for both checkpoints. The official benchmark writes predictions keyed by recording ID and a metrics report for each checkpoint. Use fresh filenames for a second run.
 
 ```bash
 gpus=1; if [[ "${JEV_TRAIN_DEVICE:-cuda}" == cpu ]]; then gpus=0; fi
@@ -197,7 +252,7 @@ for tag in original tuned; do
 done
 ```
 
-Read `records`, `accuracy` and `macro_f1` in the two `.metrics.json` files. In a run with the linked Tiny weights, both checkpoints classified the two clips correctly (accuracy and macro-F1 of 1.0). The per-clip probabilities changed after training. The tones check the training and export workflow. To measure performance on your task, use a separate test manifest with held-out speakers or recordings. [Label formats, training modes and task metrics](task-guide.md)
+For Score, compare `mae_normalized` and `rmse_normalized` in the two `.metrics.json` files. For Choice, read `records`, `accuracy` and `macro_f1` in the two `.metrics.json` files. In the generated tone example with the linked Tiny weights, both checkpoints classified the two clips correctly (accuracy and macro-F1 of 1.0). The per-clip probabilities changed after training. The tones check the training and export workflow. To measure performance on your task, use a separate test manifest with held-out speakers or recordings. [Label formats, training modes and task metrics](task-guide.md)
 
 ## If a step fails
 

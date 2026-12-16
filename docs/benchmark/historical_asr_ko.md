@@ -29,6 +29,12 @@
 모델의 원시 출력에 태그가 있다는 사실이 HTTP 엔드포인트도 그 태그를 반환한다는 뜻은 아닙니다.
 과거 타임스탬프 설명도 현재의 [모델 선택 가이드](../model_selection_ko.md)를 대신하지 않습니다.
 
+**Fun-ASR-Nano 타임스탬프 안내** GPU 행의 제약은 원래 보고서 작성 당시의 내용입니다.
+[업데이트된 네이티브 모델](https://huggingface.co/FunAudioLLM/Fun-ASR-Nano-2512/tree/ed5c98c5b042d340472622e03ae56e40ff752bb2)에는
+학습된 CTC 가중치가 포함되어 있습니다. [Fun-ASR](https://github.com/QwenAudio/Fun-ASR)의
+현재 `model.py`로 `AutoModel` 예제를 실행하면 `timestamps`에서 각 토큰의 시작 및 종료
+시간을 초 단위로 확인할 수 있습니다. 표의 측정값은 원래 보고서 그대로입니다.
+
 | Model | Device | RTF | Speed | CER | Notes |
 | --- | --- | --- | --- | --- | --- |
 | SenseVoice-Small | GPU | 0.005896 | 169.6x | 7.81% | ASR + language / emotion / event tags; tag 제거 후 CER 계산. |

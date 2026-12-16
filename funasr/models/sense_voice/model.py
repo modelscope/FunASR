@@ -22,6 +22,18 @@ from funasr.models.paraformer.search import Hypothesis
 from .utils.ctc_alignment import ctc_forced_align
 
 
+def _is_hangul(char):
+    """Return True for Hangul syllables and jamo."""
+    code = ord(char)
+    return (
+        0xAC00 <= code <= 0xD7A3  # syllables
+        or 0x1100 <= code <= 0x11FF  # jamo
+        or 0x3130 <= code <= 0x318F  # compatibility jamo
+        or 0xA960 <= code <= 0xA97F  # jamo extended-A
+        or 0xD7B0 <= code <= 0xD7FF  # jamo extended-B
+    )
+
+
 class SinusoidalPositionEncoder(torch.nn.Module):
     """ """
 
@@ -655,6 +667,30 @@ class SenseVoiceEncoderSmall(nn.Module):
         return xs_pad, olens
 
 
+def _prepare_fbank(features, lengths):
+    """Return a batch and one valid frame count per row, excluding the query tokens."""
+    if features.ndim == 2:
+        features = features.unsqueeze(0)
+    if features.ndim != 3:
+        raise ValueError("Expected fbank features shaped (frames, bins) or (batch, frames, bins)")
+
+    batch, frames, _ = features.shape
+    if lengths is None:
+        return features, torch.full((batch,), frames, dtype=torch.long, device=features.device)
+
+    lengths = torch.as_tensor(lengths)
+    if lengths.ndim == 0 or lengths.shape == (batch, 1):
+        lengths = lengths.reshape(-1)
+    if lengths.shape != (batch,):
+        raise ValueError("Expected one data_lengths value per fbank sample")
+    if lengths.dtype == torch.bool or lengths.is_complex():
+        raise ValueError("data_lengths must contain integer frame counts")
+    counts = lengths.long()
+    if not ((lengths == counts) & (counts >= 0) & (counts <= frames)).all():
+        raise ValueError(f"data_lengths must contain integer frame counts between 0 and {frames}")
+    return features, counts
+
+
 @tables.register("model_classes", "SenseVoiceSmall")
 class SenseVoiceSmall(nn.Module):
     """CTC-attention hybrid Encoder-Decoder model"""
@@ -929,7 +965,8 @@ class SenseVoiceSmall(nn.Module):
         
             Args:
                 data_in: Input data (audio samples, file paths, or text).
-                data_lengths: Lengths of each input sample in the batch.
+                data_lengths: For fbank tensors, pass the valid frame count per row
+                    before query tokens. Omit only when all frames are valid.
                 key: Sample identifiers.
                 tokenizer: Tokenizer instance for text encoding/decoding.
                 frontend: Audio frontend for feature extraction.
@@ -939,11 +976,7 @@ class SenseVoiceSmall(nn.Module):
         if (
             isinstance(data_in, torch.Tensor) and kwargs.get("data_type", "sound") == "fbank"
         ):  # fbank
-            speech, speech_lengths = data_in, data_lengths
-            if len(speech.shape) < 3:
-                speech = speech[None, :, :]
-            if speech_lengths is None:
-                speech_lengths = speech.shape[1]
+            speech, speech_lengths = _prepare_fbank(data_in, data_lengths)
         else:
             # extract fbank feats
             time1 = time.perf_counter()
@@ -978,21 +1011,21 @@ class SenseVoiceSmall(nn.Module):
         use_itn = kwargs.get("use_itn", False)
         textnorm = kwargs.get("text_norm", None)
         output_timestamp = kwargs.get("output_timestamp", False)
+        merge_korean_subwords = kwargs.get("merge_korean_subwords", False)
 
         if textnorm is None:
             textnorm = "withitn" if use_itn else "woitn"
         textnorm_query = self.embed(
             torch.LongTensor([[self.textnorm_dict[textnorm]]]).to(speech.device)
         ).repeat(speech.size(0), 1, 1)
-        speech = torch.cat((textnorm_query, speech), dim=1)
-        speech_lengths += 1
 
         event_emo_query = self.embed(torch.LongTensor([[1, 2]]).to(speech.device)).repeat(
             speech.size(0), 1, 1
         )
-        input_query = torch.cat((language_query, event_emo_query), dim=1)
+        input_query = torch.cat((language_query, event_emo_query, textnorm_query), dim=1)
         speech = torch.cat((input_query, speech), dim=1)
-        speech_lengths += 3
+        # The caller may reuse the same lengths for a second pass with timestamps.
+        speech_lengths = speech_lengths + input_query.size(1)
 
         # Encoder
         encoder_out, encoder_out_lens = self.encoder(speech, speech_lengths)
@@ -1036,15 +1069,13 @@ class SenseVoiceSmall(nn.Module):
             if output_timestamp:
                 from itertools import groupby
 
-                timestamp = []
                 tokens = tokenizer.text2tokens(text)[4:]
-                token_back_to_id = tokenizer.tokens2ids(tokens)
-                token_ids = []
-                for tok_ls in token_back_to_id:
-                    if tok_ls: token_ids.extend(tok_ls)
-                    else: token_ids.append(124)
+                # Re-encoding one piece can produce multiple IDs. Keep their boundaries
+                # and the existing fallback for pieces that encode to an empty list.
+                piece_ids = [ids or [124] for ids in tokenizer.tokens2ids(tokens)]
+                token_ids = [label for ids in piece_ids for label in ids]
 
-                if len(token_ids) == 0:
+                if not token_ids or x.size(0) <= 4:
                     result_i = {"key": key[i], "text": text}
                     results.append(result_i)
                     continue
@@ -1057,21 +1088,36 @@ class SenseVoiceSmall(nn.Module):
                     torch.Tensor(token_ids).unsqueeze(0).long().to(logits_speech.device),
                     (encoder_out_lens[i] - 4).long(),
                     torch.tensor(len(token_ids)).unsqueeze(0).long().to(logits_speech.device),
+                    blank=self.blank_id,
                     ignore_id=self.ignore_id,
                 )
-                pred = groupby(align[0, : encoder_out_lens[i]])
-                _start = 0
-                token_id = 0
-                ts_max = encoder_out_lens[i] - 4
-                for pred_token, pred_frame in pred:
-                    _end = _start + len(list(pred_frame))
-                    if pred_token != 0:
-                        ts_left = max((_start * 60 - 30) / 1000, 0)
-                        ts_right = min((_end * 60 - 30) / 1000, (ts_max * 60 - 30) / 1000)
-                        timestamp.append([tokens[token_id], ts_left, ts_right])
-                        token_id += 1
-                    _start = _end
-                timestamp, words = self.post(timestamp)
+                # Group before removing blanks so repeated labels stay distinct.
+                spans = []
+                start = 0
+                for label, frames in groupby(align[0].tolist()):
+                    end = start + len(list(frames))
+                    if label != self.blank_id:
+                        spans.append((label, start, end))
+                    start = end
+
+                # An infeasible alignment can return a partial path. Do not assign
+                # those frames to unrelated pieces or discard the decoded text.
+                if [label for label, _, _ in spans] != token_ids:
+                    results.append({"key": key[i], "text": text})
+                    continue
+
+                timestamp = []
+                offset = 0
+                for token, ids in zip(tokens, piece_ids):
+                    start = spans[offset][1]
+                    offset += len(ids)
+                    end = spans[offset - 1][2]
+                    ts_left = max((start * 60 - 30) / 1000, 0)
+                    ts_right = (end * 60 - 30) / 1000
+                    timestamp.append([token, ts_left, ts_right])
+                timestamp, words = self.post(
+                    timestamp, merge_korean_subwords=merge_korean_subwords
+                )
                 result_i = {"key": key[i], "text": text, "timestamp": timestamp, "words": words}
                 results.append(result_i)
             else:
@@ -1079,11 +1125,14 @@ class SenseVoiceSmall(nn.Module):
                 results.append(result_i)
         return results, meta_data
 
-    def post(self, timestamp):
+    def post(self, timestamp, merge_korean_subwords=False):
         """Post.
         
             Args:
                 timestamp: TODO.
+                merge_korean_subwords: Join a Hangul piece without a leading
+                    ``▁`` to the preceding Hangul piece of the same word, keeping
+                    the first start and the last end. Other scripts are unchanged.
             """
         timestamp_new = []
         words_new = []
@@ -1105,6 +1154,16 @@ class SenseVoiceSmall(nn.Module):
                 timestamp_new.append([start, end])
                 words_new.append(word)
             elif prev_word is not None and prev_word.isalpha() and prev_word.isascii() and word.isalpha() and word.isascii():
+                word = prev_word + word
+                timestamp_new[-1][1] = end
+                words_new[-1] = word
+            elif (
+                merge_korean_subwords
+                and prev_word
+                and word
+                and _is_hangul(prev_word[-1])
+                and _is_hangul(word[0])
+            ):
                 word = prev_word + word
                 timestamp_new[-1][1] = end
                 words_new[-1] = word
