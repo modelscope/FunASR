@@ -229,16 +229,28 @@ python -m funasr.datasets.audio_datasets.scp2jsonl \
 <p>Nano does not consume the plain Paraformer schema in its provided recipe. See the actual <a href="https://github.com/modelscope/FunASR/blob/main/examples/industrial_data_pretraining/fun_asr_nano/data/train_example.jsonl">training sample</a> and <a href="https://github.com/modelscope/FunASR/blob/main/examples/industrial_data_pretraining/fun_asr_nano/data/val_example.jsonl">validation sample</a>. A structural example, whose lengths must be recomputed for real data:</p>
 <pre id="code-3"><code class="language-json">{"messages":[{"role":"system","content":"You are a helpful assistant."},{"role":"user","content":"语音转写：&lt;|startofspeech|&gt;!data/audio/utt001.wav&lt;|endofspeech|&gt;"},{"role":"assistant","content":"你好"}],"speech_length":198,"text_length":1}
 </code></pre>
-<p><code>messages</code> is a list of role/content dictionaries; assistant content is the target transcript. The <a href="https://github.com/modelscope/FunASR/blob/main/examples/industrial_data_pretraining/fun_asr_nano/tools/scp2jsonl.py">recipe converter</a> pairs SCP/transcript lines in order, requires matching IDs, computes <code>speech_length = int((duration * 1000 - 25) // 10 + 1)</code>, and obtains <code>text_length</code> from <code>Qwen/Qwen3-0.6B</code> tokenization. It may fetch that tokenizer or URL audio. Line-count mismatches are only warnings, and bad pairs can be omitted: check the resulting counts and every error.</p>
-<p>Use your prepared inputs and output files rather than overwriting the shipped examples:</p>
-<pre id="code-4"><code class="language-bash">python examples/industrial_data_pretraining/fun_asr_nano/tools/scp2jsonl.py \
-  ++scp_file=data/list/train_wav.scp \
-  ++transcript_file=data/list/train_text.txt \
-  ++jsonl_file=data/list/nano_train.jsonl
-python examples/industrial_data_pretraining/fun_asr_nano/tools/scp2jsonl.py \
-  ++scp_file=data/list/val_wav.scp \
-  ++transcript_file=data/list/val_text.txt \
-  ++jsonl_file=data/list/nano_val.jsonl
+<p>The <code>assistant</code> message contains the reference transcript. The <a href="https://github.com/modelscope/FunASR/blob/main/examples/industrial_data_pretraining/fun_asr_nano/tools/scp2jsonl.py">Nano converter</a> matches audio and transcripts by the unique ID in the first column. Both files must contain the same IDs. Blank lines are ignored. Transcript rows can be in any order, and the JSONL follows the audio list.</p>
+<p>The converter computes <code>speech_length = int((duration * 1000 - 25) // 10 + 1)</code> and counts transcript tokens with <code>Qwen/Qwen3-0.6B</code> for <code>text_length</code>. It may download the tokenizer and any audio referenced by URL.</p>
+<p>Prepare <code>train_wav.scp</code>, <code>train_text.txt</code>, <code>val_wav.scp</code> and <code>val_text.txt</code> under <code>data/list/</code>. <strong>Use absolute paths for local recordings</strong> because the training scripts run from the Nano directory. Start in the repository root and keep the same Bash session for both steps.</p>
+<pre id="code-4"><code class="language-bash">nano=examples/industrial_data_pretraining/fun_asr_nano
+nano_ready=no
+prepare_nano() {
+  python "$nano/tools/scp2jsonl.py" \
+    ++scp_file="data/list/${1}_wav.scp" \
+    ++transcript_file="data/list/${1}_text.txt" \
+    ++jsonl_file="data/list/nano_${1}.jsonl"
+}
+prepare_nano train &amp;&amp; prepare_nano val &amp;&amp; nano_ready=yes
+</code></pre>
+<p><strong>Stop if either conversion fails.</strong> Missing or duplicate IDs, malformed rows and unreadable audio cause an error. Each conversion replaces its own JSONL only on success. A previous file may still exist after a failure. Fix the input and rerun the entire preparation block.</p>
+<p>Check both record counts and a few audio and transcript pairs. The next block sets both absolute paths before changing directories. Run it as shown for standard fine-tuning. For LoRA, replace <code>bash finetune.sh</code> with <code>bash lora_finetune.sh</code>. Both scripts default to the bundled examples when the variables are unset.</p>
+<pre id="code-5"><code class="language-bash">(
+  test "$nano_ready" = yes || exit 1
+  export TRAIN_DATA="$PWD/data/list/nano_train.jsonl"
+  export VAL_DATA="$PWD/data/list/nano_val.jsonl"
+  cd "$nano" || exit 1
+  bash finetune.sh
+)
 </code></pre>
 <span data-legacy-doc-anchor="validate-small-then-launch" id="paraformer"></span><span data-legacy-doc-anchor="validate-small-then-launch" id="params"></span><span data-legacy-doc-anchor="validate-small-then-launch" id="multi-gpu"></span><span data-legacy-doc-anchor="validate-small-then-launch" id="monitor"></span><span data-legacy-doc-anchor="validate-small-then-launch" id="tips"></span><h2 id="validate-small-then-launch">Validate Small, Then Launch</h2>
 <ol>
@@ -247,7 +259,7 @@ python examples/industrial_data_pretraining/fun_asr_nano/tools/scp2jsonl.py \
 <li>Run a short training/validation/checkpoint cycle before scaling. Do not run the historical shell scripts blindly: they set GPU IDs, output paths and working-directory-dependent paths internally and do not generally forward appended CLI overrides.</li>
 </ol>
 <p>Here is a root-relative Paraformer smoke-run template derived from the industrial recipe. It requires a compatible GPU, installed training dependencies, the two prepared JSONL files, and a reviewed complete model directory at <code>models/paraformer</code>. The token budget <code>2000</code> is a starting value for short clips, not a memory guarantee; reduce it only while ensuring individual samples still fit. One epoch is only small if the input dataset is small.</p>
-<pre id="code-5"><code class="language-bash">CUDA_VISIBLE_DEVICES=0 torchrun --nnodes=1 --nproc_per_node=1 \
+<pre id="code-6"><code class="language-bash">CUDA_VISIBLE_DEVICES=0 torchrun --nnodes=1 --nproc_per_node=1 \
   --master_addr=127.0.0.1 --master_port=29619 \
   funasr/bin/train_ds.py \
   ++model=./models/paraformer \
@@ -270,7 +282,7 @@ python examples/industrial_data_pretraining/fun_asr_nano/tools/scp2jsonl.py \
 <p>Non-DeepSpeed saves include <code>model.pt</code>, <code>model.pt.ep{epoch}</code> or <code>model.pt.ep{epoch}.{step}</code>; <code>model.pt.best</code> depends on validation ranking. DeepSpeed saves use checkpoint directories/tags and require its corresponding restore/conversion path. Do not treat those directories or incomplete/adaptor-only state as ordinary standalone weights. Preserve configuration, tokenizer/frontend assets and base-model provenance; inspect save exclusions and LoRA settings. A checkpoint file alone is not necessarily a loadable model directory.</p>
 <span data-legacy-doc-anchor="evaluate-and-export" id="inference-after"></span><h2 id="evaluate-and-export">Evaluate and Export</h2>
 <p>Load a prepared Paraformer model directory and a real selected checkpoint for a one-file sanity check:</p>
-<pre id="code-6"><code class="language-python">from pathlib import Path
+<pre id="code-7"><code class="language-python">from pathlib import Path
 from funasr import AutoModel
 
 checkpoint = Path("outputs/paraformer-smoke/model.pt")
