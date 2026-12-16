@@ -9,6 +9,7 @@ import io
 import os
 import re
 import time
+import unicodedata
 import logging
 import tempfile
 from pathlib import Path
@@ -97,6 +98,21 @@ def _split_text_for_openai_segments(text: str, max_chars: int = 80):
         return [text[i : i + max_chars] for i in range(0, len(text), max_chars)]
 
     return parts
+
+
+def _is_unspaced_char(char):
+    """Chinese and Japanese text has no spaces between sentences; Korean text does."""
+    return unicodedata.east_asian_width(char) in "WF" and not "\uac00" <= char <= "\ud7a3"
+
+
+def join_segment_texts(texts):
+    """Join VAD segment texts, keeping the word boundary between spaced scripts."""
+    joined = ""
+    for text in texts:
+        if joined and text and not (_is_unspaced_char(joined[-1]) or _is_unspaced_char(text[0])):
+            joined += " "
+        joined += text
+    return joined
 
 
 def build_openai_fallback_segments(text: str, duration: float, max_chars: int = 80):
@@ -419,7 +435,7 @@ def create_app(
             )
 
         return {
-            "text": "".join(full_text_parts),
+            "text": join_segment_texts(full_text_parts),
             "segments": output_segments,
             "duration": len(audio_data) / sr,
         }
