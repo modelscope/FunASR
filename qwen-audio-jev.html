@@ -133,7 +133,16 @@
 <div class="docs-body">
 <nav aria-label="Breadcrumbs" class="breadcrumbs"><a href="https://www.funasr.com/en/">FunASR</a><span>/</span><a href="https://www.funasr.com/en/docs/">Docs</a><span>/</span><span>Qwen-Audio-Jev audio decisions and vLLM inference</span></nav>
 <header class="docs-title"><h1>Qwen-Audio-Jev audio decisions and vLLM inference</h1><a class="source-link" data-source-link="" href="https://github.com/modelscope/FunASR/blob/main/examples/qwen_audio_jev/README.md">View / edit source ↗</a></header>
-<article class="docs-article"><div class="source-title-anchor" id="identify-an-instrument-with-funasr-and-qwen-audio-jev"></div>
+<article class="docs-article"> <div class="audio-proof">
+<div>
+<strong>Which instrument do you hear?</strong><br/>
+<a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/examples/choice.json">See the ten choices in Jev</a>
+          · <a download="" href="assets/audio/jev-instrument.3663e6f8e84e.wav">Download WAV</a><br/>
+<small><a href="https://magenta.tensorflow.org/datasets/nsynth">NSynth</a> · <a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/935b4f8e332305b3cb7280d894b5e2407dc87bb8/examples/AUDIO_ATTRIBUTION.md#original-four-interface-clips">Google Magenta</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></small>
+</div>
+<audio aria-label="Play the four-second instrument clip" controls="" preload="none" src="assets/audio/jev-instrument.3663e6f8e84e.wav"></audio>
+</div>
+<div class="source-title-anchor" id="identify-an-instrument-with-funasr-and-qwen-audio-jev"></div>
 <p><a href="zh/qwen-audio-jev.html">简体中文</a></p>
 <p>To train Jev on your own labelled audio, see the <a href="qwen-audio-jev-finetuning.html">FunASR fine-tuning recipe</a>.</p>
 <p>Suppose you are tagging a four-second music clip. A transcript answers "what was said?" Here the question is "which of these ten instruments do I hear?" Use the FunASR Python SDK to ask Jev-Tiny the latter question and write one machine-readable <code>decision.json</code>.</p>
