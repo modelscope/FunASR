@@ -70,7 +70,8 @@ def merge_vad(vad_result, max_length=15000, min_length=0):
     time_step = sorted(list(set(time_step)))
     if len(time_step) == 0:
         return []
-    bg = 0
+    # Start at the first speech, so leading silence is not merged into it.
+    bg = time_step[0]
     for i in range(len(time_step) - 1):
         time = time_step[i]
         if time_step[i + 1] - bg < max_length:
