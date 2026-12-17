@@ -97,6 +97,7 @@ def cif_wo_hidden(alphas, threshold):
 
     # loop varss
     integrate = torch.zeros([batch_size], device=alphas.device)
+    fire_threshold = torch.ones_like(integrate) * threshold
     # intermediate vars along time
     list_fires = []
 
@@ -109,7 +110,7 @@ def cif_wo_hidden(alphas, threshold):
         fire_place = integrate >= threshold
         integrate = torch.where(
             fire_place,
-            integrate - torch.ones([batch_size], device=alphas.device) * threshold,
+            integrate - fire_threshold,
             integrate,
         )
 
