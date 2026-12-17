@@ -37,8 +37,20 @@
 
 <div dir="rtl">
 
+## المستجدات
+
+- **نموذج جديد: Qwen-Audio-Jev.** أي آلة موسيقية تعزف؟ أعطِ Jev مقطعًا صوتيًا ومجموعة من الخيارات؛ فيعيد قرارًا لا نصًّا منسوخًا. [جرّب Tiny من المصدر](./examples/qwen_audio_jev/README.md) · [استمع إلى الأمثلة](https://qwenaudio.github.io/qwen-audio-jev/#demos)
+- **MOSS-Transcribe-Diarize** يعيد النص والطوابع الزمنية وتسميات المتحدثين المجهولين معًا للتسجيلات الطويلة. [دليل النشر](./docs/moss_transcribe_diarize.md)
+- **Fun-ASR-Nano في Transformers:** انسخ الكلام محليًا باستخدام نقطة التحقق الأصلية من Hugging Face. [البدء السريع](./docs/transformers_native.md)
+
+[ملاحظات الإصدار الكاملة](https://github.com/modelscope/FunASR/releases)
+
+---
+
 <a id="quick-start"></a>
 ## البدء السريع
+
+هل وجدت FunASR مفيدًا؟ [امنح المشروع نجمة](https://github.com/modelscope/FunASR) ليصل إليه مزيد من المطورين.
 
 ### Transformers الأصلي
 
@@ -55,8 +67,6 @@
 <div dir="rtl">
 
 لا تريد إعداد بيئة محلية؟ افتح [البدء السريع على Colab](./examples/colab/) لنسخ عيّنة عامة أو لرفع ملفك الصوتي الخاص من المتصفح.
-
-هل وجدت FunASR مفيدًا؟ [امنح المشروع نجمة](https://github.com/modelscope/FunASR) ليصل إليه مزيد من المطورين.
 
 </div>
 
@@ -165,6 +175,7 @@ FunASR مجموعة أدوات: اختر المهمة ونقطة التحقق و
 
 | المهمة | نقطة التحقق أو خط المعالجة | نقطة دخول التشغيل | قيد مهم |
 |---|---|---|---|
+| الإجابة عن سؤال محدد مسبقًا حول مقطع صوتي | Qwen-Audio-Jev / Jev-Tiny | [SDK بلغة Python محلي (Tiny على CPU، وأيٌّ من النموذجين على CUDA)](./examples/qwen_audio_jev/README.md) · [قرارات دفعية مع vLLM](./examples/qwen_audio_jev/README.md#jev-vllm) | يعيد قرارًا لا كلمات ولا طوابع زمنية. |
 | نسخ الملفات مع وسوم المشاعر/الأحداث | SenseVoiceSmall | Python `AutoModel`، على CPU أو GPU | نقطة تحقق بخمس لغات؛ الوسوم لا تحدد هوية المتحدثين. |
 | نسخ الملفات بالاعتماد على نموذج لغوي كبير (LLM) | Fun-ASR-Nano | `AutoModel`؛ و`AutoModelVLLM` ذو المحرك المنفصل لمسار GPU الموثَّق | يغطي Nano الأساسي الصينية والإنجليزية واليابانية واللهجات/اللكنات الصينية؛ ويعتمد دعم الطوابع الزمنية على نقطة التحقق والمسار. |
 | نسخ متعدد اللغات أوسع | Fun-ASR-MLT-Nano | Python `AutoModel` | نقطة تحقق مستقلة بـ 31 لغة؛ لا تنقل تغطيتها إلى Nano الأساسي. |
@@ -186,8 +197,14 @@ FunASR مجموعة أدوات: اختر المهمة ونقطة التحقق و
 </div>
 
 ```bash
-pip install funasr
+python -m pip install -U "funasr==1.4.29"
 ```
+
+<div dir="rtl">
+
+[ملاحظات إصدار الحزمة](https://github.com/modelscope/FunASR/releases/tag/v1.4.29)
+
+</div>
 
 <details><summary dir="rtl">من المصدر والمتطلبات</summary>
 
@@ -217,6 +234,8 @@ pip install -e ./
 
 | النموذج | المهمة | اللغات | المعاملات | الروابط |
 |-------|------|-----------|--------|-------|
+| **Qwen-Audio-3.1-Jev** | قرارات صوتية: اختيار أو حكم أو تقييم لمقطع صوتي | — | ≈ 636M للمشفّر (encoder) + نموذج لغوي MoE بحجم 35B | [HF](https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev) · [ModelScope](https://modelscope.cn/models/FunAudioLLM/Qwen-Audio-3.1-Jev) |
+| **Qwen-Audio-3.1-Jev-Tiny** | ابدأ بـ Tiny؛ ويدعم أيضًا اتخاذ قرارات كل 160 ms على ملف | — | ≈ 160M للمشفّر (encoder) + نموذج لغوي كثيف (dense) بحجم 0.8B | [HF](https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny) · [ModelScope](https://modelscope.cn/models/FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny) |
 | **Fun-ASR-Nano** | ASR | zh/en/ja + اللهجات واللكنات الصينية | 800M | [⭐](https://www.modelscope.cn/models/FunAudioLLM/Fun-ASR-Nano-2512) [HF / Transformers](https://huggingface.co/FunAudioLLM/Fun-ASR-Nano-2512-hf) · [HF / FunASR](https://huggingface.co/FunAudioLLM/Fun-ASR-Nano-2512) [GGUF](https://huggingface.co/FunAudioLLM/Fun-ASR-Nano-GGUF) |
 | **Fun-ASR-MLT-Nano** | ASR | 31 لغة | 800M | [⭐](https://www.modelscope.cn/models/FunAudioLLM/Fun-ASR-MLT-Nano-2512) [🤗](https://huggingface.co/FunAudioLLM/Fun-ASR-MLT-Nano-2512) |
 | **SenseVoiceSmall** | ASR + المشاعر + الأحداث | zh/en/ja/ko/yue | 234M | [⭐](https://www.modelscope.cn/models/iic/SenseVoiceSmall) [🤗](https://huggingface.co/FunAudioLLM/SenseVoiceSmall) [GGUF](https://huggingface.co/FunAudioLLM/SenseVoiceSmall-GGUF) [الورقة البحثية](https://arxiv.org/abs/2407.04051) |
@@ -235,6 +254,8 @@ pip install -e ./
 ---
 
 ## الاستخدام
+
+هل تحتاج إلى وسم (label) بدلًا من نص منسوخ؟ [حدّد آلة موسيقية باستخدام Qwen-Audio-Jev](./examples/qwen_audio_jev/README.md) واحصل على قرار بصيغة JSON محليًا. ولوسومك الخاصة، [اضبط Jev بالتدريب الدقيق (fine-tuning) باستخدام FunASR](./examples/qwen_audio_jev/finetune/README.md).
 
 > [دليل Python التعليمي](./docs/tutorial/README.md) · [معاملات SDK ومخرجاته](./docs/python_api.md) · [التدريب](./docs/training.md) · [تسجيل النماذج](./docs/model_registration.md)
 
@@ -427,29 +448,6 @@ CUDA Toolkit منفصل. يتحقق CI من المعمارية وحدود الح
 قياس الزمن، وCER/WER. الإنتاجية في الوضع غير المتدفق (offline) ليست زمن الاستجابة في البث المتدفق. ويساعد
 [مثال قياس الانتقال](./examples/migration/) على قياس تسجيلاتك الخاصة
 بنطاق التقييم نفسه.
-
----
-
-## المستجدات
-
-- **MOSS-Transcribe-Diarize** يجلب التعرف على الكلام في التسجيلات الطويلة (long-form ASR) والطوابع الزمنية وتسميات المتحدثين المجهولة إلى خدمات FunASR وDocker وKubernetes وسير عمل vLLM/SGLang وFunClip. [نشر MOSS ->](./docs/moss_transcribe_diarize.md)
-- **FunASR 1.4.29** يحافظ على إزالة تكرار أحداث SenseVoice عبر المقاطع النصية، ويستعيد طابعًا زمنيًا واحدًا لكل رمز (token) عندما يتعين على إطار CIF الأخير أن يُطلق أكثر من مرة. [#3931](https://github.com/modelscope/FunASR/pull/3931)، [#3935](https://github.com/modelscope/FunASR/pull/3935). `python -m pip install -U "funasr==1.4.29"`. لا يحدّث هذا الإصدار الخاص بالحزمة الجذرية حزم بيئات التشغيل المستقلة ONNX وTorch وWebSocket. [الإصدار ونطاق التحقق ->](https://github.com/modelscope/FunASR/releases/tag/v1.4.29)
-  **FunASR 1.4.28** يحافظ على طول الخصائص (feature length) لكل مقطع كلام في دفعات الواجهة الأمامية لـ Whisper ذات الأطوال المختلطة، ويُبقي الطوابع الزمنية لرموز symbol-token محاذاةً صحيحة في المعالجة اللاحقة الأساسية للجمل. [#3918](https://github.com/modelscope/FunASR/pull/3918)، [#3929](https://github.com/modelscope/FunASR/pull/3929). `python -m pip install -U "funasr==1.4.28"`. لا يحدّث هذا الإصدار الخاص بالحزمة الجذرية حزمتَي ONNX وTorch المستقلتين. [الإصدار ونطاق التحقق ->](https://github.com/modelscope/FunASR/releases/tag/v1.4.28)
-  **FunASR 1.4.27** يقبل مصفوفات NumPy الصوتية من نوع int16 ومتعددة القنوات، ويعالج نتائج VAD ذات المدة الصفرية، ويحافظ على مخرجات الطوابع الزمنية للجمل عند غياب علامات الترقيم، ويتجاهل الأسطر الفارغة في قاموس التقطيع (segmentation dictionary). [#3890](https://github.com/modelscope/FunASR/pull/3890)، [#3891](https://github.com/modelscope/FunASR/pull/3891)، [#3896](https://github.com/modelscope/FunASR/pull/3896)، [#3898](https://github.com/modelscope/FunASR/pull/3898)، [#3903](https://github.com/modelscope/FunASR/pull/3903). `python -m pip install -U "funasr==1.4.27"`. [الإصدار ونطاق التحقق ->](https://github.com/modelscope/FunASR/releases/tag/v1.4.27)
-  **FunASR 1.4.26** يحافظ على المسافات بين الكلمات في مقاطع VAD الإنجليزية/الكورية، ويعيد نصًا عاديًا عند استخدام `response_format=text` في HTTP. [#3874](https://github.com/modelscope/FunASR/pull/3874)، [#3883](https://github.com/modelscope/FunASR/pull/3883). `python -m pip install -U "funasr==1.4.26"`. [الإصدار ونطاق التحقق](https://github.com/modelscope/FunASR/releases/tag/v1.4.26)
-  **FunASR 1.4.25** يستعيد عمل تحليل المعاملات المنطقية (boolean) في Python 3.12 دون الحاجة إلى `distutils` ويحافظ على رسائل الخطأ المُطبَّعة؛ ويزيل المسافات البادئة المصطنعة من الطوابع الزمنية للجمل اللاتينية مع الحفاظ على الحدود والنص الخام. [إصلاح #3863](https://github.com/modelscope/FunASR/pull/3863)، [إصلاح #3866](https://github.com/modelscope/FunASR/pull/3866). التثبيت عبر `python -m pip install -U "funasr==1.4.25"`. [الإصدار ونطاق التحقق ->](https://github.com/modelscope/FunASR/releases/tag/v1.4.25)
-  **FunASR 1.4.24** يتجاهل الرموز الفارغة غير اللغوية لمنع حلقات المحلل الرمزي (tokenizer)، ويصلح تطبيع التباين مع الحشو (padding)، ويمنع انهيارات CIF في الدفعات المختلطة التي تحتوي على عيّنات بلا إطلاق (zero-fire). [إصلاح #3852](https://github.com/modelscope/FunASR/pull/3852)، [إصلاح #3853](https://github.com/modelscope/FunASR/pull/3853)، [إصلاح #3854](https://github.com/modelscope/FunASR/pull/3854). نقطة التحقق المدرَّبة بالخيارين `norm_means=True` و`norm_vars=True` معًا تحتاج إلى إعادة تقييم جودة التعرف لأن الخصائص المُطبَّعة تتغير؛ ويبقى `norm_vars=False` هو الافتراضي. التثبيت عبر `python -m pip install -U "funasr==1.4.24"`. [الإصدار ونطاق التحقق ->](https://github.com/modelscope/FunASR/releases/tag/v1.4.24)
-  **FunASR 1.4.23** يصلح مؤشر الواجهة الأمامية المتدفقة (online) عند `lfr_m=lfr_n=1` وأجزاء VAD النهائية الفارغة الزائدة في الوضع غير المتدفق (offline). عند تمرير `token_list`، تعيد `ids2tokens` في SentencePiece أجزاء النموذج؛ استخدم `tokens2text` للحصول على النص. وبدون `token_list` لا يتغير فك الترميز النصي القديم. [إصلاح #3849](https://github.com/modelscope/FunASR/pull/3849)، [إصلاح #3783](https://github.com/modelscope/FunASR/pull/3783). [الإصدار ونطاق التحقق ->](https://github.com/modelscope/FunASR/releases/tag/v1.4.23)
-  **FunASR 1.4.22** يحترم `merge_length_s` لكل استدعاء، ويقيّم عتبات صمت VAD الديناميكية لكل إطار باستخدام مدة المقطع الحالي، مع الإبقاء على خيار العتبة الثابتة. [إصلاح #3841](https://github.com/modelscope/FunASR/pull/3841)، [إصلاح #3833](https://github.com/modelscope/FunASR/pull/3833). [الإصدار ونطاق التحقق ->](https://github.com/modelscope/FunASR/releases/tag/v1.4.22)
-  **FunASR 1.4.21** يحافظ على ذاكرة علامات الترقيم المؤقتة في البث المتدفق عند الأجزاء الفارغة أو التي تحتوي مسافات فقط؛ ولا يتغير الاستدلال عند وجود محتوى. [إصلاح #3824](https://github.com/modelscope/FunASR/pull/3824). [الإصدار ونطاق التحقق ->](https://github.com/modelscope/FunASR/releases/tag/v1.4.21)
-  **FunASR 1.4.20** يحافظ على سبب فشل استيراد التبعية الاختيارية الخاصة بالمتحدثين الأصلي ضمن `ImportError` متسلسل (chained) عند طلب `spk_model`، بينما يظل بناء نموذج ASR فقط متاحًا. [إصلاح #3819](https://github.com/modelscope/FunASR/pull/3819). [الإصدار ونطاق التحقق ->](https://github.com/modelscope/FunASR/releases/tag/v1.4.20)
-  **FunASR 1.4.19** يعالج دفعات Paraformer ذات الرموز الفارغة، ويفرض `max_speakers` في التجميع التلقائي للمتحدثين، ويضيف دعم `--hf_overrides` المتحقَّق منه بصيغة كائن JSON إلى خدمة WebSocket للزمن الحقيقي. [الإصدار ونطاق التحقق ->](https://github.com/modelscope/FunASR/releases/tag/v1.4.19)
-  الإصدار السابق **FunASR 1.4.18** يصلح الاستبدال الخاطئ للكلمات المفتاحية (hotword) عبر الأنظمة الكتابية المختلفة، ومحاذاة الطوابع الزمنية بعد تصفية الرموز (filtered tokens)، وانحراف الجمل/المتحدثين في VAD للغة الصينية. [الإصدار ونطاق التحقق ->](https://github.com/modelscope/FunASR/releases/tag/v1.4.18)
-  **إصدار أقدم: FunASR 1.4.17** يضيف إدخال PCM16 الصريح ويحسّن معالجة الطوابع الزمنية والكلمات المفتاحية (hotword) ومعدل أخذ العينات في مكوّن المتحدثين والمقاطع الطويلة في البث المتدفق. [الإصدار ونطاق التحقق ->](https://github.com/modelscope/FunASR/releases/tag/v1.4.17)
-  **إصدار أقدم: FunASR 1.4.16** يحافظ على التحديد الصريح للجهاز (device) لنماذج VAD وعلامات الترقيم والمتحدثين عبر استدعاءات الاستدلال، ويضيف أدلة اعتماد Transformers الأصلي المختبَرة. [الإصدار ونطاق التحقق ->](https://github.com/modelscope/FunASR/releases/tag/v1.4.16)
-- **Transformers الأصلي:** الإصدار **5.17.0** المنشور يدعم Fun-ASR-Nano عبر نقطة التحقق الرسمية `-hf`، مع أمثلة CPU ودفتر Notebook. [ابدأ من هنا ->](./docs/transformers_native.md)
-
-> راجع [إصدارات GitHub](https://github.com/modelscope/FunASR/releases) للاطلاع على سجل التغييرات الكامل والملفات القابلة للتنزيل.
 
 ---
 
