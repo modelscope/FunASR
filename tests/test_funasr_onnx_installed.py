@@ -7,13 +7,14 @@ import importlib.metadata
 import importlib.util
 import io
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
 from types import SimpleNamespace
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 if importlib.util.find_spec('funasr_onnx') is None:
     raise unittest.SkipTest('Install the standalone funasr-onnx distribution first.')
@@ -270,6 +271,106 @@ else:
         self.assertEqual(json.loads(result.stdout.splitlines()[-1]), {
             'type': 'ImportError', 'cause': 'ModuleNotFoundError', 'missing': 'onnxruntime',
         })
+
+
+class InstalledHipSessionTest(unittest.TestCase):
+    """Exercise provider selection in both distributions without a GPU."""
+
+    def setUp(self):
+        from funasr_onnx import _hip
+        from funasr_onnx.utils import utils
+
+        self.utils = utils
+        stack = contextlib.ExitStack()
+        self.addCleanup(stack.close)
+        root = Path(stack.enter_context(tempfile.TemporaryDirectory()))
+        self.model = root / 'model.onnx'
+        self.library = root / 'libhipgpu.so'
+        self.model.touch()
+        self.library.touch()
+        stack.enter_context(patch.dict(os.environ, FUNASR_HIP_EP=str(self.library)))
+        self.pci = stack.enter_context(patch.object(_hip, '_hip_pci_id', return_value='0000:e3:00.0'))
+        self.ort = stack.enter_context(patch.object(_hip, 'ort'))
+        self.options = stack.enter_context(patch.object(utils, 'SessionOptions')).return_value
+        self.name = 'AMDGPUExecutionProvider'
+        self.devices = [
+            SimpleNamespace(ep_name=self.name, device=SimpleNamespace(metadata={'pci_bus_id': bus}),
+                            ep_metadata={'library_path': str(self.library)})
+            for bus in ('0000:01:00.0', '0000:E3:00.0')
+        ]
+        self.ort.get_ep_devices.return_value = self.devices
+        self.ort.get_available_providers.return_value = ['CPUExecutionProvider']
+        self.session = self.ort.InferenceSession.return_value
+        self.assignments = self.session.get_provider_graph_assignment_info
+        self.gpu = SimpleNamespace(ep_name=self.name, get_nodes=lambda: [1])
+        self.assignments.return_value = [self.gpu]
+
+    def test_registration_selection_and_reuse(self):
+        self.utils.OrtInferSession(self.model, 'hip:0', intra_op_num_threads=2)
+        self.pci.assert_called_once_with(self.library)
+        self.assertEqual(self.options.intra_op_num_threads, 2)
+        self.options.add_provider_for_devices.assert_called_once_with(
+            [self.devices[1]], {'profile': 'hip'})
+        self.options.add_session_config_entry.assert_any_call('session.disable_cpu_ep_fallback', '1')
+        self.options.add_session_config_entry.assert_any_call('session.record_ep_graph_assignment_info', '1')
+        self.ort.InferenceSession.assert_called_once_with(
+            self.model, sess_options=self.options, enable_fallback=False)
+        self.ort.get_available_providers.return_value = [self.name]
+        self.utils.OrtInferSession(self.model, 'hip:0')
+        self.ort.register_execution_provider_library.assert_called_once_with(self.name, str(self.library))
+
+    def test_invalid_configuration_never_runs_on_cpu(self):
+        with self.assertRaisesRegex(ValueError, 'hip:0'):
+            self.utils.OrtInferSession(self.model, 'hip:1')
+        with patch.dict(os.environ, FUNASR_HIP_EP='libhipgpu.so'):
+            with self.assertRaisesRegex(ValueError, 'FUNASR_HIP_EP'):
+                self.utils.OrtInferSession(self.model, 'hip:0')
+        self.pci.assert_not_called()
+        self.devices[1].ep_metadata['library_path'] = str(self.model)
+        with self.assertRaisesRegex(RuntimeError, 'different library'):
+            self.utils.OrtInferSession(self.model, 'hip:0')
+        self.devices.pop()
+        with self.assertRaisesRegex(RuntimeError, 'did not expose'):
+            self.utils.OrtInferSession(self.model, 'hip:0')
+        self.ort.InferenceSession.assert_not_called()
+
+    def test_rejects_empty_or_partial_assignment(self):
+        cpu = SimpleNamespace(ep_name='CPUExecutionProvider', get_nodes=lambda: [2])
+        for parts in ([], [cpu], [self.gpu, cpu]):
+            self.assignments.return_value = parts
+            with self.assertRaisesRegex(RuntimeError, 'graph assignment'):
+                self.utils.OrtInferSession(self.model, 'hip:0')
+
+    def test_run_preserves_options_and_propagates_errors(self):
+        model = self.utils.OrtInferSession(self.model, 'hip:0')
+        self.session.get_inputs.return_value = [SimpleNamespace(name='x')]
+        self.session.get_outputs.return_value = [SimpleNamespace(name='y')]
+        options = object()
+        self.session.run.side_effect = RuntimeError('HIP failure')
+        with self.assertRaisesRegex(RuntimeError, 'HIP failure'):
+            model([1], options)
+        self.session.run.assert_called_once_with(['y'], {'x': 1}, options)
+        self.session.run.side_effect = lambda *args: model([2])
+        with self.assertRaisesRegex(RuntimeError, 'one Run'):
+            model([1])
+        self.session.run.side_effect = None
+        self.assertIs(model([3]), self.session.run.return_value)
+
+    def test_cpu_and_numeric_cuda_skip_hip(self):
+        cpu, cuda = 'CPUExecutionProvider', 'CUDAExecutionProvider'
+        create = Mock()
+        create.return_value.get_providers.return_value = [cuda, cpu]
+        with patch.object(self.utils, 'InferenceSession', create), \
+                patch.object(self.utils, 'get_device', return_value='GPU'), \
+                patch.object(self.utils, 'get_available_providers', return_value=[cuda, cpu]):
+            for device, expected in ((-1, [cpu]), (0, [cuda, cpu]), ('2', [cuda, cpu])):
+                self.utils.OrtInferSession(self.model, device)
+                providers = create.call_args.kwargs['providers']
+                self.assertEqual([name for name, _ in providers], expected)
+                if device != -1:
+                    self.assertEqual(providers[0][1]['device_id'], str(device))
+        self.pci.assert_not_called()
+        self.ort.register_execution_provider_library.assert_not_called()
 
 
 if __name__ == '__main__':
