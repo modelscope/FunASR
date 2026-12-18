@@ -124,7 +124,7 @@ def _onnx(
         try:
             from onnxruntime.quantization import QuantType, quantize_dynamic
             import onnx
-        except:
+        except ImportError:
             raise RuntimeError(
                 "You are quantizing the onnx model, please install onnxruntime first. via \n`pip install onnx`\n`pip install onnxruntime`."
             )
@@ -378,7 +378,7 @@ def _onnx_opt_for_encdec(model, path, enable_fp16):
     if os.path.exists(fp32_model_path) and not os.path.exists(fp16_model_path):
         try:
             from onnxconverter_common import float16
-        except:
+        except ImportError:
             raise RuntimeError(
                 "You are converting the onnx model to fp16, please install onnxconverter-common first. via `pip install onnxconverter-common`."
             )
