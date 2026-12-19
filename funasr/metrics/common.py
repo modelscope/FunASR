@@ -174,12 +174,11 @@ class ErrorCalculator(object):
 
             hyp_chars = "".join(seq_hat)
             ref_chars = "".join(seq_true)
-            if len(ref_chars) > 0:
-                cers.append(Levenshtein.distance(hyp_chars, ref_chars))
-                char_ref_lens.append(len(ref_chars))
+            cers.append(Levenshtein.distance(hyp_chars, ref_chars))
+            char_ref_lens.append(len(ref_chars))
 
-        cer_ctc = float(sum(cers)) / sum(char_ref_lens) if cers else None
-        return cer_ctc
+        ref_len = sum(char_ref_lens)
+        return float(sum(cers)) / ref_len if ref_len > 0 else None
 
     def convert_to_char(self, ys_hat, ys_pad):
         """Convert index to character.
