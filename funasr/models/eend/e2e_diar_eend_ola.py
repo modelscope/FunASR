@@ -274,7 +274,7 @@ class DiarEENDOLAModel(nn.Module):
                 att = att[:n_spk,]
                 attractors_active.append(att)
             else:
-                NotImplementedError("n_speakers or threshold has to be given.")
+                raise NotImplementedError("n_speakers or threshold has to be given.")
         raw_n_speakers = [att.shape[0] for att in attractors_active]
         attractors = [
             (
