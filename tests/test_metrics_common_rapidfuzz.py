@@ -70,3 +70,18 @@ def test_cer_and_wer_keep_normal_levenshtein_semantics():
 
     assert calc.calculate_cer(["abc"], ["axc"]) == 1 / 3
     assert calc.calculate_wer(["foo bar baz"], ["foo qux baz"]) == 1 / 3
+
+
+def test_ctc_cer_counts_insertions_on_empty_references():
+    common = _load_metrics_common()
+    calc = common.ErrorCalculator(
+        char_list=["<blank>", "a", "b", "x", "<space>"],
+        sym_space="<space>",
+        sym_blank="<blank>",
+        report_cer=True,
+    )
+    predictions = [[1, 1, 0, 2], [3, 3, 0, 0], [0, 0, 0, 0]]
+    references = [[1, 2], [4, -1], [-1, -1]]
+
+    assert calc(predictions, references, is_ctc=True) == 1 / 2
+    assert calc(predictions[1:], references[1:], is_ctc=True) is None
