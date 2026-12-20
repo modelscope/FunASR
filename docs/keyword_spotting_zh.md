@@ -2,7 +2,7 @@
 
 # 关键词检测
 
-使用 KWS 检查点判断一句音频中是否出现配置的关键词。本任务不输出通用转写、
+使用 FSMN 或 SANM 检查点判断一句音频中是否出现配置的关键词。这两个接口不输出通用转写、
 说话人身份或唤醒词时间戳。**当前 SANM 流式 Python 接口在一句音频结束时返回结果，
 不是每收到一个音频包就产生唤醒事件。**
 
@@ -10,6 +10,7 @@
 
 | 任务 | 指南 |
 | --- | --- |
+| 用一段示例录音查找短语并导出命中片段 | 下方 SenseVoice 示例 |
 | 检测完整录音中的关键词 | [FSMN KWS 示例](../examples/industrial_data_pretraining/fsmn_kws) |
 | 按顺序输入音频包，句末检测 | 下方 SANM 示例 |
 | 连续转写一般语音 | [流式 ASR SDK](python_api_zh.md#流式-cache-生命周期) |
@@ -26,9 +27,50 @@ ASR 文本及热词不是 KWS 检测器；VAD 检测语音边界，不判断关�
 `iic/speech_charctc_kws_phone-xiaoyun`，不要自行改成不存在的 `fsmn-kws` 别名。
 其他架构请查阅 [Model Zoo](../model_zoo/readme_zh.md) 和对应训练示例，不要假定接口通用。
 
-## 固定源码版本
+## 用 SenseVoice 从录音中找出指定短语
 
-此示例要求包含 [#3655](https://github.com/modelscope/FunASR/pull/3655) 和
+只需录一遍目标短语，[training_free_kws 示例](https://github.com/modelscope/FunASR/tree/a0378f999d46222892f57a36878db50d7c5cfee4/examples/training_free_kws)
+就能用 SenseVoiceSmall 在另一段录音中查找相似语音，并导出命中片段。
+两段录音可以来自不同说话人，无需重新训练模型。
+
+在上方链接对应的 FunASR 源码版本或包含此示例的更新版本中，进入仓库根目录。
+先用合成数据检查流程，只需安装 NumPy，无需下载模型权重。
+
+```bash
+python examples/training_free_kws/demo.py --synthetic
+```
+
+处理真实音频时，请在独立环境中安装版本匹配的 PyTorch 和 torchaudio。
+示例默认使用 CPU，本地没有缓存时会下载 `iic/SenseVoiceSmall`。
+
+```bash
+python -m pip install -e .
+python examples/training_free_kws/demo.py --heldout-demo --export_hits_dir ./kws_hits
+```
+
+对比[待检录音](https://github.com/modelscope/FunASR/blob/a0378f999d46222892f57a36878db50d7c5cfee4/examples/training_free_kws/assets/query_match_spk5911.wav)
+与[导出的命中片段](https://github.com/modelscope/FunASR/blob/a0378f999d46222892f57a36878db50d7c5cfee4/examples/training_free_kws/assets/detected_old_woman_spk5911_0.72s_1.26s.wav)
+（[音频来源](https://github.com/modelscope/FunASR/blob/a0378f999d46222892f57a36878db50d7c5cfee4/examples/training_free_kws/assets/ATTRIBUTION.md)）。
+CPU 实测中，“old woman” 命中一次，时间为 0.72–1.26 秒，得分 `0.8807`。
+负例录音没有命中。这两条样例只用于核对输出。
+
+换成自己的录音时，将只包含目标短语的录音保存为 `phrase.wav`，待检录音保存为
+`recording.wav`。建议使用单声道 16 kHz PCM WAV。目标短语由登记录音决定，
+`--keyword` 仅用于标注结果。
+
+```bash
+python examples/training_free_kws/demo.py \
+  --subspace_npz examples/training_free_kws/assets/cal_subspace_layer30.npz \
+  --enroll_wav phrase.wav --query_wav recording.wav \
+  --keyword my_phrase --export_hits_dir ./my_hits
+```
+
+示例使用第 30 层特征，随附校准文件中的阈值为 `0.8662`。
+部署前请另取实际场景的正负样本调整 `--threshold`，检查漏检和误报。
+
+## 固定源码版本 (SANM)
+
+请为 SANM 示例另建环境。此示例要求包含 [#3655](https://github.com/modelscope/FunASR/pull/3655) 和
 [#3656](https://github.com/modelscope/FunASR/pull/3656) 的修复。
 **PyPI `funasr==1.4.14` 尚未包含这些修复。** 完成
 [环境检查](installation/installation_zh.md) 后，在隔离环境中安装已测试的确切源码：

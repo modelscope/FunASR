@@ -520,3 +520,21 @@ def test_historical_benchmark_does_not_advertise_missing_scripts_as_runnable(suf
         assert marker in source
     if not suffix:
         assert 'Reproduce the 184-file long-audio benchmark' not in (root / 'docs/use_case_showcase.md').read_text()
+
+
+@pytest.mark.parametrize('prefix', ['', 'en/'])
+def test_sensevoice_keyword_examples(output, prefix):
+    page = BeautifulSoup((output / prefix / 'docs/keyword-spotting.html').read_text(), 'html.parser')
+    article = page.select_one('.docs-article')
+    demo = 'examples/training_free_kws/demo.py'
+    commands = [shlex.split(line) for block in article.select('pre')
+                for line in block.get_text().replace('\\\n', ' ').splitlines() if demo in line]
+    assert ['python', demo, '--synthetic'] in commands
+    assert ['python', demo, '--heldout-demo', '--export_hits_dir', './kws_hits'] in commands
+    custom, = [cmd for cmd in commands if '--enroll_wav' in cmd]
+    for flag, value in (('--enroll_wav', 'phrase.wav'), ('--query_wav', 'recording.wav'),
+                        ('--subspace_npz', 'examples/training_free_kws/assets/cal_subspace_layer30.npz')):
+        assert custom[custom.index(flag) + 1] == value
+    assert article.select_one('a[href$="/assets/ATTRIBUTION.md"]')
+    assert article.select_one('a[href$="/assets/detected_old_woman_spk5911_0.72s_1.26s.wav"]')
+    assert '0.8662' in article.get_text()

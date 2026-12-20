@@ -2,8 +2,8 @@
 
 # Keyword Spotting
 
-Detect a configured keyword in one utterance with a KWS checkpoint. This task
-does not produce a general transcription, speaker identity, or wake-word
+Use FSMN or SANM to detect a configured keyword in one utterance. These
+checkpoint interfaces do not produce a general transcription, speaker identity, or wake-word
 timestamps. **The streaming SANM Python interface returns results at utterance
 end, not wake events for every incoming packet.**
 
@@ -11,6 +11,7 @@ end, not wake events for every incoming packet.**
 
 | Task | Guide |
 | --- | --- |
+| Find and export a spoken phrase from one example recording | SenseVoice example below |
 | Detect keywords in a complete recording | [FSMN KWS examples](../examples/industrial_data_pretraining/fsmn_kws) |
 | Feed packets, then detect at utterance end | SANM recipe below |
 | Transcribe general speech continuously | [Streaming ASR SDK](python_api.md#streaming-cache-lifecycle) |
@@ -30,9 +31,51 @@ keyword occurrence. The offline FSMN example uses
 The [Model Zoo](../model_zoo/readme.md) and individual training recipes remain
 the source for other architectures; their interfaces are not interchangeable.
 
-## Pin a Source Version
+## Find a spoken phrase with SenseVoice
 
-This recipe requires the fixes merged in [#3655](https://github.com/modelscope/FunASR/pull/3655)
+Record the phrase once. The [training_free_kws example](https://github.com/modelscope/FunASR/tree/a0378f999d46222892f57a36878db50d7c5cfee4/examples/training_free_kws)
+uses SenseVoiceSmall to find similar speech in another recording, even from
+a different speaker. It can export the matching audio without training a new model.
+
+Start in the FunASR repository root at the linked revision or a newer checkout
+containing the example. The synthetic check needs only NumPy and downloads no weights.
+
+```bash
+python examples/training_free_kws/demo.py --synthetic
+```
+
+For real audio, use a separate environment with matching PyTorch and torchaudio
+versions. The first run downloads `iic/SenseVoiceSmall` unless cached. CPU is the default.
+
+```bash
+python -m pip install -e .
+python examples/training_free_kws/demo.py --heldout-demo --export_hits_dir ./kws_hits
+```
+
+Compare the [query](https://github.com/modelscope/FunASR/blob/a0378f999d46222892f57a36878db50d7c5cfee4/examples/training_free_kws/assets/query_match_spk5911.wav)
+with the [exported clip](https://github.com/modelscope/FunASR/blob/a0378f999d46222892f57a36878db50d7c5cfee4/examples/training_free_kws/assets/detected_old_woman_spk5911_0.72s_1.26s.wav)
+([audio credits](https://github.com/modelscope/FunASR/blob/a0378f999d46222892f57a36878db50d7c5cfee4/examples/training_free_kws/assets/ATTRIBUTION.md)).
+On CPU, “old woman” matched once at 0.72–1.26 s with a score of `0.8807`.
+The negative recording produced no hits. These two clips illustrate the output only.
+
+For your own files, put the phrase alone in `phrase.wav` and scan `recording.wav`.
+Use mono 16 kHz PCM WAV files. The enrollment audio defines the phrase.
+`--keyword` labels the output.
+
+```bash
+python examples/training_free_kws/demo.py \
+  --subspace_npz examples/training_free_kws/assets/cal_subspace_layer30.npz \
+  --enroll_wav phrase.wav --query_wav recording.wav \
+  --keyword my_phrase --export_hits_dir ./my_hits
+```
+
+The bundled layer 30 calibration uses a demo threshold of `0.8662`.
+Before deployment, tune `--threshold` on separate positive and negative
+recordings from your environment and check misses and false alarms.
+
+## Pin a Source Version (SANM)
+
+The SANM recipe uses a separate environment and requires the fixes merged in [#3655](https://github.com/modelscope/FunASR/pull/3655)
 and [#3656](https://github.com/modelscope/FunASR/pull/3656). **PyPI `funasr==1.4.14`
 does not include them.** After the [environment checks](installation/installation.md),
 install the exact tested source in your isolated environment:
