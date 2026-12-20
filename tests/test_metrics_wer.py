@@ -154,3 +154,19 @@ def test_duplicate_wer_helpers_count_references_missing_from_hyp(relative_path, 
 
     report = cer_file.read_text(encoding="utf-8")
     assert "Scored 2 sentences, 1 not present in hyp." in report
+
+
+@pytest.mark.parametrize("relative_path", [None, *DUPLICATE_WER_HELPERS])
+@pytest.mark.parametrize("blank_in", ["ref", "hyp"])
+def test_compute_wer_ignores_blank_lines(tmp_path, relative_path, blank_in):
+    scorer = compute_wer if relative_path is None else _load_helper(relative_path).compute_wer
+    for name in ("ref", "hyp"):
+        separator = "\n \t\n" if name == blank_in else ""
+        (tmp_path / name).write_text(f"utt1 hello\n{separator}utt2\n", encoding="utf-8")
+    report = tmp_path / "out.wer"
+
+    scorer(str(tmp_path / "ref"), str(tmp_path / "hyp"), str(report))
+
+    output = report.read_text(encoding="utf-8")
+    assert "%WER 0.0 [ 0 / 1, 0 ins, 0 del, 0 sub ]" in output
+    assert "Scored 2 sentences, 0 not present in hyp." in output
