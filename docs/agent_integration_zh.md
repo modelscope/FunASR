@@ -190,6 +190,26 @@ python examples/voice_input/funasr_input.py --server http://localhost:8000/v1 --
 [Chatbox 会自动追加 `/audio/transcriptions`](https://github.com/chatboxai/chatbox/blob/v1.25.0/src/shared/models/transcription.ts)。
 如果遇到 404，请检查主机地址是否以 `/v1` 结尾，以及服务端收到的请求是否为 `POST /v1/audio/transcriptions`。
 
+### AIRI 接入本地 SenseVoice
+
+在运行 [SenseVoice](https://github.com/QwenAudio/SenseVoice) 的电脑上使用 AIRI 的 **OpenAI Compatible** 转写服务。
+使用浏览器时，先停止前面的服务，再按下面的命令重启。把 `http://localhost:5173` 换成可信的 AIRI 页面实际使用的协议、主机和端口，不带路径和末尾斜杠。
+
+```bash
+funasr-server --host 127.0.0.1 --port 8000 --device cpu --model sensevoice \
+  --cors-origin http://localhost:5173
+```
+
+1. 在 **Settings → Providers → Transcription** 中打开 **OpenAI Compatible**。
+2. 在 **Advanced** 中把 **Base URL** 设为 `http://127.0.0.1:8000/v1/`，保留末尾斜杠。
+3. 在 **API Key** 中填入 `local-development`。这只是本地服务的占位值，请勿填写云端密钥。
+4. 在服务配置的模型栏手动填入 `sensevoice`，在转写测试区允许使用麦克风，录一句话后停止录音，查看转写结果。
+5. 打开 **Hearing → Speech recognition**，启用听写并选择同一服务，确认模型仍是 `sensevoice`。
+
+这个版本的 [AIRI 转写入口](https://github.com/moeru-ai/airi/blob/66f1b2d17534b5a0c11ebf55aad139e7b8bb249a/packages/provider-inference/src/providers/cloud/openai-audio/index.ts)默认返回空模型列表。
+如果模型变回 `whisper-1`，请在服务配置里填写模型名，然后重新打开[语音识别页](https://github.com/moeru-ai/airi/blob/66f1b2d17534b5a0c11ebf55aad139e7b8bb249a/packages/stage-pages/src/pages/settings/modules/hearing/transcriber.vue)。
+如果 curl 成功而浏览器失败，核对页面来源是否与 `--cors-origin` 一致。`localhost` 和 `127.0.0.1` 是两个不同的主机名。
+
 ## 字幕生成
 
 这是本地 `AutoModel` 流水线，不是 HTTP 或 MCP 客户端。
