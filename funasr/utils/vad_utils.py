@@ -74,10 +74,13 @@ def merge_vad(vad_result, max_length=15000, min_length=0):
     bg = time_step[0]
     for i in range(len(time_step) - 1):
         time = time_step[i]
-        if time_step[i + 1] - bg < max_length:
+        next_length = time_step[i + 1] - bg
+        if time == bg or next_length < max_length:
             continue
-        if time - bg > min_length:
-            new_result.append([bg, time])
+        # Merge a short segment up to the limit. If it cannot fit, keep it.
+        if time - bg < min_length and next_length == max_length:
+            continue
+        new_result.append([bg, time])
         # if time - bg < max_length * 1.5:
         #     new_result.append([bg, time])
         # else:
