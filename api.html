@@ -24302,17 +24302,17 @@
     time_step = sorted(list(set(time_step)))
     if len(time_step) == 0:
         return []
-    bg = 0
+    # Start at the first speech, so leading silence is not merged into it.
+    bg = time_step[0]
     for i in range(len(time_step) - 1):
         time = time_step[i]
-        if time_step[i + 1] - bg &lt; max_length:
+        next_length = time_step[i + 1] - bg
+        if time == bg or next_length &lt; max_length:
             continue
-        if time - bg &gt; min_length:
-            new_result.append([bg, time])
-        # if time - bg &lt; max_length * 1.5:
-        #     new_result.append([bg, time])
-        # else:
-        #     split_num = int(time - bg) // max_length + 1
+        # Merge a short segment up to the limit. If it cannot fit, keep it.
+        if time - bg &lt; min_length and next_length == max_length:
+            continue
+        new_result.append([bg, time])
 </code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/vad_utils.py#L54" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
 <div class="api-detail" id="e457" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>get_pypi_version(package_name)</code></h2><div class="dmod">funasr.utils.version_checker · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/version_checker.py#L5" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Get pypi version.</p>
 <h4>Args:</h4>
