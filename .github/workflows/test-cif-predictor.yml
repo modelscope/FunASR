@@ -7,6 +7,9 @@ on:
       - "tests/test_bicif_timestamp.py"
       - "funasr/models/paraformer/cif_predictor.py"
       - "funasr/utils/export_utils.py"
+      - "funasr/utils/onnx_fp16.py"
+      - "tests/test_export_onnx_fp16.py"
+      - "tests/test_export_rescale.py"
       - "tests/test_cif_mixed_zero_fires.py"
       - "tests/test_onnx_export.py"
       - ".github/workflows/test-cif-predictor.yml"
@@ -17,6 +20,9 @@ on:
       - "tests/test_bicif_timestamp.py"
       - "funasr/models/paraformer/cif_predictor.py"
       - "funasr/utils/export_utils.py"
+      - "funasr/utils/onnx_fp16.py"
+      - "tests/test_export_onnx_fp16.py"
+      - "tests/test_export_rescale.py"
       - "tests/test_cif_mixed_zero_fires.py"
       - "tests/test_onnx_export.py"
       - ".github/workflows/test-cif-predictor.yml"
@@ -54,7 +60,7 @@ jobs:
       - name: Install CPU and ONNX test dependencies
         run: |
           python -m pip install torch==${{ matrix.torch }} torchaudio==${{ matrix.torchaudio }} --index-url https://download.pytorch.org/whl/cpu
-          python -m pip install -e . pytest numpy==1.26.4 onnx==1.17.0 onnxruntime==1.23.2 --report install-report.json
+          python -m pip install -e . pytest numpy==1.26.4 onnx==1.17.0 onnxruntime==1.23.2 onnxconverter-common==1.16.0 --report install-report.json
       - name: Record environment and require ONNX dependencies
         run: |
           git rev-parse HEAD | tee source-commit.txt
@@ -73,6 +79,10 @@ jobs:
         run: |
           python -m pytest -q tests/test_onnx_export.py --junitxml=onnx-export-results.xml
           python -c "import xml.etree.ElementTree as E; r=E.parse('onnx-export-results.xml').getroot(); assert len(list(r.iter('testcase')))==1; assert not any(list(r.iter(k)) for k in ['failure','error','skipped'])"
+      - name: Validate CPU FP16 conversion and scale floor
+        run: |
+          python -m pytest -q tests/test_export_onnx_fp16.py tests/test_export_rescale.py --junitxml=fp16-results.xml
+          python -c "import xml.etree.ElementTree as E; r=E.parse('fp16-results.xml').getroot(); assert len(list(r.iter('testcase')))==7; assert not any(list(r.iter(k)) for k in ('failure','error','skipped'))"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -83,5 +93,6 @@ jobs:
             cif-results.xml
             bicif-results.xml
             onnx-export-results.xml
+            fp16-results.xml
             source-commit.txt
             install-report.json
