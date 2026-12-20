@@ -42,7 +42,8 @@ def test_unprepared_venv_stops_before_fetching_source(guide, tmp_path):
     blocks = re.findall(r"^```bash\n(.*?)^```", (EXAMPLE / guide).read_text(encoding="utf-8"), re.M | re.S)
     install, = [s for s in blocks if "git clone https://github.com/modelscope/FunASR.git" in s]
     envdir = tmp_path / "empty-venv"
-    venv.EnvBuilder(with_pip=False).create(envdir)
+    # A copied macOS interpreter may lose its executable-relative libpython.
+    venv.EnvBuilder(with_pip=False, symlinks=sys.platform == "darwin").create(envdir)
     bindir = envdir / "bin"
     git = bindir / "git"
     git.write_text("#!/bin/sh\n: > git-was-called\nexit 91\n", encoding="utf-8")

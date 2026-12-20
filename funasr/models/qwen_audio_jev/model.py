@@ -36,8 +36,15 @@ class QwenAudioJev(torch.nn.Module):
         def run(directory):
             runner = self.runner(self.checkpoint, work_dir=directory, seq_length=self.seq_length,
                                  gpus=self.gpus)
-            return [{"key": name, "decision": runner.infer(request, base_dir=jev_base_dir)}
-                    for name, request in zip(key, data_in, strict=True)], {}
+            # The SDK can load the weights once for an ordered batch. Keep the
+            # single-request path for older SDKs and singleton batches.
+            infer_batch = getattr(runner, "infer_batch", None)
+            if len(data_in) > 1 and callable(infer_batch):
+                decisions = infer_batch(data_in, base_dir=jev_base_dir)
+            else:
+                decisions = (runner.infer(request, base_dir=jev_base_dir) for request in data_in)
+            return [{"key": name, "decision": decision}
+                    for name, decision in zip(key, decisions, strict=True)], {}
 
         if self.work_dir is not None:
             return run(self.work_dir)

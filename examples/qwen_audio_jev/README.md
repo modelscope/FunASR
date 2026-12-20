@@ -51,7 +51,7 @@ ffmpeg -version
 git clone https://github.com/modelscope/FunASR.git
 git clone https://github.com/QwenAudio/Qwen-Audio-Jev.git
 export FUNASR_SOURCE="$PWD/FunASR" JEV_SOURCE="$PWD/Qwen-Audio-Jev"
-git -C "$JEV_SOURCE" switch --detach d9687862e5fd5af0074fb3c111358bda09b0f116
+git -C "$JEV_SOURCE" switch --detach b29dc0dc1175e23081a33db5d705192eaaba24f3
 torch_pin=$(python -c 'from importlib.metadata import version; print(version("torch"))')
 audio_pin=$(python -c 'from importlib.metadata import version; print(version("torchaudio"))')
 python -m pip install "torch==$torch_pin" "torchaudio==$audio_pin" \
@@ -68,7 +68,7 @@ python -c 'import os; from huggingface_hub import snapshot_download; snapshot_do
 
 ## Make and read the decision
 
-In the same shell, run the [official instrument question](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/d9687862e5fd5af0074fb3c111358bda09b0f116/examples/choice.json) on the bundled `examples/audios/choice.wav`. Inference can run offline once the code, dependencies and complete checkpoint are present. No microphone, upload or hosted service is needed.
+In the same shell, run the [official instrument question](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/b29dc0dc1175e23081a33db5d705192eaaba24f3/examples/choice.json) on the bundled `examples/audios/choice.wav`. Inference can run offline once the code, dependencies and complete checkpoint are present. No microphone, upload or hosted service is needed.
 
 ```bash
 export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
@@ -81,16 +81,46 @@ Success is exit 0 and a new JSON file. The outer `key` identifies the request (`
 
 The same Tiny snapshot returned `bass` on CPU with no visible GPU and on one NVIDIA L20Z. Both runs were offline on x86-64 Linux with Python 3.12.3, CUDA builds of PyTorch/TorchAudio 2.10.0 and Transformers 5.3.0. This checks one clip, not accuracy, speed or a fresh CPU-wheel installation.
 
+## Run Choice, Noul and Score with one model load
+
+Try [speaker comparison](https://huggingface.co/spaces/FunAudioLLM/qwen-audio-jev?demo=tiny-speakers) or [speech quality scoring](https://huggingface.co/spaces/FunAudioLLM/qwen-audio-jev?demo=tiny-score) in your browser. To run both locally alongside the instrument question, use the Tiny CPU environment above. The [three requests](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/b29dc0dc1175e23081a33db5d705192eaaba24f3/examples/batch.jsonl) use four bundled WAV files.
+
+```bash
+python - <<'PY'
+import json
+import os
+from pathlib import Path
+from funasr import AutoModel
+
+examples = Path(os.environ["JEV_SOURCE"]) / "examples"
+requests = [json.loads(line) for line in
+            (examples / "batch.jsonl").read_text(encoding="utf-8").splitlines()]
+model = AutoModel(model="Qwen-Audio-Jev", device="cpu",
+                  jev_checkpoint=os.environ["JEV_CHECKPOINT"],
+                  disable_update=True, disable_pbar=True)
+rows = model.generate(input=requests, key=["music", "pair", "quality"],
+                      batch_size=3, jev_base_dir=str(examples))
+answers = {row["key"]: row["decision"]["answers"] for row in rows}
+print(answers["music"]["instrument_family"]["choice"])
+print(answers["pair"]["same_speaker"]["noul"])
+print(answers["quality"]["speech_quality"]["mapped_score"])
+PY
+```
+
+On one CPU run, Tiny chose `bass`, estimated a same-speaker probability of 0.997 and rated speech quality 4.13 on the supplied 1–5 scale. Use `mapped_score` for that scale. The raw `score` uses indices 0–4. A speaker match probability alone cannot establish identity.
+
+With the pinned SDK, `batch_size=3` lets `infer_batch` process three requests in order in one worker. It loads the weights once and exits after the batch. A fourth request starts a new worker. The default batch size of one and older SDKs without `infer_batch` launch a worker per request. A failure raises an exception without returning partial results or retrying the batch.
+
 ## Application contract
 
-For a Choice request with descriptions, the two SDK revisions pinned in this guide accept a named object, for example `"criteria": {"zither": "plucked", "bass": null}`. Keep that order when serializing; a JSON encoder that sorts keys changes which candidate comes first. A list of names is not equivalent: the parser uses each name as its own description. The [newer Jev record-array format](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/c4ffe59b8062f13853d800922ea9d0415577a62b/docs/input-output.md) preserves order and descriptions across sorting encoders, but both pinned revisions reject it with `Choice options must be distinct strings`.
+For a Choice request with descriptions, the two SDK revisions pinned in this guide accept a named object, for example `"criteria": {"zither": "plucked", "bass": null}`. Keep that order when serializing; a JSON encoder that sorts keys changes which candidate comes first. A list of names is not equivalent: the parser uses each name as its own description. The [newer Jev record-array format](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/c4ffe59b8062f13853d800922ea9d0415577a62b/docs/input-output.md) preserves order and descriptions across sorting encoders, and works with the native SDK above. Use the named object for compatibility with the older vLLM example below.
 
 For native CPU inference, pass `device="cpu"` to `AutoModel` and use the Tiny checkpoint. Older Jev runners accept only one GPU, so use the source revision in the setup above. Requesting an unavailable CUDA device does not opt into CPU inference. The output keys are the same on both devices; probability values need not be identical.
 
 - Construct `AutoModel(model="Qwen-Audio-Jev", jev_checkpoint=local_path, device="cuda:0", disable_update=True)`. Both variants use the same registry name. To use full Jev, point to its own [complete checkpoint](https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev/tree/b75807fcec42050ab711902df7d75e9ecf4c0f95). This path uses the official runner with Transformers 5.3.0, not a separate native Transformers PR.
 - Call `generate(input=request, key="instrument-demo", jev_base_dir=...)` with a decision dictionary, not an audio URL. Resolve the example's relative audio paths against the official checkout's `examples/` directory. Accept only local audio the user authorized. Read `rows[0]["decision"]["answers"][question_id]`, not the ASR field `text`. A model answer is not authorization to act.
-- Use `choice` for named alternatives, `noul` for a binary judgment and `score` for an ordered rubric. See the [task-specific fixtures](https://github.com/QwenAudio/Qwen-Audio-Jev/tree/d9687862e5fd5af0074fb3c111358bda09b0f116/examples); the outputs are not interchangeable confidence scores. Tiny alone supports step-by-step decisions on one file, every 160 ms. Set `pad_final_chunk=True` to accept an incomplete last step. This is not a microphone session.
-- This `AutoModel` adapter processes a list in order with a fresh local worker per request. It is not a warm batched server; if a request raises, the list is not partially returned. Bound concurrency and track each request separately in an application. The ASR WebSocket and transcription endpoint do not serve this contract.
+- Use `choice` for named alternatives, `noul` for a binary judgment and `score` for an ordered rubric. See the [task-specific fixtures](https://github.com/QwenAudio/Qwen-Audio-Jev/tree/b29dc0dc1175e23081a33db5d705192eaaba24f3/examples); the outputs are not interchangeable confidence scores. Tiny alone supports step-by-step decisions on one file, every 160 ms. Set `pad_final_chunk=True` to accept an incomplete last step. This is not a microphone session.
+- Bound concurrency and track each request separately in an application. The ASR WebSocket and transcription endpoint do not serve this contract.
 - To match decisions to jobs, call `generate(input=[request_a, request_b], key=["job-a", "job-b"], jev_base_dir=...)`. Each result carries the corresponding string in `row["key"]`, independently of its inner `question_id`. Supply one nonempty string per request; a length mismatch fails before the first worker runs. Omitting `key` generates identifiers; a single string labels every row alike, so don't use it to distinguish jobs.
 - Write `decision.json` to a new path **outside the checkpoint**. Its directory must already exist, be writable, and support hard links (a local Linux filesystem works). An existing output, including a dangling symlink, or a path inside the checkpoint is rejected before inference with exit 2. A write failure such as a full disk does not publish a partial decision; another process's output is never replaced.
 - A runner failure exits nonzero: do not consume the output. Set GPU visibility **before** starting Python; check snapshot completeness or address memory pressure before retrying. Do not automatically fetch weights or resubmit unchanged invalid inputs. Set a private `jev_work_dir` only for diagnosis; it may retain audio and worker logs.
