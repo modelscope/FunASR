@@ -179,7 +179,7 @@ ffmpeg -version
 git clone https://github.com/modelscope/FunASR.git
 git clone https://github.com/QwenAudio/Qwen-Audio-Jev.git
 export FUNASR_SOURCE="$PWD/FunASR" JEV_SOURCE="$PWD/Qwen-Audio-Jev"
-git -C "$JEV_SOURCE" switch --detach d9687862e5fd5af0074fb3c111358bda09b0f116
+git -C "$JEV_SOURCE" switch --detach b29dc0dc1175e23081a33db5d705192eaaba24f3
 torch_pin=$(python -c 'from importlib.metadata import version; print(version("torch"))')
 audio_pin=$(python -c 'from importlib.metadata import version; print(version("torchaudio"))')
 python -m pip install "torch==$torch_pin" "torchaudio==$audio_pin" \
@@ -191,7 +191,7 @@ python -m pip check
 python -c 'import os; from huggingface_hub import snapshot_download; snapshot_download("FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny", revision="63057b786f90c0faf5a98ffaa285e05c9bb76a5d", local_dir=os.environ["JEV_CHECKPOINT"])'
 </code></pre>
 <h2 id="make-and-read-the-decision">Make and read the decision</h2>
-<p>In the same shell, run the <a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/d9687862e5fd5af0074fb3c111358bda09b0f116/examples/choice.json">official instrument question</a> on the bundled <code>examples/audios/choice.wav</code>. Inference can run offline once the code, dependencies and complete checkpoint are present. No microphone, upload or hosted service is needed.</p>
+<p>In the same shell, run the <a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/b29dc0dc1175e23081a33db5d705192eaaba24f3/examples/choice.json">official instrument question</a> on the bundled <code>examples/audios/choice.wav</code>. Inference can run offline once the code, dependencies and complete checkpoint are present. No microphone, upload or hosted service is needed.</p>
 <pre id="code-3"><code class="language-bash">export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
 python "$FUNASR_SOURCE/examples/qwen_audio_jev/classify_instrument.py" \
   --device "$JEV_DEVICE" --jev-source "$JEV_SOURCE" --checkpoint "$JEV_CHECKPOINT" --output decision.json
@@ -199,14 +199,38 @@ python -c 'import json; r=json.load(open("decision.json")); print(r["decision"][
 </code></pre>
 <p>Success is exit 0 and a new JSON file. The outer <code>key</code> identifies the request (<code>instrument-demo</code>); the inner <code>instrument_family</code> identifies the question. Its <code>choice</code> is a string from the supplied options. Tiny returned <code>bass</code> on this example. This single result is not an accuracy estimate; a forced choice can be wrong even if every candidate is unsuitable.</p>
 <p>The same Tiny snapshot returned <code>bass</code> on CPU with no visible GPU and on one NVIDIA L20Z. Both runs were offline on x86-64 Linux with Python 3.12.3, CUDA builds of PyTorch/TorchAudio 2.10.0 and Transformers 5.3.0. This checks one clip, not accuracy, speed or a fresh CPU-wheel installation.</p>
+<h2 id="run-choice-noul-and-score-with-one-model-load">Run Choice, Noul and Score with one model load</h2>
+<p>Try <a href="https://huggingface.co/spaces/FunAudioLLM/qwen-audio-jev?demo=tiny-speakers">speaker comparison</a> or <a href="https://huggingface.co/spaces/FunAudioLLM/qwen-audio-jev?demo=tiny-score">speech quality scoring</a> in your browser. To run both locally alongside the instrument question, use the Tiny CPU environment above. The <a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/b29dc0dc1175e23081a33db5d705192eaaba24f3/examples/batch.jsonl">three requests</a> use four bundled WAV files.</p>
+<pre id="code-4"><code class="language-bash">python - &lt;&lt;'PY'
+import json
+import os
+from pathlib import Path
+from funasr import AutoModel
+
+examples = Path(os.environ["JEV_SOURCE"]) / "examples"
+requests = [json.loads(line) for line in
+            (examples / "batch.jsonl").read_text(encoding="utf-8").splitlines()]
+model = AutoModel(model="Qwen-Audio-Jev", device="cpu",
+                  jev_checkpoint=os.environ["JEV_CHECKPOINT"],
+                  disable_update=True, disable_pbar=True)
+rows = model.generate(input=requests, key=["music", "pair", "quality"],
+                      batch_size=3, jev_base_dir=str(examples))
+answers = {row["key"]: row["decision"]["answers"] for row in rows}
+print(answers["music"]["instrument_family"]["choice"])
+print(answers["pair"]["same_speaker"]["noul"])
+print(answers["quality"]["speech_quality"]["mapped_score"])
+PY
+</code></pre>
+<p>On one CPU run, Tiny chose <code>bass</code>, estimated a same-speaker probability of 0.997 and rated speech quality 4.13 on the supplied 1–5 scale. Use <code>mapped_score</code> for that scale. The raw <code>score</code> uses indices 0–4. A speaker match probability alone cannot establish identity.</p>
+<p>With the pinned SDK, <code>batch_size=3</code> lets <code>infer_batch</code> process three requests in order in one worker. It loads the weights once and exits after the batch. A fourth request starts a new worker. The default batch size of one and older SDKs without <code>infer_batch</code> launch a worker per request. A failure raises an exception without returning partial results or retrying the batch.</p>
 <h2 id="application-contract">Application contract</h2>
-<p>For a Choice request with descriptions, the two SDK revisions pinned in this guide accept a named object, for example <code>"criteria": {"zither": "plucked", "bass": null}</code>. Keep that order when serializing; a JSON encoder that sorts keys changes which candidate comes first. A list of names is not equivalent: the parser uses each name as its own description. The <a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/c4ffe59b8062f13853d800922ea9d0415577a62b/docs/input-output.md">newer Jev record-array format</a> preserves order and descriptions across sorting encoders, but both pinned revisions reject it with <code>Choice options must be distinct strings</code>.</p>
+<p>For a Choice request with descriptions, the two SDK revisions pinned in this guide accept a named object, for example <code>"criteria": {"zither": "plucked", "bass": null}</code>. Keep that order when serializing; a JSON encoder that sorts keys changes which candidate comes first. A list of names is not equivalent: the parser uses each name as its own description. The <a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/c4ffe59b8062f13853d800922ea9d0415577a62b/docs/input-output.md">newer Jev record-array format</a> preserves order and descriptions across sorting encoders, and works with the native SDK above. Use the named object for compatibility with the older vLLM example below.</p>
 <p>For native CPU inference, pass <code>device="cpu"</code> to <code>AutoModel</code> and use the Tiny checkpoint. Older Jev runners accept only one GPU, so use the source revision in the setup above. Requesting an unavailable CUDA device does not opt into CPU inference. The output keys are the same on both devices; probability values need not be identical.</p>
 <ul>
 <li>Construct <code>AutoModel(model="Qwen-Audio-Jev", jev_checkpoint=local_path, device="cuda:0", disable_update=True)</code>. Both variants use the same registry name. To use full Jev, point to its own <a href="https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev/tree/b75807fcec42050ab711902df7d75e9ecf4c0f95">complete checkpoint</a>. This path uses the official runner with Transformers 5.3.0, not a separate native Transformers PR.</li>
 <li>Call <code>generate(input=request, key="instrument-demo", jev_base_dir=...)</code> with a decision dictionary, not an audio URL. Resolve the example's relative audio paths against the official checkout's <code>examples/</code> directory. Accept only local audio the user authorized. Read <code>rows[0]["decision"]["answers"][question_id]</code>, not the ASR field <code>text</code>. A model answer is not authorization to act.</li>
-<li>Use <code>choice</code> for named alternatives, <code>noul</code> for a binary judgment and <code>score</code> for an ordered rubric. See the <a href="https://github.com/QwenAudio/Qwen-Audio-Jev/tree/d9687862e5fd5af0074fb3c111358bda09b0f116/examples">task-specific fixtures</a>; the outputs are not interchangeable confidence scores. Tiny alone supports step-by-step decisions on one file, every 160 ms. Set <code>pad_final_chunk=True</code> to accept an incomplete last step. This is not a microphone session.</li>
-<li>This <code>AutoModel</code> adapter processes a list in order with a fresh local worker per request. It is not a warm batched server; if a request raises, the list is not partially returned. Bound concurrency and track each request separately in an application. The ASR WebSocket and transcription endpoint do not serve this contract.</li>
+<li>Use <code>choice</code> for named alternatives, <code>noul</code> for a binary judgment and <code>score</code> for an ordered rubric. See the <a href="https://github.com/QwenAudio/Qwen-Audio-Jev/tree/b29dc0dc1175e23081a33db5d705192eaaba24f3/examples">task-specific fixtures</a>; the outputs are not interchangeable confidence scores. Tiny alone supports step-by-step decisions on one file, every 160 ms. Set <code>pad_final_chunk=True</code> to accept an incomplete last step. This is not a microphone session.</li>
+<li>Bound concurrency and track each request separately in an application. The ASR WebSocket and transcription endpoint do not serve this contract.</li>
 <li>To match decisions to jobs, call <code>generate(input=[request_a, request_b], key=["job-a", "job-b"], jev_base_dir=...)</code>. Each result carries the corresponding string in <code>row["key"]</code>, independently of its inner <code>question_id</code>. Supply one nonempty string per request; a length mismatch fails before the first worker runs. Omitting <code>key</code> generates identifiers; a single string labels every row alike, so don't use it to distinguish jobs.</li>
 <li>Write <code>decision.json</code> to a new path <strong>outside the checkpoint</strong>. Its directory must already exist, be writable, and support hard links (a local Linux filesystem works). An existing output, including a dangling symlink, or a path inside the checkpoint is rejected before inference with exit 2. A write failure such as a full disk does not publish a partial decision; another process's output is never replaced.</li>
 <li>A runner failure exits nonzero: do not consume the output. Set GPU visibility <strong>before</strong> starting Python; check snapshot completeness or address memory pressure before retrying. Do not automatically fetch weights or resubmit unchanged invalid inputs. Set a private <code>jev_work_dir</code> only for diagnosis; it may retain audio and worker logs.</li>
@@ -223,7 +247,7 @@ BF16-capable NVIDIA GPU. This environment pins the FunASR and Jev source revisio
 include the split engine and its CLI. Keep the single-GPU allocation from
 your scheduler; do not replace its device index or UUID with host GPU 0.
 The default reference mode uses IEEE FP32 matmuls.</p>
-<pre id="code-4"><code class="language-bash">set -e
+<pre id="code-5"><code class="language-bash">set -e
 python3.12 -m venv .venv-jev-vllm
 . .venv-jev-vllm/bin/activate
 git clone https://github.com/QwenAudio/Qwen-Audio-Jev.git Jev-vllm
@@ -243,7 +267,7 @@ plus the tokenizer and configuration files. The default cache
 is <code>$XDG_CACHE_HOME/funasr/jev-backbone</code>, or <code>~/.cache/funasr/jev-backbone</code>
 when <code>XDG_CACHE_HOME</code> is unset. Set <code>backbone_cache_dir</code> on the constructor to
 choose another directory outside the original checkpoint.</p>
-<pre id="code-5"><code class="language-python">import json
+<pre id="code-6"><code class="language-python">import json
 import os
 from pathlib import Path
 
@@ -267,14 +291,14 @@ if __name__ == "__main__":
 Pass <code>batch_size</code> for smaller batches. Keep the model instance for
 subsequent calls. Tiny also accepts the file-based streaming request described
 above. To run the Choice example with the same engine from the official CLI, use</p>
-<pre id="code-6"><code class="language-bash">qwen-audio-jev --backend vllm --gpu-memory-utilization 0.30 --input "$JEV_SOURCE/examples/choice.json"
+<pre id="code-7"><code class="language-bash">qwen-audio-jev --backend vllm --gpu-memory-utilization 0.30 --input "$JEV_SOURCE/examples/choice.json"
 </code></pre>
 <p><a id="jev-live"></a></p>
 <h3 id="receive-live-jev-tiny-waveform-packets">Receive live Jev-Tiny waveform packets</h3>
 <p>In the environment above, install this FunASR checkout with
 <code>python -m pip install --no-deps -e /path/to/FunASR</code>. The file example pins an earlier engine.
 Pass an iterable that supplies mono float waveforms at 16 kHz as audio arrives.</p>
-<pre id="code-7"><code class="language-python">import os
+<pre id="code-8"><code class="language-python">import os
 from funasr.auto.auto_model_vllm import AutoModelVLLM
 
 
@@ -298,7 +322,7 @@ differ from reference inference and from complete-file batches.</p>
 <p>On one NVIDIA L20Z with 81,559 MiB of memory, the following settings ran the
 public Jev examples with two requests per batch. Use the same <code>generate</code> call
 as above and set <code>JEV_CHECKPOINT</code> to the matching local export.</p>
-<pre id="code-8"><code class="language-python"># For Jev-Tiny use gpu_memory_utilization=0.30. This configuration is for the full model.
+<pre id="code-9"><code class="language-python"># For Jev-Tiny use gpu_memory_utilization=0.30. This configuration is for the full model.
 model = AutoModelVLLM(
     model=os.environ["JEV_CHECKPOINT"],
     max_model_len=2048,
@@ -332,6 +356,7 @@ docstring lists the environment variables for the two Python installations.</p><
 <li><a href="#identify-an-instrument-with-funasr-and-qwen-audio-jev">Identify an instrument with FunASR and Qwen-Audio-Jev</a><ul>
 <li><a href="#prepare-the-environment-and-checkpoint">Prepare the environment and checkpoint</a></li>
 <li><a href="#make-and-read-the-decision">Make and read the decision</a></li>
+<li><a href="#run-choice-noul-and-score-with-one-model-load">Run Choice, Noul and Score with one model load</a></li>
 <li><a href="#application-contract">Application contract</a></li>
 <li><a href="#use-the-funasr-vllm-split-engine">Use the FunASR vLLM split engine</a><ul>
 <li><a href="#receive-live-jev-tiny-waveform-packets">Receive live Jev-Tiny waveform packets</a></li>
