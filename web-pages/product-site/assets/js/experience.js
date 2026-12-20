@@ -21,7 +21,13 @@
       try {
         const entries = await getSearchData();
         if (query !== input.value.trim().toLocaleLowerCase()) return;
-        const terms = query.split(/\s+/);
+        // Expand known model spellings only. FunASR (toolkit) and Fun-ASR
+        // (model family) are distinct, and punctuation in other terms is literal.
+        const normalized = query.replace(/\s+/g, ' ')
+          .replace(/\bqwen[ _-]?audio[ _-]?jev\b/g, 'qwen-audio-jev')
+          .replace(/\bfun[ _-]?asr[ _-]?nano\b/g, 'fun-asr-nano')
+          .replace(/\bsense[ _-]?voice(?:[ _-]?small)?\b/g, 'sensevoice');
+        const terms = normalized.split(' ');
         // A complete word such as "Dify" should beat the same letters in "modify".
         // Only interpolate ASCII letters and digits. Keep all other queries literal.
         const words = terms.filter(term => /^[a-z0-9]+$/.test(term))
@@ -29,10 +35,14 @@
         const ranked = entries.map((entry) => {
           const title = entry.title.toLocaleLowerCase();
           const text = entry.text.toLocaleLowerCase();
-          if (!terms.every(term => title.includes(term) || text.includes(term))) return { ...entry, score: 0 };
+          const preferred = entry.start_for?.includes(normalized);
+          if (!preferred && !terms.every(term => title.includes(term) || text.includes(term))) {
+            // Keep literal class names such as FunASRNano searchable as well.
+            return { ...entry, score: title.includes(query) || text.includes(query) ? 1 : 0 };
+          }
           const score = terms.reduce((sum, term) => sum + (title.includes(term) ? 10 : 1), 0);
           const whole = words.filter(word => word.test(title) || word.test(text)).length;
-          return { ...entry, score: score + whole * 10 };
+          return { ...entry, score: preferred ? Infinity : score + whole * 10 };
         }).filter((entry) => entry.score).sort((a, b) => b.score - a.score).slice(0, 10);
         results.replaceChildren();
         for (const entry of ranked) {

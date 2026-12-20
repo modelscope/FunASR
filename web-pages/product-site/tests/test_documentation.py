@@ -252,7 +252,10 @@ def test_search_uses_canonical_content_even_when_an_alias_sorts_first(tmp_path, 
 
     write_search_indexes(tmp_path)
     rows = json.loads((tmp_path / f'search-{language}.json').read_text())
-    assert rows == [{'url': route, 'title': 'Current', 'text': 'Current download'}]
+    assert rows == [{
+        'url': route, 'title': 'Current', 'text': 'Current download',
+        'start_for': ['sensevoice cpu', 'sensevoice gguf'],
+    }]
 
 
 def test_search_indexes_cover_each_non_homepage_sitemap_route_once(output):
@@ -264,6 +267,24 @@ def test_search_indexes_cover_each_non_homepage_sitemap_route_once(output):
                     and url.startswith('/en/') == (language == 'en')]
         assert f'/{prefix}docs/' in expected
         assert sorted(row['url'] for row in rows) == sorted(expected)
+
+
+def test_search_starting_pages_have_examples_in_both_languages(output):
+    for language, prefix in [('en', '/en'), ('zh', '')]:
+        rows = json.loads((output / f'search-{language}.json').read_text())
+        starts = {}
+        for row in rows:
+            if 'start_for' not in row:
+                continue
+            page = BeautifulSoup((output / row['url'].lstrip('/')).read_text(), 'html.parser')
+            assert page.select_one('pre'), row['url']
+            for query in row['start_for']:
+                assert query and query == query.strip().lower() and query not in starts
+                starts[query] = row['url']
+        assert starts['funasr'] == prefix + '/docs/quickstart.html'
+        assert starts['fun-asr-nano'] == prefix + '/docs/native-transformers.html'
+        assert starts['qwen-audio-jev'] == prefix + '/deploy/qwen-audio-jev.html'
+        assert starts['sensevoice'] == prefix + '/blog/sensevoice-deployment-guide.html'
 
 
 def test_search_index_is_bilingual_and_links_to_emitted_pages(output):
