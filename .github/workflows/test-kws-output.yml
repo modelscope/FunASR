@@ -10,6 +10,10 @@ on:
       - "funasr/frontends/wav_frontend.py"
       - "funasr/models/fsmn_vad_streaming/model.py"
       - "funasr/auto/auto_model.py"
+      - "funasr/models/paraformer/cif_predictor.py"
+      - "funasr/models/bicif_paraformer/cif_predictor.py"
+      - "funasr/utils/torch_function.py"
+      - "tests/test_cif_imports.py"
       - "funasr/utils/datadir_writer.py"
       - "funasr/utils/kws_utils.py"
       - "funasr/utils/compute_det_ctc.py"
@@ -32,6 +36,10 @@ on:
       - "funasr/frontends/wav_frontend.py"
       - "funasr/models/fsmn_vad_streaming/model.py"
       - "funasr/auto/auto_model.py"
+      - "funasr/models/paraformer/cif_predictor.py"
+      - "funasr/models/bicif_paraformer/cif_predictor.py"
+      - "funasr/utils/torch_function.py"
+      - "tests/test_cif_imports.py"
       - "funasr/utils/datadir_writer.py"
       - "funasr/utils/kws_utils.py"
       - "funasr/utils/compute_det_ctc.py"
@@ -70,6 +78,7 @@ jobs:
       - name: Check KWS continuity and related frontend contracts without model weights
         run: |
           python -m pytest -q \
+            tests/test_cif_imports.py \
             tests/test_kws_optional_output.py \
             tests/test_kws_streaming_continuity.py \
             tests/test_kws_utils.py \
