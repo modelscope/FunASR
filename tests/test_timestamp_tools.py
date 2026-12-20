@@ -10,6 +10,33 @@ from funasr.utils.timestamp_tools import (
 )
 
 
+@pytest.mark.parametrize("return_raw_text", [False, True])
+@pytest.mark.parametrize("words", [" ", "你"])
+def test_timestamp_sentence_handles_empty_segment(words, return_raw_text):
+    timestamps = [[0, 100], [100, 220]]
+    result = timestamp_sentence([3, 3], timestamps, words, return_raw_text=return_raw_text)
+
+    expected = [
+        {"text": words.strip() + "。", "start": 0, "end": 100, "timestamp": [[0, 100]]},
+        {"text": "。", "start": 100, "end": 220, "timestamp": [[100, 220]]},
+    ]
+    if return_raw_text:
+        expected[0]["raw_text"] = words.strip()
+        expected[1]["raw_text"] = ""
+    assert result == expected
+
+
+@pytest.mark.parametrize("return_raw_text", [False, True])
+def test_timestamp_sentence_preserves_chinese_timing(return_raw_text):
+    result = timestamp_sentence(
+        [1, 3], [[0, 100], [100, 220]], "你 好", return_raw_text=return_raw_text
+    )
+    expected = {"text": "你好。", "start": 0, "end": 220, "timestamp": [[0, 100], [100, 220]]}
+    if return_raw_text:
+        expected["raw_text"] = "你 好"
+    assert result == [expected]
+
+
 def test_timestamp_sentence_en_handles_whitespace_only_segment():
     result = timestamp_sentence_en(
         punc_id_list=[3],
