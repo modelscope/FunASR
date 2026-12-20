@@ -23136,11 +23136,14 @@
         return False
 
     for ch in word_lists:
-        if isChinese(ch) is False:
+        if not ch or "@@" in ch:
             return False
+        for char in ch:
+            if not isChinese(char):
+                return False
     return True
 </code></pre></details></div>
-<div class="api-detail" id="e418" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>isAllAlpha(word: Union[List[Any], str])</code></h2><div class="dmod">funasr.utils.postprocess_utils · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/postprocess_utils.py#L43" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Isallalpha.</p>
+<div class="api-detail" id="e418" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>isAllAlpha(word: Union[List[Any], str])</code></h2><div class="dmod">funasr.utils.postprocess_utils · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/postprocess_utils.py#L46" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Isallalpha.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>word</code> — TODO.</li>
@@ -23164,14 +23167,15 @@
         return False
 
     for ch in word_lists:
-        if ch.isalpha() is False and ch != "'":
+        if not ch:
             return False
-        elif ch.isalpha() is True and isChinese(ch) is True:
-            return False
+        for char in ch:
+            if char != "'" and (not char.isalpha() or isChinese(char)):
+                return False
 
     return True
 </code></pre></details></div>
-<div class="api-detail" id="e419" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>abbr_dispose(words: List[Any], time_stamp: List[List] = None) -&gt; List[Any]</code></h2><div class="dmod">funasr.utils.postprocess_utils · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/postprocess_utils.py#L71" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Abbr dispose.</p>
+<div class="api-detail" id="e419" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>abbr_dispose(words: List[Any], time_stamp: List[List] = None) -&gt; List[Any]</code></h2><div class="dmod">funasr.utils.postprocess_utils · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/postprocess_utils.py#L75" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Abbr dispose.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>words</code> — TODO.</li>
@@ -23207,8 +23211,8 @@
                 # found the begin of abbr
                 abbr_begin.append(num)
                 num += 2
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/postprocess_utils.py#L71" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e420" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>sentence_postprocess(words: List[Any], time_stamp: List[List] = None)</code></h2><div class="dmod">funasr.utils.postprocess_utils · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/postprocess_utils.py#L165" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Sentence postprocess.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/postprocess_utils.py#L75" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
+<div class="api-detail" id="e420" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>sentence_postprocess(words: List[Any], time_stamp: List[List] = None)</code></h2><div class="dmod">funasr.utils.postprocess_utils · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/postprocess_utils.py#L169" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Sentence postprocess.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>words</code> — TODO.</li>
@@ -23244,8 +23248,8 @@
     # Timestamps use original token indices. Only trailing filtered tokens
     # may be missing timestamps; guessing alignment would silently shift words.
     if time_stamp is not None:
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/postprocess_utils.py#L165" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e421" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>sentence_postprocess_sentencepiece(words)</code></h2><div class="dmod">funasr.utils.postprocess_utils · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/postprocess_utils.py#L308" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Sentence postprocess sentencepiece.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/postprocess_utils.py#L169" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
+<div class="api-detail" id="e421" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>sentence_postprocess_sentencepiece(words)</code></h2><div class="dmod">funasr.utils.postprocess_utils · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/postprocess_utils.py#L317" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Sentence postprocess sentencepiece.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>words</code> — TODO.</li>
@@ -23280,8 +23284,8 @@
             word_item = ""
             word = ch.replace("\u2581", "")
             word_item += word
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/postprocess_utils.py#L308" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e422" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>format_str_v2(s)</code></h2><div class="dmod">funasr.utils.postprocess_utils · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/postprocess_utils.py#L439" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Format str v2.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/postprocess_utils.py#L317" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
+<div class="api-detail" id="e422" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>format_str_v2(s)</code></h2><div class="dmod">funasr.utils.postprocess_utils · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/postprocess_utils.py#L448" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Format str v2.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>s</code> — TODO.</li>
@@ -23310,7 +23314,7 @@
         s = s.replace(emoji + " ", emoji)
     return s.strip()
 </code></pre></details></div>
-<div class="api-detail" id="e423" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>rich_transcription_postprocess(s)</code></h2><div class="dmod">funasr.utils.postprocess_utils · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/postprocess_utils.py#L469" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Rich transcription postprocess.</p>
+<div class="api-detail" id="e423" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>rich_transcription_postprocess(s)</code></h2><div class="dmod">funasr.utils.postprocess_utils · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/postprocess_utils.py#L478" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Rich transcription postprocess.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>s</code> — TODO.</li>
@@ -23345,7 +23349,7 @@
     cur_ent_event = get_event(new_s)
     for i in range(1, len(s_list)):
         if len(s_list[i]) == 0:
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/postprocess_utils.py#L469" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/postprocess_utils.py#L478" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
 <div class="api-detail" id="e424" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>check_audio_list(audio: list)</code></h2><div class="dmod">funasr.utils.speaker_utils · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/speaker_utils.py#L18" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Check audio list.</p>
 <h4>Args:</h4>
 <ul>
