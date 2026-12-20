@@ -384,6 +384,15 @@ def test_agent_guide_has_shared_sources_discovery_and_six_sections(output, langu
     for field in ('OpenAI Compatible', 'http://127.0.0.1:8000/v1/', 'local-development',
                   'sensevoice', 'Speech recognition'):
         assert field in settings, (language, field)
+    hermes = article.find('h3', string=lambda value: value and 'Hermes Agent' in value)
+    assert hermes is not None
+    clip_config = hermes.find_next_sibling('pre').get_text().splitlines()
+    assert '  provider: openai' in clip_config
+    assert '  streaming: false' in clip_config
+    assert '    base_url: http://127.0.0.1:8000/v1' in clip_config
+    assert '    api_key: ""' in clip_config
+    assert '    model: sensevoice' in clip_config
+    assert '  streaming_stt: "off"' in clip_config
     assert page.select_one('[data-source-link]')['href'].endswith(f'/docs/agent_integration{suffix}.md')
     links = {a['href'] for a in article.select('a[href]')}
     assert peer in links
