@@ -35,7 +35,7 @@ def isAllChinese(word: Union[List[Any], str]):
         return False
 
     for ch in word_lists:
-        if isChinese(ch) is False:
+        if not ch or not all(isChinese(char) for char in ch):
             return False
     return True
 
@@ -59,9 +59,9 @@ def isAllAlpha(word: Union[List[Any], str]):
         return False
 
     for ch in word_lists:
-        if ch.isalpha() is False and ch != "'":
-            return False
-        elif ch.isalpha() is True and isChinese(ch) is True:
+        if not ch or any(
+            char != "'" and (not char.isalpha() or isChinese(char)) for char in ch
+        ):
             return False
 
     return True
