@@ -462,6 +462,33 @@ class TestPuncModelNone(unittest.TestCase):
             ],
         )
 
+    def test_bfloat16_speaker_embeddings_work_with_and_without_centers(self):
+        from funasr.models.campplus.cluster_backend import ClusterBackend
+
+        for return_center in (False, True):
+            with self.subTest(return_spk_center=return_center):
+                am = self._make_auto_model(spk_model=MagicMock(), spk_mode="vad_segment")
+                am.cb_model = ClusterBackend()
+                embedding = torch.tensor([[0.25, -0.5]], dtype=torch.bfloat16)
+                am.inference = MagicMock(side_effect=[
+                    [{"key": "utt", "value": [[100, 850]]}],
+                    [{"text": "hello", "timestamp": [[50, 300]]}],
+                    [{"spk_embedding": embedding}],
+                ])
+
+                result = am.inference_with_vad(
+                    np.zeros(16000, dtype=np.float32), return_spk_center=return_center
+                )[0]
+
+                self.assertEqual(result["sentence_info"][0]["spk"], 0)
+                self.assertEqual(result["sentence_info"][0]["timestamp"], [[150, 400]])
+                self.assertNotIn("spk_embedding", result)
+                self.assertEqual("spk_embedding_center" in result, return_center)
+                if return_center:
+                    center = result["spk_embedding_center"]
+                    self.assertEqual(center.dtype, np.float32)
+                    np.testing.assert_array_equal(center, [[0.25, -0.5]])
+
     @patch("funasr.auto.auto_model.distribute_spk")
     @patch("funasr.auto.auto_model.postprocess")
     @patch("funasr.auto.auto_model.sv_chunk")

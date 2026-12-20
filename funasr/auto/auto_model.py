@@ -1367,13 +1367,14 @@ class AutoModel:
                     elif self.spk_mode != "vad_segment":
                         logging.error("Missing punc_model, which is required by spk_model.")
                 all_segments = sorted(all_segments, key=lambda x: x[0])
-                spk_embedding = result["spk_embedding"]
+                # Reuse one CPU copy for clustering and NumPy speaker centers.
+                spk_embedding = result["spk_embedding"].detach().cpu()
+                if spk_embedding.dtype == torch.bfloat16:
+                    spk_embedding = spk_embedding.float()
                 labels = self.cb_model(
-                    spk_embedding.cpu(), oracle_num=kwargs.get("preset_spk_num", None)
+                    spk_embedding, oracle_num=kwargs.get("preset_spk_num", None)
                 )
-                # del result['spk_embedding']
-                # postprocess expects np.ndarray embeddings (per its type hint).
-                spk_embedding_np = spk_embedding.detach().cpu().numpy()
+                spk_embedding_np = spk_embedding.numpy()
                 if kwargs.get("return_spk_center", False):
                     sv_output, spk_center = postprocess(
                         all_segments, None, labels, spk_embedding_np, return_spk_center=True
