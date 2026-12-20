@@ -14951,7 +14951,7 @@
             encoder_out, None, encoder_out_mask, ignore_id=self.ignore_id
         )
         return predictor_outs[:4]
-</code></pre></details></div><div class="mblk"><code>.inference(data_in, data_lengths=None, key: list = None, tokenizer=None, frontend=None, **kwargs)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/seaco_paraformer/model.py#L421" rel="noopener noreferrer" target="_blank">L421</a><div class="mdoc"><p>Run inference on input data.</p>
+</code></pre></details></div><div class="mblk"><code>.inference(data_in, data_lengths=None, key: list = None, tokenizer=None, frontend=None, **kwargs)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/seaco_paraformer/model.py#L420" rel="noopener noreferrer" target="_blank">L420</a><div class="mdoc"><p>Run inference on input data.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>data_in</code> — Input data (audio samples, file paths, or text).</li>
@@ -14991,7 +14991,7 @@
             self.init_beam_search(**kwargs)
             self.nbest = kwargs.get("nbest", 1)
         meta_data = {}
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/seaco_paraformer/model.py#L421" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.generate_hotwords_list(hotword_list_or_file, tokenizer=None, frontend=None)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/seaco_paraformer/model.py#L588" rel="noopener noreferrer" target="_blank">L588</a><div class="mdoc"><p>Generate hotwords list.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/seaco_paraformer/model.py#L420" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.generate_hotwords_list(hotword_list_or_file, tokenizer=None, frontend=None)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/seaco_paraformer/model.py#L587" rel="noopener noreferrer" target="_blank">L587</a><div class="mdoc"><p>Generate hotwords list.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>hotword_list_or_file</code> — TODO.</li>
@@ -15028,7 +15028,7 @@
                             else:
                                 out_txt += "&lt;unk&gt;" + " "
                     else:
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/seaco_paraformer/model.py#L588" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.export(**kwargs)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/seaco_paraformer/model.py#L701" rel="noopener noreferrer" target="_blank">L701</a><div class="mdoc"><p>Export.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/seaco_paraformer/model.py#L587" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.export(**kwargs)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/seaco_paraformer/model.py#L700" rel="noopener noreferrer" target="_blank">L700</a><div class="mdoc"><p>Export.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>**kwargs</code> — Additional keyword arguments.</li>
@@ -15109,7 +15109,7 @@
         )
         return predictor_outs[:4]
 </code></pre></details></div>
-<div class="api-detail" id="e229" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>SeacoParaformer.inference(data_in, data_lengths=None, key: list = None, tokenizer=None, frontend=None, **kwargs)</code></h2><div class="dmod">funasr.models.seaco_paraformer.SeacoParaformer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/models/seaco_paraformer/model.py#L421" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Run inference on input data.</p>
+<div class="api-detail" id="e229" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>SeacoParaformer.inference(data_in, data_lengths=None, key: list = None, tokenizer=None, frontend=None, **kwargs)</code></h2><div class="dmod">funasr.models.seaco_paraformer.SeacoParaformer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/models/seaco_paraformer/model.py#L420" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Run inference on input data.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>data_in</code> — Input data (audio samples, file paths, or text).</li>
@@ -15149,8 +15149,8 @@
             self.init_beam_search(**kwargs)
             self.nbest = kwargs.get("nbest", 1)
         meta_data = {}
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/seaco_paraformer/model.py#L421" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e230" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>SeacoParaformer.generate_hotwords_list(hotword_list_or_file, tokenizer=None, frontend=None)</code></h2><div class="dmod">funasr.models.seaco_paraformer.SeacoParaformer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/models/seaco_paraformer/model.py#L588" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Generate hotwords list.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/seaco_paraformer/model.py#L420" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
+<div class="api-detail" id="e230" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>SeacoParaformer.generate_hotwords_list(hotword_list_or_file, tokenizer=None, frontend=None)</code></h2><div class="dmod">funasr.models.seaco_paraformer.SeacoParaformer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/models/seaco_paraformer/model.py#L587" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Generate hotwords list.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>hotword_list_or_file</code> — TODO.</li>
@@ -15187,8 +15187,8 @@
                             else:
                                 out_txt += "&lt;unk&gt;" + " "
                     else:
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/seaco_paraformer/model.py#L588" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e231" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>SeacoParaformer.export(**kwargs)</code></h2><div class="dmod">funasr.models.seaco_paraformer.SeacoParaformer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/models/seaco_paraformer/model.py#L701" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Export.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/seaco_paraformer/model.py#L587" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
+<div class="api-detail" id="e231" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>SeacoParaformer.export(**kwargs)</code></h2><div class="dmod">funasr.models.seaco_paraformer.SeacoParaformer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/models/seaco_paraformer/model.py#L700" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Export.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>**kwargs</code> — Additional keyword arguments.</li>
@@ -15209,7 +15209,7 @@
         models = export_rebuild_model(model=self, **kwargs)
         return models
 </code></pre></details></div>
-<div class="api-detail" id="e232" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>load_seg_dict(seg_dict_file)</code></h2><div class="dmod">funasr.models.seaco_paraformer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/models/seaco_paraformer/model.py#L719" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Load seg dict.</p>
+<div class="api-detail" id="e232" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>load_seg_dict(seg_dict_file)</code></h2><div class="dmod">funasr.models.seaco_paraformer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/models/seaco_paraformer/model.py#L718" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Load seg dict.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>seg_dict_file</code> — TODO.</li>
