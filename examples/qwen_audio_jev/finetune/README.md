@@ -6,6 +6,8 @@ Train Jev-Tiny to answer “Is this a low or high tone?” FunASR runs the optim
 
 The ESC-10 example uses the Choice head to classify ten environmental sounds. It trains on 240 clips from folds 1–3, selects the checkpoint on 80 clips from fold 4, and compares it with the original Tiny on 80 held-out clips from fold 5. [Run the notebook](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/finetune/esc10.ipynb) · [Download the trained checkpoint](https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny-ESC10) · [Listen to a five-second recording](https://huggingface.co/spaces/FunAudioLLM/qwen-audio-jev?demo=esc10-waves) and select **Classify sound** to see if the model recognizes sea waves.
 
+Before training, [check Jev-Tiny on CPU](https://www.funasr.com/en/deploy/qwen-audio-jev.html) with the original checkpoint. After export, compare both models on the same held-out clips, question IDs and option order.
+
 ## Choose a training target
 
 Use the Jev revision linked in each recipe for its data preparation and scoring scripts. These examples train with `--trainable heads`, select `model.pt.best` on validation data and evaluate it alongside the original Tiny on the same held-out recordings.

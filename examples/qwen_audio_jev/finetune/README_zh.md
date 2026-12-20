@@ -6,6 +6,8 @@
 
 ESC-10 示例用十类环境音微调 Choice 决策头。用第 1–3 折的 240 段录音训练，在第 4 折的 80 段录音上选择检查点，再用留出的第 5 折 80 段录音对比微调模型和原版 Tiny。[运行 Notebook](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/finetune/esc10.ipynb) · [下载微调权重](https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny-ESC10) · [试听五秒环境音](https://huggingface.co/spaces/FunAudioLLM/qwen-audio-jev?demo=esc10-waves)，点击 **Classify sound**，查看模型能否识别出海浪声。
 
+训练前先[在 CPU 上运行 Jev-Tiny](https://www.funasr.com/deploy/qwen-audio-jev.html)，用原始权重确认环境能读入音频。导出后，用同一组留出样本、问题 ID 和选项顺序比较两个模型。
+
 ## 按标签选择训练任务
 
 数据准备和评分脚本请使用各配方链接对应版本的 Jev 源码。这些示例都用 `--trainable heads` 训练，在验证集上选择 `model.pt.best`，再用同一批留出的录音对比原版 Tiny 和微调结果。
