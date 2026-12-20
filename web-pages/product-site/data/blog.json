@@ -10,6 +10,19 @@
   "lead_image": "/img/funclip-v2-1-0-interface.jpg",
   "articles": [
     {
+      "slug": "jev-instrument-choice",
+      "category": "explanations",
+      "reviewed": true,
+      "en": {
+        "title": "Can Qwen-Audio-Jev name an instrument missing from the list?",
+        "summary": "Play a four-second clip, then remove one instrument from the list. Compare the top two predictions and repeat the experiment with Jev Tiny on CPU."
+      },
+      "zh": {
+        "title": "听一个音猜乐器，去掉正确选项后 Qwen-Audio-Jev 会选什么？",
+        "summary": "先听四秒原音，再从十个候选中去掉一个。对比前两名的概率，在线试一次，或用 CPU 复现四组结果。"
+      }
+    },
+    {
       "slug": "dictionary-input-checklist",
       "category": "explanations",
       "reviewed": true,

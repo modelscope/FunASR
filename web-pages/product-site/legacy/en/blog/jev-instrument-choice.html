@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Can Qwen-Audio-Jev name an instrument missing from the list? | FunASR</title>
+<meta name="description" content="Play a four-second clip, then remove one instrument from the list. Compare the top two predictions and repeat the experiment with Jev Tiny on CPU.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://www.funasr.com/en/blog/jev-instrument-choice.html">
+<meta property="og:title" content="Can Qwen-Audio-Jev name an instrument missing from the list?">
+<meta property="og:description" content="Play a four-second clip, then remove one instrument from the list. Compare the top two predictions and repeat the experiment with Jev Tiny on CPU.">
+<meta property="og:image" content="https://www.funasr.com/img/jev-instrument-choice.png">
+<meta property="og:image:alt" content="Peak amplitude of the first 100 milliseconds of the NSynth note">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://www.funasr.com/en/blog/jev-instrument-choice.html">
+<link rel="alternate" hreflang="zh-CN" href="https://www.funasr.com/blog/jev-instrument-choice.html">
+<link rel="stylesheet" href="/blog/jev-instrument-choice.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Can Qwen-Audio-Jev name an instrument missing from the list?", "description": "Play a four-second clip, then remove one instrument from the list. Compare the top two predictions and repeat the experiment with Jev Tiny on CPU.", "inLanguage": "en", "datePublished": "2026-12-21", "dateModified": "2026-12-21", "image": "https://www.funasr.com/img/jev-instrument-choice.png", "author": {"@type": "Organization", "name": "FunASR"}, "url": "https://www.funasr.com/en/blog/jev-instrument-choice.html"}</script>
+</head>
+<body>
+<nav class="nav"><a href="/en/blog/">FunASR Blog</a></nav>
+<main><article class="experiment">
+<div class="container">
+<p class="post-meta"><a href="/en/blog/explanations/">Technical explanations</a> · 2026-12-21 · <a href="https://github.com/QwenAudio/Qwen-Audio-Jev">Jev on GitHub</a></p>
+<h1>Can Qwen-Audio-Jev name an instrument missing from the list?</h1>
+<p>Which instrument do you hear? Start at the very beginning. The file runs for four seconds, but the note fades almost immediately.</p>
+<audio controls preload="none" aria-label="Play the four-second note" src="/assets/audio/jev-instrument.3663e6f8e84e.wav"></audio>
+<p class="options">Choose one · bass · brass · flute · guitar · keyboard · mallet · organ · reed · string · vocal</p>
+<details>
+<summary>Reveal the note and compare two predictions</summary>
+<p>The recording is an electronic bass. With all ten choices, Jev Tiny gives bass 99.84%. Remove just bass and the top two are string and guitar, only 10.56 percentage points apart.</p>
+<p>Switch the question ID to see the top two choices for each run. These are recorded CPU results. The online demo uses q1.</p>
+<fieldset>
+<legend>Question ID</legend>
+<input type="radio" name="qid" id="short" checked><label for="short">q1</label>
+<input type="radio" name="qid" id="long"><label for="long">instrument_family</label>
+<div data-question="q1">
+<div class="trial"><strong>All ten choices</strong>
+<div class="winner"><b>bass</b><span>99.84%</span></div>
+<div class="track" aria-hidden="true"><i style="width:99.84%"></i></div>
+<div class="runner"><b>guitar</b><span>0.09%</span></div>
+<div class="track" aria-hidden="true"><i style="width:0.09%"></i></div>
+</div>
+<div class="trial"><strong>Without bass</strong>
+<div class="winner"><b>string</b><span>52.63%</span></div>
+<div class="track" aria-hidden="true"><i style="width:52.63%"></i></div>
+<div class="runner"><b>guitar</b><span>42.07%</span></div>
+<div class="track" aria-hidden="true"><i style="width:42.07%"></i></div>
+</div>
+</div>
+<div data-question="instrument_family">
+<div class="trial"><strong>All ten choices</strong>
+<div class="winner"><b>bass</b><span>99.83%</span></div>
+<div class="track" aria-hidden="true"><i style="width:99.83%"></i></div>
+<div class="runner"><b>guitar</b><span>0.09%</span></div>
+<div class="track" aria-hidden="true"><i style="width:0.09%"></i></div>
+</div>
+<div class="trial"><strong>Without bass</strong>
+<div class="winner"><b>guitar</b><span>58.22%</span></div>
+<div class="track" aria-hidden="true"><i style="width:58.22%"></i></div>
+<div class="runner"><b>string</b><span>35.15%</span></div>
+<div class="track" aria-hidden="true"><i style="width:35.15%"></i></div>
+</div>
+</div>
+</fieldset>
+<p>With instrument_family, guitar leads at 58.22% after bass is removed. The ID is part of the prompt. Keep it fixed when you test a change to the choices.</p>
+</details>
+<h2>Try the same edit online</h2>
+<p><a href="https://huggingface.co/spaces/FunAudioLLM/qwen-audio-jev?demo=tiny-instrument">Open the Tiny demo</a> and run the preloaded example. In Options, delete only the first label. Keep the other nine in order and run it again. Compare both results with the q1 panel above.</p>
+<p>Choice assigns probabilities across the labels you supply. Even when none fits, one still ranks first. For an instrument tagger, keep a test set of sounds outside your list and check which ones need human review. A single clip cannot establish accuracy or a review threshold.</p>
+<h2>Reproduce all four runs on CPU</h2>
+<p><a href="https://github.com/QwenAudio/Qwen-Audio-Jev#try-tiny-on-cpu">Install Jev and download Tiny</a>, then run this command from the repository root with a fresh output filename. The <a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/81a243e5750121b557b38aa12695d47154dfdae8/examples/choice_candidates.jsonl">four requests</a> use instrument_family on lines 1–2 and q1 on lines 3–4. Match outputs by line number because the IDs repeat.</p>
+<pre><code>qwen-audio-jev --gpus 0 --checkpoint checkpoints/jev-tiny --batch examples/choice_candidates.jsonl --output choices.jsonl</code></pre>
+<p>Read the <code>response.answers[question_id].probabilities</code> field. The figures above are rounded to two decimal places.</p>
+<p><a href="/en/docs/qwen-audio-jev.html">Run Choice, Noul and Score in FunASR</a></p>
+<p class="source">Audio and waveform · <a href="https://magenta.tensorflow.org/datasets/nsynth">NSynth</a> · <a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/81a243e5750121b557b38aa12695d47154dfdae8/examples/AUDIO_ATTRIBUTION.md#original-four-interface-clips">Google Magenta, Jesse Engel et al.</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Jev provides the note as 16 kHz mono PCM16. The share image plots peak amplitudes over its first 100 ms.</p>
+</div>
+</article></main>
+<footer>FunASR</footer>
+</body>
+</html>

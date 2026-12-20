@@ -37,6 +37,7 @@
           <strong>{{ '听一听，这是什么乐器？' if language == 'zh' else 'Which instrument do you hear?' }}</strong><br>
           <a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/examples/choice.json">{{ '查看 Jev 的十个选项' if language == 'zh' else 'See the ten choices in Jev' }}</a>
           · <a href="{{ assets['audio/jev-instrument.wav'] }}" download>{{ '下载 WAV' if language == 'zh' else 'Download WAV' }}</a><br>
+          <a href="{{ '/blog/jev-instrument-choice.html' if language == 'zh' else '/en/blog/jev-instrument-choice.html' }}">{{ '去掉正确选项，看看前两名怎么变' if language == 'zh' else 'See how the top two change when you remove the correct answer' }}</a><br>
           <small><a href="https://magenta.tensorflow.org/datasets/nsynth">NSynth</a> · <a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/935b4f8e332305b3cb7280d894b5e2407dc87bb8/examples/AUDIO_ATTRIBUTION.md#original-four-interface-clips">Google Magenta</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></small>
         </div>
         <audio controls preload="none" src="{{ assets['audio/jev-instrument.wav'] }}" aria-label="{{ '播放四秒乐器录音' if language == 'zh' else 'Play the four-second instrument clip' }}"></audio>

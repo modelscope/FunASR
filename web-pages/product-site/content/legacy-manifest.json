@@ -3,6 +3,10 @@
   "source": "https://www.funasr.com/ public static corpus",
   "captured": "2026-07-26",
   "files": {
+    "blog/jev-instrument-choice.css": "08bf5f69072c966ede4a7c959d08edbd2a332ef33c45ba548517bce07f27690c",
+    "blog/jev-instrument-choice.html": "8d092af5da52851ed86b63274a7ba3b0a56bfbeb9b864f58a3872d482978a940",
+    "en/blog/jev-instrument-choice.html": "66e1b4451dd17b90e2b9ec164b4546691100325ddbb9011331e5ad4b89d9960a",
+    "img/jev-instrument-choice.png": "a3a39b61b6161544c40b89b0275d64cd05e74ab9b6f28af1150724fe1707e405",
     "img/sensevoice-tags-waveform.png": "22f2a380a96bfc675751eafab7ce3b731e006001f6b5e61295c03bf26d8e7405",
     "blog/sensevoice-finetuning-acceptance.html": "df48083c643321de767b17f9055bd28e26552974e6fb97c834ba3680b8ff0612",
     "en/blog/sensevoice-finetuning-acceptance.html": "a45590971d7b41fb126b59053fa4bf25b7a9882d8d9b4a73c7ed982b2fb01f62",

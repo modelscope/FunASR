@@ -1,0 +1,47 @@
+.legacy-page article.experiment > .container {
+  max-width: 800px;
+  padding-inline: clamp(18px, 4vw, 40px);
+  color: #19352f;
+  overflow-wrap: anywhere;
+}
+.legacy-page article.experiment h2 { padding-top: 16px; }
+.experiment p { margin: 16px 0; }
+.experiment a { color: #006554; text-decoration: underline; text-underline-offset: .2em; }
+.experiment audio { display: block; width: 100%; }
+.experiment .options, .experiment .source { color: #465c56; }
+.experiment details {
+  background: #edf8f3;
+  border: 1px solid #bddbd1;
+  border-radius: 16px;
+  padding: 0 clamp(14px, 3vw, 24px);
+}
+.experiment summary { padding: 18px 0; color: #055743; font-weight: 650; cursor: pointer; }
+.experiment details p:first-of-type { margin-top: 0; }
+.experiment fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.experiment legend { font-weight: 650; }
+.experiment label {
+  display: inline-block;
+  margin: 0 10px 0 2px;
+  padding: 12px 0;
+  font: 14px monospace;
+  cursor: pointer;
+}
+.experiment input { accent-color: #036e54; }
+.experiment [data-question] { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+#short:checked ~ [data-question="instrument_family"],
+#long:checked ~ [data-question="q1"] { display: none; }
+.experiment .trial { min-width: 0; padding: 16px; border-radius: 10px; background: white; }
+.experiment .winner, .experiment .runner {
+  display: flex;
+  justify-content: space-between;
+  font-variant-numeric: tabular-nums;
+  margin: 12px 0 4px;
+}
+.experiment .track { height: 8px; background: #e7edec; border-radius: 4px; }
+.experiment .track i { display: block; height: 100%; border-radius: inherit; background: #087257; }
+.experiment .runner + .track i { background: #748785; }
+.experiment pre { overflow: auto; background: #102d29; color: #ecfff6; padding: 16px; border-radius: 10px; }
+.experiment pre code { background: transparent; color: inherit; }
+@media (max-width: 620px) {
+  .experiment [data-question] { grid-template-columns: 1fr; }
+}

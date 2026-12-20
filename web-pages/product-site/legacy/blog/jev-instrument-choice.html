@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>听一个音猜乐器，去掉正确选项后 Qwen-Audio-Jev 会选什么？ | FunASR</title>
+<meta name="description" content="先听四秒原音，再从十个候选中去掉一个。对比前两名的概率，在线试一次，或用 CPU 复现四组结果。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://www.funasr.com/blog/jev-instrument-choice.html">
+<meta property="og:title" content="听一个音猜乐器，去掉正确选项后 Qwen-Audio-Jev 会选什么？">
+<meta property="og:description" content="先听四秒原音，再从十个候选中去掉一个。对比前两名的概率，在线试一次，或用 CPU 复现四组结果。">
+<meta property="og:image" content="https://www.funasr.com/img/jev-instrument-choice.png">
+<meta property="og:image:alt" content="NSynth 样音前 100 毫秒的峰值振幅">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://www.funasr.com/blog/jev-instrument-choice.html">
+<link rel="alternate" hreflang="en" href="https://www.funasr.com/en/blog/jev-instrument-choice.html">
+<link rel="stylesheet" href="/blog/jev-instrument-choice.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "听一个音猜乐器，去掉正确选项后 Qwen-Audio-Jev 会选什么？", "description": "先听四秒原音，再从十个候选中去掉一个。对比前两名的概率，在线试一次，或用 CPU 复现四组结果。", "inLanguage": "zh", "datePublished": "2026-12-21", "dateModified": "2026-12-21", "image": "https://www.funasr.com/img/jev-instrument-choice.png", "author": {"@type": "Organization", "name": "FunASR"}, "url": "https://www.funasr.com/blog/jev-instrument-choice.html"}</script>
+</head>
+<body>
+<nav class="nav"><a href="/blog/">FunASR Blog</a></nav>
+<main><article class="experiment">
+<div class="container">
+<p class="post-meta"><a href="/blog/explanations/">技术解读</a> · 2026-12-21 · <a href="https://github.com/QwenAudio/Qwen-Audio-Jev">Jev 源码</a></p>
+<h1>听一个音猜乐器，去掉正确选项后 Qwen-Audio-Jev 会选什么？</h1>
+<p>你听到了什么乐器？请从头播放。文件有四秒长，声音却几乎在响起的瞬间就消失了。</p>
+<audio controls preload="none" aria-label="播放四秒样音" src="/assets/audio/jev-instrument.3663e6f8e84e.wav"></audio>
+<p class="options">选一项 · bass · brass · flute · guitar · keyboard · mallet · organ · reed · string · vocal</p>
+<details>
+<summary>揭晓答案，对比两次预测</summary>
+<p>这是一个电子贝斯音。十个选项都在时，Jev Tiny 给 bass 的概率是 99.84%。只去掉 bass，前两名变成了 string 和 guitar，两者相差 10.56 个百分点。</p>
+<p>切换问题编号，查看每次推理的前两名。这里展示的是 CPU 实测记录，在线演示采用 q1。</p>
+<fieldset>
+<legend>问题编号</legend>
+<input type="radio" name="qid" id="short" checked><label for="short">q1</label>
+<input type="radio" name="qid" id="long"><label for="long">instrument_family</label>
+<div data-question="q1">
+<div class="trial"><strong>全部十项</strong>
+<div class="winner"><b>bass</b><span>99.84%</span></div>
+<div class="track" aria-hidden="true"><i style="width:99.84%"></i></div>
+<div class="runner"><b>guitar</b><span>0.09%</span></div>
+<div class="track" aria-hidden="true"><i style="width:0.09%"></i></div>
+</div>
+<div class="trial"><strong>去掉 bass</strong>
+<div class="winner"><b>string</b><span>52.63%</span></div>
+<div class="track" aria-hidden="true"><i style="width:52.63%"></i></div>
+<div class="runner"><b>guitar</b><span>42.07%</span></div>
+<div class="track" aria-hidden="true"><i style="width:42.07%"></i></div>
+</div>
+</div>
+<div data-question="instrument_family">
+<div class="trial"><strong>全部十项</strong>
+<div class="winner"><b>bass</b><span>99.83%</span></div>
+<div class="track" aria-hidden="true"><i style="width:99.83%"></i></div>
+<div class="runner"><b>guitar</b><span>0.09%</span></div>
+<div class="track" aria-hidden="true"><i style="width:0.09%"></i></div>
+</div>
+<div class="trial"><strong>去掉 bass</strong>
+<div class="winner"><b>guitar</b><span>58.22%</span></div>
+<div class="track" aria-hidden="true"><i style="width:58.22%"></i></div>
+<div class="runner"><b>string</b><span>35.15%</span></div>
+<div class="track" aria-hidden="true"><i style="width:35.15%"></i></div>
+</div>
+</div>
+</fieldset>
+<p>改用 instrument_family，去掉 bass 后，guitar 以 58.22% 排在第一。编号会写进提示词，比较两个候选列表时要固定编号。</p>
+</details>
+<h2>在线改一次选项</h2>
+<p><a href="https://huggingface.co/spaces/FunAudioLLM/qwen-audio-jev?demo=tiny-instrument">打开 Tiny 在线演示</a>，运行预填样例。在 Options 里只删掉第一个标签，保留其余九项的顺序，再运行一次。对照上方 q1 的两组结果。</p>
+<p>Choice 在给定的标签间分配概率。即使没有合适的答案，也会有一项排在第一。给音乐库自动打标时，建议留一批候选范围外的声音做测试，看看哪些需要人工复核。单条录音无法衡量准确率，也不能用来确定复核阈值。</p>
+<h2>用 CPU 复现四次推理</h2>
+<p><a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/README.zh-CN.md#在-cpu-上试用-tiny">安装 Jev 并下载 Tiny</a>。在仓库根目录执行以下命令，每次使用新的输出文件名。<a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/81a243e5750121b557b38aa12695d47154dfdae8/examples/choice_candidates.jsonl">四条请求</a>的前两行使用 instrument_family，后两行使用 q1。每个编号重复两次，请按行号核对输出。</p>
+<pre><code>qwen-audio-jev --gpus 0 --checkpoint checkpoints/jev-tiny --batch examples/choice_candidates.jsonl --output choices.jsonl</code></pre>
+<p>查看 <code>response.answers[question_id].probabilities</code> 字段。上图将概率转成百分数并保留两位小数。</p>
+<p><a href="/docs/qwen-audio-jev.html">在 FunASR 中运行三类任务</a></p>
+<p class="source">音频与波形来源 · <a href="https://magenta.tensorflow.org/datasets/nsynth">NSynth</a> · <a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/81a243e5750121b557b38aa12695d47154dfdae8/examples/AUDIO_ATTRIBUTION.md#original-four-interface-clips">Google Magenta, Jesse Engel et al.</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. 样音取自 Jev 提供的 16 kHz 单声道 PCM16 文件。分享图展示前 100 毫秒的峰值振幅。</p>
+</div>
+</article></main>
+<footer>FunASR</footer>
+</body>
+</html>
