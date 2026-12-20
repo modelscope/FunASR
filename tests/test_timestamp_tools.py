@@ -170,3 +170,43 @@ def test_ts_prediction_times_every_token_when_last_frame_owes_fires(alphas, toke
 
     assert timestamp == expected
     assert sentence_postprocess(list(tokens), timestamp)[1] == expected
+
+
+def test_ts_prediction_eos_only_returns_empty():
+    alphas = torch.tensor([0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
+    peaks = alphas.clone()
+
+    res_txt, timestamp = ts_prediction_lfr6_standard(alphas, peaks, ["</s>"])
+
+    assert res_txt == ""
+    assert timestamp == []
+
+
+def test_ts_prediction_does_not_mutate_input_alphas():
+    alphas = torch.tensor([0.1, 0.2, 0.3, 0.4])
+    expected_alphas = alphas.clone()
+    peaks = torch.zeros_like(alphas)
+
+    ts_prediction_lfr6_standard(alphas, peaks, ["你", "好"])
+
+    assert torch.equal(alphas, expected_alphas)
+
+
+def test_ts_prediction_handles_zero_sum_alphas():
+    alphas = torch.zeros(6)
+    peaks = torch.zeros(6)
+
+    _, timestamp = ts_prediction_lfr6_standard(alphas, peaks, ["你", "好"])
+
+    assert timestamp == [[0, 60], [60, 120]]
+
+
+def test_ts_prediction_caps_excess_cif_fires():
+    # With threshold = 1.0 - 1e-4, scaling alphas to sum to 10001 yields 10002
+    # fires (10001 / 0.9999 > 10002), exceeding len(char_list) + 1.
+    alphas = torch.ones(10002)
+    peaks = torch.zeros(10002)
+
+    _, timestamp = ts_prediction_lfr6_standard(alphas, peaks, ["a"] * 10000)
+
+    assert len(timestamp) == 10000
