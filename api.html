@@ -23624,6 +23624,7 @@
     batch_size, len_time = alphas.size()
     # loop varss
     integrate = torch.zeros([batch_size], device=alphas.device)
+    fire_threshold = torch.ones_like(integrate) * threshold
     # intermediate vars along time
     list_fires = []
     for t in range(len_time):
@@ -23633,13 +23634,13 @@
         fire_place = integrate &gt;= threshold
         integrate = torch.where(
             fire_place,
-            integrate - torch.ones([batch_size], device=alphas.device) * threshold,
+            integrate - fire_threshold,
             integrate,
         )
     fires = torch.stack(list_fires, 1)
     return fires
 </code></pre></details></div>
-<div class="api-detail" id="e434" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>ts_prediction_lfr6_standard(us_alphas, us_peaks, char_list, vad_offset=0.0, force_time_shift=-1.5, sil_in_str=True, upsample_rate=3)</code></h2><div class="dmod">funasr.utils.timestamp_tools · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/timestamp_tools.py#L37" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Ts prediction lfr6 standard.</p>
+<div class="api-detail" id="e434" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>ts_prediction_lfr6_standard(us_alphas, us_peaks, char_list, vad_offset=0.0, force_time_shift=-1.5, sil_in_str=True, upsample_rate=3)</code></h2><div class="dmod">funasr.utils.timestamp_tools · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/timestamp_tools.py#L38" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Ts prediction lfr6 standard.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>us_alphas</code> — TODO.</li>
@@ -23680,8 +23681,8 @@
     fire_place = (
         torch.where(peaks &gt;= 1.0 - 1e-4)[0].cpu().numpy() + force_time_shift
     )  # total offset
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/timestamp_tools.py#L37" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e435" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>timestamp_sentence(punc_id_list, timestamp_postprocessed, text_postprocessed, return_raw_text=False)</code></h2><div class="dmod">funasr.utils.timestamp_tools · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/timestamp_tools.py#L142" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Split recognized text into sentences using punctuation, with timestamps.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/timestamp_tools.py#L38" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
+<div class="api-detail" id="e435" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>timestamp_sentence(punc_id_list, timestamp_postprocessed, text_postprocessed, return_raw_text=False)</code></h2><div class="dmod">funasr.utils.timestamp_tools · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/timestamp_tools.py#L143" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Split recognized text into sentences using punctuation, with timestamps.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>punc_id_list (Tensor/list)</code> — Punctuation IDs from CT-Transformer.</li>
@@ -23722,8 +23723,8 @@
     if punc_id_list is None or len(punc_id_list) == 0:
         # No punctuation: the loop below yields a single sentence whose text is a
         # string, like every other result.
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/timestamp_tools.py#L142" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e436" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>timestamp_sentence_en(punc_id_list, timestamp_postprocessed, text_postprocessed, return_raw_text=False)</code></h2><div class="dmod">funasr.utils.timestamp_tools · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/timestamp_tools.py#L249" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Timestamp sentence en.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/timestamp_tools.py#L143" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
+<div class="api-detail" id="e436" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>timestamp_sentence_en(punc_id_list, timestamp_postprocessed, text_postprocessed, return_raw_text=False)</code></h2><div class="dmod">funasr.utils.timestamp_tools · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/timestamp_tools.py#L250" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Timestamp sentence en.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>punc_id_list</code> — TODO.</li>
@@ -23761,7 +23762,7 @@
         logging.warning("length mismatch between punc and timestamp")
     sentence_text = ""
     sentence_text_seg = ""
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/timestamp_tools.py#L249" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/timestamp_tools.py#L250" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
 <div class="api-detail" id="e437" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>script_if_available(fn)</code></h2><div class="dmod">funasr.utils.torch_function · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/torch_function.py#L9" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Keep CIF helpers callable on PyTorch builds without TorchScript.</p>
 </div><details class="src-block"><summary>Source code</summary><pre><code>def script_if_available(fn):
     """Keep CIF helpers callable on PyTorch builds without TorchScript."""
