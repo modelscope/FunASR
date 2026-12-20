@@ -50,6 +50,10 @@ def ts_prediction_lfr6_standard(
         """
     if not len(char_list):
         return "", []
+    if char_list[-1] == "</s>":
+        char_list = char_list[:-1]
+    if not len(char_list):
+        return "", []
     START_END_THRESHOLD = 5
     MAX_TOKEN_DURATION = 12  #  3 times upsampled
     TIME_RATE=10.0 * 6 / 1000 / upsample_rate
@@ -57,24 +61,32 @@ def ts_prediction_lfr6_standard(
         alphas, peaks = us_alphas[0], us_peaks[0]  # support inference batch_size=1 only
     else:
         alphas, peaks = us_alphas, us_peaks
-    if char_list[-1] == "</s>":
-        char_list = char_list[:-1]
     fire_place = (
         torch.where(peaks >= 1.0 - 1e-4)[0].cpu().numpy() + force_time_shift
     )  # total offset
     if len(fire_place) != len(char_list) + 1:
-        alphas /= alphas.sum() / (len(char_list) + 1)
-        alphas = alphas.unsqueeze(0)
-        peaks = cif_wo_hidden(alphas, threshold=1.0 - 1e-4)[0]
-        fire_place = (
-            torch.where(peaks >= 1.0 - 1e-4)[0].cpu().numpy() + force_time_shift
-        )  # total offset
+        alpha_sum = alphas.sum()
+        if alpha_sum > 0:
+            scaled_alphas = alphas / (alpha_sum / (len(char_list) + 1))
+            peaks = cif_wo_hidden(scaled_alphas.unsqueeze(0), threshold=1.0 - 1e-4)[0]
+            fire_place = (
+                torch.where(peaks >= 1.0 - 1e-4)[0].cpu().numpy() + force_time_shift
+            )  # total offset
+        else:
+            fire_place = np.empty(0, dtype=np.float64)
     num_frames = peaks.shape[0]
     # CIF fires at most once per frame, so a heavy last frame can still owe fires;
     # spread them over the rest of the segment so every token keeps a timestamp.
     missing = len(char_list) + 1 - len(fire_place)
     if missing > 0:
-        fire_place = np.append(fire_place, np.linspace(fire_place[-1], num_frames, missing + 1)[1:])
+        if len(fire_place) == 0:
+            fire_place = np.linspace(0.0, num_frames, len(char_list) + 1)
+        else:
+            fire_place = np.append(
+                fire_place, np.linspace(fire_place[-1], num_frames, missing + 1)[1:]
+            )
+    elif missing < 0:
+        fire_place = fire_place[: len(char_list) + 1]
     timestamp_list = []
     new_char_list = []
     # for bicif model trained with large data, cif2 actually fires when a character starts
