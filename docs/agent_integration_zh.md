@@ -210,6 +210,36 @@ funasr-server --host 127.0.0.1 --port 8000 --device cpu --model sensevoice \
 如果模型变回 `whisper-1`，请在服务配置里填写模型名，然后重新打开[语音识别页](https://github.com/moeru-ai/airi/blob/66f1b2d17534b5a0c11ebf55aad139e7b8bb249a/packages/stage-pages/src/pages/settings/modules/hearing/transcriber.vue)。
 如果 curl 成功而浏览器失败，核对页面来源是否与 `--cors-origin` 一致。`localhost` 和 `127.0.0.1` 是两个不同的主机名。
 
+### Hermes Agent 使用本地 SenseVoice
+
+在同一台电脑上运行 Hermes Agent 和前面的 CPU 服务。先用上面的 curl 示例确认能返回文字，
+再将下面的字段合并到当前 Hermes 配置目录的 `config.yaml` 中，保留 `stt` 和 `voice` 下的其他设置。
+
+```yaml
+stt:
+  enabled: true
+  provider: openai
+  streaming: false
+  language: ""
+  openai:
+    base_url: http://127.0.0.1:8000/v1
+    api_key: ""
+    model: sensevoice
+    language: ""
+voice:
+  streaming_stt: "off"
+```
+
+重启客户端后发送一条短语音，查看本地服务是否收到 `POST /v1/audio/transcriptions`。
+`openai` 在这里表示[兼容的文件转写接口](https://github.com/NousResearch/hermes-agent/blob/53720f7b72ac521dec0d24e3320e955a7ef800cc/speech/transcription/cloud.py#L154-L218)。
+使用回环地址并留空密钥时，[Hermes 会发送占位值](https://github.com/NousResearch/hermes-agent/blob/53720f7b72ac521dec0d24e3320e955a7ef800cc/speech/transcription/cloud.py#L480-L493)。请勿在这里填写云端密钥。
+
+如果服务没有收到请求，检查并移除当前配置中旧的 `stt.use_gateway: true`。
+它会[优先选择托管网关](https://github.com/NousResearch/hermes-agent/blob/53720f7b72ac521dec0d24e3320e955a7ef800cc/tools/tool_backend_helpers.py#L275-L290)。
+文件转写需要关闭[实时听写](https://github.com/NousResearch/hermes-agent/blob/53720f7b72ac521dec0d24e3320e955a7ef800cc/apps/docs/content/en/user-guide/features/voice-mode.md#L233-L254)。
+语言选项留空时，已设置的环境变量 `HERMES_LOCAL_STT_LANGUAGE` 仍会生效。
+这套配置只让语音转写在本机运行。Hermes 仍可能把转写文字发送给配置的语言模型。
+
 ## 字幕生成
 
 这是本地 `AutoModel` 流水线，不是 HTTP 或 MCP 客户端。

@@ -233,6 +233,38 @@ If the model resets to `whisper-1`, set it in the provider settings and reopen
 If curl works but the browser fails, compare the page origin with `--cors-origin`.
 `localhost` and `127.0.0.1` count as different hosts.
 
+### Hermes Agent with local SenseVoice
+
+For recorded clips, run Hermes Agent and the CPU server above on the same machine.
+First check that the curl example returns text. Merge these fields into the active
+Hermes profile's `config.yaml`. Keep other settings under `stt` and `voice`.
+
+```yaml
+stt:
+  enabled: true
+  provider: openai
+  streaming: false
+  language: ""
+  openai:
+    base_url: http://127.0.0.1:8000/v1
+    api_key: ""
+    model: sensevoice
+    language: ""
+voice:
+  streaming_stt: "off"
+```
+
+Restart the client and send a short voice note. Look for `POST /v1/audio/transcriptions`
+on the local server. The `openai` provider uses the [compatible file API](https://github.com/NousResearch/hermes-agent/blob/53720f7b72ac521dec0d24e3320e955a7ef800cc/speech/transcription/cloud.py#L154-L218).
+With a loopback address and an empty key, [Hermes supplies a placeholder](https://github.com/NousResearch/hermes-agent/blob/53720f7b72ac521dec0d24e3320e955a7ef800cc/speech/transcription/cloud.py#L480-L493).
+Keep any cloud key out of this block.
+
+If the server receives no request, remove an old `stt.use_gateway: true` setting from this profile.
+It [overrides the provider selection](https://github.com/NousResearch/hermes-agent/blob/53720f7b72ac521dec0d24e3320e955a7ef800cc/tools/tool_backend_helpers.py#L275-L290).
+Keep [live transcription](https://github.com/NousResearch/hermes-agent/blob/53720f7b72ac521dec0d24e3320e955a7ef800cc/apps/docs/content/en/user-guide/features/voice-mode.md#L233-L254) off for this file endpoint.
+An empty language setting still inherits `HERMES_LOCAL_STT_LANGUAGE` if set.
+Local transcription only covers the audio step. Hermes may send the resulting text to its configured language model.
+
 ## Subtitle generation
 
 This is a local `AutoModel` pipeline, not an HTTP or MCP client. From the prepared
