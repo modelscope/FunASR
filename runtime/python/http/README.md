@@ -40,12 +40,13 @@ wget https://isv-data.oss-cn-hangzhou.aliyuncs.com/ics/MaaS/ASR/test_audio/asr_e
 python client.py --host=127.0.0.1 --port=8000 --audio_path=asr_example_zh.wav
 ```
 
-More parameters:
+Set the host and port to match your server. Quote the audio path if it contains spaces.
+
 ```shell
-python server.py \
---host [sever ip] \
---port [sever port] \
---audio_path [use audio path] 
+python client.py \
+  --host 127.0.0.1 \
+  --port 8000 \
+  --audio_path "path/to/my recording.wav"
 ```
 
 
