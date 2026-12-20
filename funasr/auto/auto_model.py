@@ -1072,6 +1072,9 @@ class AutoModel:
             "fs": kwargs.get("fs", 16000),
             **cfg,
         }
+        # FSMN keeps state for one recording, even when ASR accepts a larger batch.
+        if self.vad_kwargs.get("model") == "FsmnVADStreaming":
+            vad_cfg["batch_size"] = 1
         # Only VAD consumes recording IDs. ASR batches below have their own segment keys.
         recording_key = cfg.pop("key", None)
         if not isinstance(input, (list, tuple)) and isinstance(recording_key, (list, tuple)):

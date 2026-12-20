@@ -540,3 +540,15 @@ def test_vad_audio_slice_default_rate_and_eof_lengths():
     clips, lengths = slice_padding_audio_samples(audio, len(audio), [([900, 1100], 0), ([1200, 1300], 1)])
     np.testing.assert_array_equal(clips[0], audio[14400:])
     assert lengths == [len(clips[0]), len(clips[1])] == [1600, 0]
+
+
+@pytest.mark.parametrize("vad_name, sizes", [("FsmnVADStreaming", [1, 1, 1]), ("other", [2, 1])])
+def test_vad_respects_recording_batch_support(vad_name, sizes):
+    wrapper = _wrapper(vad=True)
+    wrapper.vad_kwargs["model"] = vad_name
+    wrapper._store_base_configs()
+    wrapper.vad_model.segments = [[0, 100]]
+    audio = [np.ones(1600, dtype=np.float32) for _ in range(3)]
+    rows = wrapper.generate(input=audio, key=["a", "b", "c"], batch_size=2)
+    assert [len(data) for data, _ in wrapper.vad_model.calls] == sizes
+    assert [row["key"] for row in rows] == ["a", "b", "c"]
