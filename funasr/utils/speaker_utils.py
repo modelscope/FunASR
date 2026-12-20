@@ -12,7 +12,7 @@ import torch.nn.functional as F
 from funasr.utils import fbank as Kaldi
 from torch import nn
 
-from funasr.utils.modelscope_file import File
+from funasr.models.campplus.utils import File
 
 
 def check_audio_list(audio: list):
@@ -215,6 +215,8 @@ def smooth(res, mindur=1):
             res: TODO.
             mindur: TODO.
         """
+    if len(res) < 2:
+        return res
     for i in range(len(res)):
         res[i][0] = round(res[i][0], 2)
         res[i][1] = round(res[i][1], 2)
