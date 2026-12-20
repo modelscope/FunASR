@@ -536,3 +536,26 @@ def test_benchmark_requires_reproducibility_fields(valid_registry):
     errors = validate_registry(data)
 
     assert any('benchmark 0 requires workload' in error for error in errors)
+
+
+def test_cpu_paths_keep_python_and_native_setup_independent(valid_registry):
+    entry = next(item for item in valid_registry['deployments'] if item['id'] == 'cpu-runtime')
+    python, native = entry['runtime_paths']
+    assert python['id'] == 'sensevoice-python'
+    assert native['id'] == 'linux-cpp'
+    commands = python['commands']
+    assert 'funasr-onnx==0.4.12' in commands['install'][0]
+    assert 'modelscope' in commands['install'][0]
+    assert 'CPUExecutionProvider' in commands['health'][0] or 'get_available_providers' in commands['health'][0]
+    assert commands['smoke'] == ['python runtime/python/onnxruntime/demo_sencevoice_small.py']
+    for language in ('zh', 'en'):
+        summary = python['translations'][language]['summary']
+        assert '50 pieces of gold.' in summary and 'textnorm="withitn"' in summary
+    cpp = native['commands']
+    assert 'ONNXRUNTIME_DIR' in cpp['install'][0]
+    assert '--target funasr-onnx-offline' in cpp['launch'][0]
+    assert cpp['health'][0].split()[0] == cpp['smoke'][0].split()[0]
+    assert '--output-format jsonl' in cpp['smoke'][0]
+    for group in ('install', 'launch', 'health', 'smoke'):
+        assert not any('cmake' in command or 'cd ' in command for command in commands[group])
+        assert not any('python' in command or 'cd ' in command for command in cpp[group])
