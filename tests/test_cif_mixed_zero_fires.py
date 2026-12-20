@@ -154,15 +154,20 @@ class TestCifMixedZeroFires(unittest.TestCase):
         "ONNX validation requires onnx and onnxruntime",
     )
     def test_onnx_dynamic_batches(self):
+        # Both silence and small nonzero weights can produce an example with no fires.
+        for example in ((2, 1), (-1, -1), (0, 0)):
+            with self.subTest(example=example):
+                self._check_onnx_dynamic_batches(example)
+
+    def _check_onnx_dynamic_batches(self, example):
         import onnx
         import onnxruntime as ort
 
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "cif.onnx"
-            # Keep the scripted function's data-dependent empty-batch branch.
             torch.onnx.export(
                 _ExportCif(),
-                _inputs((2, 1)),
+                _inputs(example),
                 str(path),
                 opset_version=14,
                 dynamo=False,

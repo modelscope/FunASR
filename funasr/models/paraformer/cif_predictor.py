@@ -637,12 +637,9 @@ def cif_v1_export(hidden, alphas, threshold: float):
     fires[fire_idxs] = 1
     fires = fires + prefix_sum - prefix_sum_floor
 
-    if fire_idxs.sum() == 0:
-        # No integration boundaries fired (e.g. a very short / silent segment):
-        # return zero frames instead of indexing into the resulting empty
-        # tensors, which raised an IndexError at `shift_frames[shift_batch_idxs]`.
-        # Placed after fire_idxs/fires are computed (TorchScript requires every
-        # referenced name to be defined first).
+    # Tracing would freeze this shortcut for a silent example. The general path
+    # below handles empty batches by filtering out samples with no fires.
+    if not torch.jit.is_tracing() and fire_idxs.sum() == 0:
         max_label_len = torch.floor(alphas.sum(dim=-1)).max().to(dtype=torch.int64)
         frame_fires = torch.zeros(batch_size, max_label_len, hidden_size, dtype=dtype, device=device)
         return frame_fires, fires
