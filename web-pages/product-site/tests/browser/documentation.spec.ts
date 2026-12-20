@@ -145,6 +145,32 @@ for (const width of [320, 390, 768, 1440, 1920]) {
   });
 }
 
+for (const prefix of ['', '/en']) {
+  test(`model search leads to the first runnable example in ${prefix || '/zh'}`, async ({ page }) => {
+    await page.goto(`${prefix}/docs/?q=QwenAudioJev`);
+    const query = page.locator('[data-doc-search] input');
+    const links = page.locator('.search-results a');
+    await expect(links.first()).toHaveAttribute('href', `${prefix}/deploy/qwen-audio-jev.html`);
+    for (const [model, path] of [
+      ['Qwen_Audio_Jev finetune', '/docs/qwen-audio-jev-finetuning.html'],
+      ['Qwen Audio Jev 微调', '/docs/qwen-audio-jev-finetuning.html'],
+      ['FUNASR', '/docs/quickstart.html'],
+      ['Fun-ASR', '/blog/fun-asr-nano-guide.html'],
+      ['FunASRNano', '/docs/native-transformers.html'],
+      ['fun  asr nano', '/docs/native-transformers.html'],
+      ['Sense Voice', '/blog/sensevoice-deployment-guide.html'],
+      ['SenseVoiceSmall GGUF', '/deploy/llama-cpp.html'],
+    ]) {
+      await query.fill(model);
+      await query.press('Enter');
+      await expect(links.first(), model).toHaveAttribute('href', prefix + path);
+    }
+    await query.fill('QwenAudioJev nonexistent-runtime-98342');
+    await query.press('Enter');
+    await expect(links).toHaveCount(0);
+  });
+}
+
 test('search ranks whole terms before substrings and keeps partial model names', async ({ page }) => {
   const entries = [
     { title: 'Modify input', text: 'Change coverage settings', url: '/edit' },

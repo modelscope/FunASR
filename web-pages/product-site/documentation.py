@@ -100,6 +100,21 @@ def render_source(entry: dict, language: str, catalogue: dict, *, extra_routes: 
     }
 
 
+# Only a complete query can select a starting page. Keep the language
+# prefix and the destination URL on the existing canonical index entry.
+SEARCH_STARTS = {
+    '/docs/quickstart.html': ['funasr'],
+    '/docs/native-transformers.html': ['fun-asr-nano', 'fun-asr-nano transformers'],
+    '/blog/fun-asr-nano-guide.html': ['fun-asr'],
+    '/blog/sensevoice-deployment-guide.html': ['sensevoice'],
+    '/deploy/llama-cpp.html': ['sensevoice cpu', 'sensevoice gguf'],
+    '/deploy/qwen-audio-jev.html': ['qwen-audio-jev', 'jev', 'jev-tiny'],
+    '/docs/qwen-audio-jev-finetuning.html': [
+        'qwen-audio-jev finetune', 'qwen-audio-jev fine-tuning', 'qwen-audio-jev 微调',
+    ],
+}
+
+
 def write_search_indexes(stage: Path) -> None:
     indexes: dict[str, list] = {'zh': [], 'en': []}
     for path in sorted(stage.rglob('*.html')):
@@ -122,10 +137,14 @@ def write_search_indexes(stage: Path) -> None:
             continue
         for node in content.select('script, style, nav, .site-header, .site-footer'):
             node.decompose()
-        indexes['en' if url.startswith('/en/') else 'zh'].append({
+        entry = {
             'title': heading.get_text(' ', strip=True),
             'url': url,
             'text': content.get_text(' ', strip=True)[:24000],
-        })
+        }
+        route = url[3:] if url.startswith('/en/') else url
+        if route in SEARCH_STARTS:
+            entry['start_for'] = SEARCH_STARTS[route]
+        indexes['en' if url.startswith('/en/') else 'zh'].append(entry)
     for language, entries in indexes.items():
         (stage / f'search-{language}.json').write_text(json.dumps(entries, ensure_ascii=False))
