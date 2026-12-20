@@ -520,6 +520,26 @@ def test_ecosystem_refresh_tracks_current_release_and_merged_native_runtime(
         assert marker in card_text
 
 
+@pytest.mark.parametrize('prefix', ('', 'en/'))
+def test_jev_model_card_routes_to_source_and_audio_cpp(built_site, prefix):
+    model = read_soup(built_site / prefix / 'models.html').select_one('#qwen-audio-jev')
+    guide = read_soup(built_site / prefix / 'ecosystem.html').select_one('#audio-cpp-jev')
+    assert model and guide
+    assert model.select_one(f'a[href="/{prefix}ecosystem.html#audio-cpp-jev"]')
+    for section in (model, guide):
+        assert section.select_one('a[href="https://github.com/QwenAudio/Qwen-Audio-Jev"]')
+    assert guide.select_one(f'a[href="/{prefix}deploy/qwen-audio-jev.html"]')
+    assert guide.select_one(
+        'a[href="https://huggingface.co/audio-cpp/Audio-Decision/tree/main/qwen-audio-jev"]'
+    )
+    assert guide.select_one(
+        'a[href="https://github.com/0xShug0/audio.cpp/blob/'
+        'd6a633d1fdc0c5f88f9df385750b305dadf95528/docs/models/qwen_audio_jev.md"]'
+    )
+    assert 'Q8' in guide.get_text()
+    assert '1.26 GB' in guide.get_text()
+
+
 @pytest.mark.parametrize('relative', ('ecosystem.html', 'en/ecosystem.html'))
 def test_gpt_sovits_card_exposes_the_merged_qwen3_runtime_contract(
     built_site, relative
