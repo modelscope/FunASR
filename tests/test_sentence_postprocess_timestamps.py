@@ -10,13 +10,57 @@ POSTPROCESS_UTILS = (
 )
 
 
-def _load_sentence_postprocess(relative_path):
+def _load_postprocess_module(relative_path):
     spec = importlib.util.spec_from_file_location(
         relative_path.replace("/", "_").replace(".py", ""), REPO_ROOT / relative_path
     )
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    return module.sentence_postprocess
+    return module
+
+
+def _load_sentence_postprocess(relative_path):
+    return _load_postprocess_module(relative_path).sentence_postprocess
+
+
+class MixedTokenTest(unittest.TestCase):
+    def test_classification_checks_every_character(self):
+        for path in POSTPROCESS_UTILS:
+            module = _load_postprocess_module(path)
+            for token in ("中a", "a中", "3D", "中a文", "", " ", "<s>"):
+                with self.subTest(path=path, token=token):
+                    self.assertFalse(module.isAllChinese([token]))
+                    self.assertFalse(module.isAllAlpha([token]))
+            self.assertTrue(module.isAllChinese(["中文", "19"]))
+            self.assertTrue(module.isAllAlpha(["don't", "stop"]))
+
+    def test_word_boundaries_depend_on_the_adjacent_letters(self):
+        for path in POSTPROCESS_UTILS:
+            postprocess = _load_sentence_postprocess(path)
+            for tokens, expected in (
+                (["hello", "world中"], "hello world中"),
+                (["中hello", "world"], "中hello world"),
+                (["hello", "中world"], "hello中world"),
+                (["hello", "world中", "name"], "hello world中name"),
+                (["AI模型", "中文"], "AI模型中文"),
+                (["don't", "stop", "。"], "don't stop。"),
+            ):
+                with self.subTest(path=path, tokens=tokens):
+                    self.assertEqual(postprocess(tokens), (expected, tokens))
+
+    def test_mixed_subwords_keep_text_and_original_time_ranges(self):
+        for path in POSTPROCESS_UTILS:
+            postprocess = _load_sentence_postprocess(path)
+            for tokens, words, spans in (
+                (["中", "3D@@", "打印"], ["中", "3D", "打印"], [[0, 10], [10, 20], [20, 30]]),
+                (["3D@@", "模@@"], ["3D模"], [[0, 20]]),
+                (["<unk>", "中A@@", "文"], ["中A", "文"], [[10, 20], [20, 30]]),
+                (["3@@", "4"], ["3", "4"], [[0, 10], [10, 20]]),
+            ):
+                with self.subTest(path=path, tokens=tokens):
+                    times = [[i * 10, i * 10 + 10] for i in range(len(tokens))]
+                    self.assertEqual(postprocess(tokens), ("".join(words), words))
+                    self.assertEqual(postprocess(tokens, times), (" ".join(words), spans, words))
 
 
 class SentencePostprocessTimestampTest(unittest.TestCase):
