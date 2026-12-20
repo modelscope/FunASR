@@ -12,7 +12,7 @@ import torch.nn.functional as F
 from funasr.utils import fbank as Kaldi
 from torch import nn
 
-from funasr.utils.modelscope_file import File
+from funasr.models.campplus.utils import File
 
 
 def check_audio_list(audio: list):
