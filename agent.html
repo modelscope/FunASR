@@ -298,10 +298,30 @@ clipboard script and its dependencies.</p>
 <p><a href="https://github.com/chatboxai/chatbox/blob/v1.25.0/src/shared/models/transcription.ts">Chatbox appends <code>/audio/transcriptions</code></a>
 to the host. If you see a 404, check that the host ends in <code>/v1</code> and that
 the server receives <code>POST /v1/audio/transcriptions</code>.</p>
+<h3 id="airi-with-local-sensevoice">AIRI with local SenseVoice</h3>
+<p>Use AIRI's <strong>OpenAI Compatible</strong> transcription provider on the same computer as
+<a href="https://github.com/QwenAudio/SenseVoice">SenseVoice</a>. For a browser client, stop the
+earlier server and restart it with the exact origin of your trusted AIRI page.
+Replace <code>http://localhost:5173</code> with its scheme, host and port, without a path or trailing slash.</p>
+<pre id="code-9"><code class="language-bash">funasr-server --host 127.0.0.1 --port 8000 --device cpu --model sensevoice \
+  --cors-origin http://localhost:5173
+</code></pre>
+<ol>
+<li>In <strong>Settings → Providers → Transcription</strong>, open <strong>OpenAI Compatible</strong>.</li>
+<li>Under <strong>Advanced</strong>, set <strong>Base URL</strong> to <code>http://127.0.0.1:8000/v1/</code>. Keep the final slash.</li>
+<li>Enter <code>local-development</code> in <strong>API Key</strong> for this local server. It is a placeholder. Never enter a cloud key here.</li>
+<li>Type <code>sensevoice</code> in the provider's model field. In the transcription playground, allow microphone access, record a short sentence and stop to see the transcript.</li>
+<li>In <strong>Hearing → Speech recognition</strong>, enable Hearing and select the same provider. Check that the model is still <code>sensevoice</code>.</li>
+</ol>
+<p>An empty model list is expected in this <a href="https://github.com/moeru-ai/airi/blob/66f1b2d17534b5a0c11ebf55aad139e7b8bb249a/packages/provider-inference/src/providers/cloud/openai-audio/index.ts">AIRI provider</a>.
+If the model resets to <code>whisper-1</code>, set it in the provider settings and reopen
+<a href="https://github.com/moeru-ai/airi/blob/66f1b2d17534b5a0c11ebf55aad139e7b8bb249a/packages/stage-pages/src/pages/settings/modules/hearing/transcriber.vue">Speech recognition</a>.
+If curl works but the browser fails, compare the page origin with <code>--cors-origin</code>.
+<code>localhost</code> and <code>127.0.0.1</code> count as different hosts.</p>
 <span data-legacy-doc-anchor="subtitle-generation" id="subtitle"></span><h2 id="subtitle-generation">Subtitle generation</h2>
 <p>This is a local <code>AutoModel</code> pipeline, not an HTTP or MCP client. From the prepared
 checkout, with local input files and a suitable inference environment:</p>
-<pre id="code-9"><code class="language-bash">python examples/subtitle/generate_subtitle.py video.mp4
+<pre id="code-10"><code class="language-bash">python examples/subtitle/generate_subtitle.py video.mp4
 python examples/subtitle/generate_subtitle.py meeting.wav --spk
 python examples/subtitle/generate_subtitle.py podcast.mp3 --format vtt
 python examples/subtitle/generate_subtitle.py audio.wav --device cpu
@@ -334,6 +354,7 @@ the <a href="https://www.funasr.com/en/docs/speaker-emotion.html">speaker guide<
 <li><a href="#mcp-server">MCP server</a></li>
 <li><a href="#desktop-voice-input">Desktop voice input</a><ul>
 <li><a href="#chatbox-1250">Chatbox 1.25.0</a></li>
+<li><a href="#airi-with-local-sensevoice">AIRI with local SenseVoice</a></li>
 </ul>
 </li>
 <li><a href="#subtitle-generation">Subtitle generation</a></li>

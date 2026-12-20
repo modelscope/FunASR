@@ -279,10 +279,26 @@ python examples/voice_input/funasr_input.py --server http://localhost:8000/v1 --
 </ol>
 <p><a href="https://github.com/chatboxai/chatbox/blob/v1.25.0/src/shared/models/transcription.ts">Chatbox 会自动追加 <code>/audio/transcriptions</code></a>。
 如果遇到 404，请检查主机地址是否以 <code>/v1</code> 结尾，以及服务端收到的请求是否为 <code>POST /v1/audio/transcriptions</code>。</p>
+<h3 id="airi-接入本地-sensevoice">AIRI 接入本地 SenseVoice</h3>
+<p>在运行 <a href="https://github.com/QwenAudio/SenseVoice">SenseVoice</a> 的电脑上使用 AIRI 的 <strong>OpenAI Compatible</strong> 转写服务。
+使用浏览器时，先停止前面的服务，再按下面的命令重启。把 <code>http://localhost:5173</code> 换成可信的 AIRI 页面实际使用的协议、主机和端口，不带路径和末尾斜杠。</p>
+<pre id="code-9"><code class="language-bash">funasr-server --host 127.0.0.1 --port 8000 --device cpu --model sensevoice \
+  --cors-origin http://localhost:5173
+</code></pre>
+<ol>
+<li>在 <strong>Settings → Providers → Transcription</strong> 中打开 <strong>OpenAI Compatible</strong>。</li>
+<li>在 <strong>Advanced</strong> 中把 <strong>Base URL</strong> 设为 <code>http://127.0.0.1:8000/v1/</code>，保留末尾斜杠。</li>
+<li>在 <strong>API Key</strong> 中填入 <code>local-development</code>。这只是本地服务的占位值，请勿填写云端密钥。</li>
+<li>在服务配置的模型栏手动填入 <code>sensevoice</code>，在转写测试区允许使用麦克风，录一句话后停止录音，查看转写结果。</li>
+<li>打开 <strong>Hearing → Speech recognition</strong>，启用听写并选择同一服务，确认模型仍是 <code>sensevoice</code>。</li>
+</ol>
+<p>这个版本的 <a href="https://github.com/moeru-ai/airi/blob/66f1b2d17534b5a0c11ebf55aad139e7b8bb249a/packages/provider-inference/src/providers/cloud/openai-audio/index.ts">AIRI 转写入口</a>默认返回空模型列表。
+如果模型变回 <code>whisper-1</code>，请在服务配置里填写模型名，然后重新打开<a href="https://github.com/moeru-ai/airi/blob/66f1b2d17534b5a0c11ebf55aad139e7b8bb249a/packages/stage-pages/src/pages/settings/modules/hearing/transcriber.vue">语音识别页</a>。
+如果 curl 成功而浏览器失败，核对页面来源是否与 <code>--cors-origin</code> 一致。<code>localhost</code> 和 <code>127.0.0.1</code> 是两个不同的主机名。</p>
 <span data-legacy-doc-anchor="字幕生成" id="subtitle"></span><h2 id="字幕生成">字幕生成</h2>
 <p>这是本地 <code>AutoModel</code> 流水线，不是 HTTP 或 MCP 客户端。
 在已准备好的仓库中，使用本地输入文件及适合的推理环境：</p>
-<pre id="code-9"><code class="language-bash">python examples/subtitle/generate_subtitle.py video.mp4
+<pre id="code-10"><code class="language-bash">python examples/subtitle/generate_subtitle.py video.mp4
 python examples/subtitle/generate_subtitle.py meeting.wav --spk
 python examples/subtitle/generate_subtitle.py podcast.mp3 --format vtt
 python examples/subtitle/generate_subtitle.py audio.wav --device cpu
@@ -310,6 +326,7 @@ VAD 和标点模型；这套固定流水线不是任意模型的通用配方。<
 <li><a href="#mcp-服务">MCP 服务</a></li>
 <li><a href="#桌面语音输入">桌面语音输入</a><ul>
 <li><a href="#chatbox-1250">Chatbox 1.25.0</a></li>
+<li><a href="#airi-接入本地-sensevoice">AIRI 接入本地 SenseVoice</a></li>
 </ul>
 </li>
 <li><a href="#字幕生成">字幕生成</a></li>
