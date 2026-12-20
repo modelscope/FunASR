@@ -364,6 +364,28 @@ def test_manifest_contains_all_detail_and_benchmark_routes(built_site):
     assert expected <= routes
 
 
+@pytest.mark.parametrize('prefix', ('', 'en/'))
+def test_sensevoice_cpu_example_uses_the_files_it_downloads(built_site, prefix):
+    page = read_soup(built_site / prefix / 'llama-cpp.html')
+    assert page.select_one('a[href$="/releases/tag/runtime-llamacpp-v0.2.6"]')
+    assert page.select_one('a[href$="/sensevoice-server#try-live-captions-on-cpu"]')
+    commands = page.select_one('#sensevoice-example').get_text().strip().splitlines()
+    files = [line.split(' -o ')[1] for line in commands[:-1]]
+    assert files == ['sensevoice-small-q8.gguf', 'fsmn-vad.gguf', 'sample.wav']
+    for line, name in zip(commands, files):
+        assert f'/{name} -o {name}' in line
+    assert commands[-1] == (
+        './llama-funasr-sensevoice -m sensevoice-small-q8.gguf --vad fsmn-vad.gguf -a sample.wav'
+    )
+    deploy = read_soup(built_site / prefix / 'deploy/llama-cpp.html')
+    assert ' -o funasr-llamacpp/sample.wav' in deploy.get_text()
+    for step in ('launch', 'smoke', 'health'):
+        command = deploy.select_one(f'#llama-cpp-{step}-1').get_text()
+        assert command.startswith('(cd funasr-llamacpp && ') and command.endswith(')')
+        assert 'sample.wav' in command
+    assert 'grep -F' in deploy.select_one('#llama-cpp-smoke-1').get_text()
+
+
 def test_old_llama_routes_point_to_product_pages(built_site):
     for relative, expected in (
         ('llama-cpp.html', '/deploy/llama-cpp.html'),
