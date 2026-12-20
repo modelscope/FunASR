@@ -4,7 +4,12 @@ import unittest
 
 import torch
 
-from funasr.models.bicif_paraformer.cif_predictor import CifPredictorV3, cif_wo_hidden
+from funasr.models.bicif_paraformer.cif_predictor import (
+    CifPredictorV3,
+    cif_wo_hidden,
+    cif_wo_hidden_export,
+)
+from funasr.utils import timestamp_tools
 
 
 class TestBiCIFTimestamp(unittest.TestCase):
@@ -19,13 +24,20 @@ class TestBiCIFTimestamp(unittest.TestCase):
                     storage = torch.zeros(2, 12, dtype=dtype)
                     storage[1, ::2] = torch.tensor([0.25, 0.25, 0.5, 0.75, 0.0, 0.25])
                     alphas = storage[:, ::2].requires_grad_(True)
-                    peaks = cif_wo_hidden(alphas, threshold)
-                    torch.testing.assert_close(
-                        peaks, torch.tensor([[0.0] * 6, expected]), rtol=0, atol=0
-                    )
-                    (grad,) = torch.autograd.grad(peaks.sum(), alphas)
-                    expected_grad = torch.tensor([6, 5, 4, 3, 2, 1], dtype=dtype).expand_as(alphas)
-                    torch.testing.assert_close(grad, expected_grad, rtol=0, atol=0)
+                    for predict in (cif_wo_hidden, cif_wo_hidden_export, timestamp_tools.cif_wo_hidden):
+                        with self.subTest(predict=predict):
+                            peaks = predict(alphas, threshold)
+                            # Only export starts with an accumulator in the input dtype.
+                            output_dtype = torch.float32
+                            if predict is cif_wo_hidden_export and dtype == torch.float64:
+                                output_dtype = torch.float64
+                            reference = torch.tensor([[0.0] * 6, expected], dtype=output_dtype)
+                            torch.testing.assert_close(peaks, reference, rtol=0, atol=0)
+                            (grad,) = torch.autograd.grad(peaks.sum(), alphas)
+                            expected_grad = torch.tensor([6, 5, 4, 3, 2, 1], dtype=dtype)
+                            torch.testing.assert_close(
+                                grad, expected_grad.expand_as(alphas), rtol=0, atol=0
+                            )
 
     def test_predictor_reports_peaks_at_both_resolutions(self):
         predictor = CifPredictorV3(4, 0, 0, upsample_times=2, upsample_type="cnn").eval()

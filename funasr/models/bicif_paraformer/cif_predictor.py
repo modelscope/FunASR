@@ -640,6 +640,7 @@ def cif_wo_hidden_export(alphas, threshold: float):
 
     # loop varss
     integrate = torch.zeros([batch_size], dtype=alphas.dtype, device=alphas.device)
+    fire_threshold = torch.ones([batch_size], device=alphas.device) * threshold
     # intermediate vars along time
     list_fires = []
 
@@ -652,7 +653,7 @@ def cif_wo_hidden_export(alphas, threshold: float):
         fire_place = integrate >= threshold
         integrate = torch.where(
             fire_place,
-            integrate - torch.ones([batch_size], device=alphas.device) * threshold,
+            integrate - fire_threshold,
             integrate,
         )
 
