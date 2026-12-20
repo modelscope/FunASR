@@ -9,7 +9,11 @@
   <header class="blog-heading">
     {% if blog.view != 'home' %}<a class="blog-parent" href="{{ blog.prefix }}/blog/">{{ 'FunASR 技术博客' if language == 'zh' else 'FunASR Blog' }}</a>{% endif %}
     <h1>{{ blog.heading }}</h1>
+    {% if blog.view == 'home' %}
+    <p><a class="text-link" href="{{ blog.prefix }}/blog/jev-instrument-choice.html">{{ '听四秒，和 Jev 一起猜乐器' if language == 'zh' else 'Play a four-second note and guess the instrument with Jev' }} &rarr;</a></p>
+    {% else %}
     <p>{{ blog.description }}</p>
+    {% endif %}
   </header>
   <nav class="blog-topics" data-blog-navigation aria-label="{{ '阅读栏目' if language == 'zh' else 'Reading categories' }}">
     {% for topic in blog.topics %}<a href="{{ topic.href }}"{% if blog.view == topic.id %} aria-current="page"{% endif %}>{{ topic.label }}</a>{% endfor %}
