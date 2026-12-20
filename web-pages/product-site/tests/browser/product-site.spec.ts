@@ -8,6 +8,22 @@ const viewports = [
 ];
 
 for (const prefix of ['', '/en']) {
+  test(`Jev deployment from ${prefix}/deploy/ on a small screen`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.goto(`${prefix}/deploy/`);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+    await page.locator(`.deployment-card h2 a[href="${prefix}/deploy/qwen-audio-jev.html"]`).click();
+    await expect(page.locator('.smoke-section')).toContainText('answers.instrument_family.choice');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+    const blocks = page.locator('.command-block');
+    await expect(blocks.first()).toBeVisible();
+    for (const block of await blocks.all()) {
+      const code = await block.locator('pre').boundingBox();
+      const copy = await block.locator('.command-copy').boundingBox();
+      expect(code!.x + code!.width).toBeLessThanOrEqual(copy!.x);
+    }
+  });
+
   for (const width of [320, 1440]) {
     test(`Jev tasks from ${prefix}/ at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });

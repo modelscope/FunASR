@@ -968,6 +968,10 @@ td a {
   max-width: 1200px;
 }
 
+.smoke-section p code {
+  overflow-wrap: anywhere;
+}
+
 .command-group + .command-group {
   margin-top: 32px;
 }
