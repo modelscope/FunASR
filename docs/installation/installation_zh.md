@@ -6,6 +6,8 @@
 
 本页适用于 `from funasr import AutoModel`。需要打包好的 C++ 服务时，请先看 [Docker 与运行时镜像](./docker_zh.md)。安装完成后进入 [SDK 教程](../tutorial/README_zh.md)。
 
+要给录音分类或评分，先在独立环境里[部署 Jev-Tiny](https://www.funasr.com/deploy/qwen-audio-jev.html)。校验示例问题和音频无需下载权重。
+
 使用 `AutoModelVLLM` 批量处理 Qwen-Audio-Jev 判断请求时，请按 [Jev 的 Python 3.12 与 vLLM 安装步骤](../../examples/qwen_audio_jev/README_zh.md#jev-vllm)准备环境。
 
 ## 1. 创建独立环境

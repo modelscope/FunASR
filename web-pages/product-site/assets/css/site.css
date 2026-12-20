@@ -754,6 +754,7 @@ td a {
 }
 
 .deployment-card {
+  overflow-wrap: anywhere;
   display: flex;
   min-height: 420px;
   flex-direction: column;
@@ -985,8 +986,9 @@ td a {
 }
 
 .command-block pre {
-  margin: 0;
-  padding: 22px 58px 22px 20px;
+  /* Keep the scrollable code outside the copy button's hit area. */
+  margin: 0 54px 0 0;
+  padding: 22px 8px 22px 20px;
   overflow-x: auto;
   font: 13px/1.65 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }

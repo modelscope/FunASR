@@ -15,6 +15,7 @@ from registry import deployment_pairs, load_registry, validate_registry  # noqa:
 
 REGISTRY = SITE_ROOT / 'data' / 'deployments.json'
 EXPECTED_IDS = {
+    'qwen-audio-jev',
     'moss-transcribe-diarize',
     'vllm',
     'sensevoice-tensorrt',

@@ -32,7 +32,7 @@ Start with [Jev-Tiny](https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny
 
 Using the native runner and source revisions in the guide below, Tiny can run without a GPU: pass `device="cpu"` to `AutoModel`. For either checkpoint on CUDA, expose one GPU and use `device="cuda:0"`. Full Jev does not support this CPU path; the vLLM batch example also requires a GPU.
 
-[Make your first JSON decision](../examples/qwen_audio_jev/README.md) · [Batch decisions with `AutoModelVLLM`](../examples/qwen_audio_jev/README.md#jev-vllm) · [Demo](https://qwenaudio.github.io/qwen-audio-jev/#demos) · [QwenAudio](https://github.com/QwenAudio/Qwen-Audio-Jev)
+[Deploy Jev-Tiny on CPU](https://www.funasr.com/en/deploy/qwen-audio-jev.html) · [Make your first JSON decision](../examples/qwen_audio_jev/README.md) · [Batch decisions with `AutoModelVLLM`](../examples/qwen_audio_jev/README.md#jev-vllm) · [Demo](https://qwenaudio.github.io/qwen-audio-jev/#demos) · [QwenAudio](https://github.com/QwenAudio/Qwen-Audio-Jev)
 
 ## Model Usage
 

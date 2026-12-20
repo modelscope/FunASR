@@ -2,6 +2,8 @@
 
 [简体中文](README_zh.md)
 
+Want to check one recording first? [Deploy Jev-Tiny on CPU](https://www.funasr.com/en/deploy/qwen-audio-jev.html) and try the same instrument question from the command line. Follow this guide to integrate the result into Python.
+
 To train Jev on your own labelled audio, see the [FunASR fine-tuning recipe](finetune/README.md).
 
 Suppose you are tagging a four-second music clip. A transcript answers "what was said?" Here the question is "which of these ten instruments do I hear?" Use the FunASR Python SDK to ask Jev-Tiny the latter question and write one machine-readable `decision.json`.

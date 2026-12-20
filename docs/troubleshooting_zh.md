@@ -66,6 +66,12 @@ for name, attr in [("ASR", "model"), ("VAD", "vad_model"),
 - 海外网络通常 Hugging Face 更快。GGUF 和边缘 runtime 模型请使用 Hugging Face 上的 FunAudioLLM 公开仓库。
 - 下载中断后，只清理该模型的半截缓存再重试。提交 **Deployment Help** issue 时请附 hub、model id、网络环境和错误日志。
 
+## Jev 找不到音频或没有返回文字
+
+- 在[部署示例](https://www.funasr.com/deploy/qwen-audio-jev.html)里，`choice.json` 中的 `audios/choice.wav` 相对于 JSON 所在目录。保留这两个文件的相对位置，再运行 `qwen-audio-jev --validate-only --input examples/choice.json`。
+- `VALIDATED` 表示格式检查通过。去掉 `--validate-only`，指定本地权重后才能推理。
+- 如果客户端只读取 `text`，改用[决策返回结构](../examples/qwen_audio_jev/README_zh.md#接到应用里)。要逐字稿，请用转写模型。
+
 ## `funasr-server` 启动后 OpenAI 兼容接口请求失败
 
 - 确认服务依赖已安装，包括 FastAPI、Uvicorn 和 multipart upload 支持。
