@@ -121,3 +121,53 @@ def test_wav_layout_checked_before_transmitting(tmp_path, channels, width):
     else:
         assert (code != 0, len(audio), len(controls)) == (True, 0, 0)
         assert "mono 16-bit PCM" in stderr
+
+
+@pytest.mark.parametrize(
+    "rate,chunk_interval,frame_bytes",
+    [
+        (11025, 10, 1322),  # 60 ms is 661.5 samples
+        (22050, 20, 1322),  # 30 ms is 661.5 samples
+        (8000, 10, 960),
+        (16000, 10, 1920),
+        (44100, 10, 5292),
+    ],
+)
+def test_wav_frames_hold_whole_samples(tmp_path, rate, chunk_interval, frame_bytes):
+    wav = tmp_path / "clip.wav"
+    samples = bytes(range(200)) * (rate // 250)
+    with wave.open(str(wav), "wb") as out:
+        out.setparams((1, 2, rate, 0, "NONE", "not compressed"))
+        out.writeframes(samples)
+
+    sent = []
+
+    async def peer(ws):
+        async for msg in ws:
+            if isinstance(msg, bytes):
+                sent.append(msg)
+            elif json.loads(msg).get("is_end"):
+                await ws.send(json.dumps({"is_end": True, "is_final": True}))
+
+    async def run():
+        async with websockets.serve(peer, "127.0.0.1", 0, subprotocols=["binary"]) as server:
+            proc = await asyncio.create_subprocess_exec(
+                sys.executable, str(CLIENT), "--host", "127.0.0.1",
+                "--port", str(server.sockets[0].getsockname()[1]), "--ssl", "0",
+                "--audio_in", str(wav), "--mode", "offline", "--result_timeout", "2",
+                "--chunk_interval", str(chunk_interval),
+                "--send_without_sleep", "--log_dir", str(tmp_path / "logs"),
+                stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
+            )
+            try:
+                _, stderr = await asyncio.wait_for(proc.communicate(), timeout=20)
+            finally:
+                if proc.returncode is None:
+                    proc.kill()
+                    await proc.wait()
+            return proc.returncode, stderr.decode()
+
+    code, stderr = asyncio.run(run())
+    assert code == 0, stderr
+    assert {len(frame) for frame in sent[:-1]} == {frame_bytes}
+    assert b"".join(sent) == samples
