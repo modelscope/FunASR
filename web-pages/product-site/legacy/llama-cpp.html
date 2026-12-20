@@ -72,23 +72,22 @@ footer a{color:#94a3b8}
 <p>覆盖 Linux(x64/arm64)、macOS(arm64)、Windows(x64),静态自包含、无依赖。三个仓库的 Releases 都能下:</p>
 <div class="dl-grid">
 <a class="dl-card" href="https://github.com/modelscope/FunASR/releases" target="_blank"><b>⬇ modelscope/FunASR</b><br><span style="color:var(--text-soft);font-size:0.88rem">三模型全套 runtime</span></a>
-<a class="dl-card" href="https://github.com/modelscope/FunASR/releases/tag/runtime-llamacpp-v0.1.9" target="_blank"><b>⬇ 当前 runtime v0.1.8</b><br><span style="color:var(--text-soft);font-size:0.88rem">Linux/Windows Vulkan + Windows CUDA + 9 个平台包</span></a>
-<a class="dl-card" href="https://github.com/modelscope/FunASR/releases/tag/v1.3.26" target="_blank"><b>Python 包 v1.3.26</b><br><span style="color:var(--text-soft);font-size:0.88rem">funasr-server --hub ms 修复 + runtime 下载表</span></a>
+<a class="dl-card" href="https://github.com/modelscope/FunASR/releases/tag/runtime-llamacpp-v0.2.6"><b>⬇ FunASR runtime v0.2.6</b><br><span style="color:var(--text-soft);font-size:0.88rem">选择适配 Linux、macOS 或 Windows 的 v0.2.6 运行包</span></a>
+<a class="dl-card" href="/deploy/llama-cpp.html"><b>分平台下载与校验</b><br><span style="color:var(--text-soft);font-size:0.88rem">十种运行包和 Linux F16 示例</span></a>
 <a class="dl-card" href="https://github.com/QwenAudio/SenseVoice/releases" target="_blank"><b>⬇ QwenAudio/SenseVoice</b><br><span style="color:var(--text-soft);font-size:0.88rem">多语种 + 情感/事件</span></a>
 <a class="dl-card" href="https://github.com/QwenAudio/Fun-ASR/releases" target="_blank"><b>⬇ QwenAudio/Fun-ASR</b><br><span style="color:var(--text-soft);font-size:0.88rem">Fun-ASR-Nano(LLM-ASR)</span></a>
 </div>
-<p>当前推荐下载入口:<a href="https://github.com/modelscope/FunASR/releases/tag/runtime-llamacpp-v0.1.9" target="_blank">runtime-llamacpp-v0.1.9</a>。其中常用加速包包括 <a href="https://github.com/modelscope/FunASR/releases/download/runtime-llamacpp-v0.1.9/funasr-llamacpp-linux-x64-vulkan.tar.gz" target="_blank">funasr-llamacpp-linux-x64-vulkan.tar.gz</a>、<a href="https://github.com/modelscope/FunASR/releases/download/runtime-llamacpp-v0.1.9/funasr-llamacpp-windows-x64-vulkan.zip" target="_blank">funasr-llamacpp-windows-x64-vulkan.zip</a> 和 <a href="https://github.com/modelscope/FunASR/releases/download/runtime-llamacpp-v0.1.9/funasr-llamacpp-windows-x64-cuda.zip" target="_blank">funasr-llamacpp-windows-x64-cuda.zip</a>。Python 用户请安装 <code>python -m pip install -U "funasr==1.3.26"</code>；<a href="https://github.com/modelscope/FunASR/releases/tag/v1.3.26" target="_blank">v1.3.26 Latest Release</a> 也列出了同一组 runtime 下载链接和 SHA-256。</p>
-
-<h2>三行跑通</h2>
-<pre># 1) 解压下载的二进制,拉一个模型(自动下 GGUF + VAD)
-bash download-funasr-model.sh sensevoice ./gguf
-
-# 2) 直接出中文(二进制内置 detok,无需 Python)
-llama-funasr-sensevoice -m ./gguf/SenseVoiceSmall-f16.gguf --vad ./gguf/fsmn-vad.gguf -a audio.wav
-# -> 欢迎大家来体验达摩院推出的语音识别模型</pre>
+<h2 id="sensevoice-cpu">用 CPU 转写六秒样例</h2>
+<p>在 Linux 或 macOS 上将压缩包解压到新目录，在该目录打开终端。用 curl 下载 Q8 模型、语音活动检测模型和录音，合计约 256 MB。</p>
+<pre id="sensevoice-example">curl -fL https://huggingface.co/FunAudioLLM/SenseVoiceSmall-GGUF/resolve/90c1c61912018b70ada0fcc024ea24aca62f2e63/sensevoice-small-q8.gguf -o sensevoice-small-q8.gguf
+curl -fL https://huggingface.co/FunAudioLLM/fsmn-vad-GGUF/resolve/6840bae4c5c92ee8c04faaf4db23dd0105098d7f/fsmn-vad.gguf -o fsmn-vad.gguf
+curl -fL https://raw.githubusercontent.com/QwenAudio/SenseVoice/253be9f4d23d33b515931baf7b6ea57540577c55/runtime/llama.cpp/tests/sample.wav -o sample.wav
+./llama-funasr-sensevoice -m sensevoice-small-q8.gguf --vad fsmn-vad.gguf -a sample.wav</pre>
+<p>预期文字为<strong>我想问我在滨海新区有房。</strong>在最后一条命令末尾加 <code>--srt</code> 可生成字幕。使用 Apple 芯片 Mac 上的 v0.2.6 实测，字幕从 00:00:00,770 到 00:00:05,980。</p>
+<p>需要麦克风实时字幕或 WebSocket 接口时，请<a href="https://github.com/QwenAudio/SenseVoice/tree/main/runtime/llama.cpp/sensevoice-server#try-live-captions-on-cpu">从源码构建 SenseVoice 实时服务</a>。指南包含浏览器演示和免麦克风验证步骤。</p>
 <p>换模型:<code>download-funasr-model.sh paraformer</code> 配 <code>llama-funasr-paraformer</code>;<code>download-funasr-model.sh nano</code> 配 <code>llama-funasr-cli</code>(Fun-ASR-Nano,中英日 + 中文方言/口音)。31 语种属于独立的 MLT-Nano checkpoint。</p>
 
-<h2>精度:中文上对 whisper.cpp 是碾压</h2>
+<h2>中文语音识别基准测试</h2>
 <p>同一 184 集中文测试集,字错误率 CER(micro-avg,越低越准):</p>
 <table>
 <tr><th>模型</th><th>CER ↓</th><th>说明</th></tr>

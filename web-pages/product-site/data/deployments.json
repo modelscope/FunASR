@@ -584,10 +584,10 @@
       "interfaces": ["CLI", "local HTTP server"],
       "tested": {"funasr": "runtime-llamacpp-v0.2.6", "runtime": "llama.cpp@c8d43b10", "verified": "2026-08-30"},
       "commands": {
-        "install": ["curl -fLO https://github.com/modelscope/FunASR/releases/download/runtime-llamacpp-v0.2.6/funasr-llamacpp-linux-x64.tar.gz", "echo \"779967de1c528c2be966bcc47f246e7d3e6fcdb748d9491263062f4120f35e52  funasr-llamacpp-linux-x64.tar.gz\" | sha256sum -c -", "mkdir funasr-llamacpp && tar -xzf funasr-llamacpp-linux-x64.tar.gz -C funasr-llamacpp && cd funasr-llamacpp && bash download-funasr-model.sh sensevoice ./funasr-gguf f16"],
-        "launch": ["cd funasr-llamacpp && ./llama-funasr-sensevoice -m funasr-gguf/sensevoice-small-f16.gguf --vad funasr-gguf/fsmn-vad.gguf -a sample.wav"],
-        "health": ["cd funasr-llamacpp && ./llama-funasr-sensevoice --help"],
-        "smoke": ["cd funasr-llamacpp && ./llama-funasr-sensevoice -m funasr-gguf/sensevoice-small-f16.gguf --vad funasr-gguf/fsmn-vad.gguf -a sample.wav | tee transcript.txt && test -s transcript.txt"]
+        "install": ["curl -fLO https://github.com/modelscope/FunASR/releases/download/runtime-llamacpp-v0.2.6/funasr-llamacpp-linux-x64.tar.gz", "echo \"779967de1c528c2be966bcc47f246e7d3e6fcdb748d9491263062f4120f35e52  funasr-llamacpp-linux-x64.tar.gz\" | sha256sum -c -", "mkdir funasr-llamacpp && tar -xzf funasr-llamacpp-linux-x64.tar.gz -C funasr-llamacpp", "curl -fL https://raw.githubusercontent.com/QwenAudio/SenseVoice/253be9f4d23d33b515931baf7b6ea57540577c55/runtime/llama.cpp/tests/sample.wav -o funasr-llamacpp/sample.wav", "(cd funasr-llamacpp && bash download-funasr-model.sh sensevoice ./funasr-gguf f16)"],
+        "launch": ["(cd funasr-llamacpp && ./llama-funasr-sensevoice -m funasr-gguf/sensevoice-small-f16.gguf --vad funasr-gguf/fsmn-vad.gguf -a sample.wav)"],
+        "health": ["(cd funasr-llamacpp && test -x ./llama-funasr-sensevoice && test -s sample.wav && test -s funasr-gguf/sensevoice-small-f16.gguf && test -s funasr-gguf/fsmn-vad.gguf)"],
+        "smoke": ["(cd funasr-llamacpp && ./llama-funasr-sensevoice -m funasr-gguf/sensevoice-small-f16.gguf --vad funasr-gguf/fsmn-vad.gguf -a sample.wav > transcript.txt && grep -F '我想问我在滨海新区有房' transcript.txt)"]
       },
       "downloads": [
         {"operating_system": "Linux", "architecture": "arm64", "backend": "CPU", "archive": "funasr-llamacpp-linux-arm64.tar.gz", "url": "https://github.com/modelscope/FunASR/releases/download/runtime-llamacpp-v0.2.6/funasr-llamacpp-linux-arm64.tar.gz", "sha256": "7bca29cfa3c9a08e235a62212ca9e00f6656e59a8f07078966a2bfda1e5aa1f9"},
@@ -602,6 +602,7 @@
         {"operating_system": "Windows", "architecture": "x64 Blackwell (sm_120)", "backend": "CUDA", "archive": "funasr-llamacpp-windows-x64-cuda-blackwell.zip", "url": "https://github.com/modelscope/FunASR/releases/download/runtime-llamacpp-v0.2.6/funasr-llamacpp-windows-x64-cuda-blackwell.zip", "sha256": "e32961a753f40888182f352fa551159c5165a6a77718ae4ade316aedfea4b1c2"}
       ],
       "evidence": [
+        {"label": "SenseVoice live captions (source build)", "url": "https://github.com/QwenAudio/SenseVoice/tree/main/runtime/llama.cpp/sensevoice-server#try-live-captions-on-cpu"},
         {"label": "llama.cpp runtime", "url": "https://github.com/modelscope/FunASR/blob/main/runtime/llama.cpp/README.md"},
         {"label": "runtime v0.2.6 release", "url": "https://github.com/modelscope/FunASR/releases/tag/runtime-llamacpp-v0.2.6"},
         {"label": "ten-platform release workflow", "url": "https://github.com/modelscope/FunASR/actions/runs/33290555297"},
@@ -662,7 +663,7 @@
           "status_label": "生产验证",
           "operations": ["按页面列出的 SHA-256 校验十个发布资产", "模型和二进制使用同一发布清单", "保留旧二进制和模型目录用于回滚"],
           "security": ["默认只读取本地音频和模型", "HTTP 服务绑定内网地址并限制上传大小", "不要从不可信地址加载 GGUF"],
-          "troubleshooting": ["CPU 路径先用 q8 模型验证", "CUDA 和 Vulkan 必须匹配本机驱动", "按顺序记录 initializing、resolving buffer type、backend ready、model ready、graph allocated 和 compute starting 的 stderr 边界", "Windows AMD Vulkan 异常时附上完整压缩包名、GPU、驱动、命令、退出码和最后到达的诊断边界"]
+          "troubleshooting": ["Linux x64 示例需要 Bash、curl、sha256sum 和 hf 或 huggingface-cli。请在同一空目录按顺序执行。样例转写应包含“我想问我在滨海新区有房”", "CPU 路径先用 q8 模型验证", "CUDA 和 Vulkan 必须匹配本机驱动", "按顺序记录 initializing、resolving buffer type、backend ready、model ready、graph allocated 和 compute starting 的 stderr 边界", "Windows AMD Vulkan 异常时附上完整压缩包名、GPU、驱动、命令、退出码和最后到达的诊断边界"]
         },
         "en": {
           "name": "llama.cpp / GGUF standalone",
@@ -674,7 +675,7 @@
           "status_label": "Production verified",
           "operations": ["Verify all ten release assets against the listed SHA-256 values", "Keep models and binaries on the same release manifest", "Retain the previous binary and model directory for rollback"],
           "security": ["Read local audio and models by default", "Bind the HTTP server to a private address and limit uploads", "Do not load GGUF files from untrusted sources"],
-          "troubleshooting": ["Validate the q8 CPU path first", "Match CUDA or Vulkan to the local driver", "Capture the ordered stderr boundaries: initializing, resolving buffer type, backend ready, model ready, graph allocated, and compute starting", "For Windows AMD Vulkan failures, include the exact archive, GPU, driver, command, exit code, and last diagnostic boundary reached"]
+          "troubleshooting": ["For Linux x64 use Bash, curl, sha256sum and hf or huggingface-cli. Run the commands in order from one empty directory. Expect 我想问我在滨海新区有房 in the transcript.", "Validate the q8 CPU path first", "Match CUDA or Vulkan to the local driver", "Capture the ordered stderr boundaries: initializing, resolving buffer type, backend ready, model ready, graph allocated, and compute starting", "For Windows AMD Vulkan failures, include the exact archive, GPU, driver, command, exit code, and last diagnostic boundary reached"]
         }
       }
     },
