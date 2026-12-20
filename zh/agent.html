@@ -295,10 +295,34 @@ python examples/voice_input/funasr_input.py --server http://localhost:8000/v1 --
 <p>这个版本的 <a href="https://github.com/moeru-ai/airi/blob/66f1b2d17534b5a0c11ebf55aad139e7b8bb249a/packages/provider-inference/src/providers/cloud/openai-audio/index.ts">AIRI 转写入口</a>默认返回空模型列表。
 如果模型变回 <code>whisper-1</code>，请在服务配置里填写模型名，然后重新打开<a href="https://github.com/moeru-ai/airi/blob/66f1b2d17534b5a0c11ebf55aad139e7b8bb249a/packages/stage-pages/src/pages/settings/modules/hearing/transcriber.vue">语音识别页</a>。
 如果 curl 成功而浏览器失败，核对页面来源是否与 <code>--cors-origin</code> 一致。<code>localhost</code> 和 <code>127.0.0.1</code> 是两个不同的主机名。</p>
+<h3 id="hermes-agent-使用本地-sensevoice">Hermes Agent 使用本地 SenseVoice</h3>
+<p>在同一台电脑上运行 Hermes Agent 和前面的 CPU 服务。先用上面的 curl 示例确认能返回文字，
+再将下面的字段合并到当前 Hermes 配置目录的 <code>config.yaml</code> 中，保留 <code>stt</code> 和 <code>voice</code> 下的其他设置。</p>
+<pre id="code-10"><code class="language-yaml">stt:
+  enabled: true
+  provider: openai
+  streaming: false
+  language: ""
+  openai:
+    base_url: http://127.0.0.1:8000/v1
+    api_key: ""
+    model: sensevoice
+    language: ""
+voice:
+  streaming_stt: "off"
+</code></pre>
+<p>重启客户端后发送一条短语音，查看本地服务是否收到 <code>POST /v1/audio/transcriptions</code>。
+<code>openai</code> 在这里表示<a href="https://github.com/NousResearch/hermes-agent/blob/53720f7b72ac521dec0d24e3320e955a7ef800cc/speech/transcription/cloud.py#L154-L218">兼容的文件转写接口</a>。
+使用回环地址并留空密钥时，<a href="https://github.com/NousResearch/hermes-agent/blob/53720f7b72ac521dec0d24e3320e955a7ef800cc/speech/transcription/cloud.py#L480-L493">Hermes 会发送占位值</a>。请勿在这里填写云端密钥。</p>
+<p>如果服务没有收到请求，检查并移除当前配置中旧的 <code>stt.use_gateway: true</code>。
+它会<a href="https://github.com/NousResearch/hermes-agent/blob/53720f7b72ac521dec0d24e3320e955a7ef800cc/tools/tool_backend_helpers.py#L275-L290">优先选择托管网关</a>。
+文件转写需要关闭<a href="https://github.com/NousResearch/hermes-agent/blob/53720f7b72ac521dec0d24e3320e955a7ef800cc/apps/docs/content/en/user-guide/features/voice-mode.md#L233-L254">实时听写</a>。
+语言选项留空时，已设置的环境变量 <code>HERMES_LOCAL_STT_LANGUAGE</code> 仍会生效。
+这套配置只让语音转写在本机运行。Hermes 仍可能把转写文字发送给配置的语言模型。</p>
 <span data-legacy-doc-anchor="字幕生成" id="subtitle"></span><h2 id="字幕生成">字幕生成</h2>
 <p>这是本地 <code>AutoModel</code> 流水线，不是 HTTP 或 MCP 客户端。
 在已准备好的仓库中，使用本地输入文件及适合的推理环境：</p>
-<pre id="code-10"><code class="language-bash">python examples/subtitle/generate_subtitle.py video.mp4
+<pre id="code-11"><code class="language-bash">python examples/subtitle/generate_subtitle.py video.mp4
 python examples/subtitle/generate_subtitle.py meeting.wav --spk
 python examples/subtitle/generate_subtitle.py podcast.mp3 --format vtt
 python examples/subtitle/generate_subtitle.py audio.wav --device cpu
@@ -327,6 +351,7 @@ VAD 和标点模型；这套固定流水线不是任意模型的通用配方。<
 <li><a href="#桌面语音输入">桌面语音输入</a><ul>
 <li><a href="#chatbox-1250">Chatbox 1.25.0</a></li>
 <li><a href="#airi-接入本地-sensevoice">AIRI 接入本地 SenseVoice</a></li>
+<li><a href="#hermes-agent-使用本地-sensevoice">Hermes Agent 使用本地 SenseVoice</a></li>
 </ul>
 </li>
 <li><a href="#字幕生成">字幕生成</a></li>

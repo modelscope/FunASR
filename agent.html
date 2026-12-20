@@ -318,10 +318,36 @@ If the model resets to <code>whisper-1</code>, set it in the provider settings a
 <a href="https://github.com/moeru-ai/airi/blob/66f1b2d17534b5a0c11ebf55aad139e7b8bb249a/packages/stage-pages/src/pages/settings/modules/hearing/transcriber.vue">Speech recognition</a>.
 If curl works but the browser fails, compare the page origin with <code>--cors-origin</code>.
 <code>localhost</code> and <code>127.0.0.1</code> count as different hosts.</p>
+<h3 id="hermes-agent-with-local-sensevoice">Hermes Agent with local SenseVoice</h3>
+<p>For recorded clips, run Hermes Agent and the CPU server above on the same machine.
+First check that the curl example returns text. Merge these fields into the active
+Hermes profile's <code>config.yaml</code>. Keep other settings under <code>stt</code> and <code>voice</code>.</p>
+<pre id="code-10"><code class="language-yaml">stt:
+  enabled: true
+  provider: openai
+  streaming: false
+  language: ""
+  openai:
+    base_url: http://127.0.0.1:8000/v1
+    api_key: ""
+    model: sensevoice
+    language: ""
+voice:
+  streaming_stt: "off"
+</code></pre>
+<p>Restart the client and send a short voice note. Look for <code>POST /v1/audio/transcriptions</code>
+on the local server. The <code>openai</code> provider uses the <a href="https://github.com/NousResearch/hermes-agent/blob/53720f7b72ac521dec0d24e3320e955a7ef800cc/speech/transcription/cloud.py#L154-L218">compatible file API</a>.
+With a loopback address and an empty key, <a href="https://github.com/NousResearch/hermes-agent/blob/53720f7b72ac521dec0d24e3320e955a7ef800cc/speech/transcription/cloud.py#L480-L493">Hermes supplies a placeholder</a>.
+Keep any cloud key out of this block.</p>
+<p>If the server receives no request, remove an old <code>stt.use_gateway: true</code> setting from this profile.
+It <a href="https://github.com/NousResearch/hermes-agent/blob/53720f7b72ac521dec0d24e3320e955a7ef800cc/tools/tool_backend_helpers.py#L275-L290">overrides the provider selection</a>.
+Keep <a href="https://github.com/NousResearch/hermes-agent/blob/53720f7b72ac521dec0d24e3320e955a7ef800cc/apps/docs/content/en/user-guide/features/voice-mode.md#L233-L254">live transcription</a> off for this file endpoint.
+An empty language setting still inherits <code>HERMES_LOCAL_STT_LANGUAGE</code> if set.
+Local transcription only covers the audio step. Hermes may send the resulting text to its configured language model.</p>
 <span data-legacy-doc-anchor="subtitle-generation" id="subtitle"></span><h2 id="subtitle-generation">Subtitle generation</h2>
 <p>This is a local <code>AutoModel</code> pipeline, not an HTTP or MCP client. From the prepared
 checkout, with local input files and a suitable inference environment:</p>
-<pre id="code-10"><code class="language-bash">python examples/subtitle/generate_subtitle.py video.mp4
+<pre id="code-11"><code class="language-bash">python examples/subtitle/generate_subtitle.py video.mp4
 python examples/subtitle/generate_subtitle.py meeting.wav --spk
 python examples/subtitle/generate_subtitle.py podcast.mp3 --format vtt
 python examples/subtitle/generate_subtitle.py audio.wav --device cpu
@@ -355,6 +381,7 @@ the <a href="https://www.funasr.com/en/docs/speaker-emotion.html">speaker guide<
 <li><a href="#desktop-voice-input">Desktop voice input</a><ul>
 <li><a href="#chatbox-1250">Chatbox 1.25.0</a></li>
 <li><a href="#airi-with-local-sensevoice">AIRI with local SenseVoice</a></li>
+<li><a href="#hermes-agent-with-local-sensevoice">Hermes Agent with local SenseVoice</a></li>
 </ul>
 </li>
 <li><a href="#subtitle-generation">Subtitle generation</a></li>
