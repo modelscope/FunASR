@@ -14,7 +14,7 @@
 <meta content="Qwen-Audio-Jev audio decisions and vLLM inference - FunASR" property="og:title"/>
 <meta content="Qwen-Audio-Jev audio decisions and vLLM inference" property="og:description"/>
 <meta content="https://www.funasr.com/en/docs/qwen-audio-jev.html" property="og:url"/>
-<link href="assets/css/site.7be954c8e106.css" rel="stylesheet"/>
+<link href="assets/css/site.1106fbb8d155.css" rel="stylesheet"/>
 <link href="assets/css/experience.af5c554beceb.css" rel="stylesheet"/>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "applicationCategory": "DeveloperApplication", "codeRepository": "https://github.com/modelscope/FunASR", "dateModified": "2026-09-01", "license": "https://github.com/modelscope/FunASR/blob/main/LICENSE", "name": "FunASR", "operatingSystem": "Linux, macOS, Windows", "url": "https://www.funasr.com/en/docs/qwen-audio-jev.html"}</script></head>
 <body data-copy-icon="assets/lucide/copy.ea80e566c7a1.svg" data-language="en" data-route="/en/docs/qwen-audio-jev.html">
@@ -95,7 +95,7 @@
 <a href="vllm.html">vLLM split-engine inference</a>
 <a href="https://www.funasr.com/en/docs/official-native-vllm.html">Official native vLLM functional validation (2026-09-07)</a>
 <a href="https://www.funasr.com/en/docs/native-vllm.html">Historical community native vLLM record (2026-08-13)</a>
-</nav>
+<a href="https://www.funasr.com/en/deploy/qwen-audio-jev.html">Deploy Qwen-Audio-Jev for audio decisions <span aria-hidden="true">→</span></a> </nav>
 </details>
 <details open="">
 <summary>Evaluate &amp; operate</summary>
@@ -144,6 +144,7 @@
 </div>
 <div class="source-title-anchor" id="identify-an-instrument-with-funasr-and-qwen-audio-jev"></div>
 <p><a href="zh/qwen-audio-jev.html">简体中文</a></p>
+<p>Want to check one recording first? <a href="https://www.funasr.com/en/deploy/qwen-audio-jev.html">Deploy Jev-Tiny on CPU</a> and try the same instrument question from the command line. Follow this guide to integrate the result into Python.</p>
 <p>To train Jev on your own labelled audio, see the <a href="qwen-audio-jev-finetuning.html">FunASR fine-tuning recipe</a>.</p>
 <p>Suppose you are tagging a four-second music clip. A transcript answers "what was said?" Here the question is "which of these ten instruments do I hear?" Use the FunASR Python SDK to ask Jev-Tiny the latter question and write one machine-readable <code>decision.json</code>.</p>
 <p><a href="https://huggingface.co/spaces/FunAudioLLM/qwen-audio-jev?demo=tiny-instrument">Listen to the four-second clip in your browser</a> and select <strong>Decide with Tiny</strong>. See if the model picks <code>bass</code> from the ten instruments before you install anything.</p>

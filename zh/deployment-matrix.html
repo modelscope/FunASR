@@ -14,7 +14,7 @@
 <meta content="运行时与部署矩阵 - FunASR" property="og:title"/>
 <meta content="运行时与部署矩阵" property="og:description"/>
 <meta content="https://www.funasr.com/docs/deployment-matrix.html" property="og:url"/>
-<link href="../assets/css/site.7be954c8e106.css" rel="stylesheet"/>
+<link href="../assets/css/site.1106fbb8d155.css" rel="stylesheet"/>
 <link href="../assets/css/experience.af5c554beceb.css" rel="stylesheet"/>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "applicationCategory": "DeveloperApplication", "codeRepository": "https://github.com/modelscope/FunASR", "dateModified": "2026-09-01", "license": "https://github.com/modelscope/FunASR/blob/main/LICENSE", "name": "FunASR", "operatingSystem": "Linux, macOS, Windows", "url": "https://www.funasr.com/docs/deployment-matrix.html"}</script></head>
 <body data-copy-icon="../assets/lucide/copy.ea80e566c7a1.svg" data-language="zh" data-route="/docs/deployment-matrix.html">
@@ -95,7 +95,7 @@
 <a href="vllm.html">vLLM split-engine 推理</a>
 <a href="https://www.funasr.com/docs/official-native-vllm.html">官方原生 vLLM 功能验证（2026-09-07）</a>
 <a href="https://www.funasr.com/docs/native-vllm.html">社区原生 vLLM 历史记录（2026-08-13）</a>
-</nav>
+<a href="https://www.funasr.com/deploy/qwen-audio-jev.html">部署 Qwen-Audio-Jev 音频决策 <span aria-hidden="true">→</span></a> </nav>
 </details>
 <details open="">
 <summary>评测与运维</summary>
@@ -217,6 +217,12 @@
 <td>Fun-ASR-Nano 原生文件转写或 split-engine LLM 解码</td>
 <td><a href="https://www.funasr.com/docs/official-native-vllm.html">官方原生验证</a>；<a href="vllm.html">split-engine 指南</a></td>
 <td>原生路径固定官方 a4362c94 本地快照、vLLM 0.27.1，仅为既有环境功能验证，不是全新安装或容量验证；不适用于非自回归 Paraformer。</td>
+</tr>
+<tr>
+<td>Jev-Tiny 本地判断</td>
+<td>用四秒录音检查分类结果，再接入 Python 应用</td>
+<td><a href="https://www.funasr.com/deploy/qwen-audio-jev.html">在 CPU 上部署 Jev-Tiny</a> · <a href="qwen-audio-jev.html">FunASR 示例</a></td>
+<td>CPU 只运行 Tiny。按问题 ID 读取答案，转写接口不接收决策请求。</td>
 </tr>
 <tr>
 <td>Jev 音频判断</td>
