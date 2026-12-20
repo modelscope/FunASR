@@ -209,6 +209,30 @@ clipboard script and its dependencies.
 to the host. If you see a 404, check that the host ends in `/v1` and that
 the server receives `POST /v1/audio/transcriptions`.
 
+### AIRI with local SenseVoice
+
+Use AIRI's **OpenAI Compatible** transcription provider on the same computer as
+[SenseVoice](https://github.com/QwenAudio/SenseVoice). For a browser client, stop the
+earlier server and restart it with the exact origin of your trusted AIRI page.
+Replace `http://localhost:5173` with its scheme, host and port, without a path or trailing slash.
+
+```bash
+funasr-server --host 127.0.0.1 --port 8000 --device cpu --model sensevoice \
+  --cors-origin http://localhost:5173
+```
+
+1. In **Settings → Providers → Transcription**, open **OpenAI Compatible**.
+2. Under **Advanced**, set **Base URL** to `http://127.0.0.1:8000/v1/`. Keep the final slash.
+3. Enter `local-development` in **API Key** for this local server. It is a placeholder. Never enter a cloud key here.
+4. Type `sensevoice` in the provider's model field. In the transcription playground, allow microphone access, record a short sentence and stop to see the transcript.
+5. In **Hearing → Speech recognition**, enable Hearing and select the same provider. Check that the model is still `sensevoice`.
+
+An empty model list is expected in this [AIRI provider](https://github.com/moeru-ai/airi/blob/66f1b2d17534b5a0c11ebf55aad139e7b8bb249a/packages/provider-inference/src/providers/cloud/openai-audio/index.ts).
+If the model resets to `whisper-1`, set it in the provider settings and reopen
+[Speech recognition](https://github.com/moeru-ai/airi/blob/66f1b2d17534b5a0c11ebf55aad139e7b8bb249a/packages/stage-pages/src/pages/settings/modules/hearing/transcriber.vue).
+If curl works but the browser fails, compare the page origin with `--cors-origin`.
+`localhost` and `127.0.0.1` count as different hosts.
+
 ## Subtitle generation
 
 This is a local `AutoModel` pipeline, not an HTTP or MCP client. From the prepared
