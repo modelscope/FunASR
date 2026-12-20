@@ -546,7 +546,8 @@ def test_cpu_paths_keep_python_and_native_setup_independent(valid_registry):
     commands = python['commands']
     assert 'funasr-onnx==0.4.12' in commands['install'][0]
     assert 'modelscope' in commands['install'][0]
-    assert 'CPUExecutionProvider' in commands['health'][0] or 'get_available_providers' in commands['health'][0]
+    assert entry['commands'] == commands
+    assert 'CPUExecutionProvider' in commands['health'][0]
     assert commands['smoke'] == ['python runtime/python/onnxruntime/demo_sencevoice_small.py']
     for language in ('zh', 'en'):
         summary = python['translations'][language]['summary']

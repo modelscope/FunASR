@@ -1037,6 +1037,20 @@
         "runtime": "ONNX Runtime 1.32.0 (Python CPU)",
         "verified": "2026-12-20"
       },
+      "commands": {
+        "install": [
+          "python -m pip install funasr-onnx==0.4.12 \"modelscope>=1.38.1\""
+        ],
+        "launch": [
+          "python -c \"from funasr_onnx import SenseVoiceSmall; print(SenseVoiceSmall.__name__)\""
+        ],
+        "health": [
+          "python -c \"import onnxruntime as ort; assert 'CPUExecutionProvider' in ort.get_available_providers(); print(ort.__version__)\""
+        ],
+        "smoke": [
+          "python runtime/python/onnxruntime/demo_sencevoice_small.py"
+        ]
+      },
       "runtime_paths": [
         {
           "id": "sensevoice-python",
@@ -1044,7 +1058,7 @@
           "translations": {
             "zh": {
               "name": "用 Python 在 CPU 上转写英文样例",
-              "summary": "从当前 FunASR 源码根目录开始，在新的 Python 3.12 环境运行。首次联网下载约 241 MB 的 SenseVoice 量化模型，另需约 241 MB 临时空间。无需编译 C++。最后应看到 50 pieces of gold.，如得到 fifty pieces of gold，请检查示例是否使用 textnorm=\"withitn\"。"
+              "summary": "从当前 FunASR 源码根目录开始，在新的 Python 3.12 环境运行。首次联网下载约 241 MB 的 SenseVoice 量化模型，另需约 241 MB 临时空间。无需编译 C++。示例输出应以“50 pieces of gold.”结尾。如果看到“fifty pieces of gold”，请检查示例是否使用 textnorm=\"withitn\"。"
             },
             "en": {
               "name": "Transcribe the English clip with Python on CPU",
@@ -1059,7 +1073,7 @@
               "python -c \"from funasr_onnx import SenseVoiceSmall; print(SenseVoiceSmall.__name__)\""
             ],
             "health": [
-              "python -c \"import onnxruntime as ort; print(ort.get_available_providers())\""
+              "python -c \"import onnxruntime as ort; assert 'CPUExecutionProvider' in ort.get_available_providers(); print(ort.__version__)\""
             ],
             "smoke": [
               "python runtime/python/onnxruntime/demo_sencevoice_small.py"
