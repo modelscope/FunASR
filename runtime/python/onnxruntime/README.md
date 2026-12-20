@@ -1,5 +1,26 @@
 # ONNXRuntime-python
 
+## Transcribe the SenseVoice sample on CPU
+
+Run from the FunASR repository root in a fresh Python 3.12 environment.
+
+```bash
+python -m pip install funasr-onnx==0.4.12 "modelscope>=1.38.1"
+python runtime/python/onnxruntime/demo_sencevoice_small.py
+```
+
+The demo downloads a 241 MB quantized graph and assembles the files in a temporary
+directory. Allow another 241 MB for that copy. No PyTorch export is needed.
+
+Look for `50 pieces of gold.` in the English transcript. Use `textnorm="withitn"`
+for number formatting and punctuation with the package version above. With
+`textnorm="woitn"`, the same clip ends in `fifty pieces of gold`.
+
+The source wrapper also accepts `use_itn=True` when `textnorm` is omitted.
+An explicit `textnorm` takes priority. When both options are omitted the wrapper
+uses `woitn`. To mix settings within one batch, use the source wrapper and provide
+one tag per recording in input order or a single tag for the entire batch.
+
 ## Install `funasr-onnx`
 
 `funasr-onnx` is a separate distribution from `funasr`. Upgrading `funasr`
