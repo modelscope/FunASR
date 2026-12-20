@@ -6,6 +6,7 @@ import numpy as np
 import pytest
 
 from funasr.models.campplus.utils import distribute_spk
+from funasr.utils.timestamp_tools import timestamp_sentence, timestamp_sentence_en
 
 
 def test_distribute_spk_does_not_double_count_the_first_overlap():
@@ -69,3 +70,35 @@ def test_distribute_spk_defaults_to_zero_without_positive_overlap(timeline):
 def test_distribute_spk_accepts_empty_sentences():
     sentences = []
     assert distribute_spk(sentences, [(0, 1, 7)]) is sentences
+
+
+@pytest.mark.parametrize(
+    ("splitter", "words", "tail"),
+    [
+        (timestamp_sentence, "你 好 吗", "吗。"),
+        (timestamp_sentence_en, "hello world again", "again."),
+    ],
+)
+def test_distribute_spk_preserves_untimed_tail(splitter, words, tail):
+    sentences = splitter([1, 3, 3], [[0, 100], [100, 200]], words)
+
+    result = distribute_spk(sentences, [(0, 1, 7)])
+
+    assert result[0]["spk"] == 7
+    assert result[1] == {
+        "text": tail,
+        "start": None,
+        "end": None,
+        "timestamp": [None],
+        "spk": 0,
+    }
+
+
+@pytest.mark.parametrize(("start", "end"), [(None, 100), (0, None)])
+def test_distribute_spk_skips_incomplete_interval_and_continues(start, end):
+    sentences = [{"start": start, "end": end, "spk": 9}, {"start": 100, "end": 200}]
+
+    assert distribute_spk(sentences, [(0, 1, 7)]) == [
+        {"start": start, "end": end, "spk": 0},
+        {"start": 100, "end": 200, "spk": 7},
+    ]

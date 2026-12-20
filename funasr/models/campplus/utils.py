@@ -263,6 +263,10 @@ def distribute_spk(sentence_list, sd_time_list):
     for d in sentence_list:
         sentence_start = d['start']
         sentence_end = d['end']
+        if sentence_start is None or sentence_end is None:
+            # A punctuated sentence can outlast its token timestamps.
+            d['spk'] = 0
+            continue
         speaker_overlaps = {}
         for spk_st, spk_ed, spk in sd_time_list:
             overlap = max(min(sentence_end, spk_ed) - max(sentence_start, spk_st), 0)
