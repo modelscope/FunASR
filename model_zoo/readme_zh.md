@@ -30,7 +30,7 @@
 
 按下方教程准备好源码和原生运行时后，没有 GPU 也能用 Tiny：给 `AutoModel` 传入 `device="cpu"`。在 CUDA 上，两款模型都只暴露一张 GPU，并使用 `device="cuda:0"`。完整版不支持这条 CPU 路径；下方的 vLLM 批量示例同样需要 GPU。
 
-[用公开音频生成第一个 JSON](../examples/qwen_audio_jev/README_zh.md) · [用 `AutoModelVLLM` 批量判断](../examples/qwen_audio_jev/README_zh.md#jev-vllm) · [Demo](https://qwenaudio.github.io/qwen-audio-jev/#demos) · [QwenAudio](https://github.com/QwenAudio/Qwen-Audio-Jev)
+[在 CPU 上部署 Jev-Tiny](https://www.funasr.com/deploy/qwen-audio-jev.html) · [用公开音频生成第一个 JSON](../examples/qwen_audio_jev/README_zh.md) · [用 `AutoModelVLLM` 批量判断](../examples/qwen_audio_jev/README_zh.md#jev-vllm) · [Demo](https://qwenaudio.github.io/qwen-audio-jev/#demos) · [QwenAudio](https://github.com/QwenAudio/Qwen-Audio-Jev)
 
 ## 模型用法
 

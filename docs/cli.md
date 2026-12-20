@@ -117,8 +117,11 @@ Outputs use each input's basename without its extension plus `.txt`, `.json`,
 stem can overwrite each other, including results from previous runs.
 
 Without `-o`, multiple JSON results are separate pretty-printed objects, **not** a
-JSON array or JSONL stream. A missing file stops execution with exit code 1;
-earlier output files remain. There is no resume or transactional batch option.
+JSON array or JSONL stream.
+
+The CLI checks all input paths before loading the model. If any path is missing
+or points to a directory, the CLI stops with exit code 1 and writes no output
+files for the batch. There is no resume or transactional batch option.
 
 ### srt
 
@@ -182,9 +185,8 @@ parser accepts any string and does not validate model language coverage.
 - `moss-transcribe-diarize` is **not** a CLI choice. Use the separate `AutoModel`
   adapter or `funasr-server` path in the [MOSS guide](moss_transcribe_diarize.md),
   with that guide's dependencies and limitations; do not pass it to `--model`.
-- Model loading happens before the per-file existence check. Invalid input can
-  therefore still incur loading/download time. Inference or dependency errors
-  are not converted into a stable JSON error envelope.
+- The path check does not verify that the audio can be decoded. Inference or
+  dependency errors are not converted into a stable JSON error envelope.
 - Timing, memory, language coverage, alignment, and speaker quality depend on
   checkpoint, hardware, environment, and audio. This guide makes no speed or
   production-capacity claim.

@@ -6,6 +6,7 @@
 import torch
 
 from funasr.register import tables
+from funasr.utils.torch_function import script_if_available
 from funasr.models.transformer.utils.nets_utils import make_pad_mask
 
 
@@ -566,7 +567,7 @@ class CifPredictorV3Export(torch.nn.Module):
         return hidden, alphas, token_num_floor
 
 
-@torch.jit.script
+@script_if_available
 def cif_export(hidden, alphas, threshold: float):
     """Cif export.
     
@@ -626,7 +627,7 @@ def cif_export(hidden, alphas, threshold: float):
     return frame_fires, fires
 
 
-@torch.jit.script
+@script_if_available
 def cif_wo_hidden_export(alphas, threshold: float):
     """Cif wo hidden export.
     

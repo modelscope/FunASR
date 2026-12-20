@@ -69,6 +69,50 @@ def test_bilingual_docs_have_navigation_and_real_source_content(output):
 
 
 @pytest.mark.parametrize('prefix', ['', 'en/'])
+def test_jev_deployment_is_discoverable_and_keeps_decisions_separate_from_asr(output, prefix):
+    root = output / prefix
+    deploy = f'/{prefix}deploy/qwen-audio-jev.html'
+    link = f'a[href="{deploy}"]'
+    home = BeautifulSoup((root / 'index.html').read_text(), 'html.parser')
+    assert home.select_one('[data-jev-guides] ' + link)
+    selector = json.loads(home.select_one('#deployment-selector-data').string)
+    assert 'qwen-audio-jev' not in {entry['id'] for entry in selector['entries']}
+
+    for path in ('models.html', 'deploy/index.html', 'deploy/vllm.html', 'deploy/openai-api.html'):
+        assert BeautifulSoup((root / path).read_text(), 'html.parser').select_one(link), path
+    for slug in ('index', 'installation', 'model-selection', 'model-zoo', 'deployment-matrix',
+                 'qwen-audio-jev', 'qwen-audio-jev-finetuning', 'python-api', 'runtime-guide',
+                 'troubleshooting'):
+        page = BeautifulSoup((root / 'docs' / f'{slug}.html').read_text(), 'html.parser')
+        assert page.select_one('.docs-sidebar ' + link), slug
+        assert page.select_one('.docs-body ' + link), slug
+
+    language = 'en' if prefix else 'zh'
+    index = json.loads((output / f'search-{language}.json').read_text())
+    record, = [row for row in index if row['url'] == deploy]
+    assert 'Qwen-Audio-Jev' in record['title']
+    assert ('audio classification' if prefix else '音频分类') in record['text']
+
+
+@pytest.mark.parametrize('prefix', ['', 'en/'])
+def test_jev_cpu_example_validates_before_download_and_links_to_gpu_and_training(output, prefix):
+    page = BeautifulSoup((output / prefix / 'deploy/qwen-audio-jev.html').read_text(), 'html.parser')
+    commands = '\n'.join(node.get_text() for node in page.select('.command-block pre code'))
+    assert re.search(r'qwen_audio_jev-[\w.-]+\.whl#sha256=[a-f0-9]{64}', commands)
+    assert 'examples/audios/choice.wav' in commands
+    validate = commands.index('qwen-audio-jev --validate-only --input examples/choice.json')
+    download = commands.index('hf download FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny')
+    assert validate < download < commands.index('qwen-audio-jev --gpus 0 --checkpoint')
+    assert re.search(r'--revision [a-f0-9]{40}\b', commands)
+    assert '/v1/audio/transcriptions' not in commands
+    assert 'answers.instrument_family.choice' in page.get_text() and 'bass' in page.get_text()
+    guide = f'/{prefix}docs/qwen-audio-jev.html'
+    links = {a['href'] for a in page.select('main a[href]')}
+    assert {guide, guide + '#jev-vllm', guide + '#jev-live',
+            f'/{prefix}docs/qwen-audio-jev-finetuning.html'} <= links
+
+
+@pytest.mark.parametrize('prefix', ['', 'en/'])
 def test_jev_instrument_guide_serves_the_demo_recording_locally(output, prefix):
     guide = output / prefix / 'docs/qwen-audio-jev.html'
     article = BeautifulSoup(guide.read_text(), 'html.parser').select_one('.docs-article')

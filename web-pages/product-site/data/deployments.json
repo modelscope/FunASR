@@ -184,6 +184,140 @@
       }
     },
     {
+      "id": "qwen-audio-jev",
+      "routes": {
+        "zh": "/deploy/qwen-audio-jev.html",
+        "en": "/en/deploy/qwen-audio-jev.html"
+      },
+      "maturity": "community-verified",
+      "selectable": false,
+      "selector_rank": 14,
+      "workloads": [
+        "audio-decision"
+      ],
+      "hardware": [
+        "CPU (Tiny)",
+        "NVIDIA GPU"
+      ],
+      "priorities": [],
+      "models": [
+        "Jev-Tiny",
+        "Qwen-Audio-Jev"
+      ],
+      "operating_systems": [
+        "Linux x86-64 (CPU / CUDA)",
+        "macOS arm64 (Tiny CPU)"
+      ],
+      "interfaces": [
+        "qwen-audio-jev CLI",
+        "FunASR AutoModel",
+        "AutoModelVLLM"
+      ],
+      "tested": {
+        "funasr": "Qwen-Audio-Jev SDK 0.6.1 · FunASR AutoModel",
+        "runtime": "Jev-Tiny · CPU · Python 3.12 · PyTorch 2.10.0 · macOS arm64",
+        "verified": "2026-12-20"
+      },
+      "commands": {
+        "install": [
+          "python3.12 -m venv .venv\nsource .venv/bin/activate",
+          "python -m pip install torch==2.10.0+cpu torchaudio==2.10.0+cpu \\\n  --extra-index-url https://download.pytorch.org/whl/cpu\npython -m pip install 'qwen-audio-jev[hf] @ https://github.com/QwenAudio/Qwen-Audio-Jev/releases/download/sdk-v0.6.1/qwen_audio_jev-0.6.1-py3-none-any.whl#sha256=68d9025948720d0dfd96570200264b3cfc913070750c8d5085ee7a27eb8e16f6'\npython -m pip check"
+        ],
+        "launch": [
+          "sample=https://raw.githubusercontent.com/QwenAudio/Qwen-Audio-Jev/b29dc0dc1175e23081a33db5d705192eaaba24f3/examples\nmkdir -p examples/audios\ncurl -fsSL \"$sample/choice.json\" -o examples/choice.json\ncurl -fsSL \"$sample/audios/choice.wav\" -o examples/audios/choice.wav\nqwen-audio-jev --validate-only --input examples/choice.json"
+        ],
+        "health": [
+          "hf download FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny \\\n  --revision 63057b786f90c0faf5a98ffaa285e05c9bb76a5d \\\n  --local-dir checkpoints/jev-tiny"
+        ],
+        "smoke": [
+          "qwen-audio-jev --gpus 0 --checkpoint checkpoints/jev-tiny --input examples/choice.json"
+        ]
+      },
+      "evidence": [
+        {
+          "label": "Qwen-Audio-Jev · SDK 0.6.1",
+          "url": "https://github.com/QwenAudio/Qwen-Audio-Jev/releases/tag/sdk-v0.6.1"
+        },
+        {
+          "label": "Jev-Tiny · Hugging Face",
+          "url": "https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny/tree/63057b786f90c0faf5a98ffaa285e05c9bb76a5d"
+        },
+        {
+          "label": "Jev · Hugging Face",
+          "url": "https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev"
+        },
+        {
+          "label": "FunASR · Qwen-Audio-Jev",
+          "url": "https://github.com/modelscope/FunASR/tree/main/examples/qwen_audio_jev"
+        },
+        {
+          "label": "Qwen-Audio-3.1-Jev · arXiv",
+          "url": "https://arxiv.org/abs/2610.21614"
+        }
+      ],
+      "benchmarks": [],
+      "translations": {
+        "zh": {
+          "name": "Qwen-Audio-Jev 音频决策",
+          "summary": "录音里是哪一种乐器？先用 Jev-Tiny 在 CPU 上回答这道十选一问题，再换成自己的录音、判断条件或评分量表。",
+          "fit": [
+            "做音频分类时，用 Choice 从给定标签中选一个答案，例如辨认乐器。",
+            "判断一个命题成立的概率（Noul），或按给定量表评分（Score）。",
+            "先在本地验证单条录音，再用一张支持 BF16 的 NVIDIA GPU 复用引擎处理多批请求。"
+          ],
+          "not_fit": [
+            "逐字转写、字幕或说话人分段。需要文字时先做语音识别。",
+            "向 /v1/audio/transcriptions 或实时字幕 WebSocket 发送决策问题。"
+          ],
+          "selection_reason": "问题和候选答案由应用提供。适合分类、二元判断和量表评分。",
+          "primary_limitation": "CPU 示例仅支持 Tiny。完整版与 vLLM 批处理需要 GPU。输出按问题 ID 组织，没有转写文本。",
+          "status_label": "社区验证",
+          "operations": [
+            "固定问题 ID、选项顺序、模型版本和运行精度。更换模型后用同一批标注录音比较结果。",
+            "Choice 会从给定选项中强制选择。可能出现未知类别时加入“其他”，用留出的录音评估误判。"
+          ],
+          "security": [
+            "只在受信环境加载已核对来源的权重和代码。",
+            "对私有音频使用本地文件，限制时长与路径，日志里避免记录音频和敏感问题。"
+          ],
+          "troubleshooting": [
+            "找不到音频时，从 JSON 所在目录解析相对路径。示例文件应保留 examples/audios/choice.wav。",
+            "只返回 VALIDATED 时去掉 --validate-only，传入包含完整权重的本地目录。",
+            "找不到 text 字段时，读取 answers 下对应的问题 ID。FunASR 的返回行还多一层 decision。"
+          ]
+        },
+        "en": {
+          "name": "Qwen-Audio-Jev audio decisions",
+          "summary": "Which instrument is playing? Deploy Jev-Tiny on CPU to pick from ten instruments, then try your own clips, questions or scoring rubric.",
+          "fit": [
+            "For audio classification, use Choice to classify a clip by selecting one label, such as an instrument.",
+            "Estimate the probability of a statement with Noul or apply an ordered rubric with Score.",
+            "Check a single clip locally, then reuse one engine for repeated batches on a BF16-capable NVIDIA GPU."
+          ],
+          "not_fit": [
+            "Word-for-word transcripts, subtitles or speaker segmentation. Start with an ASR model for those tasks.",
+            "Sending questions to /v1/audio/transcriptions or the live caption WebSocket."
+          ],
+          "selection_reason": "Your application supplies the question and allowed answers for classification, binary decisions or scoring.",
+          "primary_limitation": "The CPU example runs Tiny only. Full Jev and vLLM batching require a GPU. Results are keyed by question ID and contain no transcript.",
+          "status_label": "Community verified",
+          "operations": [
+            "Keep question IDs, option order, model revision and precision fixed. Compare versions on the same labeled recordings.",
+            "Choice always picks a supplied answer. Include an “other” option for unknown classes and measure errors on held-out clips."
+          ],
+          "security": [
+            "Check the origin of the weights and code before loading them in a trusted environment.",
+            "Keep private audio local. Limit file locations and duration and keep recordings and sensitive questions out of logs."
+          ],
+          "troubleshooting": [
+            "Resolve relative audio paths from the JSON file’s directory. Keep examples/audios/choice.wav in place.",
+            "If the result only says VALIDATED, remove --validate-only and point to the complete local checkpoint.",
+            "For a missing text field, read the question ID under answers. FunASR wraps the result in decision."
+          ]
+        }
+      }
+    },
+    {
       "id": "vllm",
       "routes": {"zh": "/deploy/vllm.html", "en": "/en/deploy/vllm.html"},
       "maturity": "community-verified",

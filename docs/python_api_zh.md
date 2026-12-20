@@ -19,7 +19,7 @@
 | `model` | 必填 | 模型平台别名、完整模型 ID 或完整本地模型目录。别名依赖平台，不是版本锁定。 |
 | `hub` | `"ms"` | `"ms"`/`"modelscope"` 或 `"hf"`/`"huggingface"`。特殊的 `"openai"` 分支用于 Whisper 加载，不代表 HTTP API 兼容性。 |
 | `model_revision` | 平台加载器中为 `"master"` | ModelScope 会向下载器转发此版本。通用 Hugging Face 下载助手当前会忽略它，详见复现说明。 |
-| `device` | `"cuda"` | 例如 `"cuda:0"` 或 `"cpu"`。经检查不可用的加速后端会回退到 CPU；显式 `ngpu=0` 也会如此，并设置 `batch_size=1`。 |
+| `device` | `"cuda"` | 例如 `"cuda:0"` 或 `"cpu"`。除 Jev 外，经检查不可用的加速后端会回退到 CPU；显式 `ngpu=0` 也会如此，并设置 `batch_size=1`。 |
 | `ngpu` | `1` | 设为零选择 CPU。它不是多 GPU 服务或模型分片配置。 |
 | `ncpu` | `4` | 正整数 CPU 线程数；非法值使用回退值，小于 1 的值限制为 1。修改进程级 PyTorch 线程数。 |
 | `vad_model`, `punc_model`, `spk_model` | `None` | 可选组件，在构建时加载。正确名称是 `vad_model`，拼错为 `vda_model` 会被拒绝。 |
@@ -116,6 +116,12 @@ result = model.generate(input=pcm_bytes, input_format="pcm_s16le", fs=16000)
 
 `prepare_data_iterator` 也接受清单文件。`.scp` 的一行可以是 `utterance_id /path/to/audio.wav`；`.jsonl` 使用 `{"source": "/path/to/audio.wav", "key": "utterance_id"}`。该迭代器不会把 `.json` 文件当作任意 JSON 数组解析。不要向不可信调用方直接开放任意路径或 URL 输入。
 
+## 音频决策返回什么？
+
+[在 CPU 上部署 Jev-Tiny](https://www.funasr.com/deploy/qwen-audio-jev.html)后，按[本地示例](../examples/qwen_audio_jev/README_zh.md#接到应用里)调用 `AutoModel`。显式传入 `device="cpu"` 和指向本地 Tiny 目录的 `jev_checkpoint`，再向 `generate` 传入问题字典。请求的 CUDA 设备不可用时，Jev 会报错。
+
+命令行直接返回 `answers`。在 FunASR 里，`rows[0]["key"]` 标识请求，`rows[0]["decision"]["answers"]["instrument_family"]["choice"]` 才是选中的乐器。需要反复处理多批录音时，查看[单卡 vLLM 方案](../examples/qwen_audio_jev/README_zh.md#jev-vllm)。
+
 ## VAD、时间戳与说话人
 
 下面示例依次接收 **ASR、VAD、标点、说话人模型目录，最后是音频路径**。它面向兼容的本地 Paraformer/SeACo-Paraformer、FSMN-VAD、CT-Transformer 标点与 CAM++ 组合，不适用于任意模型组合。
@@ -183,7 +189,7 @@ python speakers.py ./asr ./vad ./punc ./campp ./call.wav --speakers 2
 
 ### 返回字段
 
-`generate()` 返回 Python `list`，其中是模型结果字典，而不是 OpenAI 响应对象。不要假设所有模型都有全部字段，也不要未经检查直接使用 `results[0]`：VAD 路径中的部分空文本分支会跳过一条结果。没有检测到语音时，VAD 流程通常返回 `{"key": ..., "text": "", "timestamp": []}`。
+`generate()` 返回 Python `list`，其中是模型结果字典，而不是 OpenAI 响应对象。不要假设所有模型都有全部字段。使用 VAD 模型时，每个输入都保留一条结果：没有检测到语音，或检测到的语音解码后没有文本时，结果为 `{"key": ..., "text": "", "timestamp": []}`。
 
 | 字段 | 含义 |
 |---|---|

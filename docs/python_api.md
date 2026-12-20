@@ -19,7 +19,7 @@ The wrapper accepts `**kwargs`, not a universally validated parameter schema. A 
 | `model` | Required | Hub alias, full model ID, or complete local model directory. Aliases are hub-specific, not version pins. |
 | `hub` | `"ms"` | `"ms"`/`"modelscope"` or `"hf"`/`"huggingface"`. The special `"openai"` loader branch concerns Whisper loading, not HTTP API compatibility. |
 | `model_revision` | `"master"` in hub loaders | ModelScope forwards the revision. The generic Hugging Face helper currently ignores it; see reproducibility below. |
-| `device` | `"cuda"` | E.g. `"cuda:0"` or `"cpu"`. Unavailable checked accelerator backends fall back to CPU; explicit `ngpu=0` does too. Fallback sets `batch_size=1`. |
+| `device` | `"cuda"` | E.g. `"cuda:0"` or `"cpu"`. Except for Jev, unavailable checked accelerator backends fall back to CPU; explicit `ngpu=0` does too. Fallback sets `batch_size=1`. |
 | `ngpu` | `1` | Zero selects CPU. This is not a multi-GPU serving or sharding configuration. |
 | `ncpu` | `4` | Positive CPU thread count; invalid values use the fallback and values below 1 clamp to 1. Sets process-wide PyTorch threads. |
 | `vad_model`, `punc_model`, `spk_model` | `None` | Optional components, built once. Use `vad_model`, not the rejected typo `vda_model`. |
@@ -117,6 +117,12 @@ This option also applies to byte strings in a batch and to the VAD preprocessing
 
 `prepare_data_iterator` also accepts manifests. A `.scp` line can be `utterance_id /path/to/audio.wav`; `.jsonl` records use `{"source": "/path/to/audio.wav", "key": "utterance_id"}`. `.json` is not parsed as an arbitrary JSON array by this iterator. Do not expose unrestricted paths or URLs directly to untrusted callers.
 
+## What does an audio decision return?
+
+[Deploy Jev-Tiny on CPU](https://www.funasr.com/en/deploy/qwen-audio-jev.html) and follow the [local AutoModel example](../examples/qwen_audio_jev/README.md#application-contract). Set `device="cpu"` and point `jev_checkpoint` at the local Tiny directory. Pass a request dictionary to `generate`. If you request an unavailable CUDA device, Jev raises an error.
+
+The CLI returns `answers` directly. In FunASR, `rows[0]["key"]` identifies the request and `rows[0]["decision"]["answers"]["instrument_family"]["choice"]` gives the instrument. For repeated batches, see the [single-GPU vLLM guide](../examples/qwen_audio_jev/README.md#jev-vllm).
+
 ## VAD, Timestamps, and Speakers
 
 Run this pipeline example with **ASR, VAD, punctuation, speaker directories, then audio**, in that order. It is intended for a compatible local Paraformer/SeACo-Paraformer, FSMN-VAD, CT-Transformer punctuation, and CAM++ setup, not every model combination.
@@ -184,7 +190,7 @@ One embedding cannot separate two speakers. Even with two groups, each sentence 
 
 ### Result Fields
 
-`generate()` returns a Python `list` of model-result dictionaries, not an OpenAI response object. Do not assume every model produces every field, or index `results[0]` without checking: some VAD empty-text paths can skip a result. No-speech VAD results commonly contain `{"key": ..., "text": "", "timestamp": []}`.
+`generate()` returns a Python `list` of model-result dictionaries, not an OpenAI response object. Do not assume every model produces every field. With a VAD model, each input keeps one result: when no speech is detected, or the detected speech decodes to no text, the result is `{"key": ..., "text": "", "timestamp": []}`.
 
 | Field | Meaning |
 |---|---|

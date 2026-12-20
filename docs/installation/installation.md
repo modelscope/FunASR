@@ -6,6 +6,8 @@
 
 Use this guide for `from funasr import AutoModel`. For a packaged C++ service, start with [Docker and runtime images](./docker.md). After installation, continue to the [SDK tutorial](../tutorial/README.md).
 
+For classification or scoring, start in a separate environment. [Deploy Jev-Tiny on CPU](https://www.funasr.com/en/deploy/qwen-audio-jev.html) and validate the sample question and audio before downloading weights.
+
 To batch Qwen-Audio-Jev decisions with `AutoModelVLLM`, use the [Jev Python 3.12 and vLLM setup](../../examples/qwen_audio_jev/README.md#jev-vllm).
 
 ## 1. Create an isolated environment

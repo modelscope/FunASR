@@ -545,7 +545,7 @@ def _parse_ms(value, scale=1):
         return None
     try:
         return int(float(value) * scale)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return None
 
 

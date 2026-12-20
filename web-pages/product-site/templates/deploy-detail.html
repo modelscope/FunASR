@@ -1,20 +1,31 @@
 {% extends "base.html" %}
 {% block content %}
 {% set copy = entry.translations[language] %}
+{% set jev = entry.id == 'qwen-audio-jev' %}
+{% set zh = language == 'zh' %}
+{% set guide = '/docs/qwen-audio-jev.html' if zh else '/en/docs/qwen-audio-jev.html' %}
 <section class="detail-hero">
   <div class="detail-heading">
-    <p class="eyebrow">{{ '部署合同' if language == 'zh' else 'Deployment contract' }}</p>
+    <p class="eyebrow">{% if jev %}{{ '部署指南' if zh else 'Deployment guide' }}{% else %}{{ '部署合同' if language == 'zh' else 'Deployment contract' }}{% endif %}</p>
     <h1>{{ copy.name }}</h1>
     <p>{{ copy.summary }}</p>
     <div class="detail-actions">
       <a class="button button-primary" href="#commands">{{ '开始部署' if language == 'zh' else 'Start deployment' }}</a>
+      {% if jev %}
+      <a class="button button-secondary" href="{{ guide }}#jev-vllm">{{ '单卡 vLLM 批处理' if zh else 'Batch with vLLM on one GPU' }}</a>
+      <a class="text-link" href="https://github.com/QwenAudio/Qwen-Audio-Jev">{{ '在 GitHub 查看 Jev' if zh else 'Jev on GitHub' }} &nearr;</a>
+      {% else %}
       <a class="button button-secondary" href="{{ '/benchmarks.html' if language == 'zh' else '/en/benchmarks.html' }}">{{ '查看基准口径' if language == 'zh' else 'Review benchmark method' }}</a>
+      {% endif %}
       {% if entry.get('source_url') %}<a class="text-link" href="{{ entry.source_url }}">{{ '查看实时源码' if language == 'zh' else 'View realtime source' }} <img src="{{ assets['lucide/arrow-right.svg'] }}" alt=""></a>{% endif %}
     </div>
+    {% if entry.id in ('vllm', 'openai-api') %}
+    <p>{{ '要做分类或评分？' if zh else 'Need a class label or score?' }} <a class="text-link" href="{{ '/deploy/qwen-audio-jev.html' if zh else '/en/deploy/qwen-audio-jev.html' }}">{{ '查看 Jev 音频决策' if zh else 'See Jev audio decisions' }} &rarr;</a></p>
+    {% endif %}
   </div>
   <dl class="detail-meta">
     <div><dt>{{ '成熟度' if language == 'zh' else 'Maturity' }}</dt><dd><span class="status status-{{ entry.maturity }}">{{ copy.status_label }}</span></dd></div>
-    <div><dt>FunASR</dt><dd>{{ entry.tested.funasr }}</dd></div>
+    <div><dt>{{ ('软件' if zh else 'Software') if jev else 'FunASR' }}</dt><dd>{{ entry.tested.funasr }}</dd></div>
     <div><dt>{{ '运行时' if language == 'zh' else 'Runtime' }}</dt><dd>{{ entry.tested.runtime }}</dd></div>
     <div><dt>{{ '验证日期' if language == 'zh' else 'Verified' }}</dt><dd data-field="verified-date">{{ entry.tested.verified }}</dd></div>
   </dl>
@@ -86,6 +97,13 @@
     <h2>{{ '从安装到已知音频验证' if language == 'zh' else 'From installation to known-audio verification' }}</h2>
     <p>{{ '以下命令来自当前验证清单；上线前固定依赖、模型和硬件。' if language == 'zh' else 'These commands come from the current verification registry. Pin dependencies, model, and hardware before rollout.' }}</p>
   </div>
+  {% if jev %}
+  <p>{{ '在 Linux x86-64（glibc 2.28 或更新版本）上准备好 curl、Python 3.12、venv 和 FFmpeg。在空目录里用同一个 Bash 终端执行以下命令。首次下载需要联网。' if zh else 'Start in an empty directory on x86-64 Linux (glibc 2.28 or newer). Use one Bash session with curl, Python 3.12, venv and FFmpeg. These commands install CPU packages. The first download needs network access.' }}</p>
+  <p>{{ '在搭载 Apple 芯片的 Mac 上，把下面安装 PyTorch 的命令替换为' if zh else 'On Apple silicon, replace the Linux PyTorch installation command with' }} <code>python -m pip install torch==2.10.0 torchaudio==2.10.0</code>{{ '。' if zh else '.' }}</p>
+  <p>{{ '本例使用的 Tiny 权重采用' if zh else 'The Tiny checkpoint used here is licensed under' }} <a class="text-link" href="https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny/blob/63057b786f90c0faf5a98ffaa285e05c9bb76a5d/LICENSE">CC BY-NC-SA 4.0</a>{{ '。' if zh else '.' }}</p>
+  <p><a class="text-link" href="{{ guide }}">{{ '听四秒录音，试用 FunASR Python 示例' if zh else 'Listen to the four-second clip and try the FunASR Python example' }} &rarr;</a>
+    · <a class="text-link" href="https://huggingface.co/spaces/FunAudioLLM/qwen-audio-jev?demo=tiny-instrument">{{ '在线试用 Tiny' if zh else 'Try Tiny in your browser' }} &nearr;</a></p>
+  {% endif %}
   {% if entry.get('runtime_paths') %}
   {% for path in entry.runtime_paths %}
   {% set path_copy = path.translations[language] %}
@@ -111,7 +129,12 @@
   {% else %}
   {% for group, commands in [('install', entry.commands.install), ('launch', entry.commands.launch), ('health', entry.commands.health)] %}
   <div class="command-group">
+    {% if jev %}
+    <h3>{{ {'install': ('1. 安装 Jev-Tiny 的 CPU 环境' if zh else '1. Set up Jev-Tiny on CPU'), 'launch': ('2. 不加载权重，先检查问题和音频' if zh else '2. Validate the question and clip before loading weights'), 'health': ('3. 下载 Tiny 权重' if zh else '3. Download the Tiny checkpoint')}[group] }}</h3>
+    {% if group == 'health' %}<p>{{ '上一步应返回 VALIDATED 和 instrument_family。若有报错，先检查示例路径，再下载约 1.85 GB 的权重。' if zh else 'Look for VALIDATED and instrument_family in the previous step. Resolve any file errors before downloading about 1.85 GB of weights.' }}</p>{% endif %}
+    {% else %}
     <h3>{{ {'install': ('安装' if language == 'zh' else 'Install'), 'launch': ('启动' if language == 'zh' else 'Launch'), 'health': ('健康检查' if language == 'zh' else 'Health check')}[group] }}</h3>
+    {% endif %}
     {% for command in commands %}
     <div class="command-block">
       <button class="icon-button command-copy" type="button" data-copy-target="#{{ entry.id }}-{{ group }}-{{ loop.index }}" title="{{ '复制命令' if language == 'zh' else 'Copy command' }}"><img src="{{ assets['lucide/copy.svg'] }}" alt=""></button>
@@ -127,7 +150,11 @@
 <section class="section content-section smoke-section" data-section="smoke-test">
   <div class="section-heading compact-heading">
     <p class="eyebrow">Smoke test</p>
+    {% if jev %}
+    <h2>{{ '4. 运行第一条音频决策' if zh else '4. Run your first audio decision' }}</h2>
+    {% else %}
     <h2>{{ '发布前必须通过的最小验证' if language == 'zh' else 'Minimum verification before promotion' }}</h2>
+    {% endif %}
   </div>
   {% for command in entry.commands.smoke %}
   <div class="command-block">
@@ -135,6 +162,14 @@
     <pre><code id="{{ entry.id }}-smoke-{{ loop.index }}">{{ command }}</code></pre>
   </div>
   {% endfor %}
+  {% if jev %}
+  <p>{{ '在 JSON 中查找' if zh else 'In the JSON output, look for' }} <code>answers.instrument_family.choice</code>{{ '，这段录音的结果应为' if zh else '. For this clip the expected label is' }} <strong lang="en">bass</strong>{{ '。这是单条样例检查，不能用来估计准确率。' if zh else '. This checks one clip and does not measure accuracy.' }}</p>
+  <div class="detail-actions">
+    <a class="text-link" href="{{ guide }}#{{ '接到应用里' if zh else 'application-contract' }}">{{ '接入 FunASR AutoModel' if zh else 'Integrate with FunASR AutoModel' }} &rarr;</a>
+    <a class="text-link" href="{{ guide }}#jev-live">{{ '单卡运行 Tiny，每 160 毫秒判断一次' if zh else 'Stream Tiny on one GPU in 160 ms steps' }} &rarr;</a>
+    <a class="text-link" href="{{ '/docs/qwen-audio-jev-finetuning.html' if zh else '/en/docs/qwen-audio-jev-finetuning.html' }}">{{ '用自己的录音微调' if zh else 'Fine-tune on your audio' }} &rarr;</a>
+  </div>
+  {% endif %}
 </section>
 {% endif %}
 
@@ -151,7 +186,11 @@
     <div>
       <h3>{{ '容量变量' if language == 'zh' else 'Capacity variables' }}</h3>
       <ul class="plain-list">
+        {% if jev %}
+        <li>{{ '录音时长、每条录音的问题数、候选数量和批大小' if zh else 'Clip duration, questions per clip, number of choices and batch size' }}</li>
+        {% else %}
         <li>{{ '音频时长、语言、声道和 VAD 分段分布' if language == 'zh' else 'Audio duration, language, channels, and VAD segment distribution' }}</li>
+        {% endif %}
         <li>{{ '并发、队列等待、预热与模型缓存状态' if language == 'zh' else 'Concurrency, queue time, warmup, and model-cache state' }}</li>
         <li>{{ '精确硬件、驱动、运行时和线程配置' if language == 'zh' else 'Exact hardware, driver, runtime, and thread configuration' }}</li>
       </ul>
@@ -188,7 +227,7 @@
     {% for item in entry.evidence %}<li><a href="{{ item.url }}">{{ item.label }}</a></li>{% endfor %}
   </ul>
   <div class="detail-actions">
-    <a class="button button-secondary" href="https://github.com/modelscope/FunASR/issues/new">{{ '报告部署问题' if language == 'zh' else 'Report a deployment issue' }}</a>
+    <a class="button button-secondary" href="{{ 'https://github.com/QwenAudio/Qwen-Audio-Jev/issues/new' if jev else 'https://github.com/modelscope/FunASR/issues/new' }}">{{ '报告部署问题' if language == 'zh' else 'Report a deployment issue' }}</a>
     {% if entry.benchmarks %}<a class="text-link" href="{{ '/benchmarks.html' if language == 'zh' else '/en/benchmarks.html' }}">{{ '查看相关基准记录' if language == 'zh' else 'View related benchmark records' }} <img src="{{ assets['lucide/arrow-right.svg'] }}" alt=""></a>{% endif %}
   </div>
 </section>

@@ -8,6 +8,7 @@ import logging
 import numpy as np
 
 from funasr.register import tables
+from funasr.utils.torch_function import script_if_available
 from funasr.train_utils.device_funcs import to_device
 from funasr.models.transformer.utils.nets_utils import make_pad_mask
 from funasr.utils.amp import autocast
@@ -604,7 +605,7 @@ class CifPredictorV2Export(torch.nn.Module):
         return hidden, alphas, token_num_floor
 
 
-@torch.jit.script
+@script_if_available
 def cif_v1_export(hidden, alphas, threshold: float):
     """Cif v1 export.
     
@@ -680,7 +681,7 @@ def cif_v1_export(hidden, alphas, threshold: float):
     return frame_fires, fires
 
 
-@torch.jit.script
+@script_if_available
 def cif_export(hidden, alphas, threshold: float):
     """Cif export.
     

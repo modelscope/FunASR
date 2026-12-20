@@ -65,6 +65,12 @@ For a support request, paste this text output and the selected model/configurati
 - Outside mainland China, Hugging Face mirrors are often faster. For GGUF or edge runtime models, use the public FunAudioLLM repositories on Hugging Face.
 - If a download is interrupted, clear only the partial cache for that model and retry. Include the hub, model id, network environment, and error log in a **Deployment Help** issue.
 
+## Jev cannot find the audio or returns no text
+
+- In the [deployment example](https://www.funasr.com/en/deploy/qwen-audio-jev.html), `audios/choice.wav` is relative to `choice.json`. Keep both files in that layout and run `qwen-audio-jev --validate-only --input examples/choice.json`.
+- `VALIDATED` means the request passed validation. Remove `--validate-only` and supply the local checkpoint to run inference.
+- If your client expects `text`, read the [decision result](../examples/qwen_audio_jev/README.md#application-contract) instead. Use a transcription model when you need the words.
+
 ## `funasr-server` starts but OpenAI-compatible requests fail
 
 - Confirm the server extras are installed, including FastAPI, Uvicorn, and multipart upload support.

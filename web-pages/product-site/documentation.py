@@ -68,6 +68,13 @@ def render_source(entry: dict, language: str, catalogue: dict, *, extra_routes: 
         for node in soup.select(f'{element}[{attr}]'):
             value = str(node[attr])
             parsed = urlsplit(value)
+            # Canonical deployment links must also work in an offline preview of the site.
+            if (
+                element == 'a' and parsed.scheme == 'https' and parsed.netloc == 'www.funasr.com'
+                and parsed.path.startswith(('/deploy/', '/en/deploy/'))
+            ):
+                node[attr] = urlunsplit(('', '', parsed.path, parsed.query, parsed.fragment))
+                continue
             if parsed.scheme or parsed.netloc or not parsed.path or parsed.path.startswith('/'):
                 continue
             resolved = posixpath.normpath(posixpath.join(posixpath.dirname(relative), unquote(parsed.path)))
