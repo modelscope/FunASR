@@ -21,13 +21,17 @@ def compute_wer(ref_file, hyp_file, cer_detail_file):
     ref_dict = {}
     with open(hyp_file, "r") as hyp_reader:
         for line in hyp_reader:
-            key = line.strip().split()[0]
-            value = line.strip().split()[1:]
+            fields = line.split()
+            if not fields:
+                continue
+            key, value = fields[0], fields[1:]
             hyp_dict[key] = value
     with open(ref_file, "r") as ref_reader:
         for line in ref_reader:
-            key = line.strip().split()[0]
-            value = line.strip().split()[1:]
+            fields = line.split()
+            if not fields:
+                continue
+            key, value = fields[0], fields[1:]
             ref_dict[key] = value
 
     cer_detail_writer = open(cer_detail_file, "w")

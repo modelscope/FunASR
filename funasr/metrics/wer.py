@@ -36,8 +36,10 @@ def compute_wer(
     ref_dict = {}
     with open(hyp_file, "r") as hyp_reader:
         for line in hyp_reader:
-            key = line.strip().split()[0]
-            value = line.strip().split()[1:]
+            fields = line.split()
+            if not fields:
+                continue
+            key, value = fields[0], fields[1:]
             if cn_postprocess:
                 value = " ".join(value)
                 value = value.replace(" ", "")
@@ -47,8 +49,10 @@ def compute_wer(
             hyp_dict[key] = value
     with open(ref_file, "r") as ref_reader:
         for line in ref_reader:
-            key = line.strip().split()[0]
-            value = line.strip().split()[1:]
+            fields = line.split()
+            if not fields:
+                continue
+            key, value = fields[0], fields[1:]
             if cn_postprocess:
                 value = " ".join(value)
                 value = value.replace(" ", "")
