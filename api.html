@@ -23506,6 +23506,8 @@
             res: TODO.
             mindur: TODO.
         """
+    if len(res) &lt; 2:
+        return res
     for i in range(len(res)):
         res[i][0] = round(res[i][0], 2)
         res[i][1] = round(res[i][1], 2)
@@ -23523,7 +23525,7 @@
 
     return res
 </code></pre></details></div>
-<div class="api-detail" id="e430" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>distribute_spk(sentence_list, sd_time_list)</code></h2><div class="dmod">funasr.utils.speaker_utils · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/speaker_utils.py#L236" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Distribute spk.</p>
+<div class="api-detail" id="e430" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>distribute_spk(sentence_list, sd_time_list)</code></h2><div class="dmod">funasr.utils.speaker_utils · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/speaker_utils.py#L238" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Distribute spk.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>sentence_list</code> — TODO.</li>
