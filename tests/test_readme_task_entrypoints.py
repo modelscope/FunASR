@@ -4,6 +4,7 @@ import ast
 from pathlib import Path
 import re
 import subprocess
+import unicodedata
 from urllib.parse import unquote, urlsplit
 
 from bs4 import BeautifulSoup
@@ -256,3 +257,11 @@ def test_sensevoice_listening_link_matches_the_example_input(name):
                  and node.func.attr == "generate"]
     url = next(ast.literal_eval(kw.value) for kw in generate.keywords if kw.arg == "input")
     assert f"]({url})" in text.split(sample, 1)[1].split("### ", 1)[0]
+
+
+def test_arabic_news_starts_with_arabic_text_for_auto_direction():
+    # GitHub sets dir="auto" on the list, overriding its surrounding RTL div.
+    news = read("README_ar.md").split("## المستجدات", 1)[1].split("\n## ", 1)[0]
+    first = next(line for line in news.splitlines() if line.startswith("- "))
+    directions = (unicodedata.bidirectional(c) for c in render(first).get_text())
+    assert next(d for d in directions if d in {"L", "R", "AL"}) == "AL"

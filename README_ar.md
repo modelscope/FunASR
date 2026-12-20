@@ -39,7 +39,7 @@
 
 ## المستجدات
 
-- **[Qwen-Audio-Jev](https://github.com/QwenAudio/Qwen-Audio-Jev)** · ما الآلة التي تسمعها في هذا المقطع الذي يدوم أربع ثوانٍ؟ يحسب Tiny احتمال كل خيار من عشرة خيارات. [استمع وقارن الخيارات بالإنجليزية](https://www.funasr.com/en/blog/jev-instrument-choice.html) · [جرّب Tiny في المتصفح](https://huggingface.co/spaces/FunAudioLLM/qwen-audio-jev?demo=tiny-instrument) · [التشغيل المحلي بالإنجليزية](./examples/qwen_audio_jev/README.md)
+- **نموذج [Qwen-Audio-Jev](https://github.com/QwenAudio/Qwen-Audio-Jev)** · ما الآلة التي تسمعها في هذا المقطع الذي يدوم أربع ثوانٍ؟ يحسب Tiny احتمال كل خيار من عشرة خيارات. [استمع وقارن الخيارات بالإنجليزية](https://www.funasr.com/en/blog/jev-instrument-choice.html) · [جرّب Tiny في المتصفح](https://huggingface.co/spaces/FunAudioLLM/qwen-audio-jev?demo=tiny-instrument) · [التشغيل المحلي بالإنجليزية](./examples/qwen_audio_jev/README.md)
 - **MOSS-Transcribe-Diarize** يعيد النص والطوابع الزمنية وتسميات المتحدثين المجهولين معًا للتسجيلات الطويلة. [دليل النشر](./docs/moss_transcribe_diarize.md)
 - **Fun-ASR-Nano في Transformers:** انسخ الكلام محليًا باستخدام نقطة التحقق الأصلية من Hugging Face. [البدء السريع](./docs/transformers_native.md)
 
