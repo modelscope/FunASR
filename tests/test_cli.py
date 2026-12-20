@@ -203,6 +203,8 @@ def test_timestamp_bounds_skip_malformed_entries():
             "timestamp": [
                 [None, 1000],
                 ["bad", "2000"],
+                [0, float("inf")],
+                {"start_time": "-inf", "end_time": 1.0},
                 ["1200.0", "2600.0"],
                 {"start": "0.5", "end": "1.0"},
                 {"start_time": "oops", "end_time": "2.0"},
