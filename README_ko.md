@@ -28,7 +28,7 @@
 
 ## 최신 소식
 
-- **새 모델 Qwen-Audio-Jev:** 이 녹음에서 어떤 악기가 들릴까요? 오디오와 선택지를 주면 음성을 글로 옮기는 대신 답을 고릅니다. [소스 버전으로 Tiny 실행하기(영문)](./examples/qwen_audio_jev/README.md) · [오디오 데모](https://qwenaudio.github.io/qwen-audio-jev/#demos)
+- **[Qwen-Audio-Jev](https://github.com/QwenAudio/Qwen-Audio-Jev)** · 4초 동안 어떤 악기 소리가 들리나요? Tiny가 후보 10개의 확률을 계산합니다. [듣고 선택지 비교하기(영문)](https://www.funasr.com/en/blog/jev-instrument-choice.html) · [브라우저에서 Tiny 실행](https://huggingface.co/spaces/FunAudioLLM/qwen-audio-jev?demo=tiny-instrument) · [로컬 실행(영문)](./examples/qwen_audio_jev/README.md)
 - **MOSS-Transcribe-Diarize:** 긴 녹음에서 전사문, 타임스탬프, 익명 화자 레이블을 한 번에 얻습니다. [배포 안내(영문)](./docs/moss_transcribe_diarize.md)
 - **Transformers에서 Fun-ASR-Nano 지원:** Hugging Face 네이티브 체크포인트로 로컬에서 음성을 전사합니다. [시작하기(영문)](./docs/transformers_native.md)
 
@@ -68,9 +68,11 @@ for seg in result[0]["sentence_info"]:
     print(f"[{seg['start']/1000:.1f}s] 화자{seg['spk']}: {rich_transcription_postprocess(seg['sentence'])}")
 ```
 
-실제로 반환된 VAD 구간의 시작 시각(초), 익명 화자 번호, SenseVoice 태그를 제거한
-텍스트를 출력합니다. 텍스트와 구간은 오디오와 checkpoint에 따라 달라지므로
-고정된 인식 결과를 제시하지 않습니다.
+[중국어 샘플 듣기](https://isv-data.oss-cn-hangzhou.aliyuncs.com/ics/MaaS/ASR/test_audio/asr_example_zh.wav) · CPU에서 FunASR 1.4.29로 실행하면 이 녹음에서 한 구간이 나옵니다. 시작 시각과 전사 결과는 모델 버전에 따라 달라질 수 있습니다.
+
+```text
+[0.6s] 화자0: 欢迎大家来体验达摩院推出的语音识别模型
+```
 
 CAM++는 `spk_embedding` 벡터를 추출하고, `AutoModel`이 클러스터링하여 VAD
 구간에 화자 번호를 할당합니다. 번호는 해당 녹음 안에서만 유효하며 알려진 인물의

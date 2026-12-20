@@ -28,7 +28,7 @@
 
 ## 最新动态
 
-- **新模型 Qwen-Audio-Jev：** 这段音乐里是哪种乐器？给它一段音频和一组候选答案，它会选出一项，而不是把声音转写成文字。 [用源码版跑 Tiny](./examples/qwen_audio_jev/README_zh.md) · [试听示例](https://qwenaudio.github.io/qwen-audio-jev/#demos)
+- **[Qwen-Audio-Jev](https://github.com/QwenAudio/Qwen-Audio-Jev)** · 这四秒里响起的是哪种乐器？Tiny 会给十个候选答案分别打分。 [试听并对比选项](https://www.funasr.com/blog/jev-instrument-choice.html) · [在线运行 Tiny](https://huggingface.co/spaces/FunAudioLLM/qwen-audio-jev?demo=tiny-instrument) · [本地运行](./examples/qwen_audio_jev/README_zh.md)
 - **MOSS-Transcribe-Diarize：** 对长录音一次生成逐字稿、时间戳和匿名说话人标签。 [部署指南](./docs/moss_transcribe_diarize_zh.md)
 - **Fun-ASR-Nano 原生接入 Transformers：** 用 Hugging Face 权重在本地转写录音。 [快速开始](./docs/transformers_native_zh.md)
 
@@ -85,8 +85,11 @@ for seg in result[0]["sentence_info"]:
     print(f"[{seg['start']/1000:.1f}s] 说话人{seg['spk']}: {rich_transcription_postprocess(seg['sentence'])}")
 ```
 
-代码打印实际返回的 VAD 分段起点（秒）、匿名说话人编号和去除 SenseVoice
-标签后的文本。文本与分段边界取决于音频和 checkpoint，这里不预设转写结果。
+[试听普通话样音](https://isv-data.oss-cn-hangzhou.aliyuncs.com/ics/MaaS/ASR/test_audio/asr_example_zh.wav) · 在 CPU 上用 FunASR 1.4.29 运行时，这段录音返回了一个分段。起点和转写文字可能随模型版本变化。
+
+```text
+[0.6s] 说话人0: 欢迎大家来体验达摩院推出的语音识别模型
+```
 
 CAM++ 提取 `spk_embedding` 说话人嵌入，`AutoModel` 再聚类并为 VAD 分段分配
 说话人编号；编号仅在当前录音内有效，不是已知人物身份，也不是 SenseVoiceSmall

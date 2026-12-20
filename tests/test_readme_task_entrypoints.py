@@ -230,3 +230,29 @@ def test_speaker_field_explanation_has_implementation_evidence():
     utility = ast.parse(read("funasr/models/campplus/utils.py"))
     distribute = next(node for node in utility.body if isinstance(node, ast.FunctionDef) and node.name == "distribute_spk")
     assert any(isinstance(node, ast.Constant) and node.value == "spk" for node in ast.walk(distribute))
+
+
+@pytest.mark.parametrize("name", [*LANGUAGES, "README_ar.md"])
+def test_jev_news_opens_the_instrument_example(name):
+    # The general demo library contains many unrelated tasks.
+    item, = [line for line in read(name).splitlines()
+             if line.startswith("- **") and "Qwen-Audio-Jev" in line]
+    links = {a["href"] for a in render(item).select("a[href]")}
+    prefix = "" if name == "README_zh.md" else "en/"
+    guide = "README_zh.md" if name == "README_zh.md" else "README.md"
+    assert "https://huggingface.co/spaces/FunAudioLLM/qwen-audio-jev?demo=tiny-instrument" in links
+    assert f"https://www.funasr.com/{prefix}blog/jev-instrument-choice.html" in links
+    assert "https://github.com/QwenAudio/Qwen-Audio-Jev" in links
+    assert f"./examples/qwen_audio_jev/{guide}" in links
+
+
+@pytest.mark.parametrize("name", [*LANGUAGES, "README_ar.md"])
+def test_sensevoice_listening_link_matches_the_example_input(name):
+    text = read(name)
+    sample = next(code for language, code in fences(text)
+                  if language == "python" and "SenseVoiceSmall" in code)
+    generate, = [node for node in ast.walk(ast.parse(sample))
+                 if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                 and node.func.attr == "generate"]
+    url = next(ast.literal_eval(kw.value) for kw in generate.keywords if kw.arg == "input")
+    assert f"]({url})" in text.split(sample, 1)[1].split("### ", 1)[0]

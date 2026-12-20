@@ -39,7 +39,7 @@
 
 ## المستجدات
 
-- **نموذج جديد: Qwen-Audio-Jev.** أي آلة موسيقية تعزف؟ أعطِ Jev مقطعًا صوتيًا ومجموعة من الخيارات؛ فيعيد قرارًا لا نصًّا منسوخًا. [جرّب Tiny من المصدر](./examples/qwen_audio_jev/README.md) · [استمع إلى الأمثلة](https://qwenaudio.github.io/qwen-audio-jev/#demos)
+- **[Qwen-Audio-Jev](https://github.com/QwenAudio/Qwen-Audio-Jev)** · ما الآلة التي تسمعها في هذا المقطع الذي يدوم أربع ثوانٍ؟ يحسب Tiny احتمال كل خيار من عشرة خيارات. [استمع وقارن الخيارات بالإنجليزية](https://www.funasr.com/en/blog/jev-instrument-choice.html) · [جرّب Tiny في المتصفح](https://huggingface.co/spaces/FunAudioLLM/qwen-audio-jev?demo=tiny-instrument) · [التشغيل المحلي بالإنجليزية](./examples/qwen_audio_jev/README.md)
 - **MOSS-Transcribe-Diarize** يعيد النص والطوابع الزمنية وتسميات المتحدثين المجهولين معًا للتسجيلات الطويلة. [دليل النشر](./docs/moss_transcribe_diarize.md)
 - **Fun-ASR-Nano في Transformers:** انسخ الكلام محليًا باستخدام نقطة التحقق الأصلية من Hugging Face. [البدء السريع](./docs/transformers_native.md)
 
@@ -137,9 +137,11 @@ for seg in result[0]["sentence_info"]:
 
 <div dir="rtl">
 
-يطبع هذا الكود لكل مقطع مُعاد: زمن بدايته بالثواني، ورقم المتحدث المجهول،
-والنص بعد إزالة وسوم SenseVoice. يعتمد النص وحدود المقاطع على الصوت
-ونقطة التحقق؛ ولا نؤكد هنا نصًا ناتجًا ثابتًا.
+[استمع إلى العينة بالصينية](https://isv-data.oss-cn-hangzhou.aliyuncs.com/ics/MaaS/ASR/test_audio/asr_example_zh.wav) · عند تشغيل FunASR 1.4.29 على المعالج المركزي ظهر مقطع واحد لهذا التسجيل. قد يختلف وقت البدء والنص باختلاف إصدار النموذج.
+
+```text
+[0.6s] Speaker 0: 欢迎大家来体验达摩院推出的语音识别模型
+```
 
 يستخرج CAM++ متجهات `spk_embedding`. ثم يجمّع `AutoModel` هذه المتجهات في عناقيد
 ويُسند أرقام المتحدثين إلى مقاطع VAD. الأرقام محلية داخل التسجيل الواحد،
