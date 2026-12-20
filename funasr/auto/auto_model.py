@@ -511,7 +511,16 @@ def prepare_data_iterator(
                     if isinstance(item, bytes) else item
                     for item in data_in
                 ]
-            key_list = []
+            # Pair in-memory waveforms before batching. Paths have their own
+            # naming rules and a single fbank tensor may hold several recordings.
+            if (
+                isinstance(key, (list, tuple))
+                and len(key) == len(data_in)
+                and data_type in (None, "sound")
+                and all(isinstance(k, str) for k in key)
+                and all(isinstance(item, (np.ndarray, torch.Tensor, bytes)) for item in data_in)
+            ):
+                return list(key), data_list
             has_explicit_key = key is not None
             for data_i in data_in:
                 if isinstance(data_i, str) and os.path.exists(data_i):
@@ -1063,6 +1072,14 @@ class AutoModel:
             "fs": kwargs.get("fs", 16000),
             **cfg,
         }
+        # FSMN keeps state for one recording, even when ASR accepts a larger batch.
+        if self.vad_kwargs.get("model") == "FsmnVADStreaming":
+            vad_cfg["batch_size"] = 1
+        # Only VAD consumes recording IDs. ASR batches below have their own segment keys.
+        recording_key = cfg.pop("key", None)
+        if not isinstance(input, (list, tuple)) and isinstance(recording_key, (list, tuple)):
+            if len(recording_key) == 1 and isinstance(recording_key[0], str):
+                vad_cfg["key"] = recording_key[0]
         res = self.inference(
             input, input_len=input_len, model=self.vad_model, kwargs=self.vad_kwargs, **vad_cfg
         )

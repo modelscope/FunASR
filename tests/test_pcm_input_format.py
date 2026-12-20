@@ -200,6 +200,43 @@ def _wrapper(vad=False, default_format=None):
     return wrapper
 
 
+@pytest.mark.parametrize("batch_size", [1, 2, 5])
+@pytest.mark.parametrize("as_tensor", [False, True])
+def test_explicit_waveform_keys_follow_minibatches(batch_size, as_tensor):
+    samples = [np.full(3200, i, dtype=np.float32) for i in range(5)]
+    if as_tensor:
+        samples = [torch.from_numpy(sample) for sample in samples]
+    keys = list("ABCDE")
+    wrapper = _wrapper()
+    rows = wrapper.generate(input=samples, key=keys, batch_size=batch_size)
+    assert [row["key"] for row in rows] == list("ABCDE")
+    received = [audio for batch, _ in wrapper.model.calls for audio in batch]
+    assert [audio[0] for audio in received] == list(range(5))
+
+
+def test_explicit_keys_preserve_pcm_decoding():
+    pcm = _ambiguous_pcm()
+    keys, audio = prepare_data_iterator(
+        (pcm, pcm), key=("a", "b"), input_format="pcm_s16le"
+    )
+    assert keys == ["a", "b"]
+    for sample in audio:
+        np.testing.assert_array_equal(sample, _expected(pcm))
+
+
+def test_waveform_key_pairing_leaves_other_batches_alone(tmp_path):
+    path = tmp_path / "first.wav"
+    path.touch()
+    assert prepare_data_iterator([str(path), str(path)], key=["a", "b"])[0] == ["first", "first"]
+    audio = [np.zeros(3200), np.ones(3200)]
+    for unmatched in (["session"], ["a", "b", "c"]):
+        assert prepare_data_iterator(audio, key=unmatched)[0] == [unmatched, unmatched]
+    features = torch.zeros(2, 8, 8)
+    ids = ["a", "b"]
+    keys, _ = prepare_data_iterator([features, features], data_type="fbank", key=ids)
+    assert keys == [ids, ids]
+
+
 @pytest.mark.parametrize("batch_size", [1, 2])
 @pytest.mark.parametrize("input_kind", ["array", "pcm"])
 def test_generate_batch_results_have_distinct_automatic_keys(batch_size, input_kind):
@@ -249,6 +286,16 @@ def test_generate_vad_segments_reach_asr_with_same_samples(monkeypatch):
     result = wrapper.generate(input=data, input_format="pcm_s16le", fs=16000)
     assert result[0]["text"] == "ok"
     np.testing.assert_array_equal(wrapper.model.calls[0][0][0], _expected(data))
+
+
+@pytest.mark.parametrize("batched", [True, False])
+@pytest.mark.parametrize("key", ["recording", ["recording"]])
+def test_vad_keeps_the_recording_key_across_speech_segments(key, batched):
+    wrapper = _wrapper(vad=True)
+    wrapper.vad_model.segments = [[0, 100], [200, 300]]
+    audio = np.ones(4800, dtype=np.float32)
+    rows = wrapper.generate(input=[audio] if batched else audio, key=key)
+    assert [(row["key"], row["text"]) for row in rows] == [("recording", "ok ok")]
 
 
 def test_streaming_options_are_preserved(monkeypatch):
@@ -493,3 +540,15 @@ def test_vad_audio_slice_default_rate_and_eof_lengths():
     clips, lengths = slice_padding_audio_samples(audio, len(audio), [([900, 1100], 0), ([1200, 1300], 1)])
     np.testing.assert_array_equal(clips[0], audio[14400:])
     assert lengths == [len(clips[0]), len(clips[1])] == [1600, 0]
+
+
+@pytest.mark.parametrize("vad_name, sizes", [("FsmnVADStreaming", [1, 1, 1]), ("other", [2, 1])])
+def test_vad_respects_recording_batch_support(vad_name, sizes):
+    wrapper = _wrapper(vad=True)
+    wrapper.vad_kwargs["model"] = vad_name
+    wrapper._store_base_configs()
+    wrapper.vad_model.segments = [[0, 100]]
+    audio = [np.ones(1600, dtype=np.float32) for _ in range(3)]
+    rows = wrapper.generate(input=audio, key=["a", "b", "c"], batch_size=2)
+    assert [len(data) for data, _ in wrapper.vad_model.calls] == sizes
+    assert [row["key"] for row in rows] == ["a", "b", "c"]
