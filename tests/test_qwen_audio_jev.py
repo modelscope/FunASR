@@ -66,6 +66,57 @@ class JevRequestKeyTests(unittest.TestCase):
 
 
 class JevAdapterTests(unittest.TestCase):
+    def make_cpu_adapter(self, runner):
+        work = TemporaryDirectory()
+        self.addCleanup(work.cleanup)
+        module = ModuleType("qwen_audio_jev.hf_runner")
+        module.JevModel = Mock(return_value=runner)
+        with patch.dict("sys.modules", {"qwen_audio_jev.hf_runner": module}):
+            return AutoModel(model="Qwen-Audio-Jev", jev_checkpoint=work.name, device="cpu",
+                             disable_update=True, disable_pbar=True)
+
+    def test_share_worker_within_each_batch_and_keep_keys_on_single_tail(self):
+        requests = [{"question_id": str(i)} for i in range(5)]
+        keys = ["clip-4", "clip-3", "clip-2", "clip-1", "clip-0"]
+        runner = Mock()
+        runner.infer_batch.side_effect = [[{"id": 0}, {"id": 1}], [{"id": 2}, {"id": 3}]]
+        runner.infer.return_value = {"id": 4}
+        rows = self.make_cpu_adapter(runner).generate(
+            input=requests, key=keys, batch_size=2, jev_base_dir="examples"
+        )
+        self.assertEqual(runner.infer_batch.call_count, 2)
+        for i, call in enumerate(runner.infer_batch.call_args_list):
+            self.assertEqual(call.args, (requests[2 * i:2 * i + 2],))
+            self.assertEqual(call.kwargs, {"base_dir": "examples"})
+        runner.infer.assert_called_once_with(requests[-1], base_dir="examples")
+        self.assertEqual(rows, [{"key": k, "decision": {"id": i}} for i, k in enumerate(keys)])
+
+    def test_default_and_legacy_sdk_use_individual_requests(self):
+        requests = [{"question_id": "a"}, {"question_id": "b"}]
+        for runner, options in [(Mock(), {}), (Mock(spec=["preflight", "infer"]), {"batch_size": 2})]:
+            with self.subTest(options=options):
+                runner.infer.side_effect = [{"id": 0}, {"id": 1}]
+                rows = self.make_cpu_adapter(runner).generate(
+                    input=requests, key=["x", "y"], jev_base_dir="samples", **options
+                )
+                self.assertEqual([row["decision"]["id"] for row in rows], [0, 1])
+                self.assertEqual([c.args[0] for c in runner.infer.call_args_list], requests)
+                for c in runner.infer.call_args_list:
+                    self.assertEqual(c.kwargs, {"base_dir": "samples"})
+
+    def test_malformed_batch_or_worker_failure_cannot_return_partial_results_or_retry(self):
+        requests = [{"question_id": "a"}, {"question_id": "b"}]
+        for result in [[{}], [{}, {}, {}], RuntimeError("worker failed")]:
+            with self.subTest(result=result):
+                runner = Mock()
+                runner.infer_batch.side_effect = [result]
+                model = self.make_cpu_adapter(runner)
+                error = RuntimeError if isinstance(result, RuntimeError) else ValueError
+                with self.assertRaises(error):
+                    model.generate(input=requests, batch_size=2)
+                runner.infer_batch.assert_called_once()
+                runner.infer.assert_not_called()
+
     def test_native_device_reaches_preflight_and_each_request(self):
         module = ModuleType("qwen_audio_jev.hf_runner")
         module.JevModel = Mock()

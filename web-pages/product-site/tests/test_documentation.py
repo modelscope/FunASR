@@ -538,3 +538,21 @@ def test_sensevoice_keyword_examples(output, prefix):
     assert article.select_one('a[href$="/assets/ATTRIBUTION.md"]')
     assert article.select_one('a[href$="/assets/detected_old_woman_spk5911_0.72s_1.26s.wav"]')
     assert '0.8662' in article.get_text()
+
+
+@pytest.mark.parametrize(('language', 'prefix'), [('zh', ''), ('en', 'en/')])
+def test_jev_mixed_batch_links_the_fixture_to_the_cpu_example(output, language, prefix):
+    route = f'/{prefix}docs/qwen-audio-jev.html'
+    page = BeautifulSoup((output / route.lstrip('/')).read_text(), 'html.parser')
+    article = page.select_one('.docs-article')
+    fixture = article.select_one('a[href$="/examples/batch.jsonl"]')
+    commands = [block.get_text() for block in article.select('pre')]
+    setup, = [s for s in commands if 'switch --detach' in s]
+    revision = re.search(r'switch --detach ([a-f0-9]{40})', setup).group(1)
+    assert fixture and f'/blob/{revision}/' in fixture['href']
+    example, = [s for s in commands if 'batch_size=3' in s]
+    assert all(field in example for field in ('jev_base_dir', 'instrument_family', 'same_speaker', 'mapped_score'))
+    search = json.loads((output / f'search-{language}.json').read_text())
+    entry, = [row for row in search if row['url'] == route]
+    assert 'mapped_score' in entry['text']
+    assert {'jev batch', 'jev 批量推理', 'jev mapped_score', 'jev same_speaker'} <= set(entry['start_for'])

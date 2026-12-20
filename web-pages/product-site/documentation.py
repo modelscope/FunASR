@@ -109,6 +109,10 @@ SEARCH_STARTS = {
     '/blog/sensevoice-deployment-guide.html': ['sensevoice'],
     '/deploy/llama-cpp.html': ['sensevoice cpu', 'sensevoice gguf'],
     '/deploy/qwen-audio-jev.html': ['qwen-audio-jev', 'jev', 'jev-tiny'],
+    '/docs/qwen-audio-jev.html': [
+        'jev batch', 'jev 批量推理', 'qwen-audio-jev batch', 'qwen-audio-jev 批量推理',
+        'jev mapped_score', 'jev same_speaker', 'jev infer_batch',
+    ],
     '/docs/qwen-audio-jev-finetuning.html': [
         'qwen-audio-jev finetune', 'qwen-audio-jev fine-tuning', 'qwen-audio-jev 微调',
     ],

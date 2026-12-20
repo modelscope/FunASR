@@ -48,7 +48,7 @@ ffmpeg -version
 git clone https://github.com/modelscope/FunASR.git
 git clone https://github.com/QwenAudio/Qwen-Audio-Jev.git
 export FUNASR_SOURCE="$PWD/FunASR" JEV_SOURCE="$PWD/Qwen-Audio-Jev"
-git -C "$JEV_SOURCE" switch --detach d9687862e5fd5af0074fb3c111358bda09b0f116
+git -C "$JEV_SOURCE" switch --detach b29dc0dc1175e23081a33db5d705192eaaba24f3
 torch_pin=$(python -c 'from importlib.metadata import version; print(version("torch"))')
 audio_pin=$(python -c 'from importlib.metadata import version; print(version("torchaudio"))')
 python -m pip install "torch==$torch_pin" "torchaudio==$audio_pin" \
@@ -65,7 +65,7 @@ python -c 'import os; from huggingface_hub import snapshot_download; snapshot_do
 
 ## 生成第一份判断
 
-继续使用上面的终端。示例使用[官方问题](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/d9687862e5fd5af0074fb3c111358bda09b0f116/examples/choice.json)以及同一仓库自带的 `examples/audios/choice.wav`，不用上传音频、打开麦克风或开通推理服务。依赖、源码和完整快照齐备后，这一步可以断网运行。
+继续使用上面的终端。示例使用[官方问题](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/b29dc0dc1175e23081a33db5d705192eaaba24f3/examples/choice.json)以及同一仓库自带的 `examples/audios/choice.wav`，不用上传音频、打开麦克风或开通推理服务。依赖、源码和完整快照齐备后，这一步可以断网运行。
 
 ```bash
 export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
@@ -78,16 +78,46 @@ python -c 'import json; r=json.load(open("decision.json")); print(r["decision"][
 
 同一份官方 Tiny 快照在 CPU（无可见 GPU）和单张 NVIDIA L20Z 上都返回了 `bass`。两次均在 x86-64 Linux 上断网运行，使用 Python 3.12.3、CUDA 构建的 PyTorch/TorchAudio 2.10.0 和 Transformers 5.3.0。本次只验证这段录音，不是准确率、速度或全新 CPU 软件包安装测试。
 
+## 加载一次模型，依次运行 Choice、Noul 和 Score
+
+可以先在线试用[说话人比对](https://huggingface.co/spaces/FunAudioLLM/qwen-audio-jev?demo=tiny-speakers)或[语音质量评分](https://huggingface.co/spaces/FunAudioLLM/qwen-audio-jev?demo=tiny-score)。想在本地同时试这两项和乐器分类，请在上面的 Tiny CPU 环境里运行以下命令。[三条请求](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/b29dc0dc1175e23081a33db5d705192eaaba24f3/examples/batch.jsonl)共用到仓库自带的四个 WAV 文件。
+
+```bash
+python - <<'PY'
+import json
+import os
+from pathlib import Path
+from funasr import AutoModel
+
+examples = Path(os.environ["JEV_SOURCE"]) / "examples"
+requests = [json.loads(line) for line in
+            (examples / "batch.jsonl").read_text(encoding="utf-8").splitlines()]
+model = AutoModel(model="Qwen-Audio-Jev", device="cpu",
+                  jev_checkpoint=os.environ["JEV_CHECKPOINT"],
+                  disable_update=True, disable_pbar=True)
+rows = model.generate(input=requests, key=["music", "pair", "quality"],
+                      batch_size=3, jev_base_dir=str(examples))
+answers = {row["key"]: row["decision"]["answers"] for row in rows}
+print(answers["music"]["instrument_family"]["choice"])
+print(answers["pair"]["same_speaker"]["noul"])
+print(answers["quality"]["speech_quality"]["mapped_score"])
+PY
+```
+
+一次 CPU 实测中，Tiny 选出的乐器是 `bass`，判断两段录音来自同一说话人的概率约为 0.997，语音质量约为 4.13 分。读取 1 到 5 分量表的结果请用 `mapped_score`，原始 `score` 使用 0 到 4 的索引。仅凭说话人匹配概率无法确认身份。
+
+使用上面固定的 SDK 时，`batch_size=3` 会让 `infer_batch` 在同一个子进程里按序处理三条请求。该进程只加载一次权重，处理完这一批后退出。第四条请求会启动新进程。默认批大小为 1，或旧版 SDK 没有 `infer_batch` 时，每条请求各启动一个进程。任何一条失败都会抛出异常，不返回部分结果，也不会自动重试。
+
 ## 接到应用里
 
-Choice 题如果需要候选说明，本指南固定的两个 SDK 版本都接受名称到描述的对象，例如 `"criteria": {"zither": "plucked", "bass": null}`。序列化时请保留这个顺序；按键名排序会把 `bass` 移到第一项。纯名称数组并不等价：解析器会把名称本身当作描述。[新版 Jev 的记录数组写法](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/c4ffe59b8062f13853d800922ea9d0415577a62b/docs/input-output.md)可以同时保留顺序和描述，但本指南的两个固定版本都会报 `Choice options must be distinct strings`。
+Choice 题如果需要候选说明，本指南固定的两个 SDK 版本都接受名称到描述的对象，例如 `"criteria": {"zither": "plucked", "bass": null}`。序列化时请保留这个顺序；按键名排序会把 `bass` 移到第一项。纯名称数组并不等价：解析器会把名称本身当作描述。[新版 Jev 的记录数组写法](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/c4ffe59b8062f13853d800922ea9d0415577a62b/docs/input-output.md)可以同时保留顺序和描述，上面的原生 SDK 支持这种写法。若要兼容下面固定的旧版 vLLM 示例，请用名称到描述的对象。
 
 CPU 推理时向 `AutoModel` 显式传入 `device="cpu"` 并使用 Tiny 快照。旧版 Jev 推理程序只支持单卡，需使用上面固定的源码修订。请求了不可用的 CUDA 设备不会自动改跑 CPU。两种设备的结果字段相同，概率值不保证逐位一致。
 
 - SDK：`AutoModel(model="Qwen-Audio-Jev", jev_checkpoint=本地快照路径, device="cuda:0", disable_update=True)`。大小两个版本用同一注册名，差别在快照。本文使用官方推理程序及其固定的 Transformers 5.3.0，不依赖 Transformers 原生集成 PR。完整模型的对应[权重版本](https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev/tree/b75807fcec42050ab711902df7d75e9ecf4c0f95)须另行获准下载。
 - `generate(input=request, key="instrument-demo", jev_base_dir=...)`：`request` 是字典而非音频 URL；示例中的 `audio` 是相对路径列表，基准是官方仓库的 `examples/`。只接受应用已获准读取的本地文件。用 `question_id` 取 `rows[0]["decision"]["answers"][question_id]`，不要读 ASR 的 `text`，也不要把模型答案当成操作授权。
-- 多选用 `choice`，二元判断用 `noul`，有序量表用 `score`；各自的[请求示例](https://github.com/QwenAudio/Qwen-Audio-Jev/tree/d9687862e5fd5af0074fb3c111358bda09b0f116/examples)定义选项和输出，不共用一个“置信度阈值”。仅 Tiny 支持文件上的逐步判断：每步 160 毫秒，末段不足一步须显式选择补齐。这不是实时麦克风服务。
-- 此 `AutoModel` 适配器对每个请求启动一个本地子进程；列表按顺序处理，不是常驻批量服务。生产应用应限制并发，并按请求保存成功或失败；列表中一项失败，不会返回之前各项的部分结果。不要把 Jev 配到语音转写 WebSocket 或 `/audio/transcriptions`。
+- 多选用 `choice`，二元判断用 `noul`，有序量表用 `score`；各自的[请求示例](https://github.com/QwenAudio/Qwen-Audio-Jev/tree/b29dc0dc1175e23081a33db5d705192eaaba24f3/examples)定义选项和输出，不共用一个“置信度阈值”。仅 Tiny 支持文件上的逐步判断：每步 160 毫秒，末段不足一步须显式选择补齐。这不是实时麦克风服务。
+- 生产应用应限制并发，并按请求保存成功或失败。不要把 Jev 配到语音转写 WebSocket 或 `/audio/transcriptions`。
 - 要把结果对应到业务任务，调用 `generate(input=[request_a, request_b], key=["job-a", "job-b"], jev_base_dir=...)`。每行的 `row["key"]` 对应同位置的业务编号，与内部的 `question_id` 无关。每条请求传一个非空字符串；数量不符会在启动第一个 worker 前报错。不传 `key` 会自动生成编号；只传一个字符串会让各行共用该编号，不适合区分任务。
 - 把 `decision.json` 写到**权重目录之外**的新路径。父目录须已存在、可写并支持硬链接（一般的 Linux 本地文件系统即可）。如果输出已存在、是悬空符号链接，或位于权重目录内，脚本会在推理前以状态码 2 退出。磁盘写满等写入错误不会留下一份只有半截的判断结果，也不会覆盖其他进程已写好的文件。
 - 运行时失败返回非零，不消费输出。遇到 CUDA 可见卡数量错误，请在启动 Python **前**只暴露一张卡；快照不全，请核查导出文件，不要由 Agent 自动下载。OOM 先释放自己占用的显存或缩短输入，同样参数不循环重试。需要排错时才设置私有 `jev_work_dir`，不要公开其中的音频、中间结果或日志。
