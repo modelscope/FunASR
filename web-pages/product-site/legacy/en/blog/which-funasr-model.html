@@ -18,7 +18,7 @@
 <link href="https://www.funasr.com/blog/which-funasr-model.html" hreflang="zh" rel="alternate"/>
 <link href="https://www.funasr.com/en/blog/which-funasr-model.html" hreflang="x-default" rel="alternate"/>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"Choosing a FunASR model starts with the result you need","description":"Distinguish text, subtitles and clipping; separate toolkits, models and runtimes; then write a selection brief covering language, output, timing and permissions.","datePublished":"2026-06-23","dateModified":"2026-11-19","author":{"@type":"Organization","name":"FunASR / Tongyi Lab"},"publisher":{"@type":"Organization","name":"FunASR","logo":{"@type":"ImageObject","url":"https://www.funasr.com/logo.png"}},"mainEntityOfPage":{"@type":"WebPage","@id":"https://www.funasr.com/en/blog/which-funasr-model.html"},"image":"https://www.funasr.com/logo.png"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"Choosing a FunASR model starts with the result you need","description":"Distinguish text, subtitles and clipping; separate toolkits, models and runtimes; then write a selection brief covering language, output, timing and permissions.","datePublished":"2026-06-23","dateModified":"2026-12-08","author":{"@type":"Organization","name":"FunASR / Tongyi Lab"},"publisher":{"@type":"Organization","name":"FunASR","logo":{"@type":"ImageObject","url":"https://www.funasr.com/logo.png"}},"mainEntityOfPage":{"@type":"WebPage","@id":"https://www.funasr.com/en/blog/which-funasr-model.html"},"image":"https://www.funasr.com/logo.png"}</script>
 <style>:root{--primary:#2563eb;--primary-dark:#1d4ed8;--bg:#fff;--surface:#f8fafc;--border:#e2e8f0;--text:#0f172a;--text-soft:#475569;--text-muted:#94a3b8;--radius:12px}
 *{margin:0;padding:0;box-sizing:border-box}
 body{font-family:'Inter',-apple-system,sans-serif;color:var(--text);line-height:1.7}
@@ -55,12 +55,17 @@ p code,li code{background:var(--surface);padding:2px 6px;border-radius:5px;font-
 footer{background:#0f172a;color:#94a3b8;padding:28px 0;text-align:center;font-size:0.8rem}
 footer a{color:#94a3b8}
 @media(max-width:900px){.nav-links{display:none}.nav .container{gap:16px}.nav-logo{margin-right:auto}table{table-layout:fixed;font-size:0.78rem}th,td{padding:8px 4px;overflow-wrap:anywhere}}
+@media(max-width:640px){
+  .legacy-page article table{min-width:0;table-layout:fixed}
+  .legacy-page article table :is(th,td){padding:8px 5px;overflow-wrap:anywhere}
+  .legacy-page article table th:first-child{width:24%}
+}
 </style>
 <style>article a{text-decoration:underline;text-underline-offset:0.15em}</style></head>
 <body>
 <nav class="nav"><div class="container"><a class="nav-logo" href="/en/">Fun<span>ASR</span></a><div class="nav-links"><a href="/en/#capabilities">Capabilities</a><a href="/en/#usage">How to Use</a><a href="/en/#benchmark">Benchmark</a><a href="/en/#demo">Demo</a><a href="https://modelscope.github.io/FunASR/" target="_blank">Docs</a><a href="/en/quickstart.html">Quickstart</a><a href="/en/models.html">Models</a><a href="/en/ecosystem.html">Ecosystem</a><a href="/en/blog/">Blog</a><a href="/en/vs-whisper.html">vs Whisper</a><a href="/en/donors.html">Donors</a></div><a href="https://www.funasr.com/blog/which-funasr-model.html" style="font-size:0.83rem;font-weight:500;color:var(--text-soft)">中文</a><a class="nav-btn" href="https://github.com/modelscope/FunASR" target="_blank">GitHub ★</a></div></nav>
 <article><div class="container"><h1>Choosing a FunASR model starts with the result you need</h1>
-<p class="post-meta">Published 2026-06-23 · Revised 2026-11-19 · Beginner selection guide</p>
+<p class="post-meta">Published 2026-06-23 · Revised 2026-12-08 · Beginner selection guide</p>
 <p class="lead" data-editorial="opening">You want to turn an interview into subtitles. Your search brings up FunASR, Fun-ASR, SenseVoice, Paraformer and FunClip, followed by PyTorch, ONNX and vLLM. Which one should you install? These names describe different layers: a toolkit, models, runtimes and an application. They are not interchangeable alternatives.</p>
 <p data-editorial="outcome">This article requires no installation. Its deliverable is a <strong>selection brief</strong>: what audio goes in, what result must come out, which processing path to try, and what remains to be verified. Define that task before following an installation guide.</p>
 <h2 id="deliverable">1. A transcript is not automatically a subtitle file</h2>
@@ -72,11 +77,12 @@ footer a{color:#94a3b8}
 <li><strong>Streaming results:</strong> partial text returned while audio is still arriving. File transcription support does not establish an equivalent streaming interface.</li>
 </ul>
 <p>Two other components often cause confusion. <strong>Voice activity detection (VAD)</strong> locates speech regions; it does not transcribe each word. A <strong>punctuation model</strong> helps divide text into sentences; a full stop is not a subtitle timestamp. Identify the required outputs before adding every available component.</p>
-<h2 id="ecosystem">2. Four projects, different responsibilities</h2>
+<h2 id="ecosystem">2. Which project does what?</h2>
 <table><thead><tr><th>Name</th><th>What it is</th><th>When to start here</th></tr></thead><tbody>
 <tr><td>FunASR</td><td>A speech toolkit with runtime and service code. Its Python package is named funasr.</td><td>Combine recognition, VAD, punctuation or speaker processing in your program, or find a deployment entry point.</td></tr>
 <tr><td>Fun-ASR</td><td>A model family and model-side integrations. Nano and MLT-Nano are separate checkpoints: model weights and companion files that must be selected separately.</td><td>Check their language scope, weight formats and matching inference interfaces.</td></tr>
 <tr><td>SenseVoice</td><td>A speech understanding model family. This article discusses SenseVoiceSmall specifically.</td><td>Consider transcription plus its language, emotion and audio-event tags.</td></tr>
+<tr><td>Qwen-Audio-Jev / Jev-Tiny</td><td>Audio decision models for questions with a defined answer format.</td><td>Choose a label from a supplied list rather than transcribe what was said.</td></tr>
 <tr><td>FunClip</td><td>An application for audiovisual transcription, subtitles and clipping.</td><td>Start with a clipping workflow rather than build the whole interface yourself.</td></tr>
 </tbody></table>
 <p><code>pip install funasr</code> installs software, not every model's weights. <strong>Weights</strong> contain the parameters learned by a model. A <strong>runtime</strong> loads those files and performs computation. Different weight formats may represent related models, but they are not freely interchangeable. An HTTP service adds another layer to receive requests, invoke inference and return results.</p>
@@ -99,6 +105,9 @@ footer a{color:#94a3b8}
 <h3>Evaluating Fun-ASR: choose the checkpoint before the loader</h3>
 <p>Base Fun-ASR-Nano and the 31-language Fun-ASR-MLT-Nano are different checkpoints. Base Nano's documentation covers Chinese, English and Japanese, plus the documented Chinese dialects and regional accents. Do not transfer MLT-Nano's language scope to base Nano.</p>
 <p>Distinguish original FunASR weights, the native Transformers <code>-hf</code> export, GGUF files and native vLLM artifacts. CPU, CUDA, native Transformers and vLLM paths have their own loading and dependency requirements. Changing one <code>model</code> string does not establish a successful migration, and measurements or features from one path do not automatically carry over to another.</p>
+<h3>A label rather than a transcript: consider Jev</h3>
+<p>Suppose a music clip has no lyrics. A transcript will not tell your catalogue whether to file it under bass or guitar. With Jev, supply a question and candidate instrument names, then read the selected name in <code>choice</code>. The model must choose from your list: a returned name is not proof the instrument is present. For subtitles or word timings, stay on a transcription path.</p>
+<p>The <a href="https://github.com/modelscope/FunASR/blob/295ffdac2e4e91f3d4db9134b7de645ca7068a8b/examples/qwen_audio_jev/README.md">Jev-Tiny instrument tutorial</a> takes one official recording through to <code>decision.json</code>. It uses the FunASR source adapter, the official Jev SDK and separate model weights. The released <code>funasr==1.4.29</code> package alone does not contain that adapter.</p>
 <h3>Working with video: start from the FunClip application workflow</h3>
 <p>If the deliverable is subtitles or edited clips, inspect the FunClip workflow first, then check the recognition backend it actually uses. Export support at the application level does not mean every backend provides identical timestamps or speaker information. Before enabling external language-model-assisted clipping, establish which data will be sent, which service receives it and whether it charges for usage.</p>
 <h2 id="selection-brief">5. Produce a brief that guides the next step</h2>

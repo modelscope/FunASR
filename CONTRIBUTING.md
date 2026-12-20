@@ -4,18 +4,25 @@ Thanks for helping improve FunASR. We especially welcome contributions that make
 
 ## Repository scope
 
-FunASR spans four repositories. Before opening an issue or PR, check which repo owns the area you are working on:
+FunASR integrates models maintained across several repositories. Before opening an issue or PR, check which repo owns the area you are working on:
 
 | Repository | Owns |
 |---|---|
 | `modelscope/FunASR` | Toolkit, inference pipelines, deployment services, `funasr` PyPI package |
 | `QwenAudio/Fun-ASR` | Fun-ASR-Nano / MLT model family, checkpoints, model cards, benchmarks, model-level integrations (Transformers, vLLM, GGUF) |
+| [`QwenAudio/Qwen-Audio-Jev`](https://github.com/QwenAudio/Qwen-Audio-Jev) | Jev and Jev-Tiny models, checkpoints and decision protocol; the FunASR SDK adapter lives here |
 | `QwenAudio/SenseVoice` | SenseVoice model: ASR + emotion + audio events |
 | `modelscope/FunClip` | Video transcription, subtitles, Gradio UI |
 
 **Quick test:** does the problem persist with a different model? If yes, it belongs in `modelscope/FunASR`. If it only affects one model, file it in that model's repo.
 
 Full details: [Repository roles & roadmap](./docs/repository_roles.md) ([中文](./docs/repository_roles_zh.md))
+
+## Introducing a model or major capability
+
+Put a new model in the task guide and Model Zoo, with its intended output, checkpoint choices and one runnable example. List weights only in catalogs where they are available. Keep the four homepages in sync.
+
+What's new is for changes to what a user can do. Keep at most three short highlights; rotate them as larger features land. A patch release, install command, artifact list or test receipt belongs in the installation guide or [GitHub Releases](https://github.com/modelscope/FunASR/releases), not in a highlight or its continuation lines.
 
 ## Find a task
 

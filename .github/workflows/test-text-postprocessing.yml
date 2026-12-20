@@ -12,6 +12,7 @@ on:
       - "tests/test_postprocess_hotwords.py"
       - "tests/test_rich_transcription_postprocess.py"
       - "tests/test_sentence_postprocess_timestamps.py"
+      - "tests/test_sentencepiece_postprocess.py"
       - ".github/workflows/test-text-postprocessing.yml"
   push:
     branches: [main]
@@ -25,6 +26,7 @@ on:
       - "tests/test_postprocess_hotwords.py"
       - "tests/test_rich_transcription_postprocess.py"
       - "tests/test_sentence_postprocess_timestamps.py"
+      - "tests/test_sentencepiece_postprocess.py"
       - ".github/workflows/test-text-postprocessing.yml"
 
 permissions:
@@ -60,6 +62,7 @@ jobs:
             tests/test_postprocess_hotwords.py \
             tests/test_rich_transcription_postprocess.py \
             tests/test_sentence_postprocess_timestamps.py \
+            tests/test_sentencepiece_postprocess.py \
             --junitxml=text-postprocessing-results.xml
       - uses: actions/upload-artifact@v4
         if: always()

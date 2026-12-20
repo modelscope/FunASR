@@ -188,45 +188,38 @@ print(text)
 未完了
 
 ### エクスポートとテスト
-<details><summary>ONNXとLibtorchのエクスポート</summary>
+<details><summary>CPU で ONNX と LibTorch を実行する</summary>
+
+新しい Python 3.12 環境を使い、FunASR リポジトリのルートでどちらかのデモを実行します。初回実行時に必要なファイルをダウンロードします。
+どちらも同じ英語の音声を文字起こしします。
 
 #### ONNX
-```python
-# pip3 install -U funasr funasr-onnx
-from pathlib import Path
-from funasr_onnx import SenseVoiceSmall
-from funasr_onnx.utils.postprocess_utils import rich_transcription_postprocess
 
-
-model_dir = "iic/SenseVoiceSmall"
-
-model = SenseVoiceSmall(model_dir, batch_size=10, quantize=True)
-
-# inference
-wav_or_scp = ["{}/.cache/modelscope/hub/{}/example/en.mp3".format(Path.home(), model_dir)]
-
-res = model(wav_or_scp, language="auto", use_itn=True)
-print([rich_transcription_postprocess(i) for i in res])
+```bash
+python -m pip install funasr-onnx==0.4.12 "modelscope>=1.38.1"
+python examples/industrial_data_pretraining/sense_voice/demo_onnx.py
 ```
-備考：ONNXモデルは元のモデルディレクトリにエクスポートされます。
 
-#### Libtorch
-```python
-from pathlib import Path
-from funasr_torch import SenseVoiceSmall
-from funasr_torch.utils.postprocess_utils import rich_transcription_postprocess
+[demo_onnx.py](./demo_onnx.py) は `quantize=True` を指定し、
+[`iic/SenseVoiceSmall-onnx`](https://modelscope.cn/models/iic/SenseVoiceSmall-onnx)
+から約 241 MB の量子化済みモデルを読み込みます。`iic/SenseVoiceSmall` からは
+トークナイザーとサンプル音声だけを取得します。PyTorch のインストールやローカルでのエクスポートは不要です。一時コピー用に約 241 MB の空き容量が必要です。
 
+#### LibTorch
 
-model_dir = "iic/SenseVoiceSmall"
-
-model = SenseVoiceSmall(model_dir, batch_size=10, device="cuda:0")
-
-wav_or_scp = ["{}/.cache/modelscope/hub/{}/example/en.mp3".format(Path.home(), model_dir)]
-
-res = model(wav_or_scp, language="auto", use_itn=True)
-print([rich_transcription_postprocess(i) for i in res])
+```bash
+python -m pip install torch==2.12.1 torchaudio==2.11.1 funasr==1.4.29 funasr-torch==0.1.7 modelscope==1.38.1 "numpy<2"
+python examples/industrial_data_pretraining/sense_voice/demo_libtorch.py
 ```
-備考：Libtorchモデルは元のモデルディレクトリにエクスポートされます。
+
+[demo_libtorch.py](./demo_libtorch.py) は初回実行時に `iic/SenseVoiceSmall` をダウンロードし、
+モデルのディレクトリに `model.torchscript` を書き出します。
+書き込み権限と、出力ファイル用に約 940 MB の空き容量が必要です。
+
+出力に `50 pieces of gold.` が含まれることを確認してください。
+両方のランタイムで数字の表記と句読点を制御するには `textnorm="withitn"` を使います。
+`textnorm="woitn"` に変更すると、この音声では `fifty pieces of gold` になります。
+上の `AutoModel.generate` の例では `use_itn` を使います。
 
 </details>
 

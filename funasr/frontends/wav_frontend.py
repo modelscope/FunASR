@@ -173,7 +173,7 @@ class WavFrontend(nn.Module):
             mat = kaldi.fbank(
                 waveform,
                 num_mel_bins=self.n_mels,
-                frame_length=min(self.frame_length,waveform_length/self.fs*1000),
+                frame_length=min(self.frame_length, waveform_length / self.fs * 1000),
                 frame_shift=self.frame_shift,
                 dither=self.dither,
                 energy_floor=0.0,
@@ -212,17 +212,19 @@ class WavFrontend(nn.Module):
         for i in range(batch_size):
             waveform_length = input_lengths[i]
             waveform = input[i][:waveform_length]
-            waveform = waveform * (1 << 15)
+            if self.upsacle_samples:
+                waveform = waveform * (1 << 15)
             waveform = waveform.unsqueeze(0)
             mat = kaldi.fbank(
                 waveform,
                 num_mel_bins=self.n_mels,
-                frame_length=self.frame_length,
+                frame_length=min(self.frame_length, waveform_length / self.fs * 1000),
                 frame_shift=self.frame_shift,
                 dither=self.dither,
                 energy_floor=0.0,
                 window_type=self.window,
                 sample_frequency=self.fs,
+                snip_edges=self.snip_edges,
             )
 
             feat_length = mat.size(0)

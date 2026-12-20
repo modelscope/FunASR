@@ -43,6 +43,7 @@ Switch to Paraformer when your workload is Mandarin-only and you want character-
 
 | Need | Start with | Why | Next doc |
 |---|---|---|---|
+| Answer a predefined question about a clip | Qwen-Audio-Jev-Tiny or Jev | Returns a choice, binary judgment or rubric score | [Deploy Jev-Tiny on CPU](https://www.funasr.com/en/deploy/qwen-audio-jev.html) · [Single request with the local SDK](../examples/qwen_audio_jev/README.md) · [Batch requests with vLLM](../examples/qwen_audio_jev/README.md#jev-vllm) |
 | Fast multilingual private transcription | SenseVoice-Small | Strong default with ASR, emotion tags, audio event tags, and CPU viability. | [README quick start](../README.md#quick-start) |
 | Mandarin production ASR | Paraformer-Large | Mature Chinese ASR path with VAD and punctuation. | [Tutorial](./tutorial/README.md) |
 | English-only route in the OpenAI API example | `paraformer-en` alias | Smaller English route for API compatibility checks. | [OpenAI API example](../examples/openai_api/) |

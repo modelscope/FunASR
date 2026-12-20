@@ -51,8 +51,7 @@ def test_timestamp_sentence_en_preserves_normal_sentence_output():
 def test_timestamp_sentence_en_missing_trailing_timestamp_matches_zh_fallback():
     # timestamp_postprocessed is one entry shorter than punc_id_list/text_postprocessed,
     # the mismatch the function itself warns about. The second sentence ("bar.") has no
-    # timestamp for its only word, so its start must be reported as unknown (None),
-    # not silently reused from the previous, unrelated sentence.
+    # timestamp for its only word, so both boundaries must be unknown.
     punc_id_list = [1, 3, 3]
     timestamp_postprocessed = [[0, 100], [100, 200]]
     text_postprocessed = "hello world bar"
@@ -60,8 +59,10 @@ def test_timestamp_sentence_en_missing_trailing_timestamp_matches_zh_fallback():
     en_result = timestamp_sentence_en(punc_id_list, timestamp_postprocessed, text_postprocessed)
     zh_result = timestamp_sentence(punc_id_list, timestamp_postprocessed, text_postprocessed)
 
-    assert en_result[1]["start"] is None
-    assert en_result[1]["start"] == zh_result[1]["start"]
+    for result in (en_result, zh_result):
+        assert result[0]["end"] == 200
+        assert result[1]["start"] is None
+        assert result[1]["end"] is None
 
 
 def test_timestamp_sentence_does_not_prefix_latin_text_with_a_space():
@@ -169,3 +170,43 @@ def test_ts_prediction_times_every_token_when_last_frame_owes_fires(alphas, toke
 
     assert timestamp == expected
     assert sentence_postprocess(list(tokens), timestamp)[1] == expected
+
+
+def test_ts_prediction_eos_only_returns_empty():
+    alphas = torch.tensor([0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
+    peaks = alphas.clone()
+
+    res_txt, timestamp = ts_prediction_lfr6_standard(alphas, peaks, ["</s>"])
+
+    assert res_txt == ""
+    assert timestamp == []
+
+
+def test_ts_prediction_does_not_mutate_input_alphas():
+    alphas = torch.tensor([0.1, 0.2, 0.3, 0.4])
+    expected_alphas = alphas.clone()
+    peaks = torch.zeros_like(alphas)
+
+    ts_prediction_lfr6_standard(alphas, peaks, ["你", "好"])
+
+    assert torch.equal(alphas, expected_alphas)
+
+
+def test_ts_prediction_handles_zero_sum_alphas():
+    alphas = torch.zeros(6)
+    peaks = torch.zeros(6)
+
+    _, timestamp = ts_prediction_lfr6_standard(alphas, peaks, ["你", "好"])
+
+    assert timestamp == [[0, 60], [60, 120]]
+
+
+def test_ts_prediction_caps_excess_cif_fires():
+    # With threshold = 1.0 - 1e-4, scaling alphas to sum to 10001 yields 10002
+    # fires (10001 / 0.9999 > 10002), exceeding len(char_list) + 1.
+    alphas = torch.ones(10002)
+    peaks = torch.zeros(10002)
+
+    _, timestamp = ts_prediction_lfr6_standard(alphas, peaks, ["a"] * 10000)
+
+    assert len(timestamp) == 10000

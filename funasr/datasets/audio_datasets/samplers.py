@@ -47,7 +47,47 @@ def CustomDistributedBatchSampler_fn(dataset, **kwargs):
     return dataloader_args
 
 
-class CustomDistributedBatchSampler(Sampler):
+class _FixedExampleSampler(Sampler):
+    def _prepare_example_pool(self):
+        # All ranks must pad or truncate the same eligible examples before sharding.
+        self._eligible = None
+        count = len(self.dataset)
+        if self.max_token_length is not None:
+            self._eligible = [
+                i for i in range(count)
+                if self.dataset.get_source_len(i) / self.length_scale_source <= self.max_token_length
+            ]
+            count = len(self._eligible)
+        global_batch = self.batch_size * self.num_replicas
+        batches = count // global_batch if self.drop_last else (count + global_batch - 1) // global_batch
+        self.total_size = batches * global_batch
+        self.num_samples = batches * self.batch_size
+
+    def _rank_indices(self):
+        count = len(self.dataset) if self._eligible is None else len(self._eligible)
+        if self.shuffle:
+            generator = torch.Generator().manual_seed(self.epoch)
+            indices = torch.randperm(count, generator=generator).tolist()
+            if self._eligible is not None:
+                indices = [self._eligible[i] for i in indices]
+        else:
+            indices = list(range(count)) if self._eligible is None else self._eligible.copy()
+
+        padding = self.total_size - count
+        if padding < 0:
+            del indices[self.total_size:]
+        elif padding > 0:
+            repeats, remainder = divmod(padding, count)
+            indices += indices * repeats + indices[:remainder]
+        return indices[self.rank::self.num_replicas]
+
+    def set_epoch(self, epoch):
+        if self.max_token_length is not None and epoch != self.epoch:
+            self._prepare_example_pool()
+        self.epoch = epoch
+
+
+class CustomDistributedBatchSampler(_FixedExampleSampler):
     def __init__(
         self,
         dataset,
@@ -85,53 +125,13 @@ class CustomDistributedBatchSampler(Sampler):
         self.is_training = is_training
         self.shuffle = shuffle and is_training
         self.drop_last = drop_last
-        # self.total_size = len(dataset)
-        if self.drop_last:
-            self.total_size = (len(self.dataset) // (batch_size * num_replicas)) * (
-                batch_size * num_replicas
-            )
-        else:
-            self.total_size = math.ceil(len(self.dataset) / (batch_size * num_replicas)) * (
-                batch_size * num_replicas
-            )
-        self.num_samples = int(self.total_size // self.num_replicas)
         self.epoch = 0
         self.max_token_length = kwargs.get("max_token_length", None)
         self.length_scale_source = kwargs.get("length_scale_source", 1.0)
+        self._prepare_example_pool()
 
     def __iter__(self):
-        # Generate a list of indices
-        """Internal: iter  ."""
-        if self.shuffle:
-            g = torch.Generator()
-            g.manual_seed(self.epoch)
-            indices = torch.randperm(len(self.dataset), generator=g).tolist()
-        else:
-            indices = list(range(len(self.dataset)))
-
-        # Add extra samples to make it evenly divisible
-        padding_size = self.total_size - len(indices)
-        if padding_size <= len(indices):
-            indices += indices[:padding_size]
-        else:
-            indices += (
-                indices * (padding_size // len(indices)) + indices[: padding_size % len(indices)]
-            )
-
-        assert len(indices) == self.total_size
-
-        # Subsample
-        indices = indices[self.rank : self.total_size : self.num_replicas]
-        assert len(indices) == self.num_samples
-
-        # Filter out indices with length greater than the max length, if provided
-        if self.max_token_length is not None:
-            filtered_indices = []
-            for idx in indices:
-                source_len = self.dataset.get_source_len(idx) / self.length_scale_source
-                if source_len <= self.max_token_length:
-                    filtered_indices.append(idx)
-            indices = filtered_indices
+        indices = self._rank_indices()
 
         # Now that we have only the indices for this replica, chunk them into batches
         batches = [
@@ -139,7 +139,7 @@ class CustomDistributedBatchSampler(Sampler):
         ]
 
         # Drop the last batch if it's not full and drop_last is True
-        if self.drop_last and len(batches[-1]) != self.batch_size:
+        if self.drop_last and batches and len(batches[-1]) != self.batch_size:
             batches = batches[:-1]
 
         return iter(batches)
@@ -149,16 +149,8 @@ class CustomDistributedBatchSampler(Sampler):
         """Internal: len  ."""
         return self.num_samples // self.batch_size
 
-    def set_epoch(self, epoch):
-        """Set epoch.
-        
-            Args:
-                epoch: TODO.
-            """
-        self.epoch = epoch
 
-
-class CustomDistributedBufferBatchSampler(Sampler):
+class CustomDistributedBufferBatchSampler(_FixedExampleSampler):
     def __init__(
         self,
         dataset,
@@ -198,54 +190,14 @@ class CustomDistributedBufferBatchSampler(Sampler):
         self.is_training = is_training
         self.shuffle = shuffle and is_training
         self.drop_last = drop_last
-        # self.total_size = len(dataset)
-        if self.drop_last:
-            self.total_size = (len(self.dataset) // (batch_size * num_replicas)) * (
-                batch_size * num_replicas
-            )
-        else:
-            self.total_size = math.ceil(len(self.dataset) / (batch_size * num_replicas)) * (
-                batch_size * num_replicas
-            )
-        self.num_samples = int(self.total_size // self.num_replicas)
         self.epoch = 0
         self.max_token_length = kwargs.get("max_token_length", None)
         self.length_scale_source = kwargs.get("length_scale_source", 1.0)
+        self._prepare_example_pool()
         self.sort_size = sort_size
 
     def __iter__(self):
-        # Generate a list of indices
-        """Internal: iter  ."""
-        if self.shuffle:
-            g = torch.Generator()
-            g.manual_seed(self.epoch)
-            indices = torch.randperm(len(self.dataset), generator=g).tolist()
-        else:
-            indices = list(range(len(self.dataset)))
-
-        # Add extra samples to make it evenly divisible
-        padding_size = self.total_size - len(indices)
-        if padding_size <= len(indices):
-            indices += indices[:padding_size]
-        else:
-            indices += (
-                indices * (padding_size // len(indices)) + indices[: padding_size % len(indices)]
-            )
-
-        assert len(indices) == self.total_size
-
-        # Subsample
-        indices = indices[self.rank : self.total_size : self.num_replicas]
-        assert len(indices) == self.num_samples
-
-        # Filter out indices with length greater than the max length, if provided
-        if self.max_token_length is not None:
-            filtered_indices = []
-            for idx in indices:
-                source_len = self.dataset.get_source_len(idx) / self.length_scale_source
-                if source_len <= self.max_token_length:
-                    filtered_indices.append(idx)
-            indices = filtered_indices
+        indices = self._rank_indices()
 
         # Buffer sorting logic
         sorted_batches = []
@@ -284,14 +236,6 @@ class CustomDistributedBufferBatchSampler(Sampler):
 
         """Internal: len  ."""
         return self.num_samples // self.batch_size
-
-    def set_epoch(self, epoch):
-        """Set epoch.
-        
-            Args:
-                epoch: TODO.
-            """
-        self.epoch = epoch
 
 
 class CustomDistributedDynamicBatchSampler(DistributedSampler):
@@ -369,7 +313,8 @@ class CustomDistributedDynamicBatchSampler(DistributedSampler):
                     max_len_in_batch = sample_length
                     # current_batch_length = max_len_in_batch * len(batch)
             else:
-                batches.append(batch)
+                if batch:
+                    batches.append(batch)
                 batch = [idx]
                 max_len_in_batch = sample_length
                 # current_batch_length = max_len_in_batch
@@ -494,7 +439,8 @@ class CustomDistributedBufferDynamicBatchSampler(DistributedSampler):
                     max_len_in_batch = max(max_len_in_batch, sample_length)
                     count += 1
                 else:
-                    buffer_batches.append(batch)
+                    if batch:
+                        buffer_batches.append(batch)
                     batch = [idx]
                     max_len_in_batch = sample_length
                     count = 1

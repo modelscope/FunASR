@@ -1,5 +1,27 @@
 # Libtorch-python
 
+## Transcribe the SenseVoice sample on CPU
+
+Run from the FunASR repository root in a fresh Python 3.12 environment.
+
+```bash
+python -m pip install torch==2.12.1 torchaudio==2.11.1 funasr==1.4.29 funasr-torch==0.1.7 modelscope==1.38.1 "numpy<2"
+python runtime/python/libtorch/demo_sensevoice_small.py
+```
+
+The first run downloads the checkpoint and writes `model.torchscript` to the model
+directory. Allow about 940 MB of extra space. Use the PyTorch version above for
+TorchScript export.
+
+Look for `50 pieces of gold.` in the English transcript. Use `textnorm="withitn"`
+for number formatting and punctuation with the package version above. With
+`textnorm="woitn"`, the same clip ends in `fifty pieces of gold`.
+
+The source wrapper also accepts `use_itn=True` when `textnorm` is omitted.
+An explicit `textnorm` takes priority. When both options are omitted the wrapper
+uses `woitn`. To mix settings within one batch, use the source wrapper and provide
+one tag per recording in input order or a single tag for the entire batch.
+
 ## Version 0.1.7
 
 This standalone Torch runtime release includes the already-merged fixes for

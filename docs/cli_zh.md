@@ -57,14 +57,19 @@ funasr --version
 funasr audio.wav -f text -o ./transcripts
 ```
 
-未指定 `-o` 时，CLI 将结果打印到标准输出。`--verbose` 将 CLI 的加载与计时信息写到
-标准错误；模型或依赖仍可能向标准输出打印日志。需要独立结果载荷的自动化应使用输出文件。
+未指定 `-o` 时，CLI 将转写结果写到标准输出，模型加载和转写期间的 Python 诊断信息
+写到标准错误。`--verbose` 会在标准错误中补充加载与计时信息。用管道处理结果时，
+请保持这两个输出流分离。
+
+下面的管道示例适用于最新源码。如果 FunASR 1.4.29 在 JSON 前打印版本号，
+请使用下方带 `-o` 的命令，再读取生成的文件。
 
 <span id="json"></span>
 
 ### 结构化结果
 
 ```bash
+funasr audio.wav --timestamps -f json | jq -r '.text'
 funasr audio.wav --timestamps -f json -o ./results
 jq '.text' ./results/audio.json
 ```
@@ -119,7 +124,9 @@ funasr ./*.wav -f srt -o ./subs
 上一次运行的结果，即使输入来自不同目录。
 
 不指定 `-o` 时，多份 JSON 会作为独立的多行对象逐个打印，**不是 JSON 数组或 JSONL**。
-遇到不存在的文件会以退出码 1 停止，之前写出的文件保留。CLI 没有断点续跑或事务式批处理选项。
+
+CLI 在加载模型前检查所有输入路径。若有路径不存在或指向目录，CLI 会以退出码 1 停止，
+本批次不会写出任何结果文件。CLI 没有断点续跑或事务式批处理选项。
 
 <span id="srt"></span>
 
@@ -180,8 +187,7 @@ SRT 分组会遵守已有的说话人边界，但 CLI 的纯文本、SRT、TSV �
   或后端选择参数。
 - `moss-transcribe-diarize` **不是 CLI 模型选项**。请按 [MOSS 指南](moss_transcribe_diarize_zh.md)
   使用独立的 `AutoModel` 适配器或 `funasr-server` 路径，并遵守其依赖与限制；不要将它传给 `--model`。
-- 模型加载先于逐文件存在性检查，错误输入也可能触发加载或下载。推理或依赖异常不会被
-  转成稳定的 JSON 错误对象。
+- 路径检查不验证音频能否解码。推理或依赖异常不会被转成稳定的 JSON 错误对象。
 - 速度、内存、语言覆盖、对齐和说话人质量依赖检查点、硬件、环境和音频。本指南不作速度
   或生产容量承诺。
 

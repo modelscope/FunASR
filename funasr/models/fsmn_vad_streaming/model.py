@@ -1018,7 +1018,11 @@ class FsmnVADStreaming(nn.Module):
         # The schedule is looked up per frame in DetectOneFrame from the current segment's duration.
         if "stats" in cache:
             cache["stats"].silence_schedule = silence_schedule if dynamic_silence else None
-            if dynamic_silence:
+            # 0.5 is only the dynamic default; an explicit speech_noise_thres wins.
+            speech_noise_thres = kwargs.get("speech_noise_thres")
+            if speech_noise_thres is not None:
+                cache["stats"].speech_noise_thres = speech_noise_thres
+            elif dynamic_silence:
                 cache["stats"].speech_noise_thres = 0.5
         frontend_inference_kwargs = {}
         if getattr(frontend, "supports_aligned_waveforms", False):

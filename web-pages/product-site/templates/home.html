@@ -50,6 +50,18 @@
       <img src="{{ assets['lucide/arrow-right.svg'] }}" alt="">
     </a>
   </div>
+  <div class="jev-guides" data-jev-guides>
+    <div>
+      <h3><a class="text-link" href="https://github.com/QwenAudio/Qwen-Audio-Jev">Qwen-Audio-Jev <img src="{{ assets['lucide/arrow-right.svg'] }}" alt=""></a></h3>
+      <p>{{ '给录音分类或评分。已有转写稿？按音质找出值得重听的片段。' if language == 'zh' else 'Classify or rate audio. Already have a transcript? Find the clips worth replaying.' }}</p>
+    </div>
+    <div class="jev-guide-links">
+      <a href="{{ '/docs/qwen-audio-jev.html' if language == 'zh' else '/en/docs/qwen-audio-jev.html' }}">{{ '识别乐器' if language == 'zh' else 'Identify an instrument' }}</a>
+      <a href="{{ '/deploy/qwen-audio-jev.html' if language == 'zh' else '/en/deploy/qwen-audio-jev.html' }}">{{ '本地部署 Jev' if language == 'zh' else 'Deploy Jev locally' }}</a>
+      <a href="{{ '/docs/qwen-audio-jev-finetuning.html' if language == 'zh' else '/en/docs/qwen-audio-jev-finetuning.html' }}">{{ '用自己的录音微调' if language == 'zh' else 'Fine-tune on your audio' }}</a>
+      <a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/9e2d72772d6bd57ae703ff9b9c13c3a21a6fdecb/docs/transcript-review.md{{ '#中文指南' if language == 'zh' else '' }}">{{ '按音质复听 · GitHub' if language == 'zh' else 'Review clips · GitHub' }}</a>
+    </div>
+  </div>
 </section>
 
 <section class="section knowledge-entry" data-section="documentation">
@@ -69,6 +81,7 @@
     <h2>{{ '在你的硬件上，找到合适的运行时。' if language == 'zh' else 'A runtime that fits your hardware.' }}</h2>
     <p>{{ '从本地 CPU 到 GPU 集群，每条路径都有安装步骤、测试记录和已知限制。' if language == 'zh' else 'From a local CPU to GPU infrastructure, with setup steps, test records, and known limitations.' }}</p>
   </div>
+  <p class="selector-alternative">{{ '需要分类或评分？' if language == 'zh' else 'Classifying or scoring clips?' }} <a class="text-link" href="{{ '/deploy/qwen-audio-jev.html' if language == 'zh' else '/en/deploy/qwen-audio-jev.html' }}">{{ '使用 Qwen-Audio-Jev' if language == 'zh' else 'Deploy Qwen-Audio-Jev' }} &rarr;</a></p>
   <form class="selector" data-deployment-selector>
     <fieldset>
       <legend>{{ '工作负载' if language == 'zh' else 'Workload' }}</legend>

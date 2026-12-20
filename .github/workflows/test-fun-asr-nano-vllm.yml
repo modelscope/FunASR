@@ -58,6 +58,7 @@ jobs:
             tests/test_fun_asr_nano_missing_ctc_weights.py \
             tests/test_fun_asr_nano_openai_response.py \
             tests/test_fun_asr_nano_repetition_penalty.py \
+            tests/test_fun_asr_nano_streaming_repetition_trim.py \
             tests/test_fun_asr_nano_vllm_dtype.py \
             tests/test_glm_asr_vllm_dedup_keys.py \
             tests/test_glm_asr_vllm_dtype.py \

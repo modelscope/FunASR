@@ -1,10 +1,14 @@
 """Keep legacy HTTP articles consistent with the maintained packaged API."""
 
 import ast
+import hashlib
 import json
+import os
 import re
 import shlex
+import subprocess
 import sys
+import venv
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
@@ -63,7 +67,10 @@ def visible_text(node):
 def startup_commands(soup):
     commands = []
     for pre in soup.select("article pre"):
-        for line in pre.get_text().replace("\\\n", " ").splitlines():
+        source = pre.get_text().replace("\\\n", " ")
+        # The operator block contains a Python -c argument quoted across lines.
+        fragments = [source] if pre.get("data-command") == "guarded-start" else source.splitlines()
+        for line in fragments:
             lexer = shlex.shlex(line, posix=True, punctuation_chars=";&|()")
             lexer.whitespace_split = True
             tokens = list(lexer)
@@ -89,6 +96,12 @@ def assert_loopback(command):
         elif argument.startswith("--host="):
             hosts.append(argument.partition("=")[2])
     assert hosts == ["127.0.0.1"], command
+
+
+def test_startup_parser_handles_a_quoted_program_name():
+    soup = BeautifulSoup("""<article><pre>funasr'-server' --host 127.0.0.1</pre></article>""",
+                         "html.parser")
+    assert startup_commands(soup)[0][1] == ["funasr-server", "--host", "127.0.0.1"]
 
 
 def prose_and_metadata(soup):
@@ -283,6 +296,10 @@ def test_packaged_prerequisites_are_verified_before_startup(site_tree, prefix, s
     order = {id(node): index for index, node in enumerate(soup.find_all(True))}
     first_start = startup_commands(soup)[0][0]
     assert order[id(section)] < order[id(first_start)]
+    if slug == SLUGS[0]:
+        assert section.select_one('pre[data-command="guarded-start"]') is first_start
+        assert "1.4.15" in text
+        return  # The executable contract below covers this article's single guarded command.
     for pre in section.select("pre"):
         assert order[id(pre)] < order[id(first_start)]
     release = "1.4.15"
@@ -296,6 +313,67 @@ def test_packaged_prerequisites_are_verified_before_startup(site_tree, prefix, s
         "Check installed distribution metadata against the documented release, not a print or literal"
     )
     assert release in text, text
+
+
+@pytest.fixture(scope="module")
+def packaged_env(tmp_path_factory):
+    env = tmp_path_factory.mktemp("operator") / "prepared venv"
+    venv.EnvBuilder(with_pip=True).create(env)
+    launcher = env / "bin/funasr-server"
+    launcher.write_text('#!/bin/sh\nprintf "%s\\n" "$@" > "$START_RECORD"\n')
+    launcher.chmod(0o700)
+    return env
+
+
+@pytest.mark.parametrize("prefix", ["", "en/"])
+@pytest.mark.skipif(os.name != "posix", reason="the server operator recipe requires a POSIX shell")
+@pytest.mark.parametrize("case", ["inactive", "missing", "wrong", "optimized-wrong", "broken-dep", "ready"])
+def test_documented_operator_stops_before_launch(site_tree, prefix, case, packaged_env, tmp_path):
+    soup = read_page(site_tree, prefix, SLUGS[0])
+    starts = soup.select('article pre[data-command="guarded-start"]')
+    assert len(starts) == 1
+    script = starts[0].get_text()
+    # Execute only the reviewed snippet, not arbitrary commands from an edited article.
+    assert hashlib.sha256(script.encode()).hexdigest() == (
+        "cfd8b8ca14fadcea01c86d4738cfd290b5339b92a332dc9389013115035b9ca3"
+    )
+    record = tmp_path / "started"
+    child = {
+        "HOME": str(tmp_path), "PATH": str(packaged_env / "bin") + os.pathsep + os.defpath,
+        "VIRTUAL_ENV": str(packaged_env), "PYTHONPATH": str(tmp_path),
+        "PIP_NO_INDEX": "1", "PIP_CONFIG_FILE": os.devnull, "PIP_DISABLE_PIP_VERSION_CHECK": "1",
+        "START_RECORD": str(record),
+    }
+    if case == "inactive":
+        del child["VIRTUAL_ENV"]
+    if case == "optimized-wrong":
+        child["PYTHONOPTIMIZE"] = "1"
+    if case != "missing":
+        version = "1.4.14" if "wrong" in case else "1.4.15"
+        dist = tmp_path / f"funasr-{version}.dist-info"
+        dist.mkdir()
+        (dist / "METADATA").write_text(
+            f"Metadata-Version: 2.1\nName: funasr\nVersion: {version}\n"
+            + ("Requires-Dist: missing-article-fixture-xyz\n" if case == "broken-dep" else "")
+        )
+    run = subprocess.run(["/bin/sh", "-c", script], env=child, cwd=tmp_path,
+                         capture_output=True, timeout=30)
+    assert (run.returncode == 0) == (case == "ready")
+    assert record.exists() == (case == "ready")
+    if record.exists():
+        assert record.read_text().splitlines() == [
+            "--host", "127.0.0.1", "--port", "8000", "--model", "sensevoice", "--device", "cpu"
+        ]
+
+
+@pytest.mark.parametrize("prefix", ["", "en/"])
+def test_one_shot_client_is_the_reviewed_download(site_tree, prefix):
+    soup = read_page(site_tree, prefix, SLUGS[0])
+    href = "/static/examples/transcribe_one.py"
+    assert soup.select_one(f'article a[download="transcribe_one.py"][href="{href}"]')
+    assert hashlib.sha256((site_tree / href[1:]).read_bytes()).hexdigest() == (
+        "12f4549bb10bd9a11ba3fa68b59f064daf368988131fa9d299f83b1f3d07ec15"
+    )
 
 
 @pytest.mark.parametrize("prefix,slug", PAGES)

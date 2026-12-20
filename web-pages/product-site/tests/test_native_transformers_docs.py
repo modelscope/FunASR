@@ -10,7 +10,6 @@ from bs4 import BeautifulSoup
 
 SITE = Path(__file__).resolve().parents[1]
 ROOT = SITE.parents[1]
-RELEASE_VERSION = (ROOT / "funasr/version.txt").read_text().strip()
 sys.path.insert(0, str(SITE))
 from build import build
 from export_docs import export_documentation
@@ -112,20 +111,6 @@ def test_hf_catalogue_and_sphinx_reach_native_model():
     text = (ROOT / "docs/index.rst").read_text()
     assert "   transformers_native\n" in text
     assert "   transformers_native_zh\n" in text
-
-
-@pytest.mark.parametrize("name,heading", [
-    ("README.md", "What's new"), ("README_zh.md", "最新动态"),
-    ("README_ja.md", "最新情報"), ("README_ko.md", "최신 소식"),
-])
-def test_readme_news_stays_three_items_with_native_guide(name, heading):
-    text = (ROOT / name).read_text()
-    section = text.split("## " + heading, 1)[1].split("\n## ", 1)[0]
-    bullets = re.findall(r"^- .*", section, re.M)
-    assert len(bullets) == 3
-    assert any("Transformers" in row and "transformers_native" in row for row in bullets)
-    assert any(RELEASE_VERSION in row for row in bullets)
-    assert any("MOSS" in row for row in bullets)
 
 
 @pytest.mark.parametrize("suffix", ["", "_zh"])

@@ -8,6 +8,7 @@ import re
 import sys
 import time
 import unicodedata
+from contextlib import redirect_stdout
 
 MODEL_CONFIGS = {
     "sensevoice": {"model": "iic/SenseVoiceSmall", "vad_model": "fsmn-vad", "vad_kwargs": {"max_single_segment_time": 30000}},
@@ -64,14 +65,18 @@ def _subtitle_body_length(text):
 def _join_subtitle_text(left, right):
     left = str(left).rstrip()
     right = str(right).lstrip()
-    if (
-        left
-        and right
-        and left[-1].isascii()
-        and right[0].isascii()
+    if not (left and right and right[0].isalnum()):
+        return left + right
+    joins_words = (
+        left[-1].isascii()
         and left[-1].isalnum()
-        and right[0].isalnum()
-    ):
+        and right[0].isascii()
+    )
+    # ASCII punctuation, unlike its full-width form, carries no spacing of its own.
+    follows_punctuation = left[-1] in ",.;:!?" and not _is_supported_subtitle_character(
+        right[0]
+    )
+    if joins_words or follows_punctuation:
         return f"{left} {right}"
     return left + right
 
@@ -371,6 +376,31 @@ def _sentence_timestamp_words(result):
     return mapped_words
 
 
+def _korean_subtitle_segments(segments):
+    """Keep VAD boundaries and split long Korean cues only at spaces in the transcript."""
+    cues = []
+    for segment in segments:
+        text = segment["text"]
+        spans = _subtitle_word_spans(text, segment.get("words") or [])
+        times = [_timestamp_pair(t) for t in (segment.get("timestamp") or [])]
+        if not spans or len(times) != len(spans) or not _timestamps_are_ordered(times):
+            cues.append(segment)
+            continue
+
+        # SenseVoice can return several timed pieces for a single Korean word.
+        # Each span ends at the next piece's start, including any intervening space.
+        words, timestamps = [], []
+        first = 0
+        for i, (_, end) in enumerate(spans):
+            if i == len(spans) - 1 or text[end - 1].isspace():
+                words.append(text[spans[first][0]:end].strip())
+                timestamps.append([times[first][0], times[i][1]])
+                first = i + 1
+        aligned = dict(segment, words=words, timestamp=timestamps)
+        cues.extend(merge_subtitle_segments([aligned]))
+    return cues
+
+
 def _split_subtitle_segment(segment, max_duration_ms, max_chars):
     text = str(segment.get("text", ""))
     start = int(segment.get("start", 0) or 0)
@@ -456,13 +486,13 @@ def merge_subtitle_segments(
             cue["timestamp"] = [
                 timestamp
                 for item in group
-                for timestamp in item.get("timestamp", [])
+                for timestamp in (item.get("timestamp") or [])
             ]
         if len(group) > 1 and any(item.get("words") for item in group):
             if all(
                 isinstance(item.get("words"), list)
                 and item["words"]
-                and len(item["words"]) == len(item.get("timestamp", []))
+                and len(item["words"]) == len(item.get("timestamp") or [])
                 for item in group
             ):
                 cue["words"] = [word for item in group for word in item["words"]]
@@ -515,7 +545,7 @@ def _parse_ms(value, scale=1):
         return None
     try:
         return int(float(value) * scale)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return None
 
 
@@ -593,7 +623,7 @@ def main():
                "  funasr audio.wav\n"
                "  funasr audio.wav --model sensevoice -f json\n"
                "  funasr audio.wav -f srt -o ./subs\n"
-               "  funasr audio.wav --spk --timestamps\n"
+               "  funasr audio.wav --spk --timestamps -f json\n"
                "  funasr audio.wav --hub hf --model fun-asr-nano\n",
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
@@ -610,11 +640,13 @@ def main():
         help="SRT cue grouping: readable (default) or raw model sentence boundaries",
     )
     p.add_argument("--output-dir", "-o", default=None, help="Write output files to directory")
-    p.add_argument("--timestamps", action="store_true", help="Include word-level timestamps")
+    p.add_argument("--timestamps", action="store_true", help="Retain available timestamps in JSON without requesting alignment")
     p.add_argument("--spk", action="store_true", help="Enable speaker diarization")
     p.add_argument("--hotwords", default=None, help="Comma-separated hotwords")
     p.add_argument("--verbose", "-v", action="store_true", help="Show loading/timing info on stderr")
-    p.add_argument("--version", action="version", version=f"%(prog)s {_get_version()}")
+    with redirect_stdout(sys.stderr):
+        version = _get_version()
+    p.add_argument("--version", action="version", version=f"%(prog)s {version}")
     args = p.parse_args()
 
     for audio_path in args.audio:
@@ -622,6 +654,13 @@ def main():
             print(f"Error: file not found: {audio_path}", file=sys.stderr)
             sys.exit(1)
 
+    # Keep dependency and model diagnostics out of the result stream.
+    output_stream = sys.stdout
+    with redirect_stdout(sys.stderr):
+        _transcribe(args, output_stream)
+
+
+def _transcribe(args, output_stream):
     if args.verbose:
         print(f"Loading model: {args.model} ...", file=sys.stderr)
 
@@ -633,9 +672,16 @@ def main():
     config["hub"] = args.hub
     if args.spk and "spk_model" not in config:
         config["spk_model"] = "cam++"
-    if "punc_model" not in config and args.model != "fun-asr-nano":
-        if args.model != "sensevoice" or args.output_format in ("srt", "tsv"):
-            config["punc_model"] = "ct-punc"
+    # ct-punc can insert punctuation between syllables of a Korean word.
+    korean_subtitles = (
+        args.model == "sensevoice" and args.language == "ko"
+        and args.output_format in ("srt", "tsv")
+    )
+    if args.model == "sensevoice":
+        if args.output_format in ("srt", "tsv") and not korean_subtitles:
+            config.setdefault("punc_model", "ct-punc")
+    elif args.model != "fun-asr-nano":
+        config.setdefault("punc_model", "ct-punc")
 
     t_load = time.time()
     model = AutoModel(device=device, disable_update=True, **config)
@@ -665,7 +711,7 @@ def main():
         if args.output_format in ("srt", "tsv"):
             gen_kw.update(
                 {
-                    "sentence_timestamp": True,
+                    "sentence_timestamp": "vad" if korean_subtitles else True,
                     "output_timestamp": True,
                     "return_time_stamps": True,
                 }
@@ -698,7 +744,10 @@ def main():
             args.output_format == "srt"
             and args.subtitle_segment_mode == "readable"
         ):
-            segments = merge_subtitle_segments(segments)
+            if korean_subtitles:
+                segments = _korean_subtitle_segments(segments)
+            else:
+                segments = merge_subtitle_segments(segments)
 
         timestamps = result[0].get("timestamps") or result[0].get("timestamp")
         if not args.timestamps and args.output_format not in ("srt", "tsv"):
@@ -713,7 +762,7 @@ def main():
             if args.verbose:
                 print(f"Written: {out_path}", file=sys.stderr)
         else:
-            print(output)
+            print(output, file=output_stream)
 
         if args.verbose:
             print(f"Done in {elapsed:.2f}s", file=sys.stderr)

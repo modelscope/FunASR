@@ -7,6 +7,53 @@ const viewports = [
   { name: 'wide', width: 1920, height: 1080 },
 ];
 
+for (const prefix of ['', '/en']) {
+  test(`Jev deployment from ${prefix}/deploy/ on a small screen`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.goto(`${prefix}/deploy/`);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+    await page.locator(`.deployment-card h2 a[href="${prefix}/deploy/qwen-audio-jev.html"]`).click();
+    await expect(page.locator('.smoke-section')).toContainText('answers.instrument_family.choice');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+    const blocks = page.locator('.command-block');
+    await expect(blocks.first()).toBeVisible();
+    for (const block of await blocks.all()) {
+      const code = await block.locator('pre').boundingBox();
+      const copy = await block.locator('.command-copy').boundingBox();
+      expect(code!.x + code!.width).toBeLessThanOrEqual(copy!.x);
+    }
+  });
+
+  for (const width of [320, 1440]) {
+    test(`Jev tasks from ${prefix}/ at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      const row = page.locator('[data-jev-guides]');
+      for (const slug of ['qwen-audio-jev', 'qwen-audio-jev-finetuning']) {
+        await page.goto(`${prefix}/`);
+        await expect(row.getByRole('heading', { name: 'Qwen-Audio-Jev' })).toBeVisible();
+        const href = `${prefix}/docs/${slug}.html`;
+        await row.locator(`a[href="${href}"]`).click();
+        await expect(page).toHaveURL(new RegExp(`${href}$`));
+        await expect(page.locator('.docs-article')).toContainText('Jev');
+      }
+      await page.goto(`${prefix}/`);
+      const repository = row.getByRole('link', { name: 'Qwen-Audio-Jev', exact: true });
+      await expect(repository).toBeVisible();
+      await expect(repository).toHaveAttribute('href', 'https://github.com/QwenAudio/Qwen-Audio-Jev');
+      await repository.focus();
+      await page.keyboard.press('Tab');
+      await expect(row.locator(`a[href="${prefix}/docs/qwen-audio-jev.html"]`)).toBeFocused();
+      await page.keyboard.press('Shift+Tab');
+      await expect(repository).toBeFocused();
+      await expect(row.getByRole('link', { name: /GitHub/ })).toHaveAttribute('href', /transcript-review\.md/);
+      const limit = page.locator('[data-result-limitation]');
+      await expect(limit).not.toHaveText('');
+      expect(await limit.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
+    });
+  }
+}
+
 for (const viewport of viewports) {
   test(`home layout is stable at ${viewport.name}`, async ({ page }, testInfo) => {
     await page.setViewportSize(viewport);

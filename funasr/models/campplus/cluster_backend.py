@@ -256,13 +256,27 @@ class ClusterBackend(torch.nn.Module):
             """
         k = params["oracle_num"] if "oracle_num" in params else None
         assert len(X.shape) == 2, "modelscope error: the shape of input should be [N, C]"
-        if X.shape[0] < 20:
+        # Short recordings only need clustering when given a multi-speaker hint.
+        if X.shape[0] < 20 and (k is None or int(k) <= 1 or X.shape[0] <= 1):
             return np.zeros(X.shape[0], dtype="int")
+
+        # sklearn and UMAP consume CPU arrays. NumPy cannot represent torch.bfloat16.
+        if isinstance(X, torch.Tensor):
+            if X.requires_grad:
+                X = X.detach()
+            X = X.cpu()
+            if X.dtype == torch.bfloat16:
+                X = X.float()
+
+        if X.shape[0] < 20:
+            return self.kmeans_cluster(X, min(int(k), X.shape[0]))
         if X.shape[0] < 2048:
             labels = self.spectral_cluster(X, k)
         elif k is not None:
             labels = self.kmeans_cluster(X, k)
         else:
+            if isinstance(X, torch.Tensor):
+                X = X.numpy()
             labels = self.umap_hdbscan_cluster(X)
             labels = self.merge_to_max_spks(labels, X, self.spectral_cluster.max_num_spks)
 

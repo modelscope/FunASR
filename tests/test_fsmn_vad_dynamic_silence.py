@@ -67,6 +67,18 @@ class TestFsmnVadDynamicSilence(unittest.TestCase):
         self.assertEqual(cache["stats"].max_end_sil_frame_cnt_thresh, 200)
         self.assertNotIn("_dynamic_accumulated_ms", cache)
 
+    def test_explicit_speech_noise_thres_is_kept_with_dynamic_silence(self):
+        cache = self._run_inference(speech_noise_thres=0.8)
+
+        self.assertEqual(cache["stats"].silence_schedule, vad_model.DEFAULT_SILENCE_SCHEDULE)
+        self.assertEqual(cache["stats"].speech_noise_thres, 0.8)
+
+    def test_explicit_speech_noise_thres_is_kept_with_fixed_silence(self):
+        cache = self._run_inference(max_end_silence_time=300, speech_noise_thres=0.8)
+
+        self.assertIsNone(cache["stats"].silence_schedule)
+        self.assertEqual(cache["stats"].speech_noise_thres, 0.8)
+
 
 class TestFsmnVadDynamicSilencePerFrame(unittest.TestCase):
     """Drive DetectOneFrame with scripted window-detector transitions."""

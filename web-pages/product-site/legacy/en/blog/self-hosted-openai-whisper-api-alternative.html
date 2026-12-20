@@ -5,7 +5,7 @@
 <meta property="og:type" content="article"><meta property="og:url" content="https://www.funasr.com/en/blog/self-hosted-openai-whisper-api-alternative.html"><meta property="og:image" content="https://www.funasr.com/logo.png">
 <link rel="canonical" href="https://www.funasr.com/en/blog/self-hosted-openai-whisper-api-alternative.html"><link rel="alternate" hreflang="en" href="https://www.funasr.com/en/blog/self-hosted-openai-whisper-api-alternative.html"><link rel="alternate" hreflang="zh" href="https://www.funasr.com/blog/self-hosted-openai-whisper-api-alternative.html"><link rel="alternate" hreflang="x-default" href="https://www.funasr.com/en/blog/self-hosted-openai-whisper-api-alternative.html">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"Add transcription to your own API","description":"Start with one recording and a text response. Connect a local application, then check authentication, response formats and deployment boundaries.","datePublished":"2026-06-18","dateModified":"2026-11-12","author":{"@type":"Organization","name":"FunASR / Tongyi Lab"},"publisher":{"@type":"Organization","name":"FunASR","logo":{"@type":"ImageObject","url":"https://www.funasr.com/logo.png"}},"mainEntityOfPage":{"@type":"WebPage","@id":"https://www.funasr.com/en/blog/self-hosted-openai-whisper-api-alternative.html"},"image":"https://www.funasr.com/logo.png"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"Add transcription to your own API","description":"Start with one recording and a text response. Connect a local application, then check authentication, response formats and deployment boundaries.","datePublished":"2026-06-18","dateModified":"2026-12-02","author":{"@type":"Organization","name":"FunASR / Tongyi Lab"},"publisher":{"@type":"Organization","name":"FunASR","logo":{"@type":"ImageObject","url":"https://www.funasr.com/logo.png"}},"mainEntityOfPage":{"@type":"WebPage","@id":"https://www.funasr.com/en/blog/self-hosted-openai-whisper-api-alternative.html"},"image":"https://www.funasr.com/logo.png"}</script>
 <style>:root{--primary:#2563eb;--primary-dark:#1d4ed8;--bg:#fff;--surface:#f8fafc;--border:#e2e8f0;--text:#0f172a;--text-soft:#475569;--text-muted:#94a3b8;--radius:12px}
 *{margin:0;padding:0;box-sizing:border-box}
 body{font-family:'Inter',-apple-system,sans-serif;color:var(--text);line-height:1.7}
@@ -47,7 +47,7 @@ article p a,article li a{color:#006a57;text-decoration:underline;text-underline-
 <nav class="nav"><div class="container"><a href="/" class="nav-logo">Fun<span>ASR</span></a><div class="nav-links"><a href="/en/#capabilities">Capabilities</a><a href="/en/#usage">How to Use</a><a href="/en/#benchmark">Benchmark</a><a href="/en/#demo">Demo</a><a href="https://modelscope.github.io/FunASR/" target="_blank">Docs</a><a href="/en/quickstart.html">Quickstart</a><a href="/en/models.html">Models</a><a href="/en/ecosystem.html">Ecosystem</a><a href="/en/blog/">Blog</a><a href="/en/vs-whisper.html">vs Whisper</a><a href="/en/donors.html">Donors</a></div><a href="https://www.funasr.com/blog/self-hosted-openai-whisper-api-alternative.html" style="font-size:0.83rem;font-weight:600;color:var(--text-soft)">中文</a><a href="/go/github" target="_blank" class="nav-btn">GitHub ★</a></div></nav>
 <article><div class="container">
 <h1>Add transcription to your own API</h1>
-<p class="post-meta">FunASR Blog · 2026-06-18 · Updated 2026-09-09</p>
+<p class="post-meta">FunASR Blog · 2026-06-18 · Updated 2026-12-02</p>
 <p class="lead" data-editorial="opening">If your application needs to upload a recording and receive its text, start with that single round trip. A local transcription endpoint lets your team check the request and response before adding real traffic or a public gateway.</p>
 <p data-editorial="example">The example uses an authorized <code>audio.wav</code>: a client uploads the file to a local SenseVoice service, then reads the JSON <code>text</code> field. It supplies a callable path, not a fabricated transcript or a speed comparison.</p>
 <p data-editorial="boundary">This article covers the packaged <code>funasr-server</code> in FunASR 1.4.15. It offers part of the OpenAI transcription interface, not every hosted feature or response format; a working URL alone does not complete a migration.</p>
@@ -55,37 +55,42 @@ article p a,article li a{color:#006a57;text-decoration:underline;text-underline-
 <p><strong>Choose the access boundary first.</strong> <span data-risk="authentication">The packaged service defaults to <code>0.0.0.0</code> and has no built-in authentication.</span> <span data-risk="upload-limit">This FunASR entry point implements no application-level total-upload-size limit.</span> The command below explicitly uses <code>--host 127.0.0.1</code> for a local check where client and backend share the same host network namespace.</p>
 <p data-risk="backend-bypass">Before sharing the service, enforce TLS, authentication, upload limits, capacity and timeout policies at the gateway, and block direct backend access that bypasses it. CORS is not access control; a placeholder API key is not authentication. Read the <a href="/en/docs/security.html">service security guide</a>. This describes deployment risks, not evidence that a particular running service is exposed.</p>
 </aside>
-<h2>Start with one local JSON transcription</h2>
+<h2>Use an existing service or start your own?</h2>
+<p>FunASR is the toolkit, <code>funasr-server</code> its packaged HTTP program, and SenseVoice the model doing the transcription. Fun-ASR is a different model; FunClip is an editing application. Neither is needed here. If the operator has confirmed that <code>127.0.0.1:8000</code> is the intended local service and may receive the recording, skip to <a href="#send-once">Send one recording</a>. A client package version does not identify the server.</p>
 <section data-http-contract="prerequisites">
-<p><strong>Prerequisite: a separate, already prepared and verified FunASR 1.4.15 environment.</strong> This is not a from-scratch installation tutorial. The Python and <code>funasr-server</code> commands must use the same activated environment, with <code>funasr==1.4.15</code>, PyTorch, audio dependencies, FastAPI, Uvicorn, python-multipart, model-weight access and an audio file ready. Use the <a href="/en/docs/installation.html">installation guide</a> for platform dependencies; other versions require a fresh behavior check.</p>
-<pre><code>python -c 'from importlib.metadata import version; assert version("funasr") == "1.4.15", version("funasr")'
-python -m pip check</code></pre>
-<p>The version assertion and <code>pip check</code> inspect package metadata; they do not prove working CUDA, audio decoding or acoustic inference. The command below explicitly selects SenseVoice CPU for an integration check, not a performance recommendation. Do not start two servers on the same port. The separate <a href="/en/docs/http-server.html">repository example HTTP service guide</a> is an implementation comparison: it prepares and starts the example server, not the packaged 1.4.15 environment required here.</p>
+<h3>Only for the person starting the server</h3>
+<p>Use a Linux/macOS POSIX shell and a separate, activated Python environment with <code>funasr==1.4.15</code>, CPU PyTorch, audio decoding dependencies, FastAPI, Uvicorn and python-multipart already prepared. The package does not include model weights. You must have authorized access to the complete SenseVoice and companion VAD files and have prepared them for any required offline use. Stop rather than letting the program download unapproved files.</p>
+<p>The <a href="/en/docs/installation.html">installation guide</a> covers platform dependencies; its upgrade command does not pin this historical version. Do not downgrade a shared environment. The <a href="/en/docs/http-server.html">repository example HTTP server</a> is a different implementation. The block below stops before launch if the version or dependency check fails. Passing these checks does not prove that the weights work, that audio decodes or that inference is fast enough.</p>
+<pre data-command="guarded-start"><code>(
+  bin="${VIRTUAL_ENV:?Activate the prepared server venv first}/bin"
+  "$bin/python" -c '
+from importlib.metadata import version
+found = version("funasr")
+if found != "1.4.15":
+    raise SystemExit("Expected funasr 1.4.15; found " + found)
+' &amp;&amp;
+  "$bin/python" -m pip check &amp;&amp;
+  "$bin/funasr-server" --host 127.0.0.1 --port 8000 --model sensevoice --device cpu
+)</code></pre>
 </section>
-<pre><code>funasr-server --host 127.0.0.1 --port 8000 --model sensevoice --device cpu</code></pre>
-<p>From another terminal on the same host, upload an <code>audio.wav</code> file you are authorized to process. The command prints transcript content; keep private audio results out of public logs.</p>
-<pre><code>curl --fail --show-error --silent --max-time 120 \
-  http://127.0.0.1:8000/v1/audio/transcriptions \
-  -F "file=@audio.wav" \
-  -F "model=sensevoice" \
-  -F "response_format=json"</code></pre>
-<p>The response is a JSON object containing <code>text</code>. Its content depends on the recording and model. The 120-second client timeout is an example, not a duration guarantee or proof that timed-out inference is cancelled.</p>
-<h2>OpenAI Python SDK: specify the model and format</h2>
-<p>The following basic call uses an environment with the separate <code>openai</code> client installed. A migration must still check model names, fields, response parsing, errors and gateway authentication, not just URL reachability.</p>
-<pre><code>from openai import OpenAI
-
-client = OpenAI(
-    base_url="http://127.0.0.1:8000/v1",
-    api_key="not-needed",
-    timeout=120.0,
-    max_retries=0,
-)
-with open("audio.wav", "rb") as audio:
-    result = client.audio.transcriptions.create(
-        model="sensevoice", file=audio, response_format="json"
-    )
-print(result.text)</code></pre>
-<p>The basic JSON call above does not produce subtitles. The packaged handler does not generate SRT/VTT; its <code>text</code> format returns a JSON string rather than plain text. Check the exact format contract in the appendix before changing the application parser.</p>
+<h2 id="send-once">Send one recording</h2>
+<p>In the client terminal, place a short speech WAV you already hold and may send to this service in the working directory as <code>audio.wav</code>. No microphone or paid service is needed. Choose one of the two clients below; do not submit the recording twice.</p>
+<h3>Use curl to inspect the response</h3>
+<pre><code>curl --disable --noproxy '*' --include --fail --show-error --silent --max-time 120 \
+  --form 'file=@audio.wav' \
+  --form 'model=sensevoice' \
+  --form 'response_format=json' \
+  http://127.0.0.1:8000/v1/audio/transcriptions</code></pre>
+<p>Look for HTTP 200 and a <code>Content-Type</code> of <code>application/json</code> (parameters are allowed). Only the bytes below the blank line are the response body. For the illustrative body <code>{"text":"say \"hi\""}</code>, decoding JSON once gives the application <code>say "hi"</code>, not the entire JSON line. This is a format example, not a measured transcript. curl's 120-second limit applies to the transfer; a timeout does not cancel server processing. Do not resend automatically or log the response body publicly.</p>
+<h3>Use Python to return just the text</h3>
+<p>Alternatively, download the <a href="/static/examples/transcribe_one.py" download="transcribe_one.py">single-request SDK example</a> into the client working directory. These commands target a Linux/macOS Python 3.12 client; it needs no FunASR installation, GPU or weights. Install software from PyPI only with permission, or use the same dependencies prepared in advance for offline use.</p>
+<pre><code>python3.12 -m venv .venv &amp;&amp;
+  .venv/bin/python -m pip install 'openai==2.44.0' 'httpx==0.28.1' &amp;&amp;
+  .venv/bin/python -m pip check</code></pre>
+<p>Then run the following command. Replace the quoted filename with the actual path to the approved recording; spaces in the path are fine.</p>
+<pre><code>.venv/bin/python transcribe_one.py "audio.wav"</code></pre>
+<p>The script sends one multipart POST to the fixed local endpoint: <code>file</code> is the file, and <code>model="sensevoice"</code> and <code>response_format="json"</code> are strings. It ignores environment proxies, does not follow redirects and does not retry. Its connection timeout is 5 seconds; the read and write timeouts are 120 seconds each, not a deadline for the whole job. Exit 0 delivers UTF-8 text plus a newline on stdout. Exit 2 means a file or argument error, 3 a request failure or non-200 status, 4 a response-format mismatch, and 5 a blank transcript. Blank text is not a connection error. After a timeout, check the server before resubmitting.</p>
+<p>Verification: the startup check and client examples ran on Linux with Python 3.12.3. curl and the SDK used isolated loopback with the HTTP handler from the <a href="https://pypi.org/project/funasr/1.4.15/#files">1.4.15 wheel</a>, a generated WAV and a substitute recognizer. This checks upload and response handling, not SenseVoice transcription quality.</p>
 <h2>Before connecting Open WebUI or another application</h2>
 <ul>
 <li>Inspect the application's actual model alias, file type and <code>response_format</code>, plus how it handles success, empty text, errors and timeouts.</li>
@@ -99,11 +104,11 @@ print(result.text)</code></pre>
 <section data-editorial="appendix"><h2>Appendix: verify the response contract</h2>
 <h2>Compatibility of the packaged handler</h2>
 <p data-http-contract="version-boundary"><strong>Version boundary:</strong> The pinned 1.4.15 recipe returns an <code>application/json</code> encoded string for <code>response_format=text</code>; the table below describes that historical version. Current main returns a bare <code>text/plain</code> transcript after <a href="https://github.com/modelscope/FunASR/pull/3874">#3874</a> (<a href="https://github.com/modelscope/FunASR/blob/be264e9382b4fef735536f3d278ee14514098a1a/funasr/bin/_server_app.py">merged handler source</a>). This does not automatically upgrade an installed service: check its installed version and response bytes before choosing JSON decoding.</p>
-<table id="api-contract" data-http-contract="formats"><thead><tr><th>Item</th><th>Current behavior and integration requirement</th></tr></thead><tbody>
+<table id="api-contract" data-http-contract="formats"><thead><tr><th>Item</th><th>Packaged 1.4.15 behavior</th></tr></thead><tbody>
 <tr><td>Request</td><td>Multipart upload. The route declares <code>file</code>, <code>model</code>, <code>language</code>, <code>response_format</code> and the FunASR extension <code>spk</code>. Language and speaker capabilities depend on the selected model.</td></tr>
 <tr data-response-format="json"><td><code>json</code></td><td>A JSON object with <code>text</code>, suitable for a first basic transcription check.</td></tr>
 <tr data-response-format="verbose_json"><td><code>verbose_json</code></td><td>Returns structured JSON with fields including <code>segments</code> and <code>duration</code>. Actual timing and speaker information depend on the model and result.</td></tr>
-<tr data-response-format="text"><td><code>text</code></td><td>The packaged handler returns a JSON string, not a standard plain-text response. Do not assume identical cloud-client parsing.</td></tr>
+<tr data-response-format="text"><td><code>text</code></td><td>In 1.4.15 the packaged handler returns a JSON string, not a standard plain-text response. Do not assume identical cloud-client parsing.</td></tr>
 <tr data-response-format="srt"><td><code>srt</code></td><td>Does not produce SRT subtitles; this value reaches the JSON text-object branch. HTTP 200 does not prove that a subtitle file was returned.</td></tr>
 <tr data-response-format="vtt"><td><code>vtt</code></td><td>Does not produce VTT subtitles; this value also reaches the JSON text-object branch.</td></tr>
 <tr><td>Other fields and protocols</td><td><code>prompt</code>, <code>temperature</code> and <code>timestamp_granularities</code> are not declared capabilities of this route. It is not a streaming WebSocket, translation or complete cloud API. An extra field causing no error does not prove it was applied.</td></tr>

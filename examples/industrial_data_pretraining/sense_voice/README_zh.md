@@ -200,49 +200,35 @@ Undo
 
 ### 导出与测试
 
-<details><summary>ONNX 与 Libtorch 导出 </summary>
+<details><summary>在 CPU 上运行 ONNX 和 LibTorch</summary>
+
+在新的 Python 3.12 环境中，从 FunASR 仓库根目录任选一种方式，首次运行会下载所需文件。两个示例转写同一段英文录音。
 
 #### ONNX
 
-```python
-# pip3 install -U funasr funasr-onnx
-from pathlib import Path
-from funasr_onnx import SenseVoiceSmall
-from funasr_onnx.utils.postprocess_utils import rich_transcription_postprocess
-
-
-model_dir = "iic/SenseVoiceSmall"
-
-model = SenseVoiceSmall(model_dir, batch_size=10, quantize=True)
-
-# inference
-wav_or_scp = ["{}/.cache/modelscope/hub/{}/example/en.mp3".format(Path.home(), model_dir)]
-
-res = model(wav_or_scp, language="auto", use_itn=True)
-print([rich_transcription_postprocess(i) for i in res])
+```bash
+python -m pip install funasr-onnx==0.4.12 "modelscope>=1.38.1"
+python examples/industrial_data_pretraining/sense_voice/demo_onnx.py
 ```
 
-备注：ONNX 模型导出到原模型目录中
+[demo_onnx.py](./demo_onnx.py) 通过 `quantize=True` 加载
+[`iic/SenseVoiceSmall-onnx`](https://modelscope.cn/models/iic/SenseVoiceSmall-onnx)
+中约 241 MB 的量化模型，仅从 `iic/SenseVoiceSmall` 获取分词器和示例录音。
+无需安装 PyTorch 或在本地导出模型。请为临时副本另留约 241 MB 空间。
 
-#### Libtorch
+#### LibTorch
 
-```python
-from pathlib import Path
-from funasr_torch import SenseVoiceSmall
-from funasr_torch.utils.postprocess_utils import rich_transcription_postprocess
-
-
-model_dir = "iic/SenseVoiceSmall"
-
-model = SenseVoiceSmall(model_dir, batch_size=10, device="cuda:0")
-
-wav_or_scp = ["{}/.cache/modelscope/hub/{}/example/en.mp3".format(Path.home(), model_dir)]
-
-res = model(wav_or_scp, language="auto", use_itn=True)
-print([rich_transcription_postprocess (i) for i in res])
+```bash
+python -m pip install torch==2.12.1 torchaudio==2.11.1 funasr==1.4.29 funasr-torch==0.1.7 modelscope==1.38.1 "numpy<2"
+python examples/industrial_data_pretraining/sense_voice/demo_libtorch.py
 ```
 
-备注：Libtorch 模型导出到原模型目录中
+[demo_libtorch.py](./demo_libtorch.py) 首次运行时下载 `iic/SenseVoiceSmall`，
+并在模型目录中导出 `model.torchscript`。请确保该目录可写，并为导出文件额外预留约 940 MB。
+
+检查输出中是否有 `50 pieces of gold.`。两个独立运行包均使用
+`textnorm="withitn"` 处理数字和标点。改成 `textnorm="woitn"` 后，
+这段录音的结果为 `fifty pieces of gold`。上文的 `AutoModel.generate` 示例使用 `use_itn`。
 
 </details>
 

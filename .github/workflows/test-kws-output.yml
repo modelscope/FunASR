@@ -10,8 +10,14 @@ on:
       - "funasr/frontends/wav_frontend.py"
       - "funasr/models/fsmn_vad_streaming/model.py"
       - "funasr/auto/auto_model.py"
+      - "funasr/models/paraformer/cif_predictor.py"
+      - "funasr/models/bicif_paraformer/cif_predictor.py"
+      - "funasr/utils/torch_function.py"
+      - "tests/test_cif_imports.py"
       - "funasr/utils/datadir_writer.py"
       - "funasr/utils/kws_utils.py"
+      - "funasr/utils/compute_det_ctc.py"
+      - "tests/test_compute_det_ctc_make_pair.py"
       - "tests/test_kws_optional_output.py"
       - "tests/test_kws_streaming_continuity.py"
       - "tests/test_kws_utils.py"
@@ -30,8 +36,14 @@ on:
       - "funasr/frontends/wav_frontend.py"
       - "funasr/models/fsmn_vad_streaming/model.py"
       - "funasr/auto/auto_model.py"
+      - "funasr/models/paraformer/cif_predictor.py"
+      - "funasr/models/bicif_paraformer/cif_predictor.py"
+      - "funasr/utils/torch_function.py"
+      - "tests/test_cif_imports.py"
       - "funasr/utils/datadir_writer.py"
       - "funasr/utils/kws_utils.py"
+      - "funasr/utils/compute_det_ctc.py"
+      - "tests/test_compute_det_ctc_make_pair.py"
       - "tests/test_kws_optional_output.py"
       - "tests/test_kws_streaming_continuity.py"
       - "tests/test_kws_utils.py"
@@ -53,6 +65,8 @@ jobs:
       MKL_NUM_THREADS: "1"
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
@@ -64,9 +78,11 @@ jobs:
       - name: Check KWS continuity and related frontend contracts without model weights
         run: |
           python -m pytest -q \
+            tests/test_cif_imports.py \
             tests/test_kws_optional_output.py \
             tests/test_kws_streaming_continuity.py \
             tests/test_kws_utils.py \
+            tests/test_compute_det_ctc_make_pair.py \
             tests/test_wav_frontend_no_lfr.py \
             tests/test_fsmn_vad_streaming_buffers.py \
             tests/test_dynamic_streaming_vad.py \

@@ -124,7 +124,7 @@ def _onnx(
         try:
             from onnxruntime.quantization import QuantType, quantize_dynamic
             import onnx
-        except:
+        except ImportError:
             raise RuntimeError(
                 "You are quantizing the onnx model, please install onnxruntime first. via \n`pip install onnx`\n`pip install onnxruntime`."
             )
@@ -257,7 +257,7 @@ def _rescale_encoder_model(model, input_data):
         h.remove()
 
     # Rescale encoder modules
-    fp16_scale = int(2 * absmax // 65536)
+    fp16_scale = max(1, int(2 * absmax // 65536))
     print(f"rescale encoder modules with factor={fp16_scale}\n\n")
     model.encoder.model.encoders0.register_forward_pre_hook(
         functools.partial(_rescale_input_hook, scale=fp16_scale),
@@ -328,7 +328,7 @@ def _onnx_opt_for_encdec(model, path, enable_fp16):
     input_data = model.export_dummy_inputs()
 
     if isinstance(input_data, torch.Tensor):
-        input_data = input_data.cuda()
+        input_data = (input_data.cuda(),)
     else:
         input_data = tuple([i.cuda() for i in input_data])
 
@@ -377,11 +377,12 @@ def _onnx_opt_for_encdec(model, path, enable_fp16):
     print(f"[_onnx_opt_for_encdec(fp16)]: {fp16_model_path}\n\n")
     if os.path.exists(fp32_model_path) and not os.path.exists(fp16_model_path):
         try:
-            from onnxconverter_common import float16
-        except:
+            import onnx
+            from .onnx_fp16 import convert
+        except ImportError as exc:
             raise RuntimeError(
-                "You are converting the onnx model to fp16, please install onnxconverter-common first. via `pip install onnxconverter-common`."
-            )
+                "FP16 export requires onnx and onnxconverter-common."
+            ) from exc
         fp32_onnx_model = onnx.load(fp32_model_path)
-        fp16_onnx_model = float16.convert_float_to_float16(fp32_onnx_model, keep_io_types=True)
+        fp16_onnx_model = convert(fp32_onnx_model)
         onnx.save(fp16_onnx_model, fp16_model_path)

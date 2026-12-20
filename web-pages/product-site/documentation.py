@@ -68,6 +68,13 @@ def render_source(entry: dict, language: str, catalogue: dict, *, extra_routes: 
         for node in soup.select(f'{element}[{attr}]'):
             value = str(node[attr])
             parsed = urlsplit(value)
+            # Canonical deployment links must also work in an offline preview of the site.
+            if (
+                element == 'a' and parsed.scheme == 'https' and parsed.netloc == 'www.funasr.com'
+                and parsed.path.startswith(('/deploy/', '/en/deploy/'))
+            ):
+                node[attr] = urlunsplit(('', '', parsed.path, parsed.query, parsed.fragment))
+                continue
             if parsed.scheme or parsed.netloc or not parsed.path or parsed.path.startswith('/'):
                 continue
             resolved = posixpath.normpath(posixpath.join(posixpath.dirname(relative), unquote(parsed.path)))
@@ -93,6 +100,21 @@ def render_source(entry: dict, language: str, catalogue: dict, *, extra_routes: 
     }
 
 
+# Only a complete query can select a starting page. Keep the language
+# prefix and the destination URL on the existing canonical index entry.
+SEARCH_STARTS = {
+    '/docs/quickstart.html': ['funasr'],
+    '/docs/native-transformers.html': ['fun-asr-nano', 'fun-asr-nano transformers'],
+    '/blog/fun-asr-nano-guide.html': ['fun-asr'],
+    '/blog/sensevoice-deployment-guide.html': ['sensevoice'],
+    '/deploy/llama-cpp.html': ['sensevoice cpu', 'sensevoice gguf'],
+    '/deploy/qwen-audio-jev.html': ['qwen-audio-jev', 'jev', 'jev-tiny'],
+    '/docs/qwen-audio-jev-finetuning.html': [
+        'qwen-audio-jev finetune', 'qwen-audio-jev fine-tuning', 'qwen-audio-jev 微调',
+    ],
+}
+
+
 def write_search_indexes(stage: Path) -> None:
     indexes: dict[str, list] = {'zh': [], 'en': []}
     for path in sorted(stage.rglob('*.html')):
@@ -106,15 +128,23 @@ def write_search_indexes(stage: Path) -> None:
         url = urlsplit(canonical['href']).path
         if url in {'/', '/en/'} or '/static/' in url or '/voice/' in url:
             continue
+        # An alias may sort before its canonical page and contain outdated instructions.
+        canonical_path = url + 'index.html' if url.endswith('/') else url
+        if f'/{path.relative_to(stage).as_posix()}' != canonical_path:
+            continue
         content = soup.select_one('.docs-article') or soup.select_one('main') or soup.select_one('article') or soup.body
         if content is None:
             continue
         for node in content.select('script, style, nav, .site-header, .site-footer'):
             node.decompose()
-        indexes['en' if url.startswith('/en/') else 'zh'].append({
+        entry = {
             'title': heading.get_text(' ', strip=True),
             'url': url,
             'text': content.get_text(' ', strip=True)[:24000],
-        })
+        }
+        route = url[3:] if url.startswith('/en/') else url
+        if route in SEARCH_STARTS:
+            entry['start_for'] = SEARCH_STARTS[route]
+        indexes['en' if url.startswith('/en/') else 'zh'].append(entry)
     for language, entries in indexes.items():
         (stage / f'search-{language}.json').write_text(json.dumps(entries, ensure_ascii=False))

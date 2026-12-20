@@ -196,8 +196,7 @@ class KwsCtcPrefixDecoder():
                             n_pnb = n_pnb + pnb * ps
                             nodes = cur_nodes.copy()
                             if ps > nodes[-1]['prob']:  # update frame and prob
-                                nodes[-1]['prob'] = ps
-                                nodes[-1]['frame'] = t
+                                nodes[-1] = dict(nodes[-1], prob=ps, frame=t)
                             next_hyps[prefix] = (n_pb, n_pnb, nodes)
 
                         if not math.isclose(pb, 0.0, abs_tol=0.000001):
@@ -214,8 +213,7 @@ class KwsCtcPrefixDecoder():
                         n_pb, n_pnb, nodes = next_hyps[n_prefix]
                         if nodes:
                             if ps > nodes[-1]['prob']:  # update frame and prob
-                                nodes[-1]['prob'] = ps
-                                nodes[-1]['frame'] = t
+                                nodes[-1] = dict(nodes[-1], prob=ps, frame=t)
                         else:
                             nodes = cur_nodes.copy()
                             nodes.append(dict(token=s, frame=t,

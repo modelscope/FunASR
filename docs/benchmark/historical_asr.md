@@ -31,6 +31,12 @@ The notes are not current API capability guarantees. In particular, a model's
 raw tags do not imply that an HTTP endpoint returns those tags, and an old
 timestamp limitation must not replace the current [model selection guide](../model_selection.md).
 
+**Fun-ASR-Nano timestamps.** The limitation in the GPU row describes the
+original report. The [updated native checkpoint](https://huggingface.co/FunAudioLLM/Fun-ASR-Nano-2512/tree/ed5c98c5b042d340472622e03ae56e40ff752bb2)
+includes trained CTC weights. Run the `AutoModel` example with the current
+`model.py` from [Fun-ASR](https://github.com/QwenAudio/Fun-ASR) to read token
+times in seconds from `timestamps`. The historical scores below are unchanged.
+
 | Model | Device | RTF | Speed | CER | Notes |
 | --- | --- | --- | --- | --- | --- |
 | SenseVoice-Small | GPU | 0.005896 | 169.6x | 7.81% | ASR + language / emotion / event tags; CER after tag stripping. |

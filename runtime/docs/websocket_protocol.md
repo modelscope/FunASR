@@ -9,34 +9,45 @@ This protocol is the communication protocol for the FunASR software package, whi
 Configuration parameters and meta information are in JSON format, while audio data is in bytes.
 #### Initial Communication
 The message (which needs to be serialized in JSON) is:
-```text
-{"mode": "offline", "wav_name": "wav_name", "wav_format":"pcm", "is_speaking": True, "wav_format":"pcm", "hotwords":"{"阿里巴巴":20,"通义实验室":30}", "itn":True}
+```json
+{
+  "mode": "offline",
+  "wav_name": "wav_name",
+  "is_speaking": true,
+  "wav_format": "pcm",
+  "audio_fs": 16000,
+  "chunk_size": [5, 10, 5],
+  "hotwords": "{\"阿里巴巴\":20,\"通义实验室\":30}",
+  "itn": true
+}
 ```
 Parameter explanation:
 ```text
 `mode`: `offline`, indicating the inference mode for offline file transcription
 `wav_name`: the name of the audio file to be transcribed
 `wav_format`: the audio and video file extension, such as pcm, mp3, mp4, etc.
-`is_speaking`: False indicates the end of a sentence, such as a VAD segmentation point or the end of a WAV file
+`is_speaking`: false indicates the end of a sentence, such as a VAD segmentation point or the end of a WAV file
 `audio_fs`: when the input audio is in PCM format, the audio sampling rate parameter needs to be added
-`hotwords`：If using the hotword, you need to send the hotword data (string) to the server. For example："{"阿里巴巴":20,"通义实验室":30}"
-`itn`: whether to use itn, the default value is true for enabling and false for disabling.
+`hotwords`: a JSON string mapping hotwords to weights, as shown above.
+`itn`: send the JSON boolean true to enable inverse text normalization or false to disable it.
 ```
+
+The Python client sends `"itn": true` by default (`--use_itn 1`). Use `--use_itn 0` to disable inverse text normalization, for example to request spoken numbers such as “fifty” instead of “50”. The Python WebSocket server forwards a JSON boolean as `use_itn` to both streaming and offline ASR. Omitting `itn` on a new connection keeps the model default. The effect depends on the model.
 
 #### Sending Audio Data
 For PCM format, directly send the audio data. For other audio formats, send the header information and audio and video bytes data together. Multiple sampling rates and audio and video formats are supported.
 
 #### Sending End of Audio Flag
 After sending the audio data, an end-of-audio flag needs to be sent (which needs to be serialized in JSON):
-```text
-{"is_speaking": False}
+```json
+{"is_speaking": false}
 ```
 
 ### Sending Data from Server to Client
 #### Sending Recognition Results
 The message (serialized in JSON) is:
-```text
-{"mode": "offline", "wav_name": "wav_name", "text": "asr ouputs", "is_final": True, "timestamp":"[[100,200], [200,500]]", "stamp_sents":[]}
+```json
+{"mode": "offline", "wav_name": "wav_name", "text": "asr output", "is_final": true, "timestamp":"[[100,200], [200,500]]", "stamp_sents":[]}
 ```
 Parameter explanation:
 ```text
@@ -59,33 +70,42 @@ Configuration parameters and meta information are in JSON format, while audio da
 
 #### Initial Communication
 The message (which needs to be serialized in JSON) is:
-```text
-{"mode": "2pass", "wav_name": "wav_name", "is_speaking": True, "wav_format":"pcm", "chunk_size":[5,10,5],"hotwords":"{"阿里巴巴":20,"通义实验室":30}","itn":true}
+```json
+{
+  "mode": "2pass",
+  "wav_name": "wav_name",
+  "is_speaking": true,
+  "wav_format": "pcm",
+  "audio_fs": 16000,
+  "chunk_size": [5, 10, 5],
+  "hotwords": "{\"阿里巴巴\":20,\"通义实验室\":30}",
+  "itn": true
+}
 ```
 Parameter explanation:
 ```text
 `mode`: `offline` indicates the inference mode for single-sentence recognition; `online` indicates the inference mode for real-time speech recognition; `2pass` indicates real-time speech recognition and offline model correction for sentence endings.
 `wav_name`: the name of the audio file to be transcribed
 `wav_format`: the audio and video file extension, such as pcm, mp3, mp4, etc. (Note: only PCM audio streams are supported in version 1.0)
-`is_speaking`: False indicates the end of a sentence, such as a VAD segmentation point or the end of a WAV file
+`is_speaking`: false indicates the end of a sentence, such as a VAD segmentation point or the end of a WAV file
 `chunk_size`: indicates the latency configuration of the streaming model, `[5,10,5]` indicates that the current audio is 600ms long, with a 300ms look-ahead and look-back time.
 `audio_fs`: when the input audio is in PCM format, the audio sampling rate parameter needs to be added
-`hotwords`：If using the hotword, you need to send the hotword data (string) to the server. For example："{"阿里巴巴":20,"通义实验室":30}"
-`itn`: whether to use itn, the default value is true for enabling and false for disabling.
+`hotwords`: a JSON string mapping hotwords to weights, as shown above.
+`itn`: send the JSON boolean true to enable inverse text normalization or false to disable it.
 ```
 #### Sending Audio Data
 Directly send the audio data, removing the header information and sending only the bytes data. Supported audio sampling rates are 8000 (which needs to be specified as audio_fs in message), and 16000.
 #### Sending End of Audio Flag
 After sending the audio data, an end-of-audio flag needs to be sent (which needs to be serialized in JSON):
-```text
-{"is_speaking": False}
+```json
+{"is_speaking": false}
 ```
 ### Sending Data from Server to Client
 #### Sending Recognition Results
 The message (serialized in JSON) is:
 
-```text
-{"mode": "2pass-online", "wav_name": "wav_name", "text": "asr ouputs", "is_final": True, "timestamp":"[[100,200], [200,500]]", "stamp_sents":[]}
+```json
+{"mode": "2pass-online", "wav_name": "wav_name", "text": "asr output", "is_final": true, "timestamp":"[[100,200], [200,500]]", "stamp_sents":[]}
 ```
 Parameter explanation:
 ```text

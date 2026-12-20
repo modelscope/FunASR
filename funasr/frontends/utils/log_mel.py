@@ -1,6 +1,9 @@
+import math
+import numbers
+from typing import Tuple
+
 import librosa
 import torch
-from typing import Tuple
 
 from funasr.models.transformer.utils.nets_utils import make_pad_mask
 
@@ -54,6 +57,19 @@ class LogMel(torch.nn.Module):
             htk=htk,
         )
         self.mel_options = _mel_options
+        if log_base is not None:
+            if isinstance(log_base, torch.Tensor):
+                if log_base.dtype == torch.bool or log_base.is_complex() or log_base.numel() != 1:
+                    raise ValueError(
+                        f"log_base must be a finite positive scalar != 1, got {log_base}"
+                    )
+                log_base = float(log_base.item())
+            elif isinstance(log_base, bool) or not isinstance(log_base, numbers.Real):
+                raise ValueError(f"log_base must be a finite positive scalar != 1, got {log_base}")
+            else:
+                log_base = float(log_base)
+            if not math.isfinite(log_base) or log_base <= 0 or log_base == 1.0:
+                raise ValueError(f"log_base must be a finite positive scalar != 1, got {log_base}")
         self.log_base = log_base
 
         # Note(kamo): The mel matrix of librosa is different from kaldi.
@@ -87,7 +103,7 @@ class LogMel(torch.nn.Module):
         elif self.log_base == 10.0:
             logmel_feat = mel_feat.log10()
         else:
-            logmel_feat = mel_feat.log() / torch.log(self.log_base)
+            logmel_feat = mel_feat.log() / math.log(self.log_base)
 
         # Zero padding
         if ilens is not None:

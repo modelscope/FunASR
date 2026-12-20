@@ -10,7 +10,7 @@ try:
 except:
     print("Please install torch_complex firstly")
 from funasr.models.transformer.utils.nets_utils import make_pad_mask
-from funasr.frontends.utils.complex_utils import is_complex
+from funasr.frontends.utils.complex_utils import is_complex, is_torch_complex_tensor
 
 import librosa
 import numpy as np
@@ -58,6 +58,16 @@ class Stft(torch.nn.Module):
                 raise ValueError(f"{window} window is not implemented")
         self.window = window
 
+    def _build_window(self, device: torch.device, dtype: torch.dtype) -> Optional[torch.Tensor]:
+        if self.window is None:
+            return None
+        if self.window.lower() == "povey":
+            return torch.hann_window(
+                self.win_length, periodic=False, device=device, dtype=dtype
+            ).pow(0.85)
+        window_func = getattr(torch, f"{self.window}_window")
+        return window_func(self.win_length, dtype=dtype, device=device)
+
     def extra_repr(self):
         """Extra repr."""
         return (
@@ -96,16 +106,7 @@ class Stft(torch.nn.Module):
 
         # output: (Batch, Freq, Frames, 2=real_imag)
         # or (Batch, Channel, Freq, Frames, 2=real_imag)
-        if self.window is not None:
-            if self.window.lower() == "povey":
-                window = torch.hann_window(
-                    self.win_length, periodic=False, device=input.device, dtype=input.dtype
-                ).pow(0.85)
-            else:
-                window_func = getattr(torch, f"{self.window}_window")
-                window = window_func(self.win_length, dtype=input.dtype, device=input.device)
-        else:
-            window = None
+        window = self._build_window(device=input.device, dtype=input.dtype)
 
         # For the compatibility of ARM devices, which do not support
         # torch.stft() due to the lake of MKL.
@@ -129,39 +130,33 @@ class Stft(torch.nn.Module):
                     "support the training mode."
                 )
 
-            # use stft_kwargs to flexibly control different PyTorch versions' kwargs
+            win_length = self.win_length if self.win_length is not None else self.n_fft
+            if window is not None:
+                window_np = window.detach().cpu().numpy()
+            else:
+                window_np = torch.ones(win_length, device="cpu", dtype=input.dtype).numpy()
+
             stft_kwargs = dict(
                 n_fft=self.n_fft,
-                win_length=self.win_length,
+                win_length=win_length,
                 hop_length=self.hop_length,
                 center=self.center,
-                window=window,
+                window=window_np,
+                pad_mode="reflect",
             )
 
-            if window is not None:
-                # pad the given window to n_fft
-                n_pad_left = (self.n_fft - window.shape[0]) // 2
-                n_pad_right = self.n_fft - window.shape[0] - n_pad_left
-                stft_kwargs["window"] = torch.cat(
-                    [torch.zeros(n_pad_left), window, torch.zeros(n_pad_right)], 0
-                ).numpy()
-            else:
-                win_length = self.win_length if self.win_length is not None else self.n_fft
-                stft_kwargs["window"] = torch.ones(win_length)
-
             output = []
-            # iterate over istances in a batch
-            for i, instance in enumerate(input):
-                stft = librosa.stft(input[i].numpy(), **stft_kwargs)
-                output.append(torch.tensor(np.stack([stft.real, stft.imag], -1)))
-            output = torch.stack(output, 0)
+            for instance in input:
+                stft = librosa.stft(instance.detach().cpu().numpy(), **stft_kwargs)
+                output.append(torch.from_numpy(np.stack([stft.real, stft.imag], -1)))
+            output = torch.stack(output, 0).to(device=input.device, dtype=input.dtype)
             if not self.onesided:
                 len_conj = self.n_fft - output.shape[1]
-                conj = output[:, 1 : 1 + len_conj].flip(1)
-                conj[:, :, :, -1].data *= -1
+                conj = output[:, 1 : 1 + len_conj].flip(1).clone()
+                conj[:, :, :, -1] *= -1
                 output = torch.cat([output, conj], 1)
             if self.normalized:
-                output = output * (stft_kwargs["window"].shape[0] ** (-0.5))
+                output = output * (self.n_fft ** (-0.5))
 
         # output: (Batch, Freq, Frames, 2=real_imag)
         # -> (Batch, Frames, Freq, 2=real_imag)
@@ -207,20 +202,37 @@ class Stft(torch.nn.Module):
                 raise ImportError("Please install torchaudio>=0.3.0 or use torch>=1.6.0")
             istft = torchaudio.functional.istft
 
-        if self.window is not None:
-            window_func = getattr(torch, f"{self.window}_window")
-            if is_complex(input):
-                datatype = input.real.dtype
+        if is_torch_1_9_plus:
+            if isinstance(input, torch.Tensor):
+                if is_torch_complex_tensor(input):
+                    if input.ndim != 3:
+                        raise TypeError("Invalid input type")
+                elif not input.is_floating_point() or input.ndim != 4 or input.shape[-1] != 2:
+                    raise TypeError("Invalid input type")
+                else:
+                    input = torch.complex(input[..., 0], input[..., 1])
+            elif is_complex(input):
+                if input.ndim != 3:
+                    raise TypeError("Invalid input type")
+                input = torch.complex(input.real, input.imag)
             else:
-                datatype = input.dtype
-            window = window_func(self.win_length, dtype=datatype, device=input.device)
+                raise TypeError("Invalid input type")
+            datatype = input.real.dtype
         else:
-            window = None
+            if is_complex(input):
+                if input.ndim != 3:
+                    raise TypeError("Invalid input type")
+                input = torch.stack([input.real, input.imag], dim=-1)
+            elif (
+                not isinstance(input, torch.Tensor)
+                or not input.is_floating_point()
+                or input.ndim != 4
+                or input.shape[-1] != 2
+            ):
+                raise TypeError("Invalid input type")
+            datatype = input.dtype
 
-        if is_complex(input):
-            input = torch.stack([input.real, input.imag], dim=-1)
-        elif input.shape[-1] != 2:
-            raise TypeError("Invalid input type")
+        window = self._build_window(device=input.device, dtype=datatype)
         input = input.transpose(1, 2)
 
         wavs = istft(
@@ -232,7 +244,7 @@ class Stft(torch.nn.Module):
             center=self.center,
             normalized=self.normalized,
             onesided=self.onesided,
-            length=ilens.max() if ilens is not None else ilens,
+            length=int(ilens.max()) if ilens is not None else ilens,
         )
 
         return wavs, ilens

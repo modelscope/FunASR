@@ -19,13 +19,14 @@ Full-parameter fine-tuning is not training from scratch. The historical AISHELL 
 | SenseVoice | [finetune.sh](../examples/industrial_data_pretraining/sense_voice/finetune.sh), [English README](../examples/industrial_data_pretraining/sense_voice/README.md), [continual adaptation](../examples/industrial_data_pretraining/sense_voice/CONTINUAL_FINETUNING.md) | Rich labels and tokenizer special tokens matter. The script expects user-prepared `data/train_example.jsonl` and `data/val_example.jsonl`; it does not create them. |
 | FunASRNano | [finetune.sh](../examples/industrial_data_pretraining/fun_asr_nano/finetune.sh), [LoRA script](../examples/industrial_data_pretraining/fun_asr_nano/lora_finetune.sh), [fine-tuning guide](../examples/industrial_data_pretraining/fun_asr_nano/docs/finetune.md) | Default script freezes audio encoder/adaptor and unfreezes the LLM; it is not an all-parameter recipe. Pure LoRA additionally uses `llm_conf.use_lora=true`, `lora_only=true`, `llm_conf.freeze=true`. Audit trainable parameters, including any CTC component. |
 | Paraformer | [finetune.sh](../examples/industrial_data_pretraining/paraformer/finetune.sh), [README](../examples/industrial_data_pretraining/paraformer/README.md), [LoRA guide](../examples/industrial_data_pretraining/paraformer/README_LoRA_zh.md) | The industrial recipe explicitly selects `AudioDataset` / `IndexDSJsonl`. Paraformer LoRA is a separate recipe, not Nano's adapter configuration. |
+| Qwen-Audio-Jev / Jev-Tiny | [Train Tiny’s decision head on CPU (Colab)](https://colab.research.google.com/github/QwenAudio/Qwen-Audio-Jev/blob/main/finetune/speech_commands_cpu.ipynb), [Single-GPU BF16 fine-tuning](../examples/qwen_audio_jev/finetune/README.md), [labelled data and evaluation](../examples/qwen_audio_jev/finetune/task-guide.md) | Trains audio decision heads with separate train and validation manifests. Tiny also supports supervision every 160 ms. |
 | MOSS-Transcribe-Diarize | [FunASR adapter source](../funasr/models/moss_transcribe_diarize/model.py) | Third-party OpenMOSS model. This adapter's `forward` raises an inference-only error; MOSS training is not covered here. |
 
 FunASR software is MIT-licensed; model weights, upstream code, datasets and derived checkpoints can have different licenses. Check each asset's terms and data consent before training or redistribution.
 
 ## Prepare the Dataset
 
-Keep training, validation and final test sets separate, ideally split by speaker/session as well as utterance. Check duplicate IDs, matching audio/transcript IDs, file readability, decoded duration/sample rate, transcript normalization and language coverage. Resolve relative audio paths from the process working directory, not implicitly from the JSONL file's directory. Prefer stable local audio paths when reproducibility or privacy matters.
+Keep training, validation and final test sets separate, ideally split by speaker/session as well as utterance. Check duplicate IDs, matching audio/transcript IDs, file readability, decoded duration/sample rate, transcript normalization and language coverage. The transcription recipes below resolve relative audio paths from the process working directory. Jev resolves each path in `request.audio` from the labelled JSONL file's directory. Prefer stable local audio paths when reproducibility or privacy matters.
 
 ### Paraformer: Audio and Text JSONL
 
@@ -72,19 +73,36 @@ Nano does not consume the plain Paraformer schema in its provided recipe. See th
 {"messages":[{"role":"system","content":"You are a helpful assistant."},{"role":"user","content":"语音转写：<|startofspeech|>!data/audio/utt001.wav<|endofspeech|>"},{"role":"assistant","content":"你好"}],"speech_length":198,"text_length":1}
 ```
 
-`messages` is a list of role/content dictionaries; assistant content is the target transcript. The [recipe converter](../examples/industrial_data_pretraining/fun_asr_nano/tools/scp2jsonl.py) pairs SCP/transcript lines in order, requires matching IDs, computes `speech_length = int((duration * 1000 - 25) // 10 + 1)`, and obtains `text_length` from `Qwen/Qwen3-0.6B` tokenization. It may fetch that tokenizer or URL audio. Line-count mismatches are only warnings, and bad pairs can be omitted: check the resulting counts and every error.
+The `assistant` message contains the reference transcript. The [Nano converter](../examples/industrial_data_pretraining/fun_asr_nano/tools/scp2jsonl.py) matches audio and transcripts by the unique ID in the first column. Both files must contain the same IDs. Blank lines are ignored. Transcript rows can be in any order, and the JSONL follows the audio list.
 
-Use your prepared inputs and output files rather than overwriting the shipped examples:
+The converter computes `speech_length = int((duration * 1000 - 25) // 10 + 1)` and counts transcript tokens with `Qwen/Qwen3-0.6B` for `text_length`. It may download the tokenizer and any audio referenced by URL.
+
+Prepare `train_wav.scp`, `train_text.txt`, `val_wav.scp` and `val_text.txt` under `data/list/`. **Use absolute paths for local recordings** because the training scripts run from the Nano directory. Start in the repository root and keep the same Bash session for both steps.
 
 ```bash
-python examples/industrial_data_pretraining/fun_asr_nano/tools/scp2jsonl.py \
-  ++scp_file=data/list/train_wav.scp \
-  ++transcript_file=data/list/train_text.txt \
-  ++jsonl_file=data/list/nano_train.jsonl
-python examples/industrial_data_pretraining/fun_asr_nano/tools/scp2jsonl.py \
-  ++scp_file=data/list/val_wav.scp \
-  ++transcript_file=data/list/val_text.txt \
-  ++jsonl_file=data/list/nano_val.jsonl
+nano=examples/industrial_data_pretraining/fun_asr_nano
+nano_ready=no
+prepare_nano() {
+  python "$nano/tools/scp2jsonl.py" \
+    ++scp_file="data/list/${1}_wav.scp" \
+    ++transcript_file="data/list/${1}_text.txt" \
+    ++jsonl_file="data/list/nano_${1}.jsonl"
+}
+prepare_nano train && prepare_nano val && nano_ready=yes
+```
+
+**Stop if either conversion fails.** Missing or duplicate IDs, malformed rows and unreadable audio cause an error. Each conversion replaces its own JSONL only on success. A previous file may still exist after a failure. Fix the input and rerun the entire preparation block.
+
+Check both record counts and a few audio and transcript pairs. The next block sets both absolute paths before changing directories. Run it as shown for standard fine-tuning. For LoRA, replace `bash finetune.sh` with `bash lora_finetune.sh`. Both scripts default to the bundled examples when the variables are unset.
+
+```bash
+(
+  test "$nano_ready" = yes || exit 1
+  export TRAIN_DATA="$PWD/data/list/nano_train.jsonl"
+  export VAL_DATA="$PWD/data/list/nano_val.jsonl"
+  cd "$nano" || exit 1
+  bash finetune.sh
+)
 ```
 
 ## Validate Small, Then Launch

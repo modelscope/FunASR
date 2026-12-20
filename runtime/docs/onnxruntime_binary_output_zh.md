@@ -50,6 +50,23 @@ ONNX Runtime 原生二进制默认通过日志输出识别结果。当其他程�
 
 需要使用支持时间戳的模型才能得到时间戳值。模型没有返回时间戳，或原生数据为空、格式错误、不是 JSON 数组时，相应字段固定输出 `[]`。
 
+## 不装 Python，把一条识别结果转成 SRT
+
+如果已有一条带句级时间戳的离线 JSONL 记录，可以用这个
+[Node.js 转换示例](../../examples/subtitle/sentence-srt.mjs)。在仓库根目录的
+POSIX shell 中运行下面的例子，只需要 Node.js 18 或更高版本，不加载模型，也不上传音频。
+
+```sh
+work=$(mktemp -d)
+printf '%s\n' '{"key":"demo","mode":"offline","stamp_sents":[{"start":250,"end":1250,"text_seg":"你好","punc":"！"}]}' > "$work/sample.jsonl"
+node examples/subtitle/sentence-srt.mjs "$work/sample.jsonl" demo
+```
+
+输出应是第 1 条字幕，时间为 `00:00:00,250 --> 00:00:01,250`，正文为 `你好！`。
+处理自己的音频时，把示例文件换成上面离线程序生成的单条 JSONL，把 `demo` 换成记录中的
+`key`。成功时标准输出是 SRT，要保存请重定向到**新文件**。输入不符时退出码为 2，
+原因写入标准错误，不输出半份字幕。脚本不合并多条录音，也不会用词级时间戳逐字猜测缺失的句级边界。
+
 ## 流式与批量行为
 
 - JSON 记录只写入标准输出；运行诊断和现有进度日志仍写入标准错误。

@@ -3,11 +3,11 @@
 <head><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>FunASR Models — SenseVoice, Paraformer, Fun-ASR-Nano, MOSS, cam++</title>
-<meta name="description" content="Choose the right FunASR model: SenseVoice, Paraformer, Fun-ASR-Nano, the third-party MOSS transcription and diarization model, and cam++.">
+<title>FunASR Models — Transcription and Qwen-Audio-Jev Audio Decisions</title>
+<meta name="description" content="Compare Fun-ASR-Nano, SenseVoice, Paraformer, third-party MOSS and cam++. Learn how to deploy and fine-tune Qwen-Audio-Jev to identify instruments or rate call quality.">
 <link rel="icon" href="../logo.png">
-<meta property="og:title" content="FunASR Models — Speech Recognition Model Comparison">
-<meta property="og:description" content="Compare FunASR models: SenseVoice, Paraformer, Fun-ASR-Nano, and third-party MOSS. Choose by speed, accuracy, language support, and speaker-label needs.">
+<meta property="og:title" content="FunASR Models — Transcription and Audio Decisions">
+<meta property="og:description" content="Compare Fun-ASR-Nano, SenseVoice, Paraformer, third-party MOSS and cam++. Learn how to deploy and fine-tune Qwen-Audio-Jev to identify instruments or rate call quality.">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://www.funasr.com/en/models.html">
 <meta property="og:image" content="https://www.funasr.com/logo.png">
@@ -66,13 +66,13 @@ footer a{color:#60a5fa}
 <div class="container">
 
 <h1>FunASR Models</h1>
-<p class="subtitle">Choose the right model for your use case — from ultra-fast multilingual recognition to the highest Chinese accuracy.</p>
+<p class="subtitle">For a transcript, choose a model by language and timestamp support. To identify an instrument in a clip, try <a href="#qwen-audio-jev">Qwen-Audio-Jev</a>.</p>
 
 <h2>Quick Comparison</h2>
 
 <table>
 <thead>
-<tr><th>Model</th><th>Speed</th><th>Languages</th><th>Params</th><th>Best For</th></tr>
+<tr><th>Model</th><th>Runtime</th><th>Languages</th><th>Params</th><th>Best For</th></tr>
 </thead>
 <tbody>
 <tr><td><strong>Fun-ASR-Nano</strong> ⭐</td><td>vLLM; benchmark your hardware</td><td>zh/en/ja + Chinese dialects/accents</td><td>800M</td><td>Flagship · LLM-ASR · hardest cases</td></tr>
@@ -80,6 +80,8 @@ footer a{color:#60a5fa}
 <tr><td><strong>SenseVoice Small</strong></td><td>Non-autoregressive; benchmark your hardware</td><td>zh, yue, en, ja, ko</td><td>234M</td><td>Five-language ASR, emotion detection</td></tr>
 <tr><td><strong>Paraformer-zh</strong></td><td>Non-autoregressive; benchmark your hardware</td><td>zh, yue</td><td>220M</td><td>Best Chinese accuracy</td></tr>
 <tr><td><strong>MOSS-Transcribe-Diarize</strong></td><td>Batch; NVIDIA GPU</td><td>See official model card</td><td>Third-party</td><td>Long-form transcription + speaker labels</td></tr>
+<tr><td><a href="#qwen-audio-jev"><strong>Qwen-Audio-Jev-Tiny</strong></a></td><td>CPU or one GPU</td><td>—</td><td>≈160M + 0.8B</td><td>Audio decisions, optionally every 160 ms</td></tr>
+<tr><td><a href="#qwen-audio-jev"><strong>Qwen-Audio-Jev</strong></a></td><td>One GPU</td><td>—</td><td>≈636M + 35B MoE</td><td>Classify, judge or score a whole clip</td></tr>
 <tr><td><strong>cam++</strong></td><td>realtime</td><td>any</td><td>7.2M</td><td>Speaker diarization &amp; verification</td></tr>
 </tbody>
 </table>
@@ -178,6 +180,22 @@ print(result[0]["text"])</pre>
 <p>Long-form offline transcription for multi-speaker meetings, interviews, podcasts, and calls. This is not FunASR-owned model weight; validate overlap, timestamps, speaker consistency, and capacity on real multi-speaker audio before production.</p>
 </div>
 
+<h2>Audio Decisions</h2>
+
+<div class="model-card" id="qwen-audio-jev">
+<div class="model-name">Qwen-Audio-Jev and Jev-Tiny</div>
+<div class="model-meta"><a href="/en/docs/qwen-audio-jev.html">Identify an instrument in four seconds of audio</a> &middot; <a href="/en/deploy/qwen-audio-jev.html">Choose a deployment</a> &middot; <a href="/en/docs/qwen-audio-jev-finetuning.html">Fine-tune on your recordings</a></div>
+<div class="model-desc">Supply a clip and a question. Ask which of ten instruments is playing, whether someone is speaking, or how clear a call sounds on a scale you define. Read each answer by question ID from <code>decision</code>.</div>
+<div class="model-features">
+<span class="badge badge-blue">Choice · pick an option</span>
+<span class="badge badge-blue">Noul · yes or no</span>
+<span class="badge badge-blue">Score · rate on a scale</span>
+</div>
+<h3>Which model to use</h3>
+<p>Start with Tiny on CPU using the local Python SDK. Only Tiny can return a decision every 160 ms. To process batches of clips, both models can reuse a vLLM engine on one BF16-capable NVIDIA GPU.</p>
+<p><a href="https://github.com/QwenAudio/Qwen-Audio-Jev">Jev source and examples on GitHub</a> &middot; <a href="/en/ecosystem.html#audio-cpp-jev">Run Jev-Tiny in C++ with GGUF weights</a></p>
+</div>
+
 <h2>Supporting Models</h2>
 
 <div class="model-card">
@@ -214,7 +232,7 @@ print(result[0]["text"])</pre>
 
 <h2>OpenAI-Compatible API</h2>
 
-<p>All models are available through <code>funasr-server</code>, which exposes an OpenAI-compatible <code>/v1/audio/transcriptions</code> endpoint:</p>
+<p>This example calls SenseVoice through the <code>funasr-server</code> endpoint <code>/v1/audio/transcriptions</code>. This transcription endpoint does not serve <a href="#qwen-audio-jev">Jev audio decisions</a>.</p>
 
 <pre># Start the server
 pip install funasr vllm fastapi uvicorn python-multipart
@@ -226,10 +244,10 @@ curl http://localhost:8000/v1/audio/transcriptions \
   -F model=SenseVoiceSmall</pre>
 
 <div class="highlight">
-<strong>Drop-in replacement:</strong> Any application using OpenAI's Whisper API can switch to FunASR by changing the base URL. No code changes needed — same API format, same response structure.
+<strong>Before migrating</strong>, check the supported model IDs, request parameters and response fields in the <a href="/en/docs/http-server.html">transcription service guide</a>.
 </div>
 
-<h2>Deployment Options</h2>
+<h2>Transcription Deployment Options</h2>
 
 <table>
 <thead>

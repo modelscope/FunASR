@@ -9,21 +9,33 @@
 配置参数与meta信息用json，音频数据采用bytes
 #### 首次通信
 message为（需要用json序列化）：
-```text
-{"mode": "offline", "wav_name": "wav_name", "wav_format":"pcm", "is_speaking": True, "hotwords":"{"阿里巴巴":20,"通义实验室":30}", "itn":True}
+```json
+{
+  "mode": "offline",
+  "wav_name": "wav_name",
+  "is_speaking": true,
+  "wav_format": "pcm",
+  "audio_fs": 16000,
+  "chunk_size": [5, 10, 5],
+  "hotwords": "{\"阿里巴巴\":20,\"通义实验室\":30}",
+  "itn": true
+}
 ```
 参数介绍：
 ```text
 `mode`：`offline`，表示推理模式为离线文件转写
 `wav_name`：表示需要推理音频文件名
 `wav_format`：表示音视频文件后缀名，可选pcm、mp3、mp4等
-`is_speaking`：False 表示断句尾点，例如，vad切割点，或者一条wav结束
+`is_speaking`：false 表示断句尾点，例如，vad切割点，或者一条wav结束
 `audio_fs`：当输入音频为pcm数据时，需要加上音频采样率参数
-`hotwords`：如果使用热词，需要向服务端发送热词数据（字符串），格式为 "{"阿里巴巴":20,"通义实验室":30}"
-`itn`: 设置是否使用itn，默认True
-`svs_lang`: 设置SenseVoiceSmall模型语种，默认为“auto”
-`svs_itn`: 设置SenseVoiceSmall模型是否开启标点、ITN，默认为True
+`hotwords`：热词及权重组成的 JSON 字符串，格式见上方示例。
+`itn`：使用 JSON 布尔值 true 开启逆文本归一化，false 关闭。
+`svs_lang`: C++ 运行时的 SenseVoiceSmall 语种设置，默认为“auto”。
+`svs_itn`: C++ 运行时的 SenseVoiceSmall 标点与 ITN 开关，默认为 true。Python WebSocket 服务使用上面的 `itn`。
 ```
+
+Python 客户端默认发送 `"itn": true`（`--use_itn 1`）。使用 `--use_itn 0` 关闭逆文本归一化，例如在支持该选项的模型上保留口语形式的数字。Python WebSocket 服务端将布尔值作为 `use_itn` 传给实时和离线识别模型。新连接省略 `itn` 时沿用模型默认设置。实际输出取决于模型。
+
 注：热词权重仅在fst热词服务下生效。
 
 #### 发送音频数据
@@ -31,15 +43,15 @@ pcm直接将音频数据，其他格式音频数据，连同头部信息与音�
 
 #### 发送音频结束标志
 音频数据发送结束后，需要发送结束标志（需要用json序列化）：
-```text
-{"is_speaking": False}
+```json
+{"is_speaking": false}
 ```
 
 ### 从服务端往客户端发数据
 #### 发送识别结果
 message为（采用json序列化）
-```text
-{"mode": "offline", "wav_name": "wav_name", "text": "asr ouputs", "is_final": True,"timestamp":"[[100,200], [200,500]]","stamp_sents":[]}
+```json
+{"mode": "offline", "wav_name": "wav_name", "text": "asr output", "is_final": true,"timestamp":"[[100,200], [200,500]]","stamp_sents":[]}
 ```
 参数介绍：
 ```text
@@ -62,8 +74,17 @@ message为（采用json序列化）
 
 #### 首次通信
 message为（需要用json序列化）：
-```text
-{"mode": "2pass", "wav_name": "wav_name", "is_speaking": True, "wav_format":"pcm", "chunk_size":[5,10,5], "hotwords":"{"阿里巴巴":20,"通义实验室":30}","itn":True}
+```json
+{
+  "mode": "2pass",
+  "wav_name": "wav_name",
+  "is_speaking": true,
+  "wav_format": "pcm",
+  "audio_fs": 16000,
+  "chunk_size": [5, 10, 5],
+  "hotwords": "{\"阿里巴巴\":20,\"通义实验室\":30}",
+  "itn": true
+}
 ```
 参数介绍：
 ```text
@@ -73,10 +94,10 @@ message为（需要用json序列化）：
 `is_speaking`：表示断句尾点，例如，vad切割点，或者一条wav结束
 `chunk_size`：表示流式模型latency配置，`[5,10,5]`，表示当前音频为600ms，并且回看300ms，又看300ms。
 `audio_fs`：当输入音频为pcm数据是，需要加上音频采样率参数
-`hotwords`：如果使用热词，需要向服务端发送热词数据（字符串），格式为 "{"阿里巴巴":20,"通义实验室":30}"
-`itn`: 设置是否使用itn，默认True
-`svs_lang`: 设置SenseVoiceSmall模型语种，默认为“auto”
-`svs_itn`: 设置SenseVoiceSmall模型是否开启标点、ITN，默认为True
+`hotwords`：热词及权重组成的 JSON 字符串，格式见上方示例。
+`itn`：使用 JSON 布尔值 true 开启逆文本归一化，false 关闭。
+`svs_lang`: C++ 运行时的 SenseVoiceSmall 语种设置，默认为“auto”。
+`svs_itn`: C++ 运行时的 SenseVoiceSmall 标点与 ITN 开关，默认为 true。Python WebSocket 服务使用上面的 `itn`。
 ```
 注：热词权重仅在fst热词服务下生效。
 
@@ -84,14 +105,14 @@ message为（需要用json序列化）：
 直接将音频数据，移除头部信息后的bytes数据发送，支持音频采样率为8000（`message`中需要指定`audio_fs`为8000），16000
 #### 发送结束标志
 音频数据发送结束后，需要发送结束标志（需要用json序列化）：
-```text
-{"is_speaking": False}
+```json
+{"is_speaking": false}
 ```
 ### 从服务端往客户端发数据
 #### 发送识别结果
 message为（采用json序列化）
-```text
-{"mode": "2pass-online", "wav_name": "wav_name", "text": "asr ouputs", "is_final": True, "timestamp":"[[100,200], [200,500]]","stamp_sents":[]}
+```json
+{"mode": "2pass-online", "wav_name": "wav_name", "text": "asr output", "is_final": true, "timestamp":"[[100,200], [200,500]]","stamp_sents":[]}
 ```
 参数介绍：
 ```text

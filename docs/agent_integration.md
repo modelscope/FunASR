@@ -2,6 +2,8 @@
 
 [中文](agent_integration_zh.md)
 
+For a structured decision rather than a transcript, use the [local Jev Python contract](../examples/qwen_audio_jev/README.md#application-contract). Its output is indexed by question ID; it is not an HTTP transcription response.
+
 Connect a speech application through the interface it actually needs: an HTTP
 file-transcription request, a local MCP tool, desktop recording, or a local
 subtitle pipeline. These paths do not share every model, option, or result field.
@@ -192,6 +194,76 @@ A remote `--server` sends the recorded audio to that endpoint. Do not treat this
 as an unconditional offline/privacy guarantee or a measured latency promise.
 See [configuration](../examples/voice_input/README.md#配置选项) and the
 [implementation](../examples/voice_input/funasr_input.py) before deployment.
+
+### Chatbox 1.25.0
+
+To dictate directly into [Chatbox 1.25.0](https://github.com/chatboxai/chatbox/releases/tag/v1.25.0),
+run the SenseVoice HTTP server above on the same computer. You can skip the
+clipboard script and its dependencies.
+
+1. Add a custom OpenAI-compatible provider. Set **API Host** to `http://127.0.0.1:8000/v1`. Leave **Improve Network Compatibility** off for a direct connection. If a key is required, use a placeholder such as `local-test` only for this local server without authentication.
+2. Manually add model ID `sensevoice` with type **Speech recognition**. In the voice input settings, select this provider and model for **Speech recognition**. If the model is missing, check its type.
+3. Turn off **Correct recognition errors with AI** to keep the transcript out of the correction model. Allow microphone access, record a short phrase and check the draft before sending. Sending a message still shares its text with the selected chat model.
+
+[Chatbox appends `/audio/transcriptions`](https://github.com/chatboxai/chatbox/blob/v1.25.0/src/shared/models/transcription.ts)
+to the host. If you see a 404, check that the host ends in `/v1` and that
+the server receives `POST /v1/audio/transcriptions`.
+
+### AIRI with local SenseVoice
+
+Use AIRI's **OpenAI Compatible** transcription provider on the same computer as
+[SenseVoice](https://github.com/QwenAudio/SenseVoice). For a browser client, stop the
+earlier server and restart it with the exact origin of your trusted AIRI page.
+Replace `http://localhost:5173` with its scheme, host and port, without a path or trailing slash.
+
+```bash
+funasr-server --host 127.0.0.1 --port 8000 --device cpu --model sensevoice \
+  --cors-origin http://localhost:5173
+```
+
+1. In **Settings → Providers → Transcription**, open **OpenAI Compatible**.
+2. Under **Advanced**, set **Base URL** to `http://127.0.0.1:8000/v1/`. Keep the final slash.
+3. Enter `local-development` in **API Key** for this local server. It is a placeholder. Never enter a cloud key here.
+4. Type `sensevoice` in the provider's model field. In the transcription playground, allow microphone access, record a short sentence and stop to see the transcript.
+5. In **Hearing → Speech recognition**, enable Hearing and select the same provider. Check that the model is still `sensevoice`.
+
+An empty model list is expected in this [AIRI provider](https://github.com/moeru-ai/airi/blob/66f1b2d17534b5a0c11ebf55aad139e7b8bb249a/packages/provider-inference/src/providers/cloud/openai-audio/index.ts).
+If the model resets to `whisper-1`, set it in the provider settings and reopen
+[Speech recognition](https://github.com/moeru-ai/airi/blob/66f1b2d17534b5a0c11ebf55aad139e7b8bb249a/packages/stage-pages/src/pages/settings/modules/hearing/transcriber.vue).
+If curl works but the browser fails, compare the page origin with `--cors-origin`.
+`localhost` and `127.0.0.1` count as different hosts.
+
+### Hermes Agent with local SenseVoice
+
+For recorded clips, run Hermes Agent and the CPU server above on the same machine.
+First check that the curl example returns text. Merge these fields into the active
+Hermes profile's `config.yaml`. Keep other settings under `stt` and `voice`.
+
+```yaml
+stt:
+  enabled: true
+  provider: openai
+  streaming: false
+  language: ""
+  openai:
+    base_url: http://127.0.0.1:8000/v1
+    api_key: ""
+    model: sensevoice
+    language: ""
+voice:
+  streaming_stt: "off"
+```
+
+Restart the client and send a short voice note. Look for `POST /v1/audio/transcriptions`
+on the local server. The `openai` provider uses the [compatible file API](https://github.com/NousResearch/hermes-agent/blob/53720f7b72ac521dec0d24e3320e955a7ef800cc/speech/transcription/cloud.py#L154-L218).
+With a loopback address and an empty key, [Hermes supplies a placeholder](https://github.com/NousResearch/hermes-agent/blob/53720f7b72ac521dec0d24e3320e955a7ef800cc/speech/transcription/cloud.py#L480-L493).
+Keep any cloud key out of this block.
+
+If the server receives no request, remove an old `stt.use_gateway: true` setting from this profile.
+It [overrides the provider selection](https://github.com/NousResearch/hermes-agent/blob/53720f7b72ac521dec0d24e3320e955a7ef800cc/tools/tool_backend_helpers.py#L275-L290).
+Keep [live transcription](https://github.com/NousResearch/hermes-agent/blob/53720f7b72ac521dec0d24e3320e955a7ef800cc/apps/docs/content/en/user-guide/features/voice-mode.md#L233-L254) off for this file endpoint.
+An empty language setting still inherits `HERMES_LOCAL_STT_LANGUAGE` if set.
+Local transcription only covers the audio step. Hermes may send the resulting text to its configured language model.
 
 ## Subtitle generation
 

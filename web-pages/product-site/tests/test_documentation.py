@@ -1,9 +1,11 @@
 from pathlib import Path
 import ast
+import hashlib
 import json
 import re
 import shlex
 import sys
+import xml.etree.ElementTree as ET
 from urllib.parse import unquote, urlsplit
 
 from bs4 import BeautifulSoup
@@ -12,6 +14,7 @@ import pytest
 SITE_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(SITE_ROOT))
 from build import build
+from documentation import write_search_indexes
 
 
 @pytest.fixture(scope='module')
@@ -63,6 +66,102 @@ def test_bilingual_docs_have_navigation_and_real_source_content(output):
         assert 'OpenMOSS' in moss.select_one('.docs-article').get_text()
         assert moss.select_one('.docs-article pre code')
         assert moss.select_one('[data-source-link]')['href'].endswith('.md')
+
+
+@pytest.mark.parametrize('prefix', ['', 'en/'])
+def test_jev_deployment_is_discoverable_and_keeps_decisions_separate_from_asr(output, prefix):
+    root = output / prefix
+    deploy = f'/{prefix}deploy/qwen-audio-jev.html'
+    link = f'a[href="{deploy}"]'
+    home = BeautifulSoup((root / 'index.html').read_text(), 'html.parser')
+    assert home.select_one('[data-jev-guides] ' + link)
+    selector = json.loads(home.select_one('#deployment-selector-data').string)
+    assert 'qwen-audio-jev' not in {entry['id'] for entry in selector['entries']}
+
+    for path in ('models.html', 'deploy/index.html', 'deploy/vllm.html', 'deploy/openai-api.html'):
+        assert BeautifulSoup((root / path).read_text(), 'html.parser').select_one(link), path
+    for slug in ('index', 'installation', 'model-selection', 'model-zoo', 'deployment-matrix',
+                 'qwen-audio-jev', 'qwen-audio-jev-finetuning', 'python-api', 'runtime-guide',
+                 'troubleshooting'):
+        page = BeautifulSoup((root / 'docs' / f'{slug}.html').read_text(), 'html.parser')
+        assert page.select_one('.docs-sidebar ' + link), slug
+        assert page.select_one('.docs-body ' + link), slug
+
+    language = 'en' if prefix else 'zh'
+    index = json.loads((output / f'search-{language}.json').read_text())
+    record, = [row for row in index if row['url'] == deploy]
+    assert 'Qwen-Audio-Jev' in record['title']
+    assert ('audio classification' if prefix else '音频分类') in record['text']
+
+
+@pytest.mark.parametrize('prefix', ['', 'en/'])
+def test_jev_cpu_example_validates_before_download_and_links_to_gpu_and_training(output, prefix):
+    page = BeautifulSoup((output / prefix / 'deploy/qwen-audio-jev.html').read_text(), 'html.parser')
+    commands = '\n'.join(node.get_text() for node in page.select('.command-block pre code'))
+    assert re.search(r'qwen_audio_jev-[\w.-]+\.whl#sha256=[a-f0-9]{64}', commands)
+    assert 'examples/audios/choice.wav' in commands
+    validate = commands.index('qwen-audio-jev --validate-only --input examples/choice.json')
+    download = commands.index('hf download FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny')
+    assert validate < download < commands.index('qwen-audio-jev --gpus 0 --checkpoint')
+    assert re.search(r'--revision [a-f0-9]{40}\b', commands)
+    assert '/v1/audio/transcriptions' not in commands
+    assert 'answers.instrument_family.choice' in page.get_text() and 'bass' in page.get_text()
+    guide = f'/{prefix}docs/qwen-audio-jev.html'
+    links = {a['href'] for a in page.select('main a[href]')}
+    assert {guide, guide + '#jev-vllm', guide + '#jev-live',
+            f'/{prefix}docs/qwen-audio-jev-finetuning.html'} <= links
+
+
+@pytest.mark.parametrize('prefix', ['', 'en/'])
+def test_jev_instrument_guide_serves_the_demo_recording_locally(output, prefix):
+    guide = output / prefix / 'docs/qwen-audio-jev.html'
+    article = BeautifulSoup(guide.read_text(), 'html.parser').select_one('.docs-article')
+    player = article.select_one('audio[controls][src]')
+    assert player and player['aria-label'] and 'autoplay' not in player.attrs
+    assert player['preload'] == 'none'
+    digest = '3663e6f8e84efd2f1d2feb0bc5d18cfa2646f0c0feaec2c00833a6eaf71df995'
+    assert player['src'] == f'/assets/audio/jev-instrument.{digest[:12]}.wav'
+    assert hashlib.sha256((output / player['src'][1:]).read_bytes()).hexdigest() == digest
+    assert article.select_one('a[download]')['href'] == player['src']
+    assert article.select_one('a[href="https://magenta.tensorflow.org/datasets/nsynth"]')
+    assert article.select_one('a[href="https://creativecommons.org/licenses/by/4.0/"]')
+    assert article.select_one('a[href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/examples/choice.json"]')
+
+
+@pytest.mark.parametrize(('language', 'prefix', 'source_suffix'), [('zh', '', '_zh'), ('en', 'en/', '')])
+def test_jev_vllm_guide_is_searchable_from_the_model_and_engine_guides(output, language, prefix, source_suffix):
+    route = f'/{prefix}docs/qwen-audio-jev.html'
+    jev = BeautifulSoup((output / route.lstrip('/')).read_text(), 'html.parser')
+    assert jev.select_one('[data-source-link]')['href'].endswith(f'/examples/qwen_audio_jev/README{source_suffix}.md')
+    assert jev.select_one('.docs-article #jev-vllm')
+    demo = 'https://huggingface.co/spaces/FunAudioLLM/qwen-audio-jev?demo=tiny-instrument'
+    link = jev.select_one(f'.docs-article a[href="{demo}"]')
+    assert link and 'Decide with Tiny' in link.parent.get_text()
+    for slug in ('model-selection', 'vllm'):
+        page = BeautifulSoup((output / prefix / f'docs/{slug}.html').read_text(), 'html.parser')
+        assert page.select_one(f'.docs-article a[href="{route}#jev-vllm"]')
+    search = json.loads((output / f'search-{language}.json').read_text())
+    assert any(row['url'] == route and 'vLLM' in row['title'] for row in search)
+
+
+@pytest.mark.parametrize(('language', 'prefix'), [('zh', ''), ('en', 'en/')])
+def test_jev_finetuning_is_reachable_from_training_and_search(output, language, prefix):
+    route = f'/{prefix}docs/qwen-audio-jev-finetuning.html'
+    training = BeautifulSoup((output / prefix / 'docs/training.html').read_text(), 'html.parser')
+    assert training.select_one(f'.docs-article a[href="{route}"]')
+    recipe = BeautifulSoup((output / route.lstrip('/')).read_text(), 'html.parser')
+    assert recipe.select_one('.docs-article a[href$="/finetune/esc10.ipynb"]')
+    demo = 'https://huggingface.co/spaces/FunAudioLLM/qwen-audio-jev?demo=esc10-waves'
+    link = recipe.select_one(f'.docs-article a[href="{demo}"]')
+    assert link and 'Classify sound' in link.parent.get_text()
+    commands = '\n'.join(block.get_text() for block in recipe.select('.docs-article pre code'))
+    pin = re.search(r'switch --detach ([0-9a-f]{40})', commands)
+    assert pin and '--task speech_command --csv "$JEV_SOURCE/finetune/commands-$split.csv"' in commands
+    for split in ('train', 'validation'):
+        path = f'/blob/{pin.group(1)}/finetune/commands-{split}.csv'
+        assert recipe.select_one(f'.docs-article a[href$="{path}"]')
+    search = json.loads((output / f'search-{language}.json').read_text())
+    assert any(row['url'] == route for row in search)
 
 
 def test_official_native_record_has_local_language_links_and_search(output):
@@ -138,6 +237,54 @@ def test_deployment_limitations_use_short_heading_and_preserve_full_body(output)
             assert summary is not None, (language, entry['id'])
             assert summary.get_text() == expected, (language, entry['id'])
             assert not callout.select('.eyebrow')
+
+
+@pytest.mark.parametrize(('language', 'prefix'), [('zh', ''), ('en', 'en/')])
+def test_search_uses_canonical_content_even_when_an_alias_sorts_first(tmp_path, language, prefix):
+    route = f'/{prefix}deploy/llama-cpp.html'
+    for name, title in [('alias.html', 'Old'), ('deploy/llama-cpp.html', 'Current'), ('llama-cpp.html', 'Legacy')]:
+        page = tmp_path / prefix / name
+        page.parent.mkdir(parents=True, exist_ok=True)
+        page.write_text(
+            f'<link rel="canonical" href="https://www.funasr.com{route}">'
+            f'<h1>{title}</h1><main>{title} download</main>'
+        )
+
+    write_search_indexes(tmp_path)
+    rows = json.loads((tmp_path / f'search-{language}.json').read_text())
+    assert rows == [{
+        'url': route, 'title': 'Current', 'text': 'Current download',
+        'start_for': ['sensevoice cpu', 'sensevoice gguf'],
+    }]
+
+
+def test_search_indexes_cover_each_non_homepage_sitemap_route_once(output):
+    sitemap = ET.parse(output / 'sitemap.xml')
+    routes = [urlsplit(loc.text).path for loc in sitemap.findall('.//{*}loc')]
+    for language, prefix in [('zh', ''), ('en', 'en/')]:
+        rows = json.loads((output / f'search-{language}.json').read_text())
+        expected = [url for url in routes if url not in ('/', '/en/')
+                    and url.startswith('/en/') == (language == 'en')]
+        assert f'/{prefix}docs/' in expected
+        assert sorted(row['url'] for row in rows) == sorted(expected)
+
+
+def test_search_starting_pages_have_examples_in_both_languages(output):
+    for language, prefix in [('en', '/en'), ('zh', '')]:
+        rows = json.loads((output / f'search-{language}.json').read_text())
+        starts = {}
+        for row in rows:
+            if 'start_for' not in row:
+                continue
+            page = BeautifulSoup((output / row['url'].lstrip('/')).read_text(), 'html.parser')
+            assert page.select_one('pre'), row['url']
+            for query in row['start_for']:
+                assert query and query == query.strip().lower() and query not in starts
+                starts[query] = row['url']
+        assert starts['funasr'] == prefix + '/docs/quickstart.html'
+        assert starts['fun-asr-nano'] == prefix + '/docs/native-transformers.html'
+        assert starts['qwen-audio-jev'] == prefix + '/deploy/qwen-audio-jev.html'
+        assert starts['sensevoice'] == prefix + '/blog/sensevoice-deployment-guide.html'
 
 
 def test_search_index_is_bilingual_and_links_to_emitted_pages(output):
@@ -220,6 +367,32 @@ def test_agent_guide_has_shared_sources_discovery_and_six_sections(output, langu
     page = BeautifulSoup(path.read_text(), 'html.parser')
     article = page.select_one('.docs-article')
     assert len(article.select('h2')) == 6
+    voice = article.find('h3', string=lambda value: value and 'Chatbox' in value)
+    assert voice is not None
+    setup = voice.find_next_sibling('ol')
+    assert setup is not None
+    for field in ('http://127.0.0.1:8000/v1', 'sensevoice', 'Speech recognition',
+                  'Correct recognition errors with AI'):
+        assert field in setup.get_text(' ', strip=True), (language, field)
+    airi = article.find('h3', string=lambda value: value and 'AIRI' in value)
+    assert airi is not None
+    command = shlex.split(airi.find_next_sibling('pre').get_text().replace('\\\n', ' '))
+    assert command[0] == 'funasr-server'
+    assert command[command.index('--host') + 1] == '127.0.0.1'
+    assert command[command.index('--cors-origin') + 1] == 'http://localhost:5173'
+    settings = airi.find_next_sibling('ol').get_text(' ', strip=True)
+    for field in ('OpenAI Compatible', 'http://127.0.0.1:8000/v1/', 'local-development',
+                  'sensevoice', 'Speech recognition'):
+        assert field in settings, (language, field)
+    hermes = article.find('h3', string=lambda value: value and 'Hermes Agent' in value)
+    assert hermes is not None
+    clip_config = hermes.find_next_sibling('pre').get_text().splitlines()
+    assert '  provider: openai' in clip_config
+    assert '  streaming: false' in clip_config
+    assert '    base_url: http://127.0.0.1:8000/v1' in clip_config
+    assert '    api_key: ""' in clip_config
+    assert '    model: sensevoice' in clip_config
+    assert '  streaming_stt: "off"' in clip_config
     assert page.select_one('[data-source-link]')['href'].endswith(f'/docs/agent_integration{suffix}.md')
     links = {a['href'] for a in article.select('a[href]')}
     assert peer in links

@@ -1,4 +1,5 @@
 import io
+import json
 import sys
 import types
 from contextlib import redirect_stdout
@@ -80,6 +81,70 @@ def test_cli_rejects_invalid_audio_paths_before_loading_model(tmp_path, capsys, 
     assert not out_dir.exists()
 
 
+@pytest.mark.parametrize("fmt", ["json", "text", "srt", "tsv"])
+@pytest.mark.parametrize("verbose", [False, True])
+def test_cli_reserves_stdout_for_results(tmp_path, monkeypatch, capsys, fmt, verbose):
+    audio = tmp_path / "audio.wav"
+    audio.touch()
+
+    class NoisyModel:
+        def __init__(self, **kwargs):
+            print("funasr version: fixture")
+
+        def generate(self, **kwargs):
+            print("inference diagnostic")
+            return [{"text": "hello", "timestamp": [[0, 1200]]}]
+
+    class Package:
+        @property
+        def __version__(self):
+            print("version lookup")
+            return "fixture"
+
+        @property
+        def AutoModel(self):
+            print("model import")
+            return NoisyModel
+
+    monkeypatch.setitem(sys.modules, "funasr", Package())
+    monkeypatch.setitem(sys.modules, "torch", types.SimpleNamespace())
+    argv = ["funasr", str(audio), "--device", "cpu", "--timestamps", "-f", fmt]
+    monkeypatch.setattr(sys, "argv", argv + (["--verbose"] if verbose else []))
+    cli.main()
+    out, err = capsys.readouterr()
+    if fmt == "json":
+        assert json.loads(out)["timestamps"] == [[0, 1200]]
+    else:
+        assert out == {
+            "text": "hello\n",
+            "srt": "1\n00:00:00,000 --> 00:00:01,200\nhello\n\n",
+            "tsv": "start\tend\ttext\n0.000\t0.000\thello\n",
+        }[fmt]
+    for message in ("version lookup", "model import", "funasr version: fixture", "inference diagnostic"):
+        assert message in err
+    assert ("Done in" in err) == verbose
+
+
+def test_cli_restores_stdout_when_inference_fails(tmp_path, monkeypatch, capsys):
+    audio = tmp_path / "audio.wav"
+    audio.touch()
+
+    class BrokenModel(DummyAutoModel):
+        def generate(self, **kwargs):
+            print("inference diagnostic")
+            raise RuntimeError("failure")
+
+    monkeypatch.setitem(sys.modules, "funasr", types.SimpleNamespace(AutoModel=BrokenModel))
+    monkeypatch.setitem(sys.modules, "torch", types.SimpleNamespace())
+    monkeypatch.setattr(sys, "argv", ["funasr", str(audio), "--device", "cpu", "-f", "json"])
+    with pytest.raises(RuntimeError, match="failure"):
+        cli.main()
+    print("restored")
+    out, err = capsys.readouterr()
+    assert out == "restored\n"
+    assert "inference diagnostic" in err
+
+
 def test_cli_passes_hub_to_auto_model(tmp_path):
     audio_path = tmp_path / "sample.wav"
     audio_path.write_bytes(b"not a real wav")
@@ -138,6 +203,8 @@ def test_timestamp_bounds_skip_malformed_entries():
             "timestamp": [
                 [None, 1000],
                 ["bad", "2000"],
+                [0, float("inf")],
+                {"start_time": "-inf", "end_time": 1.0},
                 ["1200.0", "2600.0"],
                 {"start": "0.5", "end": "1.0"},
                 {"start_time": "oops", "end_time": "2.0"},
@@ -188,6 +255,86 @@ def test_cli_srt_requests_sentence_timestamps_and_writes_segmented_output(tmp_pa
         "00:00:01,200 --> 00:00:02,600\n"
         "第二句。\n"
     )
+
+
+@pytest.mark.parametrize("fmt", ["srt", "tsv"])
+@pytest.mark.parametrize("spk", [False, True])
+def test_sensevoice_korean_subtitles_preserve_vad_boundaries(tmp_path, monkeypatch, fmt, spk):
+    audio = tmp_path / "ko.wav"
+    audio.touch()
+
+    class KoreanModel:
+        def __init__(self, **kwargs):
+            assert "punc_model" not in kwargs
+            assert kwargs.get("spk_model") == ("cam++" if spk else None)
+
+        def generate(self, **kwargs):
+            assert kwargs["sentence_timestamp"] == "vad"
+            assert kwargs["output_timestamp"] and kwargs["return_time_stamps"]
+            assert kwargs["language"] == "ko"
+            return [{"text": "네 맞습니다", "sentence_info": [
+                {"text": "<|ko|>네", "start": 120, "end": 530, "spk": 0},
+                {"text": "맞습니다", "start": 610, "end": 1700, "spk": 0},
+            ]}]
+
+    argv = ["funasr", str(audio), "--language", "ko", "-f", fmt, "-o", str(tmp_path)]
+    monkeypatch.setattr(sys, "argv", argv + (["--spk"] if spk else []))
+    with patch("funasr.AutoModel", KoreanModel):
+        cli.main()
+
+    rows = audio.with_suffix("." + fmt).read_text(encoding="utf-8").splitlines()
+    if fmt == "tsv":
+        assert rows[1:] == ["0.120\t0.530\t네", "0.610\t1.700\t맞습니다"]
+    else:
+        assert rows[1:3] == ["00:00:00,120 --> 00:00:00,530", "네"]
+        assert rows[5:7] == ["00:00:00,610 --> 00:00:01,700", "맞습니다"]
+
+
+@pytest.mark.parametrize("language", [None, "auto", "zh", "en", "yue", "ja"])
+def test_sensevoice_other_subtitles_keep_punctuation(tmp_path, monkeypatch, language):
+    audio = tmp_path / "in.wav"
+    audio.touch()
+    argv = ["funasr", str(audio), "-f", "tsv"]
+    monkeypatch.setattr(sys, "argv", argv + (["-l", language] if language else []))
+    with patch("funasr.AutoModel", SubtitleAutoModel):
+        cli.main()
+    model = SubtitleAutoModel.instances[-1]
+    assert model.kwargs["punc_model"] == "ct-punc"
+    assert model.generate_kwargs["sentence_timestamp"] is True
+
+
+@pytest.mark.parametrize("model, fmt", [("sensevoice", "text"), ("sensevoice", "json"),
+                                         ("paraformer", "srt")])
+def test_korean_hint_alone_does_not_change_other_routes(tmp_path, monkeypatch, model, fmt):
+    audio = tmp_path / "in.wav"
+    audio.touch()
+    monkeypatch.setattr(sys, "argv", ["funasr", str(audio), "-m", model, "-l", "ko", "-f", fmt])
+    with patch("funasr.AutoModel", SubtitleAutoModel):
+        cli.main()
+    instance = SubtitleAutoModel.instances[-1]
+    if model == "sensevoice":
+        assert "punc_model" not in instance.kwargs
+        assert "sentence_timestamp" not in instance.generate_kwargs
+    else:
+        assert instance.kwargs["punc_model"] == "ct-punc"
+        assert instance.generate_kwargs["sentence_timestamp"] is True
+
+
+def test_korean_cues_split_only_between_space_delimited_words():
+    text = "하위 문화를 명확하게 구분하는"
+    pieces = list(text.replace(" ", ""))
+    times = [[i * 800, (i + 1) * 800] for i in range(len(pieces))]
+    segment = {"text": text, "start": 0, "end": times[-1][1], "spk": 3,
+               "words": pieces, "timestamp": times}
+    cues = cli._korean_subtitle_segments([segment])
+    assert len(cues) == 2
+    assert " ".join(c["text"] for c in cues) == text
+    assert all(c["end"] - c["start"] <= 8000 and c["spk"] == 3 for c in cues)
+    assert cues[0]["end"] == cues[1]["start"]
+    assert cues[0]["end"] in (4000, 7200)
+    for invalid in ({"words": []}, {"words": ["다른"] * len(pieces)}, {"timestamp": None}):
+        bad = dict(segment, **invalid)
+        assert cli._korean_subtitle_segments([bad]) == [bad]
 
 
 def test_cli_srt_supports_readable_and_sentence_segment_modes(tmp_path):
@@ -302,6 +449,28 @@ def test_merge_subtitle_segments_repacks_false_sentence_boundary_after_tiny_gap(
             "text": "投诉对象是那些转述基金会。声明的自媒体文章，上汽大通的投诉内容写的很清楚，",
         },
     ]
+
+
+@pytest.mark.parametrize(
+    ("left", "right", "expected"),
+    [
+        ("the chieftain called,", "for the boy.", "the chieftain called, for the boy."),
+        ("OK.", "Next one.", "OK. Next one."),
+        ("Да,", "конечно.", "Да, конечно."),
+        ("Voilà:", "état final.", "Voilà: état final."),
+        ("版本,", "中文", "版本,中文"),
+        ("好，", "OK", "好，OK"),
+    ],
+)
+def test_merge_subtitle_segments_spaces_text_after_ascii_punctuation(
+    left, right, expected
+):
+    segments = [
+        {"start": 0, "end": 900, "text": left},
+        {"start": 950, "end": 1900, "text": right},
+    ]
+
+    assert [cue["text"] for cue in cli.merge_subtitle_segments(segments)] == [expected]
 
 
 def test_merge_subtitle_segments_groups_two_character_sentence():
@@ -544,7 +713,7 @@ def test_merge_subtitle_segments_combines_explicit_word_surfaces():
         {
             "start": 0,
             "end": 1900,
-            "text": "hello,world",
+            "text": "hello, world",
             "timestamp": [[0, 900], [1000, 1900]],
             "words": ["hello", "world"],
         }
@@ -573,8 +742,26 @@ def test_merge_subtitle_segments_drops_incomplete_word_surfaces():
         {
             "start": 0,
             "end": 1900,
-            "text": "hello,world",
+            "text": "hello, world",
             "timestamp": [[0, 900], [1000, 1900]],
+        }
+    ]
+
+
+@pytest.mark.parametrize("untimed", [0, 1])
+def test_merge_subtitle_segments_with_missing_token_timestamps(untimed):
+    segments = [
+        {"start": 0, "end": 900, "text": "hello,", "timestamp": [[0, 900]], "words": ["hello"]},
+        {"start": 1000, "end": 1900, "text": "world", "timestamp": [[1000, 1900]], "words": ["world"]},
+    ]
+    segments[untimed]["timestamp"] = None
+
+    assert cli.merge_subtitle_segments(segments) == [
+        {
+            "start": 0,
+            "end": 1900,
+            "text": "hello, world",
+            "timestamp": segments[1 - untimed]["timestamp"],
         }
     ]
 

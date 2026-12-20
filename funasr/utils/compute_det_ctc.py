@@ -78,7 +78,7 @@ def make_pair(wav_lists, trans_lists):
                 line.strip()))
             continue
 
-        trans_table[arr[0]] = line.replace(arr[0],'').strip()
+        trans_table[arr[0]] = line.strip().split(maxsplit=1)[1].strip()
 
     lists = []
     for line in wav_lists:

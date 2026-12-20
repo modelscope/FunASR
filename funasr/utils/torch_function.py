@@ -6,6 +6,12 @@ import torch.nn as nn
 import numpy as np
 
 
+def script_if_available(fn):
+    """Keep CIF helpers callable on PyTorch builds without TorchScript."""
+    script = getattr(getattr(torch, "jit", None), "script", None)
+    return fn if script is None else script(fn)
+
+
 class MakePadMask(nn.Module):
     def __init__(self, max_seq_len=512, flip=True):
         """Initialize MakePadMask.

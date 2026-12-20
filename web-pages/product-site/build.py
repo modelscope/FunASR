@@ -277,6 +277,7 @@ def build(output_dir: Path) -> dict[str, Any]:
                 'hreflang': context['peer_canonical'],
             })
 
+        latest_check = max(entry['tested']['verified'] for entry in registry['deployments'])
         for language, route, peer_route in (
             ('zh', '/deploy/', '/en/deploy/'),
             ('en', '/en/deploy/', '/deploy/'),
@@ -287,11 +288,11 @@ def build(output_dir: Path) -> dict[str, Any]:
                 peer_route=peer_route,
                 title=language_copy[language]['deploy_title'],
                 description=language_copy[language]['deploy_description'],
-                date_modified=registry['verified'],
+                date_modified=latest_check,
                 navigation=navigation,
                 assets=assets,
             )
-            context.update({'deployments': registry['deployments'], 'verified': registry['verified']})
+            context.update({'deployments': registry['deployments'], 'verified': latest_check})
             _render_page(environment, 'deploy-index.html', route_path(stage, route), context)
             pages.append({
                 'route': route,

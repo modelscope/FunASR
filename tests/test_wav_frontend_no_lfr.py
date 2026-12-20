@@ -1,7 +1,7 @@
 import pytest
 import torch
 
-from funasr.frontends.wav_frontend import WavFrontendOnline
+from funasr.frontends.wav_frontend import WavFrontend, WavFrontendOnline
 from funasr.models.fsmn_vad_streaming import model as vad_model
 from funasr.utils import fbank as kaldi
 
@@ -131,3 +131,18 @@ def test_offline_vad_finalizes_last_nonempty_chunk(lfr_m, offset_ms, chunk_ms):
     )
     assert model.encoder.frames == (4000 + offset_ms) // 10 - 2
     assert result == [{"key": "fixture", "value": [[240 + offset_ms, 3980 + offset_ms]]}]
+
+
+@pytest.mark.parametrize(
+    "samples,scale,snip",
+    [(1040, True, True), (1040, False, True), (1040, True, False), (240, True, True)],
+    ids=["default", "no-scale", "keep-edges", "shorter-than-window"],
+)
+def test_offline_split_fbank_matches_forward(samples, scale, snip):
+    frontend = WavFrontend(dither=0.0, upsacle_samples=scale, snip_edges=snip)
+    wave = 0.2 * torch.sin(torch.arange(samples) * (2 * torch.pi * 440 / 16000))
+    lengths = torch.tensor([samples])
+    features, frames = frontend(wave[None], lengths)
+    split, split_frames = frontend.forward_fbank(wave[None], lengths)
+    torch.testing.assert_close(split_frames, frames, rtol=0, atol=0)
+    torch.testing.assert_close(split, features, rtol=0, atol=0)

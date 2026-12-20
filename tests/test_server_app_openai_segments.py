@@ -99,6 +99,7 @@ def install_dummy_funasr(
     class DummyAutoModel:
         instances = []
         attempts = []
+        generate_calls = []
 
         def __init__(self, **kwargs):
             self.__class__.attempts.append(kwargs)
@@ -110,6 +111,7 @@ def install_dummy_funasr(
             self.__class__.instances.append(kwargs)
 
         def generate(self, **kwargs):
+            self.__class__.generate_calls.append(kwargs)
             if self.kwargs.get("model") == "fsmn-vad":
                 return [{"value": [[0, 1000]]}]
             if generated_result is not None:
@@ -665,6 +667,78 @@ def test_fun_asr_nano_reuses_fallback_after_vllm_failure(monkeypatch):
     assert len(nano_fallbacks) == 1
 
 
+@pytest.mark.parametrize(
+    "texts, expected",
+    [
+        (["Hello world.", "How are you?"], "Hello world. How are you?"),
+        (["안녕하세요.", "반갑습니다"], "안녕하세요. 반갑습니다"),
+        (["Привет", "как дела"], "Привет как дела"),
+        (["今天天气很好。", "我们出去玩吧"], "今天天气很好。我们出去玩吧"),
+        (["今天,", "我们用 iPhone"], "今天,我们用 iPhone"),
+        (["こんにちは", "元気ですか？"], "こんにちは元気ですか？"),
+        (["我用 iPhone", "打电话"], "我用 iPhone打电话"),
+        (["Hello.", "", "Bye."], "Hello. Bye."),
+        (["Café", "élégant."], "Café élégant."),
+        (["صباح", "الخير"], "صباح الخير"),
+        (["ｶﾀ", "ｶﾅ"], "ｶﾀｶﾅ"),
+        (["ภาษา", "ไทย"], "ภาษาไทย"),
+        (["오늘。", "반갑습니다"], "오늘。 반갑습니다"),
+        (["我说“好”", "2026年"], "我说“好”2026年"),
+        (["我用", "iPhone 拍照"], "我用iPhone 拍照"),
+        (["体温36.", "5度"], "体温36.5度"),
+        (["3.", "14"], "3.14"),
+        (["验证码", "12", "", "34", "56"], "验证码123456"),
+        (["番号12", "34"], "番号1234"),
+        (["123", "456"], "123 456"),
+        (["Room 123", "456 guests"], "Room 123 456 guests"),
+        (["Hello ", "world"], "Hello world"),
+        (["Hello", " world"], "Hello world"),
+        (["Hello", ", world"], "Hello, world"),
+        (["Hello", "."], "Hello."),
+        (["Hello", ".", "Bye"], "Hello. Bye"),
+        (["It", "'s"], "It's"),
+        (["I", "’m ready"], "I’m ready"),
+        (["Room 3", ".14"], "Room 3.14"),
+        (["Try", "(again)"], "Try (again)"),
+    ],
+)
+def test_vllm_text_keeps_word_boundaries_between_vad_segments(monkeypatch, texts, expected):
+    module = load_server_app(monkeypatch)
+    DummyAutoModel = install_dummy_funasr(monkeypatch)
+    DummyVLLM = install_dummy_vllm(monkeypatch)
+    vad_segments = [[index * 1000, (index + 1) * 1000] for index in range(len(texts))]
+    monkeypatch.setattr(
+        DummyAutoModel, "generate", lambda self, **kwargs: [{"value": vad_segments}]
+    )
+    monkeypatch.setattr(
+        DummyVLLM, "generate", lambda self, inputs, **kwargs: [{"text": text} for text in texts]
+    )
+    monkeypatch.setattr(
+        module.sf,
+        "read",
+        lambda stream: (module.np.ones(16000 * len(texts), dtype=module.np.float32), 16000),
+    )
+    app = module.create_app(device="cuda", preload_model="fun-asr-nano", hub="ms")
+
+    assert transcribe_nano(app) == {"text": expected}
+
+
+def test_asr_endpoint_forwards_hotwords_to_fun_asr_nano_fallback(monkeypatch):
+    module = load_server_app(monkeypatch)
+    DummyAutoModel = install_dummy_funasr(monkeypatch)
+    install_dummy_vllm(monkeypatch, raise_on_load=True)
+    monkeypatch.setattr(module.sf, "info", lambda path: types.SimpleNamespace(duration=1.0))
+    app = module.create_app(device="cuda", preload_model="fun-asr-nano", hub="ms")
+    asr = app.routes[("POST", "/asr")]
+
+    asr_result = asyncio.run(
+        asr(file=DummyUpload(), language=None, hotwords="FunASR, 达摩院,", spk=False)
+    )
+
+    assert asr_result["text"] == "transcript"
+    assert DummyAutoModel.generate_calls[-1]["hotwords"] == ["FunASR", "达摩院"]
+
+
 def test_partial_vllm_setup_is_not_cached_after_fallback_failure(monkeypatch):
     module = load_server_app(monkeypatch)
     nano_model = "FunAudioLLM/Fun-ASR-Nano-2512"
@@ -689,6 +763,26 @@ def test_partial_vllm_setup_is_not_cached_after_fallback_failure(monkeypatch):
     assert transcribe_nano(app) == {"text": "transcript"}
     assert len(DummyVLLM.calls) == 2
     assert len([attempt for attempt in DummyAutoModel.attempts if attempt.get("model") == "fsmn-vad"]) == 2
+
+
+def test_custom_transcription_requires_model_path(monkeypatch):
+    module = load_server_app(monkeypatch)
+    install_dummy_funasr(monkeypatch)
+    app = module.create_app(device="cpu", preload_model="sensevoice")
+    transcribe = app.routes[("POST", "/v1/audio/transcriptions")]
+
+    listed = asyncio.run(app.routes[("GET", "/v1/models")]())
+    available = [item["id"] for item in listed["data"]]
+    assert "custom" not in available
+    with pytest.raises(module.HTTPException) as exc:
+        asyncio.run(
+            transcribe(
+                file=DummyUpload(), model="custom", language="ko", response_format="json", spk=False
+            )
+        )
+
+    assert exc.value.args[0] == 400
+    assert exc.value.args[1].endswith(", ".join(available))
 
 
 def test_custom_model_path_fallback_uses_empty_config_and_requested_hub(monkeypatch):

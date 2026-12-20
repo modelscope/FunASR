@@ -19,13 +19,14 @@
 | SenseVoice | [finetune.sh](../examples/industrial_data_pretraining/sense_voice/finetune.sh)、[中文说明](../examples/industrial_data_pretraining/sense_voice/README_zh.md)、[持续适配](../examples/industrial_data_pretraining/sense_voice/CONTINUAL_FINETUNING_zh.md) | 需要正确的富标签与特殊 token。脚本使用用户准备的 `data/train_example.jsonl`、`data/val_example.jsonl`，不会自动创建这些文件。 |
 | FunASRNano | [finetune.sh](../examples/industrial_data_pretraining/fun_asr_nano/finetune.sh)、[LoRA 脚本](../examples/industrial_data_pretraining/fun_asr_nano/lora_finetune.sh)、[微调指南](../examples/industrial_data_pretraining/fun_asr_nano/docs/finetune_zh.md) | 默认冻结音频编码器和适配模块、解冻 LLM，并非全参数方案。纯 LoRA 另设 `llm_conf.use_lora=true`、`lora_only=true`、`llm_conf.freeze=true`。应检查实际可训练参数，包括可能存在的 CTC 组件。 |
 | Paraformer | [finetune.sh](../examples/industrial_data_pretraining/paraformer/finetune.sh)、[中文说明](../examples/industrial_data_pretraining/paraformer/README_zh.md)、[LoRA 指南](../examples/industrial_data_pretraining/paraformer/README_LoRA_zh.md) | 工业数据微调脚本显式使用 `AudioDataset` / `IndexDSJsonl`。Paraformer LoRA 是独立 recipe，不能套用 Nano 的适配器配置。 |
+| Qwen-Audio-Jev / Jev-Tiny | [在 CPU 上微调 Tiny 决策头（Colab）](https://colab.research.google.com/github/QwenAudio/Qwen-Audio-Jev/blob/main/finetune/speech_commands_cpu.ipynb)、[单张 BF16 GPU 微调](../examples/qwen_audio_jev/finetune/README_zh.md)、[业务数据和评测](../examples/qwen_audio_jev/finetune/task-guide_zh.md) | 使用独立的训练和验证清单训练音频决策头。Tiny 还支持每 160 ms 一步的监督。 |
 | MOSS-Transcribe-Diarize | [FunASR 适配器源码](../funasr/models/moss_transcribe_diarize/model.py) | 属于第三方 OpenMOSS 模型。该适配器的 `forward` 明确抛出仅支持推理的异常；本指南不覆盖 MOSS 训练。 |
 
 FunASR 软件采用 MIT 许可证；模型权重、上游代码、数据集和派生 checkpoint 可能采用不同条款。训练、分发前请检查各项许可和数据授权。
 
 ## 准备数据
 
-训练集、验证集和最终测试集应分开，尽量按说话人、录音会话划分，而非只按句子划分。检查重复 ID、音频与文本 ID 对齐、文件可读性、解码后的时长与采样率、文本规整方式及语言覆盖。音频相对路径按进程工作目录解析，不会自动按 JSONL 所在目录解析。需要可复现或隐私保护时优先使用稳定的本地音频路径。
+训练集、验证集和最终测试集应分开，尽量按说话人、录音会话划分，而非只按句子划分。检查重复 ID、音频与文本 ID 对齐、文件可读性、解码后的时长与采样率、文本规整方式及语言覆盖。下文转写配方中的音频相对路径按进程工作目录解析。Jev 的 `request.audio` 按标注清单所在目录解析。需要可复现或隐私保护时优先使用稳定的本地音频路径。
 
 ### Paraformer：音频与文本 JSONL
 
@@ -72,19 +73,36 @@ Nano 提供的 recipe 不使用普通 Paraformer 数据结构。实际文件见[
 {"messages":[{"role":"system","content":"You are a helpful assistant."},{"role":"user","content":"语音转写：<|startofspeech|>!data/audio/utt001.wav<|endofspeech|>"},{"role":"assistant","content":"你好"}],"speech_length":198,"text_length":1}
 ```
 
-`messages` 是 role/content 字典列表；assistant 内容为参考转写。[recipe 转换器](../examples/industrial_data_pretraining/fun_asr_nano/tools/scp2jsonl.py)按行配对 SCP 和文本并要求 ID 一致，计算 `speech_length = int((duration * 1000 - 25) // 10 + 1)`，用 `Qwen/Qwen3-0.6B` 分词得到 `text_length`。可能下载分词器或 URL 音频。行数不一致只会产生警告，错误样本可能被省略，必须核对输出数量和全部错误。
+`assistant` 消息保存参考转写。[Nano 转换工具](../examples/industrial_data_pretraining/fun_asr_nano/tools/scp2jsonl.py)按首列的唯一 ID 匹配录音与文本。两份清单的 ID 必须一一对应。工具会忽略空行，文本行可以打乱顺序，输出 JSONL 按音频清单的顺序排列。
 
-使用自己的输入输出文件，不要覆盖仓库示例：
+工具按 `speech_length = int((duration * 1000 - 25) // 10 + 1)` 计算帧数，用 `Qwen/Qwen3-0.6B` 对转写文本分词得到 `text_length`。转换时可能下载分词器和通过网址指定的音频。
+
+在 `data/list/` 下准备 `train_wav.scp`、`train_text.txt`、`val_wav.scp` 和 `val_text.txt`。训练脚本在 Nano 示例目录中运行，因此**本地录音请使用绝对路径**。从仓库根目录开始，在同一个 Bash 会话中完成以下两步。
 
 ```bash
-python examples/industrial_data_pretraining/fun_asr_nano/tools/scp2jsonl.py \
-  ++scp_file=data/list/train_wav.scp \
-  ++transcript_file=data/list/train_text.txt \
-  ++jsonl_file=data/list/nano_train.jsonl
-python examples/industrial_data_pretraining/fun_asr_nano/tools/scp2jsonl.py \
-  ++scp_file=data/list/val_wav.scp \
-  ++transcript_file=data/list/val_text.txt \
-  ++jsonl_file=data/list/nano_val.jsonl
+nano=examples/industrial_data_pretraining/fun_asr_nano
+nano_ready=no
+prepare_nano() {
+  python "$nano/tools/scp2jsonl.py" \
+    ++scp_file="data/list/${1}_wav.scp" \
+    ++transcript_file="data/list/${1}_text.txt" \
+    ++jsonl_file="data/list/nano_${1}.jsonl"
+}
+prepare_nano train && prepare_nano val && nano_ready=yes
+```
+
+**任一转换失败时，请停止训练流程。** 缺失或重复的 ID、格式错误的记录以及无法读取的音频都会导致转换报错。每次转换只在成功后替换对应的 JSONL，失败后可能仍有旧文件。请修正输入并重新运行整个准备代码块。
+
+核对两个数据集的记录数，并抽查音频和文本是否匹配。下方命令在切换目录前设置两个绝对路径，直接执行可启动普通微调。若要使用 LoRA，请将 `bash finetune.sh` 替换为 `bash lora_finetune.sh`。未设置这两个变量时，两种脚本默认使用仓库自带的样例。
+
+```bash
+(
+  test "$nano_ready" = yes || exit 1
+  export TRAIN_DATA="$PWD/data/list/nano_train.jsonl"
+  export VAL_DATA="$PWD/data/list/nano_val.jsonl"
+  cd "$nano" || exit 1
+  bash finetune.sh
+)
 ```
 
 ## 先做小规模验证

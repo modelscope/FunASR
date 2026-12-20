@@ -184,6 +184,140 @@
       }
     },
     {
+      "id": "qwen-audio-jev",
+      "routes": {
+        "zh": "/deploy/qwen-audio-jev.html",
+        "en": "/en/deploy/qwen-audio-jev.html"
+      },
+      "maturity": "community-verified",
+      "selectable": false,
+      "selector_rank": 14,
+      "workloads": [
+        "audio-decision"
+      ],
+      "hardware": [
+        "CPU (Tiny)",
+        "NVIDIA GPU"
+      ],
+      "priorities": [],
+      "models": [
+        "Jev-Tiny",
+        "Qwen-Audio-Jev"
+      ],
+      "operating_systems": [
+        "Linux x86-64 (CPU / CUDA)",
+        "macOS arm64 (Tiny CPU)"
+      ],
+      "interfaces": [
+        "qwen-audio-jev CLI",
+        "FunASR AutoModel",
+        "AutoModelVLLM"
+      ],
+      "tested": {
+        "funasr": "Qwen-Audio-Jev SDK 0.6.1 · FunASR AutoModel",
+        "runtime": "Jev-Tiny · CPU · Python 3.12 · PyTorch 2.10.0 · macOS arm64",
+        "verified": "2026-12-20"
+      },
+      "commands": {
+        "install": [
+          "python3.12 -m venv .venv\nsource .venv/bin/activate",
+          "python -m pip install torch==2.10.0+cpu torchaudio==2.10.0+cpu \\\n  --extra-index-url https://download.pytorch.org/whl/cpu\npython -m pip install 'qwen-audio-jev[hf] @ https://github.com/QwenAudio/Qwen-Audio-Jev/releases/download/sdk-v0.6.1/qwen_audio_jev-0.6.1-py3-none-any.whl#sha256=68d9025948720d0dfd96570200264b3cfc913070750c8d5085ee7a27eb8e16f6'\npython -m pip check"
+        ],
+        "launch": [
+          "sample=https://raw.githubusercontent.com/QwenAudio/Qwen-Audio-Jev/b29dc0dc1175e23081a33db5d705192eaaba24f3/examples\nmkdir -p examples/audios\ncurl -fsSL \"$sample/choice.json\" -o examples/choice.json\ncurl -fsSL \"$sample/audios/choice.wav\" -o examples/audios/choice.wav\nqwen-audio-jev --validate-only --input examples/choice.json"
+        ],
+        "health": [
+          "hf download FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny \\\n  --revision 63057b786f90c0faf5a98ffaa285e05c9bb76a5d \\\n  --local-dir checkpoints/jev-tiny"
+        ],
+        "smoke": [
+          "qwen-audio-jev --gpus 0 --checkpoint checkpoints/jev-tiny --input examples/choice.json"
+        ]
+      },
+      "evidence": [
+        {
+          "label": "Qwen-Audio-Jev · SDK 0.6.1",
+          "url": "https://github.com/QwenAudio/Qwen-Audio-Jev/releases/tag/sdk-v0.6.1"
+        },
+        {
+          "label": "Jev-Tiny · Hugging Face",
+          "url": "https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny/tree/63057b786f90c0faf5a98ffaa285e05c9bb76a5d"
+        },
+        {
+          "label": "Jev · Hugging Face",
+          "url": "https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev"
+        },
+        {
+          "label": "FunASR · Qwen-Audio-Jev",
+          "url": "https://github.com/modelscope/FunASR/tree/main/examples/qwen_audio_jev"
+        },
+        {
+          "label": "Qwen-Audio-3.1-Jev · arXiv",
+          "url": "https://arxiv.org/abs/2610.21614"
+        }
+      ],
+      "benchmarks": [],
+      "translations": {
+        "zh": {
+          "name": "Qwen-Audio-Jev 音频决策",
+          "summary": "录音里是哪一种乐器？先用 Jev-Tiny 在 CPU 上回答这道十选一问题，再换成自己的录音、判断条件或评分量表。",
+          "fit": [
+            "做音频分类时，用 Choice 从给定标签中选一个答案，例如辨认乐器。",
+            "判断一个命题成立的概率（Noul），或按给定量表评分（Score）。",
+            "先在本地验证单条录音，再用一张支持 BF16 的 NVIDIA GPU 复用引擎处理多批请求。"
+          ],
+          "not_fit": [
+            "逐字转写、字幕或说话人分段。需要文字时先做语音识别。",
+            "向 /v1/audio/transcriptions 或实时字幕 WebSocket 发送决策问题。"
+          ],
+          "selection_reason": "问题和候选答案由应用提供。适合分类、二元判断和量表评分。",
+          "primary_limitation": "CPU 示例仅支持 Tiny。完整版与 vLLM 批处理需要 GPU。输出按问题 ID 组织，没有转写文本。",
+          "status_label": "社区验证",
+          "operations": [
+            "固定问题 ID、选项顺序、模型版本和运行精度。更换模型后用同一批标注录音比较结果。",
+            "Choice 会从给定选项中强制选择。可能出现未知类别时加入“其他”，用留出的录音评估误判。"
+          ],
+          "security": [
+            "只在受信环境加载已核对来源的权重和代码。",
+            "对私有音频使用本地文件，限制时长与路径，日志里避免记录音频和敏感问题。"
+          ],
+          "troubleshooting": [
+            "找不到音频时，从 JSON 所在目录解析相对路径。示例文件应保留 examples/audios/choice.wav。",
+            "只返回 VALIDATED 时去掉 --validate-only，传入包含完整权重的本地目录。",
+            "找不到 text 字段时，读取 answers 下对应的问题 ID。FunASR 的返回行还多一层 decision。"
+          ]
+        },
+        "en": {
+          "name": "Qwen-Audio-Jev audio decisions",
+          "summary": "Which instrument is playing? Deploy Jev-Tiny on CPU to pick from ten instruments, then try your own clips, questions or scoring rubric.",
+          "fit": [
+            "For audio classification, use Choice to classify a clip by selecting one label, such as an instrument.",
+            "Estimate the probability of a statement with Noul or apply an ordered rubric with Score.",
+            "Check a single clip locally, then reuse one engine for repeated batches on a BF16-capable NVIDIA GPU."
+          ],
+          "not_fit": [
+            "Word-for-word transcripts, subtitles or speaker segmentation. Start with an ASR model for those tasks.",
+            "Sending questions to /v1/audio/transcriptions or the live caption WebSocket."
+          ],
+          "selection_reason": "Your application supplies the question and allowed answers for classification, binary decisions or scoring.",
+          "primary_limitation": "The CPU example runs Tiny only. Full Jev and vLLM batching require a GPU. Results are keyed by question ID and contain no transcript.",
+          "status_label": "Community verified",
+          "operations": [
+            "Keep question IDs, option order, model revision and precision fixed. Compare versions on the same labeled recordings.",
+            "Choice always picks a supplied answer. Include an “other” option for unknown classes and measure errors on held-out clips."
+          ],
+          "security": [
+            "Check the origin of the weights and code before loading them in a trusted environment.",
+            "Keep private audio local. Limit file locations and duration and keep recordings and sensitive questions out of logs."
+          ],
+          "troubleshooting": [
+            "Resolve relative audio paths from the JSON file’s directory. Keep examples/audios/choice.wav in place.",
+            "If the result only says VALIDATED, remove --validate-only and point to the complete local checkpoint.",
+            "For a missing text field, read the question ID under answers. FunASR wraps the result in decision."
+          ]
+        }
+      }
+    },
+    {
       "id": "vllm",
       "routes": {"zh": "/deploy/vllm.html", "en": "/en/deploy/vllm.html"},
       "maturity": "community-verified",
@@ -450,10 +584,10 @@
       "interfaces": ["CLI", "local HTTP server"],
       "tested": {"funasr": "runtime-llamacpp-v0.2.6", "runtime": "llama.cpp@c8d43b10", "verified": "2026-08-30"},
       "commands": {
-        "install": ["curl -fLO https://github.com/modelscope/FunASR/releases/download/runtime-llamacpp-v0.2.6/funasr-llamacpp-linux-x64.tar.gz", "echo \"779967de1c528c2be966bcc47f246e7d3e6fcdb748d9491263062f4120f35e52  funasr-llamacpp-linux-x64.tar.gz\" | sha256sum -c -", "mkdir funasr-llamacpp && tar -xzf funasr-llamacpp-linux-x64.tar.gz -C funasr-llamacpp && cd funasr-llamacpp && bash download-funasr-model.sh sensevoice ./funasr-gguf f16"],
-        "launch": ["cd funasr-llamacpp && ./llama-funasr-sensevoice -m funasr-gguf/sensevoice-small-f16.gguf --vad funasr-gguf/fsmn-vad.gguf -a sample.wav"],
-        "health": ["cd funasr-llamacpp && ./llama-funasr-sensevoice --help"],
-        "smoke": ["cd funasr-llamacpp && ./llama-funasr-sensevoice -m funasr-gguf/sensevoice-small-f16.gguf --vad funasr-gguf/fsmn-vad.gguf -a sample.wav | tee transcript.txt && test -s transcript.txt"]
+        "install": ["curl -fLO https://github.com/modelscope/FunASR/releases/download/runtime-llamacpp-v0.2.6/funasr-llamacpp-linux-x64.tar.gz", "echo \"779967de1c528c2be966bcc47f246e7d3e6fcdb748d9491263062f4120f35e52  funasr-llamacpp-linux-x64.tar.gz\" | sha256sum -c -", "mkdir funasr-llamacpp && tar -xzf funasr-llamacpp-linux-x64.tar.gz -C funasr-llamacpp", "curl -fL https://raw.githubusercontent.com/QwenAudio/SenseVoice/253be9f4d23d33b515931baf7b6ea57540577c55/runtime/llama.cpp/tests/sample.wav -o funasr-llamacpp/sample.wav", "(cd funasr-llamacpp && bash download-funasr-model.sh sensevoice ./funasr-gguf f16)"],
+        "launch": ["(cd funasr-llamacpp && ./llama-funasr-sensevoice -m funasr-gguf/sensevoice-small-f16.gguf --vad funasr-gguf/fsmn-vad.gguf -a sample.wav)"],
+        "health": ["(cd funasr-llamacpp && test -x ./llama-funasr-sensevoice && test -s sample.wav && test -s funasr-gguf/sensevoice-small-f16.gguf && test -s funasr-gguf/fsmn-vad.gguf)"],
+        "smoke": ["(cd funasr-llamacpp && ./llama-funasr-sensevoice -m funasr-gguf/sensevoice-small-f16.gguf --vad funasr-gguf/fsmn-vad.gguf -a sample.wav > transcript.txt && grep -F '我想问我在滨海新区有房' transcript.txt)"]
       },
       "downloads": [
         {"operating_system": "Linux", "architecture": "arm64", "backend": "CPU", "archive": "funasr-llamacpp-linux-arm64.tar.gz", "url": "https://github.com/modelscope/FunASR/releases/download/runtime-llamacpp-v0.2.6/funasr-llamacpp-linux-arm64.tar.gz", "sha256": "7bca29cfa3c9a08e235a62212ca9e00f6656e59a8f07078966a2bfda1e5aa1f9"},
@@ -468,6 +602,7 @@
         {"operating_system": "Windows", "architecture": "x64 Blackwell (sm_120)", "backend": "CUDA", "archive": "funasr-llamacpp-windows-x64-cuda-blackwell.zip", "url": "https://github.com/modelscope/FunASR/releases/download/runtime-llamacpp-v0.2.6/funasr-llamacpp-windows-x64-cuda-blackwell.zip", "sha256": "e32961a753f40888182f352fa551159c5165a6a77718ae4ade316aedfea4b1c2"}
       ],
       "evidence": [
+        {"label": "SenseVoice live captions (source build)", "url": "https://github.com/QwenAudio/SenseVoice/tree/main/runtime/llama.cpp/sensevoice-server#try-live-captions-on-cpu"},
         {"label": "llama.cpp runtime", "url": "https://github.com/modelscope/FunASR/blob/main/runtime/llama.cpp/README.md"},
         {"label": "runtime v0.2.6 release", "url": "https://github.com/modelscope/FunASR/releases/tag/runtime-llamacpp-v0.2.6"},
         {"label": "ten-platform release workflow", "url": "https://github.com/modelscope/FunASR/actions/runs/33290555297"},
@@ -528,7 +663,7 @@
           "status_label": "生产验证",
           "operations": ["按页面列出的 SHA-256 校验十个发布资产", "模型和二进制使用同一发布清单", "保留旧二进制和模型目录用于回滚"],
           "security": ["默认只读取本地音频和模型", "HTTP 服务绑定内网地址并限制上传大小", "不要从不可信地址加载 GGUF"],
-          "troubleshooting": ["CPU 路径先用 q8 模型验证", "CUDA 和 Vulkan 必须匹配本机驱动", "按顺序记录 initializing、resolving buffer type、backend ready、model ready、graph allocated 和 compute starting 的 stderr 边界", "Windows AMD Vulkan 异常时附上完整压缩包名、GPU、驱动、命令、退出码和最后到达的诊断边界"]
+          "troubleshooting": ["Linux x64 示例需要 Bash、curl、sha256sum 和 hf 或 huggingface-cli。请在同一空目录按顺序执行。样例转写应包含“我想问我在滨海新区有房”", "CPU 路径先用 q8 模型验证", "CUDA 和 Vulkan 必须匹配本机驱动", "按顺序记录 initializing、resolving buffer type、backend ready、model ready、graph allocated 和 compute starting 的 stderr 边界", "Windows AMD Vulkan 异常时附上完整压缩包名、GPU、驱动、命令、退出码和最后到达的诊断边界"]
         },
         "en": {
           "name": "llama.cpp / GGUF standalone",
@@ -540,7 +675,7 @@
           "status_label": "Production verified",
           "operations": ["Verify all ten release assets against the listed SHA-256 values", "Keep models and binaries on the same release manifest", "Retain the previous binary and model directory for rollback"],
           "security": ["Read local audio and models by default", "Bind the HTTP server to a private address and limit uploads", "Do not load GGUF files from untrusted sources"],
-          "troubleshooting": ["Validate the q8 CPU path first", "Match CUDA or Vulkan to the local driver", "Capture the ordered stderr boundaries: initializing, resolving buffer type, backend ready, model ready, graph allocated, and compute starting", "For Windows AMD Vulkan failures, include the exact archive, GPU, driver, command, exit code, and last diagnostic boundary reached"]
+          "troubleshooting": ["For Linux x64 use Bash, curl, sha256sum and hf or huggingface-cli. Run the commands in order from one empty directory. Expect 我想问我在滨海新区有房 in the transcript.", "Validate the q8 CPU path first", "Match CUDA or Vulkan to the local driver", "Capture the ordered stderr boundaries: initializing, resolving buffer type, backend ready, model ready, graph allocated, and compute starting", "For Windows AMD Vulkan failures, include the exact archive, GPU, driver, command, exit code, and last diagnostic boundary reached"]
         }
       }
     },
@@ -898,13 +1033,83 @@
       "models": ["Paraformer", "Paraformer-online", "SenseVoiceSmall", "FSMN-VAD", "CT-Transformer punctuation"],
       "operating_systems": ["Linux", "macOS", "Windows"],
       "interfaces": ["C++", "ONNX Runtime", "Python ONNX", "HTTP", "WebSocket"],
-      "tested": {"funasr": "1.3.29", "runtime": "ONNX Runtime C++ and Python", "verified": "2026-07-26"},
-      "commands": {
-        "install": ["cd runtime/onnxruntime && cmake -B build -DCMAKE_BUILD_TYPE=Release", "cmake --build build -j"],
-        "launch": ["python runtime/python/onnxruntime/demo_sencevoice_small.py"],
-        "health": ["test -x runtime/onnxruntime/build/bin/funasr-onnx-offline"],
-        "smoke": ["python runtime/python/onnxruntime/demo_paraformer_offline.py"]
+      "tested": {
+        "funasr": "funasr-onnx 0.4.12",
+        "runtime": "ONNX Runtime 1.32.0 (Python CPU)",
+        "verified": "2026-12-20"
       },
+      "commands": {
+        "install": [
+          "python -m pip install funasr-onnx==0.4.12 \"modelscope>=1.38.1\""
+        ],
+        "launch": [
+          "python -c \"from funasr_onnx import SenseVoiceSmall; print(SenseVoiceSmall.__name__)\""
+        ],
+        "health": [
+          "python -c \"import onnxruntime as ort; assert 'CPUExecutionProvider' in ort.get_available_providers(); print(ort.__version__)\""
+        ],
+        "smoke": [
+          "python runtime/python/onnxruntime/demo_sencevoice_small.py"
+        ]
+      },
+      "runtime_paths": [
+        {
+          "id": "sensevoice-python",
+          "tested": "Python 3.12 / funasr-onnx 0.4.12 / ONNX Runtime 1.32.0 / macOS arm64 CPU",
+          "translations": {
+            "zh": {
+              "name": "用 Python 在 CPU 上转写英文样例",
+              "summary": "从当前 FunASR 源码根目录开始，在新的 Python 3.12 环境运行。首次联网下载约 241 MB 的 SenseVoice 量化模型，另需约 241 MB 临时空间。无需编译 C++。示例输出应以“50 pieces of gold.”结尾。如果看到“fifty pieces of gold”，请检查示例是否使用 textnorm=\"withitn\"。"
+            },
+            "en": {
+              "name": "Transcribe the English clip with Python on CPU",
+              "summary": "Start at the root of the current FunASR checkout in a fresh Python 3.12 environment. The first run downloads a 241 MB quantized SenseVoice graph and needs another 241 MB for a temporary copy. Skip the C++ build. Look for “50 pieces of gold.” If you see “fifty pieces of gold”, check that the demo uses textnorm=\"withitn\"."
+            }
+          },
+          "commands": {
+            "install": [
+              "python -m pip install funasr-onnx==0.4.12 \"modelscope>=1.38.1\""
+            ],
+            "launch": [
+              "python -c \"from funasr_onnx import SenseVoiceSmall; print(SenseVoiceSmall.__name__)\""
+            ],
+            "health": [
+              "python -c \"import onnxruntime as ort; assert 'CPUExecutionProvider' in ort.get_available_providers(); print(ort.__version__)\""
+            ],
+            "smoke": [
+              "python runtime/python/onnxruntime/demo_sencevoice_small.py"
+            ]
+          }
+        },
+        {
+          "id": "linux-cpp",
+          "tested": "Linux / CMake / funasr-onnx-offline",
+          "translations": {
+            "zh": {
+              "name": "在 Linux 上构建 C++ 离线程序",
+              "summary": "从仓库根目录开始，按下方 C++ 文档安装依赖。将 ONNXRUNTIME_DIR、MODEL_DIR、WAV 分别设为 ONNX Runtime SDK 目录、含 model_quant.onnx 及配套配置的离线模型目录和 16 kHz 单声道 WAV 文件的绝对路径。命令已对照源码核实，需在目标机器上编译并检查 JSONL 中的转写。"
+            },
+            "en": {
+              "name": "Build the offline C++ executable on Linux",
+              "summary": "From the repository root, install the prerequisites in the C++ guide below. Set ONNXRUNTIME_DIR, MODEL_DIR and WAV to absolute paths for the ONNX Runtime SDK, the offline model folder with model_quant.onnx and matching configuration, and a 16 kHz mono WAV. Commands checked against source. Build on your target host and verify the transcript in the JSONL output."
+            }
+          },
+          "commands": {
+            "install": [
+              "cmake -S runtime/onnxruntime -B runtime/onnxruntime/build -DCMAKE_BUILD_TYPE=Release -DONNXRUNTIME_DIR=\"${ONNXRUNTIME_DIR:?Set ONNXRUNTIME_DIR}\""
+            ],
+            "launch": [
+              "cmake --build runtime/onnxruntime/build --target funasr-onnx-offline -j 4"
+            ],
+            "health": [
+              "runtime/onnxruntime/build/bin/funasr-onnx-offline --help"
+            ],
+            "smoke": [
+              "runtime/onnxruntime/build/bin/funasr-onnx-offline --model-dir \"${MODEL_DIR:?Set MODEL_DIR}\" --wav-path \"${WAV:?Set WAV}\" --quantize true --output-format jsonl"
+            ]
+          }
+        }
+      ],
       "evidence": [
         {"label": "ONNX C++ runtime", "url": "https://github.com/modelscope/FunASR/blob/main/runtime/onnxruntime/readme.md"},
         {"label": "Python ONNX runtime", "url": "https://github.com/modelscope/FunASR/blob/main/runtime/python/onnxruntime/README.md"},

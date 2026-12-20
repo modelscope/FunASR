@@ -1,4 +1,7 @@
 {% extends "base.html" %}
+{% macro jev_deploy() -%}
+<a href="{{ '/deploy/qwen-audio-jev.html' if language == 'zh' else '/en/deploy/qwen-audio-jev.html' }}">{{ '部署 Qwen-Audio-Jev 音频决策' if language == 'zh' else 'Deploy Qwen-Audio-Jev for audio decisions' }} <span aria-hidden="true">&rarr;</span></a>
+{%- endmacro %}
 {% block content %}
 <div class="docs-layout">
   <aside class="docs-sidebar">
@@ -12,6 +15,7 @@
       {% for page in catalogue.pages if page.group == group.id %}
         <a href="{{ ('/docs/' if language == 'zh' else '/en/docs/') ~ page.slug ~ '.html' }}"{% if doc_entry and doc_entry.slug == page.slug %} aria-current="page"{% endif %}>{{ page[language] }}</a>
       {% endfor %}
+        {% if group.id == 'deploy' %}{{ jev_deploy() }}{% endif %}
       </nav>
     </details>
     {% endfor %}
@@ -22,8 +26,22 @@
     <nav class="breadcrumbs" aria-label="{{ '面包屑' if language == 'zh' else 'Breadcrumbs' }}"><a href="{{ '/' if language == 'zh' else '/en/' }}">FunASR</a><span>/</span><a href="{{ '/docs/' if language == 'zh' else '/en/docs/' }}">{{ '文档' if language == 'zh' else 'Docs' }}</a>{% if doc_entry %}<span>/</span><span>{{ doc_entry[language] }}</span>{% endif %}</nav>
     {% if doc_entry %}
     <header class="docs-title"><h1>{{ doc_entry[language] }}</h1><a class="source-link" data-source-link href="{{ source_url }}">{{ '查看 / 编辑源文档' if language == 'zh' else 'View / edit source' }} &nearr;</a></header>
+    {% if doc_entry.slug == 'runtime-guide' %}
+    <p><a class="text-link" href="{{ '/deploy/qwen-audio-jev.html' if language == 'zh' else '/en/deploy/qwen-audio-jev.html' }}">{{ '本地音频分类与评分使用 Qwen-Audio-Jev' if language == 'zh' else 'For local audio classification and scoring, deploy Qwen-Audio-Jev' }} &rarr;</a></p>
+    {% endif %}
     {% if source_english_only %}<p class="source-note">{{ '本篇目前使用英文源文档；导航保留中文。' }}</p>{% endif %}
-    <article class="docs-article">{{ content_html | safe }}</article>
+    <article class="docs-article">{% if doc_entry.slug == 'qwen-audio-jev' %}
+      {# Unchanged examples/audios/choice.wav from QwenAudio/Qwen-Audio-Jev, NSynth bass_electronic_018-022-100. #}
+      <div class="audio-proof">
+        <div>
+          <strong>{{ '听一听，这是什么乐器？' if language == 'zh' else 'Which instrument do you hear?' }}</strong><br>
+          <a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/examples/choice.json">{{ '查看 Jev 的十个选项' if language == 'zh' else 'See the ten choices in Jev' }}</a>
+          · <a href="{{ assets['audio/jev-instrument.wav'] }}" download>{{ '下载 WAV' if language == 'zh' else 'Download WAV' }}</a><br>
+          <small><a href="https://magenta.tensorflow.org/datasets/nsynth">NSynth</a> · <a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/935b4f8e332305b3cb7280d894b5e2407dc87bb8/examples/AUDIO_ATTRIBUTION.md#original-four-interface-clips">Google Magenta</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></small>
+        </div>
+        <audio controls preload="none" src="{{ assets['audio/jev-instrument.wav'] }}" aria-label="{{ '播放四秒乐器录音' if language == 'zh' else 'Play the four-second instrument clip' }}"></audio>
+      </div>
+    {% endif %}{{ content_html | safe }}</article>
     <nav class="docs-next" aria-label="{{ '相邻文档' if language == 'zh' else 'Adjacent documents' }}">
       {% if previous %}<a href="{{ ('/docs/' if language == 'zh' else '/en/docs/') ~ previous.slug ~ '.html' }}">&larr; {{ previous[language] }}</a>{% endif %}
       {% if following %}<a href="{{ ('/docs/' if language == 'zh' else '/en/docs/') ~ following.slug ~ '.html' }}">{{ following[language] }} &rarr;</a>{% endif %}
@@ -35,6 +53,7 @@
       {% for group in catalogue.groups %}
       <section><span class="chapter-number">0{{ loop.index }}</span><h2>{{ group[language] }}</h2>
         {% for page in catalogue.pages if page.group == group.id %}<a href="{{ ('/docs/' if language == 'zh' else '/en/docs/') ~ page.slug ~ '.html' }}">{{ page[language] }} <span aria-hidden="true">&rarr;</span></a>{% endfor %}
+        {% if group.id == 'deploy' %}{{ jev_deploy() }}{% endif %}
       </section>
       {% endfor %}
     </div>

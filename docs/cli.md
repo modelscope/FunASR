@@ -51,13 +51,17 @@ removed, so this is not an emotion/event-tag output interface.
 funasr audio.wav -f text -o ./transcripts
 ```
 
-Without `-o`, the CLI prints results to stdout. `--verbose` adds CLI loading and
-timing messages to stderr; dependency/model logging may still appear on stdout.
-Use output files for automation that needs isolated payloads.
+Without `-o`, the CLI writes results to stdout. It directs Python diagnostics
+from model loading and transcription to stderr. `--verbose` adds loading and
+timing details there. Keep stderr separate when piping a result to another program.
+
+The pipe example below uses the latest source checkout. If FunASR 1.4.29
+prints a version line before the JSON, use the `-o` example to read the file instead.
 
 ### json
 
 ```bash
+funasr audio.wav --timestamps -f json | jq -r '.text'
 funasr audio.wav --timestamps -f json -o ./results
 jq '.text' ./results/audio.json
 ```
@@ -113,8 +117,11 @@ Outputs use each input's basename without its extension plus `.txt`, `.json`,
 stem can overwrite each other, including results from previous runs.
 
 Without `-o`, multiple JSON results are separate pretty-printed objects, **not** a
-JSON array or JSONL stream. A missing file stops execution with exit code 1;
-earlier output files remain. There is no resume or transactional batch option.
+JSON array or JSONL stream.
+
+The CLI checks all input paths before loading the model. If any path is missing
+or points to a directory, the CLI stops with exit code 1 and writes no output
+files for the batch. There is no resume or transactional batch option.
 
 ### srt
 
@@ -178,9 +185,8 @@ parser accepts any string and does not validate model language coverage.
 - `moss-transcribe-diarize` is **not** a CLI choice. Use the separate `AutoModel`
   adapter or `funasr-server` path in the [MOSS guide](moss_transcribe_diarize.md),
   with that guide's dependencies and limitations; do not pass it to `--model`.
-- Model loading happens before the per-file existence check. Invalid input can
-  therefore still incur loading/download time. Inference or dependency errors
-  are not converted into a stable JSON error envelope.
+- The path check does not verify that the audio can be decoded. Inference or
+  dependency errors are not converted into a stable JSON error envelope.
 - Timing, memory, language coverage, alignment, and speaker quality depend on
   checkpoint, hardware, environment, and audio. This guide makes no speed or
   production-capacity claim.

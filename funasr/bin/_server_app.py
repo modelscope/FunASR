@@ -9,6 +9,7 @@ import io
 import os
 import re
 import time
+import unicodedata
 import logging
 import tempfile
 from pathlib import Path
@@ -97,6 +98,46 @@ def _split_text_for_openai_segments(text: str, max_chars: int = 80):
         return [text[i : i + max_chars] for i in range(0, len(text), max_chars)]
 
     return parts
+
+
+def _is_unspaced_char(char):
+    """Recognize scripts that normally omit spaces, including halfwidth kana."""
+    if "\uff61" <= char <= "\uff9f" or "\u0e00" <= char <= "\u0e7f":  # Japanese, Thai
+        return True
+    return (
+        unicodedata.east_asian_width(char) in "WF"
+        and not unicodedata.name(char, "").startswith("HANGUL")
+    )
+
+
+def join_segment_texts(texts):
+    """Join VAD segment texts, keeping the word boundary between spaced scripts."""
+    parts = []
+    unspaced = False
+    for text in texts:
+        if not text:
+            continue
+        if parts:
+            prev = parts[-1]
+            decimal = prev.endswith(".") and prev[-2:-1].isdecimal() and text[0].isdecimal()
+            if not (
+                unspaced
+                or _is_unspaced_char(text[0])
+                or decimal
+                or text[0] in ".,;:!?%…'’”)]}"
+                or prev[-1].isspace()
+                or text[0].isspace()
+            ):
+                parts.append(" ")
+        parts.append(text)
+
+        # Look past closing punctuation and digits to the script on the left.
+        # Digit-only chunks inherit it, e.g. 验证码 | 12 | 34 vs. Room 12 | 34.
+        for char in reversed(text):
+            if not char.isdecimal() and not unicodedata.category(char).startswith(("P", "M")):
+                unspaced = _is_unspaced_char(char)
+                break
+    return "".join(parts)
 
 
 def build_openai_fallback_segments(text: str, duration: float, max_chars: int = 80):
@@ -419,12 +460,12 @@ def create_app(
             )
 
         return {
-            "text": "".join(full_text_parts),
+            "text": join_segment_texts(full_text_parts),
             "segments": output_segments,
             "duration": len(audio_data) / sr,
         }
 
-    def _process_fallback(model_name, audio_path, language=None, use_spk=False):
+    def _process_fallback(model_name, audio_path, language=None, use_spk=False, hotwords=None):
         """Process with non-LLM model (SenseVoice/Paraformer)."""
         model = _load_fallback(model_name)
         try:
@@ -434,6 +475,8 @@ def create_app(
         kwargs = {"input": audio_path, "batch_size": 1}
         if language:
             kwargs["language"] = language
+        if hotwords:
+            kwargs["hotwords"] = hotwords
         result = model.generate(**kwargs)
         raw_text = result[0]["text"]
         detected_language = extract_language_from_asr_text(raw_text)
@@ -479,6 +522,12 @@ def create_app(
     else:
         _load_fallback(preload_model)
 
+    def _available_models():
+        all_models = ["fun-asr-nano"] + list(FALLBACK_CONFIGS.keys())
+        if app.state.model_path:
+            all_models.append("custom")
+        return all_models
+
     @app.post("/v1/audio/transcriptions")
     async def transcribe(
         file: UploadFile = File(...),
@@ -509,7 +558,7 @@ def create_app(
                     )
                 finally:
                     os.unlink(tmp_path)
-        elif model in FALLBACK_CONFIGS or model == "custom":
+        elif model in _available_models():
             suffix = os.path.splitext(file.filename)[1] if file.filename else ".wav"
             with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
                 tmp.write(content)
@@ -521,7 +570,7 @@ def create_app(
             finally:
                 os.unlink(tmp_path)
         else:
-            available = ["fun-asr-nano", "custom"] + list(FALLBACK_CONFIGS.keys())
+            available = _available_models()
             raise HTTPException(400, f"Unknown model '{model}'. Available: {', '.join(available)}")
 
         t1 = time.perf_counter()
@@ -556,7 +605,7 @@ def create_app(
                 tmp_path = tmp.name
             try:
                 result = _process_fallback(
-                    "fun-asr-nano", tmp_path, language=language, use_spk=spk
+                    "fun-asr-nano", tmp_path, language=language, use_spk=spk, hotwords=hw_list
                 )
             finally:
                 os.unlink(tmp_path)
@@ -568,10 +617,7 @@ def create_app(
 
     @app.get("/v1/models")
     async def list_models():
-        all_models = ["fun-asr-nano"] + list(FALLBACK_CONFIGS.keys())
-        if app.state.model_path:
-            all_models.append("custom")
-        return JSONResponse({"object": "list", "data": [{"id": n, "object": "model"} for n in all_models]})
+        return JSONResponse({"object": "list", "data": [{"id": n, "object": "model"} for n in _available_models()]})
 
     @app.get("/health")
     async def health():

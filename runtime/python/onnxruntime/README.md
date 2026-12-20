@@ -1,11 +1,43 @@
 # ONNXRuntime-python
 
+## Transcribe the SenseVoice sample on CPU
+
+Run from the FunASR repository root in a fresh Python 3.12 environment.
+
+```bash
+python -m pip install funasr-onnx==0.4.12 "modelscope>=1.38.1"
+python runtime/python/onnxruntime/demo_sencevoice_small.py
+```
+
+The demo downloads a 241 MB quantized graph and assembles the files in a temporary
+directory. Allow another 241 MB for that copy. No PyTorch export is needed.
+
+Look for `50 pieces of gold.` in the English transcript. Use `textnorm="withitn"`
+for number formatting and punctuation with the package version above. With
+`textnorm="woitn"`, the same clip ends in `fifty pieces of gold`.
+
+The source wrapper also accepts `use_itn=True` when `textnorm` is omitted.
+An explicit `textnorm` takes priority. When both options are omitted the wrapper
+uses `woitn`. To mix settings within one batch, use the source wrapper and provide
+one tag per recording in input order or a single tag for the entire batch.
+
 ## Install `funasr-onnx`
 
 `funasr-onnx` is a separate distribution from `funasr`. Upgrading `funasr`
 does not update the installed ONNX wrappers. Check their versions separately
 with `python -m pip show funasr-onnx funasr`; use the source installation below
 when a required wrapper fix is newer than the published PyPI package.
+
+Version 0.4.12 distinguishes a missing export toolkit from a broken toolkit
+import (#4059). For example, if the message names `omegaconf`, inspect that
+dependency in the Python environment running the wrapper; reinstalling the
+ONNX package does not address the named import failure.
+
+This version also preserves a trailing `@@` word fragment and its timestamp,
+keeps English `I` consistent between SentencePiece text and words, and fixes
+repeated SenseVoice event markers: when three successive text segments have
+the same event, its marker no longer reappears before the third segment.
+These changes format existing model outputs; they do not change the weights.
 
 Version 0.4.11 keeps timestamps independent of padded samples in a batch
 (#3871), bounds Contextual/Seaco hotwords to the exported ten-character
@@ -51,13 +83,20 @@ and postprocessing fixes, not a model-weight update or an ASR accuracy claim.
 install from pip
 
 ```shell
-pip install -U "funasr-onnx>=0.4.11"
-# For the users in China, you could install with the command:
-# pip install -U "funasr-onnx>=0.4.11" -i https://mirror.sjtu.edu.cn/pypi/web/simple
-# If you want to export .onnx file, you should install modelscope and funasr
-pip install -U modelscope funasr
-# For the users in China, you could install with the command:
-# pip install -U modelscope funasr -i https://mirror.sjtu.edu.cn/pypi/web/simple
+python -m pip install -U "funasr-onnx>=0.4.12"
+```
+
+For inference from a local directory containing the selected ONNX graph and
+its matching config, frontend and tokenizer files, skip the export tools.
+For example, offline Paraformer selects `model_quant.onnx` when
+`quantize=True` and `model.onnx` otherwise. A directory containing only the
+other graph takes the export path. A hub model ID may require a download.
+
+Only when you need to export a supported model with the toolkit, install the
+export tools in the same interpreter:
+
+```shell
+python -m pip install -U modelscope funasr
 ```
 
 or install from source code
@@ -76,28 +115,55 @@ pip install -e ./
 
 #### Paraformer
 
- ```python
-from funasr_onnx import Paraformer
+To transcribe one local WAV on CPU, start with an already exported **offline
+Paraformer** model directory and a short recording you have permission to use.
+Replace both quoted paths below. This example selects the unquantized graph;
+it checks the files first so a typo cannot turn into a hub download or export.
+
+```shell
+python - "/absolute/path/to/paraformer" "/absolute/path/to/recording.wav" <<'PY'
 from pathlib import Path
+import sys
 
-model_dir = "damo/speech_paraformer-large_asr_nat-zh-cn-16k-common-vocab8404-pytorch"
-model = Paraformer(model_dir, batch_size=1, quantize=True)
+from funasr_onnx import Paraformer
 
-wav_path = ['{}/.cache/modelscope/hub/damo/speech_paraformer-large_asr_nat-zh-cn-16k-common-vocab8404-pytorch/example/asr_example.wav'.format(Path.home())]
+model_dir, wav = (Path(arg).expanduser().resolve() for arg in sys.argv[1:])
+for path in [model_dir / name for name in ("model.onnx", "config.yaml", "am.mvn", "tokens.json")] + [wav]:
+    if not path.is_file():
+        sys.exit(f"Missing local file: {path}")
 
-result = model(wav_path)
-print(result)
- ```
+model = Paraformer(str(model_dir), batch_size=1, device_id=-1, quantize=False)
+rows = model([str(wav)])
+if len(rows) != 1 or "preds" not in rows[0]:
+    sys.exit("Expected one prediction for one input WAV")
+# Standard exports return (text, words); timestamp exports return text here.
+prediction = rows[0]["preds"]
+text = prediction[0] if isinstance(prediction, tuple) else prediction
+if not isinstance(text, str):
+    sys.exit("Expected transcript text in the prediction")
+print(text)
+PY
+```
 
-- `model_dir`: model_name in modelscope or local path downloaded from modelscope. If the local path is set, it should contain `model.onnx`, `config.yaml`, `am.mvn`
-- `batch_size`: `1` (Default), the batch size duration inference
+Success means the wrapper returned one prediction for the recording; its text
+depends on the audio and model. A missing-file message is an input error:
+correct the path or supply the matching export, rather than retrying.
+For a quantized export, check for `model_quant.onnx` instead of `model.onnx`
+and set `quantize=True` in the constructor.
+
+- `model_dir`: a hub model ID or a local export directory. Only the local-directory path is used above.
+- `batch_size`: number of input recordings processed together (integer; default `1`), not a duration.
 - `device_id`: `-1` (Default), infer on CPU. If you want to infer with GPU, set it to gpu_id (Please make sure that you have install the onnxruntime-gpu)
 - `quantize`: `False` (Default), load the model of `model.onnx` in `model_dir`. If set `True`, load the model of `model_quant.onnx` in `model_dir`
 - `intra_op_num_threads`: `4` (Default), sets the number of threads used for intraop parallelism on CPU
 
 Input: wav formt file, support formats: `str, np.ndarray, List[str]`
 
-Output: `List[str]`: recognition result
+Output: a list of result dictionaries, not a list of strings. For a standard
+offline Paraformer graph, `preds` contains `(text, words)`. For a BiCIF graph
+with timestamp outputs, `preds` is the text, and `timestamp` and `raw_tokens`
+are separate fields. Empty text is possible; it is not proof that speech was
+recognized.
 
 #### Paraformer-online
 

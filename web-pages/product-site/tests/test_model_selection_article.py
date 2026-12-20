@@ -97,4 +97,12 @@ def test_languages_have_matching_structure_and_citation_targets():
         path = SITE / "legacy" / prefix / "blog" / (SLUG + ".html")
         pages.append(BeautifulSoup(path.read_text(encoding="utf-8"), "html.parser"))
     assert [h.get("id") for h in pages[0].select("article h2")] == [h.get("id") for h in pages[1].select("article h2")]
-    assert {a["href"] for a in pages[0].select('article a[href^="https://github.com/"]')} == {a["href"] for a in pages[1].select('article a[href^="https://github.com/"]')}
+    links = [{a["href"] for a in page.select('article a[href^="https://github.com/"]')} for page in pages]
+    guide = "https://github.com/modelscope/FunASR/blob/295ffdac2e4e91f3d4db9134b7de645ca7068a8b/examples/qwen_audio_jev/"
+    for page, targets, name in zip(pages, links, ("README_zh.md", "README.md")):
+        assert guide + name in targets
+        targets.remove(guide + name)
+        assert "Qwen-Audio-Jev" in page.select_one("article table").get_text()
+        meta = json.loads(page.select_one('script[type="application/ld+json"]').string)
+        assert meta["dateModified"] in page.select_one(".post-meta").get_text()
+    assert links[0] == links[1]

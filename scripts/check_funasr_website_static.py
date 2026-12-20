@@ -67,7 +67,8 @@ PAGE_CONTRACTS: dict[str, PageContract] = {
                 "http://127.0.0.1:8000/v1",
                 r"(?<![\w/])http://127\.0\.0\.1:8000/v1(?![\w/?#.:+-])",
             ),
-            ("FunASR 官方插件 0.1.1", r"FunASR 官方插件 0\.1\.1(?![\w.+-])"),
+            ("http://funasr:8000/v1", r"(?<![\w/])http://funasr:8000/v1(?![\w/?#.:+-])"),
+            ("FunASR 官方插件 0.1.4", r"FunASR 官方插件 0\.1\.4(?![\w.+-])"),
             ("最大 25 MB 音频上传", r"最大 (?<!\d)25 MB 音频上传"),
         ),
         required_links=(
@@ -78,7 +79,7 @@ PAGE_CONTRACTS: dict[str, PageContract] = {
             "https://github.com/0xShug0/audio.cpp/blob/1778b23a5f6a4951c788e4bb0e7baa04f20012a2/docs/models/fun_asr_nano.md",
             "https://github.com/RVC-Boss/GPT-SoVITS/pull/2824",
         ),
-        forbidden=("16K+", "custom_openai", "openai/FunAudioLLM/SenseVoiceSmall"),
+        forbidden=("16K+", "custom_openai", "openai/FunAudioLLM/SenseVoiceSmall", "352 installs"),
     ),
     f"{BASE_URL}/en/ecosystem.html": PageContract(
         required=(
@@ -94,7 +95,8 @@ PAGE_CONTRACTS: dict[str, PageContract] = {
                 "http://127.0.0.1:8000/v1",
                 r"(?<![\w/])http://127\.0\.0\.1:8000/v1(?![\w/?#.:+-])",
             ),
-            ("FunASR plugin 0.1.1", r"FunASR plugin 0\.1\.1(?![\w.+-])"),
+            ("http://funasr:8000/v1", r"(?<![\w/])http://funasr:8000/v1(?![\w/?#.:+-])"),
+            ("FunASR plugin 0.1.4", r"FunASR plugin 0\.1\.4(?![\w.+-])"),
             ("25 MB uploads", r"(?<!\d)25 MB uploads"),
         ),
         required_links=(
@@ -105,7 +107,7 @@ PAGE_CONTRACTS: dict[str, PageContract] = {
             "https://github.com/0xShug0/audio.cpp/blob/1778b23a5f6a4951c788e4bb0e7baa04f20012a2/docs/models/fun_asr_nano.md",
             "https://github.com/RVC-Boss/GPT-SoVITS/pull/2824",
         ),
-        forbidden=("16K+", "custom_openai", "openai/FunAudioLLM/SenseVoiceSmall"),
+        forbidden=("16K+", "custom_openai", "openai/FunAudioLLM/SenseVoiceSmall", "352 installs"),
     ),
     f"{BASE_URL}/donors.html": PageContract(
         required=(

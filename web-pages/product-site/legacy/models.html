@@ -3,11 +3,11 @@
 <head><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>FunASR 模型 — SenseVoice、Paraformer、Fun-ASR-Nano、MOSS、cam++</title>
-<meta name="description" content="FunASR 模型选型指南：SenseVoice（中、粤、英、日、韩五语种）、Paraformer（中文高精度与可靠字级时间戳）、Fun-ASR-Nano（LLM 架构，vLLM 加速）、MOSS（第三方转写与说话人标签）和 cam++。">
+<title>FunASR 模型对比 — 语音转写与 Qwen-Audio-Jev 音频判断</title>
+<meta name="description" content="比较 Fun-ASR-Nano、SenseVoice、Paraformer、第三方 MOSS 和 cam++。需要识别乐器或评价通话音质时，了解如何部署和微调 Qwen-Audio-Jev。">
 <link rel="icon" href="logo.png">
-<meta property="og:title" content="FunASR 模型 — 语音识别模型对比">
-<meta property="og:description" content="FunASR 模型选型：SenseVoice、Paraformer、Fun-ASR-Nano 和第三方 MOSS，按速度、精度、语种和说话人标签需求选择。">
+<meta property="og:title" content="FunASR 模型对比 — 语音转写与音频判断">
+<meta property="og:description" content="比较 Fun-ASR-Nano、SenseVoice、Paraformer、第三方 MOSS 和 cam++。需要识别乐器或评价通话音质时，了解如何部署和微调 Qwen-Audio-Jev。">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://www.funasr.com/models.html">
 <meta property="og:image" content="https://www.funasr.com/logo.png">
@@ -66,13 +66,13 @@ footer a{color:#60a5fa}
 <div class="container">
 
 <h1>FunASR 模型</h1>
-<p class="subtitle">根据应用场景选择最合适的模型 — 从极速多语种识别到中文最高精度。</p>
+<p class="subtitle">需要逐字稿时，按语种和时间戳需求选转写模型。要判断录音里是哪种乐器，试试 <a href="#qwen-audio-jev">Qwen-Audio-Jev</a>。</p>
 
 <h2>快速对比</h2>
 
 <table>
 <thead>
-<tr><th>模型</th><th>速度</th><th>语种</th><th>参数量</th><th>适用场景</th></tr>
+<tr><th>模型</th><th>运行方式</th><th>语种</th><th>参数量</th><th>适用场景</th></tr>
 </thead>
 <tbody>
 <tr><td><strong>Fun-ASR-Nano</strong> ⭐</td><td>vLLM；需按硬件实测</td><td>中/英/日 + 中文方言/口音</td><td>800M</td><td>旗舰 · LLM-ASR · 难例最强</td></tr>
@@ -80,6 +80,8 @@ footer a{color:#60a5fa}
 <tr><td><strong>SenseVoice Small</strong></td><td>非自回归；需按硬件实测</td><td>中、粤、英、日、韩</td><td>234M</td><td>五语种、情感检测</td></tr>
 <tr><td><strong>Paraformer-zh</strong></td><td>非自回归；需按硬件实测</td><td>中文、粤语</td><td>220M</td><td>中文最高精度</td></tr>
 <tr><td><strong>MOSS-Transcribe-Diarize</strong></td><td>批处理；NVIDIA GPU</td><td>以官方模型卡为准</td><td>第三方</td><td>长音频转写 + 说话人标签</td></tr>
+<tr><td><a href="#qwen-audio-jev"><strong>Qwen-Audio-Jev-Tiny</strong></a></td><td>CPU 或单卡 GPU</td><td>—</td><td>约 160M + 0.8B</td><td>音频判断，可每 160 毫秒输出一次</td></tr>
+<tr><td><a href="#qwen-audio-jev"><strong>Qwen-Audio-Jev</strong></a></td><td>单卡 GPU</td><td>—</td><td>约 636M + 35B MoE</td><td>整段音频分类、判断与评分</td></tr>
 <tr><td><strong>cam++</strong></td><td>实时</td><td>通用</td><td>7.2M</td><td>说话人分离与确认</td></tr>
 </tbody>
 </table>
@@ -178,6 +180,22 @@ print(result[0]["text"])</pre>
 <p>多人会议、访谈、播客和通话的长音频离线转写。它不是 FunASR 自有模型权重；生产前请用真实多人音频验证重叠语音、时间戳、说话人一致性和目标硬件容量。</p>
 </div>
 
+<h2>音频判断</h2>
+
+<div class="model-card" id="qwen-audio-jev">
+<div class="model-name">Qwen-Audio-Jev 与 Jev-Tiny</div>
+<div class="model-meta"><a href="/docs/qwen-audio-jev.html">识别四秒录音里的乐器</a> &middot; <a href="/deploy/qwen-audio-jev.html">选择部署方式</a> &middot; <a href="/docs/qwen-audio-jev-finetuning.html">用自己的录音微调</a></div>
+<div class="model-desc">给出录音和预设问题。可以问“十种乐器里是哪一种？”、“有人在说话吗？”，也可以让模型按给定量表评价通话音质。结果写在 <code>decision</code> 中，按问题 ID 读取。</div>
+<div class="model-features">
+<span class="badge badge-blue">Choice 选项</span>
+<span class="badge badge-blue">Noul 是非判断</span>
+<span class="badge badge-blue">Score 量表评分</span>
+</div>
+<h3>如何选择</h3>
+<p>先用本地 Python SDK 在 CPU 上运行 Tiny。只有 Tiny 支持每 160 毫秒输出一次判断。需要批量处理多段录音时，两种模型都可在一张支持 BF16 的 NVIDIA GPU 上复用 vLLM 引擎。</p>
+<p><a href="https://github.com/QwenAudio/Qwen-Audio-Jev">在 GitHub 查看 Jev 源码与示例</a> &middot; <a href="/ecosystem.html#audio-cpp-jev">使用 C++ 和 GGUF 权重运行 Jev-Tiny</a></p>
+</div>
+
 <h2>辅助模型</h2>
 
 <div class="model-card">
@@ -214,7 +232,7 @@ print(result[0]["text"])</pre>
 
 <h2>OpenAI 兼容 API</h2>
 
-<p>所有模型均可通过 <code>funasr-server</code> 使用，提供 OpenAI 兼容的 <code>/v1/audio/transcriptions</code> 接口：</p>
+<p>下面用 <code>funasr-server</code> 的 <code>/v1/audio/transcriptions</code> 接口调用 SenseVoice。该转写接口不支持 <a href="#qwen-audio-jev">Jev 音频判断</a>。</p>
 
 <pre># 启动服务
 pip install funasr vllm fastapi uvicorn python-multipart
@@ -226,10 +244,10 @@ curl http://localhost:8000/v1/audio/transcriptions \
   -F model=SenseVoiceSmall</pre>
 
 <div class="highlight">
-<strong>即插即用：</strong>任何使用 OpenAI Whisper API 的应用，只需更改 base URL 即可切换到 FunASR。无需修改代码 — 相同的 API 格式，相同的返回结构。
+<strong>迁移前</strong>，请核对服务支持的模型名、请求参数和响应字段。参见<a href="/docs/http-server.html">转写服务指南</a>。
 </div>
 
-<h2>部署方式</h2>
+<h2>转写部署方式</h2>
 
 <table>
 <thead>

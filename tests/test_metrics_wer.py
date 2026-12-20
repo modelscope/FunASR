@@ -60,6 +60,26 @@ def test_cer_detail_for_empty_reference_does_not_divide_by_zero():
     assert print_cer_detail(out_item).endswith("corr:0.00%,cer:100.00%")
 
 
+@pytest.mark.parametrize(
+    "hyp, ref, cor, ins, deletions, sub",
+    [
+        ("ab", "ba", 0, 0, 0, 2),
+        ("aba", "bcab", 2, 1, 2, 0),
+        ("bcab", "aba", 1, 1, 0, 2),
+    ],
+)
+def test_wer_preserves_edit_breakdown_for_tied_alignments(hyp, ref, cor, ins, deletions, sub):
+    # Both directions have the same distance but can choose different alignments.
+    assert compute_wer_by_line(list(hyp), list(ref)) == {
+        "nwords": len(ref),
+        "cor": cor,
+        "wrong": ins + deletions + sub,
+        "ins": ins,
+        "del": deletions,
+        "sub": sub,
+    }
+
+
 def test_wer_by_line_handles_inputs_at_the_int16_boundary():
     # 32768 tokens used to raise OverflowError: the cost matrix was int16, so
     # initialising its first row/column could not store the index 32768.
@@ -80,20 +100,27 @@ def test_wer_by_line_handles_a_long_reference_at_the_int16_boundary():
     assert out_item["del"] == 32767
 
 
-def test_compute_wer_scores_all_utterances_when_one_reference_is_empty(tmp_path):
+@pytest.mark.parametrize("relative_path", [None, *DUPLICATE_WER_HELPERS])
+def test_compute_wer_scores_all_utterances_when_one_reference_is_empty(
+    tmp_path, relative_path
+):
+    scorer = (
+        compute_wer if relative_path is None else _load_helper(relative_path).compute_wer
+    )
     ref_file = tmp_path / "ref.txt"
     hyp_file = tmp_path / "hyp.txt"
     cer_file = tmp_path / "out.wer"
-    ref_file.write_text("utt1 the cat sat\nutt2\nutt3 good morning\n", encoding="utf-8")
-    hyp_file.write_text("utt1 the cat sat\nutt2 uh\nutt3 good morning\n", encoding="utf-8")
+    ref_file.write_text("utt1 the cat sat\nutt2\nutt3 good morning\nutt4\n", encoding="utf-8")
+    hyp_file.write_text("utt1 the cat sat\nutt2 uh\nutt3 good morning\nutt4\n", encoding="utf-8")
 
-    compute_wer(str(ref_file), str(hyp_file), str(cer_file))
+    scorer(str(ref_file), str(hyp_file), str(cer_file))
 
     report = cer_file.read_text(encoding="utf-8")
     assert "utt2(nwords=0,cor=0,ins=1,del=0,sub=0) corr:0.00%,cer:100.00%" in report
     assert "utt3(nwords=2,cor=2,ins=0,del=0,sub=0) corr:100.00%,cer:0.00%" in report
+    assert "utt4(nwords=0,cor=0,ins=0,del=0,sub=0) corr:0.00%,cer:0.00%" in report
     assert "%WER 20.0 [ 1 / 5, 1 ins, 0 del, 0 sub ]" in report
-    assert "%SER 33.33 [ 1 / 3 ]" in report
+    assert "%SER 25.0 [ 1 / 4 ]" in report
 
 
 def _write_summary_fixture(tmp_path):

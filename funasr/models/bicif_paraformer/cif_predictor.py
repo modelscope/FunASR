@@ -6,6 +6,7 @@
 import torch
 
 from funasr.register import tables
+from funasr.utils.torch_function import script_if_available
 from funasr.models.transformer.utils.nets_utils import make_pad_mask
 
 
@@ -97,6 +98,7 @@ def cif_wo_hidden(alphas, threshold):
 
     # loop varss
     integrate = torch.zeros([batch_size], device=alphas.device)
+    fire_threshold = torch.ones_like(integrate) * threshold
     # intermediate vars along time
     list_fires = []
 
@@ -109,7 +111,7 @@ def cif_wo_hidden(alphas, threshold):
         fire_place = integrate >= threshold
         integrate = torch.where(
             fire_place,
-            integrate - torch.ones([batch_size], device=alphas.device) * threshold,
+            integrate - fire_threshold,
             integrate,
         )
 
@@ -566,7 +568,7 @@ class CifPredictorV3Export(torch.nn.Module):
         return hidden, alphas, token_num_floor
 
 
-@torch.jit.script
+@script_if_available
 def cif_export(hidden, alphas, threshold: float):
     """Cif export.
     
@@ -626,7 +628,7 @@ def cif_export(hidden, alphas, threshold: float):
     return frame_fires, fires
 
 
-@torch.jit.script
+@script_if_available
 def cif_wo_hidden_export(alphas, threshold: float):
     """Cif wo hidden export.
     
@@ -638,6 +640,7 @@ def cif_wo_hidden_export(alphas, threshold: float):
 
     # loop varss
     integrate = torch.zeros([batch_size], dtype=alphas.dtype, device=alphas.device)
+    fire_threshold = torch.ones([batch_size], device=alphas.device) * threshold
     # intermediate vars along time
     list_fires = []
 
@@ -650,7 +653,7 @@ def cif_wo_hidden_export(alphas, threshold: float):
         fire_place = integrate >= threshold
         integrate = torch.where(
             fire_place,
-            integrate - torch.ones([batch_size], device=alphas.device) * threshold,
+            integrate - fire_threshold,
             integrate,
         )
 

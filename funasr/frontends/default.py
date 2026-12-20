@@ -233,17 +233,20 @@ class MultiChannelFrontend(nn.Module):
         super().__init__()
         # Deepcopy (In general, dict shouldn't be used as default arg)
         frontend_conf = copy.deepcopy(frontend_conf)
-        if win_length is None and hop_length is None:
-            self.win_length = frame_length * 16
-            self.hop_length = frame_shift * 16
-        elif frame_length is None and frame_shift is None:
-            self.win_length = self.win_length
-            self.hop_length = self.hop_length
+        has_sample_params = win_length is not None and hop_length is not None
+        has_frame_params = frame_length is not None and frame_shift is not None
+        has_any_sample = win_length is not None or hop_length is not None
+        has_any_frame = frame_length is not None or frame_shift is not None
+        if has_frame_params and not has_any_sample:
+            self.win_length = int(frame_length * fs / 1000)
+            self.hop_length = int(frame_shift * fs / 1000)
+        elif has_sample_params and not has_any_frame:
+            self.win_length = win_length
+            self.hop_length = hop_length
         else:
-            logging.error(
-                "Only one of (win_length, hop_length) and (frame_length, frame_shift)" "can be set."
+            raise ValueError(
+                "Set either (win_length, hop_length) or (frame_length, frame_shift)."
             )
-            exit(1)
 
         if apply_stft:
             self.stft = Stft(
@@ -341,9 +344,12 @@ class MultiChannelFrontend(nn.Module):
                 bt = input_feats.size(0)
                 channel_size = input_feats.size(2)
                 input_feats = (
-                    input_feats.transpose(1, 2).reshape(bt * channel_size, -1, 80).contiguous()
+                    input_feats.transpose(1, 2)
+                    .reshape(bt * channel_size, -1, input_feats.size(-1))
+                    .contiguous()
                 )
-                feats_lens = feats_lens.repeat(1, channel_size).squeeze()
+                if feats_lens is not None:
+                    feats_lens = feats_lens.repeat_interleave(channel_size)
             else:
                 channel_size = 1
             return input_feats, feats_lens, channel_size

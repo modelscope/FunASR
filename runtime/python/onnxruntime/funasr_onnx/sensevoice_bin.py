@@ -9,6 +9,7 @@ import numpy as np
 from pathlib import Path
 from typing import List, Union, Tuple
 
+from ._export import load_auto_model
 from .utils.utils import (
     CharTokenizer,
     Hypothesis,
@@ -64,12 +65,7 @@ class SenseVoiceSmall:
             model_file = os.path.join(model_dir, "model_quant.onnx")
         if not os.path.exists(model_file):
             print(".onnx does not exist, begin to export onnx")
-            try:
-                from funasr import AutoModel
-            except ImportError as e:
-                raise ImportError(
-                    "You are exporting onnx, please install funasr and try it again. To install funasr, you could:\n" "\npip3 install -U funasr\n" "For the users in China, you could install with the command:\n" "\npip3 install -U funasr -i https://mirror.sjtu.edu.cn/pypi/web/simple"
-                ) from e
+            AutoModel = load_auto_model()
 
             model = AutoModel(model=model_dir)
             model_dir = model.export(type="onnx", quantize=quantize, **kwargs)
@@ -152,7 +148,9 @@ class SenseVoiceSmall:
 
     def __call__(self, wav_content: Union[str, np.ndarray, List[str]], **kwargs):
         language_input = kwargs.get("language", "auto")
-        textnorm_input = kwargs.get("textnorm", "woitn")
+        textnorm_input = kwargs.get("textnorm")
+        if textnorm_input is None:
+            textnorm_input = "withitn" if kwargs.get("use_itn", False) else "woitn"
         language_list, textnorm_list = self.read_tags(language_input, textnorm_input)
         
         waveform_list = self.load_data(wav_content, self.frontend.opts.frame_opts.samp_freq)
@@ -167,11 +165,12 @@ class SenseVoiceSmall:
         for beg_idx in range(0, waveform_nums, self.batch_size):
             end_idx = min(waveform_nums, beg_idx + self.batch_size)
             feats, feats_len = self.extract_feat(waveform_list[beg_idx:end_idx])
-            _language_list = language_list[beg_idx:end_idx]
-            _textnorm_list = textnorm_list[beg_idx:end_idx]
-            if not len(_language_list):
-                _language_list = [language_list[0]]
-                _textnorm_list = [textnorm_list[0]]
+            _language_list = (
+                language_list if len(language_list) == 1 else language_list[beg_idx:end_idx]
+            )
+            _textnorm_list = (
+                textnorm_list if len(textnorm_list) == 1 else textnorm_list[beg_idx:end_idx]
+            )
             B = feats.shape[0]
             if len(_language_list) == 1 and B != 1:
                 _language_list = _language_list * B

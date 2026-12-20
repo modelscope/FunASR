@@ -25,7 +25,7 @@ def slice_padding_fbank(speech, speech_lengths, vad_segments):
     return feats_pad, speech_lengths_pad
 
 
-def slice_padding_audio_samples(speech, speech_lengths, vad_segments):
+def slice_padding_audio_samples(speech, speech_lengths, vad_segments, sample_rate=16000):
 
     """Slice audio into VAD segments with proper padding.
 
@@ -34,6 +34,7 @@ def slice_padding_audio_samples(speech, speech_lengths, vad_segments):
         speech_lengths (int): Total audio length.
         vad_segments (list): List of (segment_info, original_index) tuples,
             where segment_info is [start_ms, end_ms].
+        sample_rate (int): Rate in Hz of the supplied (already resampled) waveform.
 
     Returns:
         tuple: (speech_list, speech_lengths_list) - lists of numpy arrays and their lengths.
@@ -41,12 +42,11 @@ def slice_padding_audio_samples(speech, speech_lengths, vad_segments):
     speech_list = []
     speech_lengths_list = []
     for i, segment in enumerate(vad_segments):
-        bed_idx = int(segment[0][0] * 16)
-        end_idx = min(int(segment[0][1] * 16), speech_lengths)
+        bed_idx = int(segment[0][0] * sample_rate / 1000)
+        end_idx = min(int(segment[0][1] * sample_rate / 1000), speech_lengths)
         speech_i = speech[bed_idx:end_idx]
-        speech_lengths_i = end_idx - bed_idx
         speech_list.append(speech_i)
-        speech_lengths_list.append(speech_lengths_i)
+        speech_lengths_list.append(len(speech_i))
 
     return speech_list, speech_lengths_list
 
@@ -70,13 +70,17 @@ def merge_vad(vad_result, max_length=15000, min_length=0):
     time_step = sorted(list(set(time_step)))
     if len(time_step) == 0:
         return []
-    bg = 0
+    # Start at the first speech, so leading silence is not merged into it.
+    bg = time_step[0]
     for i in range(len(time_step) - 1):
         time = time_step[i]
-        if time_step[i + 1] - bg < max_length:
+        next_length = time_step[i + 1] - bg
+        if time == bg or next_length < max_length:
             continue
-        if time - bg > min_length:
-            new_result.append([bg, time])
+        # Merge a short segment up to the limit. If it cannot fit, keep it.
+        if time - bg < min_length and next_length == max_length:
+            continue
+        new_result.append([bg, time])
         # if time - bg < max_length * 1.5:
         #     new_result.append([bg, time])
         # else:
@@ -86,4 +90,14 @@ def merge_vad(vad_result, max_length=15000, min_length=0):
         #         new_result.append([bg + j * spl_l, bg + (j + 1) * spl_l])
         bg = time
     new_result.append([bg, time_step[-1]])
-    return new_result
+    # time_step mixes segment starts and ends, so a span can fall entirely in a pause
+    # between speech segments (or before the first one). Such pure-silence spans make
+    # the ASR model hallucinate text, so keep only spans that overlap a VAD segment.
+    vad_sorted = sorted(vad_result)
+    speech_result, j = [], 0
+    for seg in new_result:
+        while j < len(vad_sorted) and vad_sorted[j][1] <= seg[0]:
+            j += 1
+        if j < len(vad_sorted) and vad_sorted[j][0] < seg[1]:
+            speech_result.append(seg)
+    return speech_result

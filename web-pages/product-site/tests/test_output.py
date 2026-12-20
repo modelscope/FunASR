@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import shutil
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -17,10 +18,18 @@ from registry import BENCHMARK_FIELDS, load_registry  # noqa: E402
 from validate import validate_output  # noqa: E402
 
 
+@pytest.fixture(scope='module')
+def built_site(tmp_path_factory):
+    """Share one build among tests that only read the generated files."""
+    output = tmp_path_factory.mktemp('product-site')
+    build(output)
+    return output
+
+
 @pytest.fixture
-def built_site(tmp_path):
-    build(tmp_path)
-    return tmp_path
+def mutable_site(built_site, tmp_path):
+    """Give each validation failure its own copy to corrupt."""
+    return shutil.copytree(built_site, tmp_path / 'site')
 
 
 def read_soup(path: Path) -> BeautifulSoup:
@@ -75,12 +84,16 @@ def test_homepage_routes_each_project_by_workload(built_site, relative, markers)
         (
             'index.html',
             '为你的应用，选对模型。',
-            ('/go/fun-asr', '/go/sensevoice', '/go/funclip', '/docs/moss-transcribe-diarize.html'),
+            ('/go/fun-asr', '/go/sensevoice', '/go/funclip', '/docs/moss-transcribe-diarize.html',
+             '/docs/qwen-audio-jev.html', '/deploy/qwen-audio-jev.html', '/docs/qwen-audio-jev-finetuning.html',
+             'https://github.com/QwenAudio/Qwen-Audio-Jev/blob/9e2d72772d6bd57ae703ff9b9c13c3a21a6fdecb/docs/transcript-review.md#中文指南'),
         ),
         (
             'en/index.html',
             'The right model for your application.',
-            ('/go/fun-asr', '/go/sensevoice', '/go/funclip', '/en/docs/moss-transcribe-diarize.html'),
+            ('/go/fun-asr', '/go/sensevoice', '/go/funclip', '/en/docs/moss-transcribe-diarize.html',
+             '/en/docs/qwen-audio-jev.html', '/en/deploy/qwen-audio-jev.html', '/en/docs/qwen-audio-jev-finetuning.html',
+             'https://github.com/QwenAudio/Qwen-Audio-Jev/blob/9e2d72772d6bd57ae703ff9b9c13c3a21a6fdecb/docs/transcript-review.md'),
         ),
     ),
 )
@@ -95,7 +108,16 @@ def test_homepage_surfaces_focused_repository_router_before_deployment_choice(
     assert selector
     assert router.get_text(' ', strip=True).find(heading) >= 0
     assert list(soup.select('section')).index(router) < list(soup.select('section')).index(selector)
-    assert tuple(link['href'] for link in router.select('a[href]')) == routes
+    assert tuple(link['href'] for link in router.select('.repository-router-links a[href]')) == routes[:4]
+    entry = router.select_one('[data-jev-guides]')
+    assert entry.h3.a.get_text(strip=True) == 'Qwen-Audio-Jev'
+    assert entry.h3.a['href'] == 'https://github.com/QwenAudio/Qwen-Audio-Jev'
+    assert [a['href'] for a in entry.select('.jev-guide-links a')] == list(routes[4:])
+    assert read_soup(route_path(built_site, routes[5])).select_one('#commands')
+    for path in (routes[4], routes[6]):
+        guide = read_soup(route_path(built_site, path))
+        assert 'jev' in guide.select_one('.docs-article').get_text().lower()
+    assert 'GitHub' in entry.select('a')[-1].get_text()
 
 
 def test_every_deployment_page_has_operational_contract(built_site):
@@ -342,6 +364,28 @@ def test_manifest_contains_all_detail_and_benchmark_routes(built_site):
     assert expected <= routes
 
 
+@pytest.mark.parametrize('prefix', ('', 'en/'))
+def test_sensevoice_cpu_example_uses_the_files_it_downloads(built_site, prefix):
+    page = read_soup(built_site / prefix / 'llama-cpp.html')
+    assert page.select_one('a[href$="/releases/tag/runtime-llamacpp-v0.2.6"]')
+    assert page.select_one('a[href$="/sensevoice-server#try-live-captions-on-cpu"]')
+    commands = page.select_one('#sensevoice-example').get_text().strip().splitlines()
+    files = [line.split(' -o ')[1] for line in commands[:-1]]
+    assert files == ['sensevoice-small-q8.gguf', 'fsmn-vad.gguf', 'sample.wav']
+    for line, name in zip(commands, files):
+        assert f'/{name} -o {name}' in line
+    assert commands[-1] == (
+        './llama-funasr-sensevoice -m sensevoice-small-q8.gguf --vad fsmn-vad.gguf -a sample.wav'
+    )
+    deploy = read_soup(built_site / prefix / 'deploy/llama-cpp.html')
+    assert ' -o funasr-llamacpp/sample.wav' in deploy.get_text()
+    for step in ('launch', 'smoke', 'health'):
+        command = deploy.select_one(f'#llama-cpp-{step}-1').get_text()
+        assert command.startswith('(cd funasr-llamacpp && ') and command.endswith(')')
+        assert 'sample.wav' in command
+    assert 'grep -F' in deploy.select_one('#llama-cpp-smoke-1').get_text()
+
+
 def test_old_llama_routes_point_to_product_pages(built_site):
     for relative, expected in (
         ('llama-cpp.html', '/deploy/llama-cpp.html'),
@@ -498,6 +542,26 @@ def test_ecosystem_refresh_tracks_current_release_and_merged_native_runtime(
         assert marker in card_text
 
 
+@pytest.mark.parametrize('prefix', ('', 'en/'))
+def test_jev_model_card_routes_to_source_and_audio_cpp(built_site, prefix):
+    model = read_soup(built_site / prefix / 'models.html').select_one('#qwen-audio-jev')
+    guide = read_soup(built_site / prefix / 'ecosystem.html').select_one('#audio-cpp-jev')
+    assert model and guide
+    assert model.select_one(f'a[href="/{prefix}ecosystem.html#audio-cpp-jev"]')
+    for section in (model, guide):
+        assert section.select_one('a[href="https://github.com/QwenAudio/Qwen-Audio-Jev"]')
+    assert guide.select_one(f'a[href="/{prefix}deploy/qwen-audio-jev.html"]')
+    assert guide.select_one(
+        'a[href="https://huggingface.co/audio-cpp/Audio-Decision/tree/main/qwen-audio-jev"]'
+    )
+    assert guide.select_one(
+        'a[href="https://github.com/0xShug0/audio.cpp/blob/'
+        'd6a633d1fdc0c5f88f9df385750b305dadf95528/docs/models/qwen_audio_jev.md"]'
+    )
+    assert 'Q8' in guide.get_text()
+    assert '1.26 GB' in guide.get_text()
+
+
 @pytest.mark.parametrize('relative', ('ecosystem.html', 'en/ecosystem.html'))
 def test_gpt_sovits_card_exposes_the_merged_qwen3_runtime_contract(
     built_site, relative
@@ -600,41 +664,41 @@ def test_complete_build_passes_output_validation(built_site):
     assert validate_output(built_site) == []
 
 
-def test_broken_internal_link_fails_validation(built_site):
-    page = built_site / 'index.html'
+def test_broken_internal_link_fails_validation(mutable_site):
+    page = mutable_site / 'index.html'
     html = page.read_text(encoding='utf-8')
     page.write_text(html.replace('/deploy/', '/missing/', 1), encoding='utf-8')
 
-    assert '/index.html: broken internal link /missing/' in validate_output(built_site)
+    assert '/index.html: broken internal link /missing/' in validate_output(mutable_site)
 
 
-def test_missing_language_peer_fails_validation(built_site):
-    (built_site / 'en/deploy/vllm.html').unlink()
+def test_missing_language_peer_fails_validation(mutable_site):
+    (mutable_site / 'en/deploy/vllm.html').unlink()
 
-    assert any('missing hreflang peer' in error for error in validate_output(built_site))
+    assert any('missing hreflang peer' in error for error in validate_output(mutable_site))
 
 
-def test_duplicate_id_and_invalid_json_ld_fail_validation(built_site):
-    page = built_site / 'deploy/vllm.html'
+def test_duplicate_id_and_invalid_json_ld_fail_validation(mutable_site):
+    page = mutable_site / 'deploy/vllm.html'
     html = page.read_text(encoding='utf-8')
     html = html.replace('id="commands"', 'id="main"', 1)
     html = html.replace('"@context": "https://schema.org"', 'not-json', 1)
     page.write_text(html, encoding='utf-8')
-    errors = validate_output(built_site)
+    errors = validate_output(mutable_site)
 
     assert '/deploy/vllm.html: duplicate id main' in errors
     assert '/deploy/vllm.html: invalid JSON-LD' in errors
 
 
-def test_hashed_asset_tampering_fails_validation(built_site):
+def test_hashed_asset_tampering_fails_validation(mutable_site):
     manifest = __import__('json').loads(
-        (built_site / 'deployment-manifest.json').read_text(encoding='utf-8')
+        (mutable_site / 'deployment-manifest.json').read_text(encoding='utf-8')
     )
     asset = next(iter(manifest['assets']))
-    with (built_site / asset.lstrip('/')).open('ab') as stream:
+    with (mutable_site / asset.lstrip('/')).open('ab') as stream:
         stream.write(b'changed')
 
-    assert any(f'asset hash mismatch {asset}' in error for error in validate_output(built_site))
+    assert any(f'asset hash mismatch {asset}' in error for error in validate_output(mutable_site))
 
 
 @pytest.mark.parametrize(

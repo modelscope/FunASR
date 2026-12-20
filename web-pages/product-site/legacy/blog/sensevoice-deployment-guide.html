@@ -18,7 +18,7 @@
 <link rel="alternate" hreflang="x-default" href="https://www.funasr.com/en/blog/sensevoice-deployment-guide.html">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"BlogPosting","headline":"SenseVoice 部署指南：五语种识别、情感与音频事件 | FunASR 博客","description":"SenseVoice 部署完整教程：3 行 Python 代码跑通中、粤、英、日、韩语音识别，含语种、情感、音频事件检测、VAD 长音频分段及 GPU/CPU 选择。","datePublished":"2026-06-16","dateModified":"2026-08-17","author":{"@type":"Organization","name":"FunASR / Tongyi Lab"},"publisher":{"@type":"Organization","name":"FunASR","logo":{"@type":"ImageObject","url":"https://www.funasr.com/logo.png"}},"mainEntityOfPage":{"@type":"WebPage","@id":"https://www.funasr.com/blog/sensevoice-deployment-guide.html"},"image":"https://www.funasr.com/logo.png"}
+{"@context":"https://schema.org","@type":"BlogPosting","headline":"SenseVoice 部署指南：五语种识别、情感与音频事件 | FunASR 博客","description":"SenseVoice 部署完整教程：3 行 Python 代码跑通中、粤、英、日、韩语音识别，含语种、情感、音频事件检测、VAD 长音频分段及 GPU/CPU 选择。","datePublished":"2026-06-16","dateModified":"2026-12-08","author":{"@type":"Organization","name":"FunASR / Tongyi Lab"},"publisher":{"@type":"Organization","name":"FunASR","logo":{"@type":"ImageObject","url":"https://www.funasr.com/logo.png"}},"mainEntityOfPage":{"@type":"WebPage","@id":"https://www.funasr.com/blog/sensevoice-deployment-guide.html"},"image":"https://www.funasr.com/logo.png"}
 </script>
 <style>:root{--primary:#2563eb;--primary-dark:#1d4ed8;--bg:#fff;--surface:#f8fafc;--border:#e2e8f0;--text:#0f172a;--text-soft:#475569;--text-muted:#94a3b8;--radius:12px}
 *{margin:0;padding:0;box-sizing:border-box}
@@ -64,7 +64,7 @@ article{padding-top:96px}
 <nav class="nav"><div class="container"><a href="/" class="nav-logo">Fun<span>ASR</span></a><div class="nav-links"><a href="/#capabilities">核心能力</a><a href="/#usage">如何使用</a><a href="/#benchmark">性能</a><a href="/#demo">演示</a><a href="https://modelscope.github.io/FunASR/zh/" target="_blank">文档</a><a href="/quickstart.html">快速上手</a><a href="/models.html">模型</a><a href="/ecosystem.html">生态</a><a href="/blog/">技术博客</a><a href="/vs-whisper.html">对比 Whisper</a><a href="/donors.html">功德榜</a></div><a href="https://www.funasr.com/en/blog/sensevoice-deployment-guide.html" style="font-size:0.83rem;font-weight:500;color:var(--text-soft)">EN</a><a href="/go/github" target="_blank" class="nav-btn">GitHub ★</a></div></nav>
 <article><div class="container">
 <h1>SenseVoice 部署指南：五语种识别、情感与音频事件</h1>
-<p class="post-meta">FunASR 技术博客 · 2026-06-16 · 部署教程</p>
+<p class="post-meta">FunASR 技术博客 · 2026-06-16 · 部署教程 · 修订于 2026-12-08</p>
 <p><strong>SenseVoice</strong> 是 FunAudioLLM 团队开源的语音理解模型，支持普通话、粤语、英语、日语和韩语。它不仅做语音识别（ASR），还能在一次前向推理中同时输出<strong>语种识别、情感识别、音频事件检测</strong>。模型采用非自回归结构，适合低延迟和批量场景；实际吞吐和延迟取决于硬件、音频长度及 batch，需要在目标环境实测。</p>
 <p>本文用可直接复制运行的代码，带你 3 步把 SenseVoice 跑起来。</p>
 
@@ -120,7 +120,7 @@ res = model.generate(input="long_audio.wav", language="auto", use_itn=True, batc
 <tr><td>支持语言</td><td>中文 / 粤语 / 英文 / 日文 / 韩文</td></tr>
 <tr><td>附加能力</td><td>语种识别 · 情感识别 · 音频事件检测</td></tr>
 <tr><td>架构</td><td>非自回归（低延迟）</td></tr>
-<tr><td>许可证</td><td>开源（可商用）</td></tr>
+<tr><td>许可证</td><td>SenseVoice 源码采用 <a href="https://github.com/QwenAudio/SenseVoice/blob/ed858cb6e211271244ad5765f03f36c1c638fc2d/LICENSE">MIT 许可证</a>。官方权重的条款请看 <a href="https://huggingface.co/FunAudioLLM/SenseVoiceSmall">SenseVoiceSmall 模型卡</a>。不能仅凭源码许可判断能否再分发权重或第三方转换包。<a href="https://github.com/QwenAudio/SenseVoice/issues/334#issuecomment-5463240506">商用问题已重新打开，早期回复不是最终确认</a>。</td></tr>
 </tbody>
 </table>
 

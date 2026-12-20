@@ -334,10 +334,10 @@ It can exist as a stand-alone repository for code secrecy, or as a 
 from funasr import AutoModel
 
 # trust_remote_code:'True' means that the model code implementation is loaded from 'remote_code', 'remote_code' specifies the location of the 'model' specific code (for example,'model.py') in the current directory, supports absolute and relative paths, and network url.
-model = AutoModel (
-model="iic/SenseVoiceSmall ",
-trust_remote_code=True
-remote_code = "./model.py", 
+model = AutoModel(
+    model="iic/SenseVoiceSmall",
+    trust_remote_code=True,
+    remote_code="./model.py",
 )
 ```
 

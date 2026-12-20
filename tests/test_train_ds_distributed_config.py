@@ -1,9 +1,41 @@
+import os
 import unittest
+from unittest.mock import Mock, patch
+
+import torch
+
+from funasr.bin import train_ds
 
 from funasr.bin.train_ds import _resolve_distributed_config
 
 
 class TestDistributedConfig(unittest.TestCase):
+    def test_batches_keep_explicit_cpu_and_default_gpu_uses_local_rank(self):
+        class OptimizerReached(Exception):
+            pass
+
+        for requested_device, expected in (("cpu", "cpu"), ("cuda", 0)):
+            with self.subTest(device=requested_device):
+                def build_model(**config):
+                    return Mock(model=torch.nn.Linear(1, 1),
+                                kwargs=dict(config, tokenizer=None, frontend=None))
+
+                def build_trainer(**config):
+                    trainer = Mock(device=config["device"])
+                    def check_devices(model, **kwargs):
+                        self.assertEqual(trainer.device, expected)
+                        self.assertEqual(kwargs["device"], expected)
+                        raise OptimizerReached
+                    trainer.warp_optim_scheduler.side_effect = check_devices
+                    return trainer
+
+                with patch.dict(os.environ, RANK="0", LOCAL_RANK="0", WORLD_SIZE="1"), \
+                     patch.object(train_ds, "AutoModel", side_effect=build_model), \
+                     patch.object(train_ds, "Trainer", side_effect=build_trainer), \
+                     patch.object(train_ds, "prepare_model_dir"), \
+                     self.assertRaises(OptimizerReached):
+                    train_ds.main(model="test", device=requested_device)
+
     def test_nested_train_conf_is_supported(self):
         use_ddp, use_fsdp, use_deepspeed, config, trainer_conf = (
             _resolve_distributed_config(
