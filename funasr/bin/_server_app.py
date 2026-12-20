@@ -101,18 +101,43 @@ def _split_text_for_openai_segments(text: str, max_chars: int = 80):
 
 
 def _is_unspaced_char(char):
-    """Chinese and Japanese text has no spaces between sentences; Korean text does."""
-    return unicodedata.east_asian_width(char) in "WF" and not "\uac00" <= char <= "\ud7a3"
+    """Recognize scripts that normally omit spaces, including halfwidth kana."""
+    if "\uff61" <= char <= "\uff9f" or "\u0e00" <= char <= "\u0e7f":  # Japanese, Thai
+        return True
+    return (
+        unicodedata.east_asian_width(char) in "WF"
+        and not unicodedata.name(char, "").startswith("HANGUL")
+    )
 
 
 def join_segment_texts(texts):
     """Join VAD segment texts, keeping the word boundary between spaced scripts."""
-    joined = ""
+    parts = []
+    unspaced = False
     for text in texts:
-        if joined and text and not (_is_unspaced_char(joined[-1]) or _is_unspaced_char(text[0])):
-            joined += " "
-        joined += text
-    return joined
+        if not text:
+            continue
+        if parts:
+            prev = parts[-1]
+            decimal = prev.endswith(".") and prev[-2:-1].isdecimal() and text[0].isdecimal()
+            if not (
+                unspaced
+                or _is_unspaced_char(text[0])
+                or decimal
+                or text[0] in ".,;:!?%…'’”)]}"
+                or prev[-1].isspace()
+                or text[0].isspace()
+            ):
+                parts.append(" ")
+        parts.append(text)
+
+        # Look past closing punctuation and digits to the script on the left.
+        # Digit-only chunks inherit it, e.g. 验证码 | 12 | 34 vs. Room 12 | 34.
+        for char in reversed(text):
+            if not char.isdecimal() and not unicodedata.category(char).startswith(("P", "M")):
+                unspaced = _is_unspaced_char(char)
+                break
+    return "".join(parts)
 
 
 def build_openai_fallback_segments(text: str, duration: float, max_chars: int = 80):
