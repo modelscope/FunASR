@@ -35,8 +35,11 @@ def isAllChinese(word: Union[List[Any], str]):
         return False
 
     for ch in word_lists:
-        if isChinese(ch) is False:
+        if not ch or "@@" in ch:
             return False
+        for char in ch:
+            if not isChinese(char):
+                return False
     return True
 
 
@@ -59,10 +62,11 @@ def isAllAlpha(word: Union[List[Any], str]):
         return False
 
     for ch in word_lists:
-        if ch.isalpha() is False and ch != "'":
+        if not ch:
             return False
-        elif ch.isalpha() is True and isChinese(ch) is True:
-            return False
+        for char in ch:
+            if char != "'" and (not char.isalpha() or isChinese(char)):
+                return False
 
     return True
 
@@ -246,7 +250,7 @@ def sentence_postprocess(words: List[Any], time_stamp: List[List] = None):
                 begin = time_stamp[i][0]
                 end = time_stamp[i][1]
             word = ""
-            if isAllChinese(ch):
+            if isAllChinese([ch]):
                 if alpha_blank is True:
                     word_lists.pop()
                 word_lists.append(ch)
@@ -274,10 +278,15 @@ def sentence_postprocess(words: List[Any], time_stamp: List[List] = None):
                     ts_lists.append([begin, end])
                     begin = end
             else:
-                if alpha_blank is True:
+                # A mixed token keeps one timestamp. Only its outer letters
+                # determine the spaces in "hello world中" and "中hello world".
+                mixed_letters = ch.isalpha()
+                if alpha_blank and (not mixed_letters or isChinese(ch[0])):
                     word_lists.pop()
                 word_lists.append(ch)
-                alpha_blank = False
+                alpha_blank = mixed_letters and not isChinese(ch[-1])
+                if alpha_blank:
+                    word_lists.append(" ")
                 if time_stamp is not None:
                     ts_lists.append([time_stamp[i][0], time_stamp[i][1]])
 
