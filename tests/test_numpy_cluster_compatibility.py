@@ -82,7 +82,7 @@ def test_umap_hdbscan_preserves_separated_speakers():
     np.testing.assert_array_equal(embeddings, original)
 
 
-@pytest.mark.parametrize("input_kind", ["numpy", "tensor", "tensor_with_grad"])
+@pytest.mark.parametrize("input_kind", ["numpy", "tensor", "tensor_with_grad", "bfloat16"])
 def test_large_backend_umap_accepts_numpy_and_tensor(input_kind):
     import numba
 
@@ -93,7 +93,9 @@ def test_large_backend_umap_accepts_numpy_and_tensor(input_kind):
     embeddings += rng.normal(0, 0.01, embeddings.shape).astype(np.float32)
     original = embeddings.copy()
     inputs = embeddings
-    if input_kind != "numpy":
+    if input_kind == "bfloat16":
+        inputs = torch.from_numpy(embeddings).bfloat16()
+    elif input_kind != "numpy":
         inputs = torch.from_numpy(embeddings).requires_grad_(input_kind == "tensor_with_grad")
 
     previous_threads = numba.get_num_threads()
@@ -105,3 +107,24 @@ def test_large_backend_umap_accepts_numpy_and_tensor(input_kind):
 
     _assert_same_partition(labels, expected)
     np.testing.assert_array_equal(embeddings, original)
+
+
+@pytest.mark.parametrize("samples_per_speaker", [24, 1024])
+@pytest.mark.parametrize("dtype, with_grad", [(torch.bfloat16, False), (torch.float32, True)])
+def test_known_count_tensor_inputs_across_clustering_paths(samples_per_speaker, dtype, with_grad):
+    # Exercise spectral clustering below 2048 embeddings and fixed-K at that boundary.
+    data, expected = _speaker_embeddings(2, np.float32, samples_per_speaker)
+    inputs = torch.tensor(data, dtype=dtype, requires_grad=with_grad)
+    original = inputs.detach().clone()
+
+    labels = ClusterBackend()(inputs, oracle_num=2)
+
+    _assert_same_partition(labels, expected)
+    assert inputs.requires_grad is with_grad
+    assert torch.equal(inputs, original)
+
+
+def test_short_bfloat16_without_speaker_hint_stays_single_speaker():
+    labels = ClusterBackend()(torch.ones(19, 192, dtype=torch.bfloat16))
+
+    np.testing.assert_array_equal(labels, np.zeros(19, dtype=int))
