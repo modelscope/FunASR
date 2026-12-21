@@ -124,10 +124,10 @@ checkpoint/revision, 오디오 집합, 하드웨어, 배치, 워밍업, 측정 �
 ## 설치
 
 ```bash
-python -m pip install -U "funasr==1.4.30"
+python -m pip install -U funasr
 ```
 
-[패키지 릴리스 노트](https://github.com/modelscope/FunASR/releases/tag/v1.4.30)
+[패키지 릴리스 노트](https://github.com/modelscope/FunASR/releases/latest)
 
 요구사항: Python ≥ 3.8, PyTorch ≥ 1.13, torchaudio
 

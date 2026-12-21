@@ -9,10 +9,10 @@ FunASR is a Python toolkit for working with audio. Pick the output you need befo
 | Send audio to an application | [Read the Python SDK contract](@DOCS@/docs/python_api.md) or [configure a local HTTP service](@DOCS@/examples/openai_api/README.md). Installing the package does not start a server. |
 | Cut a video by selecting words | Use [FunClip](https://github.com/modelscope/FunClip), a separate application for editing from a transcript. |
 
-Start in a dedicated Python environment with a compatible [PyTorch and TorchAudio pair](https://pytorch.org/get-started/locally/). Then install this version of the toolkit:
+Start in a dedicated Python environment with a compatible [PyTorch and TorchAudio pair](https://pytorch.org/get-started/locally/). Then install or upgrade FunASR.
 
 ```bash
-python -m pip install "funasr==@VERSION@"
+python -m pip install -U funasr
 python -m pip check
 funasr --help
 ```
