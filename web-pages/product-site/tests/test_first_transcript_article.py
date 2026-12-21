@@ -56,7 +56,9 @@ def test_reader_and_agent_contract(article):
     text = soup.select_one("article").get_text()
     for claim in ("代码全部实测", "每段代码都已实测", "换模型只改", "CPU 也能实时", "All code tested", "just change model="):
         assert claim not in text
-    assert "1.4.26" in text and "30" in text and "16000" in text
+    assert "python -m pip install -U funasr" in text
+    assert "funasr==" not in text
+    assert "30" in text and "16000" in text
     assert soup.select_one('article [data-editorial="next-step"] a[href]')
     assert not soup.select("article .post-list")
     assert "pretrained" in soup.select_one("#verification").parent.get_text().lower() if prefix else "预训练" in soup.select_one("#verification").parent.get_text()

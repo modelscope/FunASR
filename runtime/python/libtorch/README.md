@@ -5,7 +5,7 @@
 Run from the FunASR repository root in a fresh Python 3.12 environment.
 
 ```bash
-python -m pip install torch==2.12.1 torchaudio==2.11.1 funasr==1.4.29 funasr-torch==0.1.7 modelscope==1.38.1 "numpy<2"
+python -m pip install torch==2.12.1 torchaudio==2.11.1 funasr funasr-torch==0.1.7 modelscope==1.38.1 "numpy<2"
 python runtime/python/libtorch/demo_sensevoice_small.py
 ```
 

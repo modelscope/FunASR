@@ -49,7 +49,8 @@ def test_pypi_description_survives_sdist_to_wheel(tmp_path):
     # Core metadata is UTF-8 even without a MIME Content-Type header.
     text = whl.get_payload(decode=True).decode("utf-8")
     assert text == sdist.get_payload(decode=True).decode("utf-8")
-    assert f'python -m pip install "funasr=={version}"' in text
+    assert "python -m pip install -U funasr" in text.splitlines()
+    assert "funasr==" not in text
     assert "@VERSION@" not in text and "@DOCS@" not in text
     html = render(text)
     assert html is not None, "Install the Markdown extra of readme-renderer"

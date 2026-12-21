@@ -207,7 +207,7 @@ You can skip PyTorch and local export. Allow 241 MB of temporary space for the g
 #### LibTorch
 
 ```bash
-python -m pip install torch==2.12.1 torchaudio==2.11.1 funasr==1.4.29 funasr-torch==0.1.7 modelscope==1.38.1 "numpy<2"
+python -m pip install torch==2.12.1 torchaudio==2.11.1 funasr funasr-torch==0.1.7 modelscope==1.38.1 "numpy<2"
 python examples/industrial_data_pretraining/sense_voice/demo_libtorch.py
 ```
 

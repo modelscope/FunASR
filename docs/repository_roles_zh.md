@@ -3,8 +3,8 @@
 这份指南帮你为手头的任务选仓库、找示例，也帮你判断遇到问题时该到哪里反馈。
 
 > **方向性路线图，不是版本承诺。**
-> 本文档记录已交付能力与正在推进的工作，但不承诺未来版本号或日期。当前 Python
-> 版本是 [`funasr==1.4.30`](https://github.com/modelscope/FunASR/releases/tag/v1.4.30)。
+> 本文档记录已交付能力与正在推进的工作，但不承诺未来版本号或日期。
+> 请在 [PyPI](https://pypi.org/project/funasr/) 查看最新的 Python 包，在 [GitHub](https://github.com/modelscope/FunASR/releases/latest) 查看发布说明。
 > 任何未来的 breaking release 仍需 maintainer 确认 milestone 与迁移方案。
 
 ---

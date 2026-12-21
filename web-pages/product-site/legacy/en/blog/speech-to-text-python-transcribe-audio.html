@@ -70,11 +70,11 @@ python3.11 -m venv .venv
 . .venv/bin/activate
 python -m pip install --upgrade pip
 python -m pip install "torch==2.8.0" "torchaudio==2.8.0" --index-url https://download.pytorch.org/whl/cpu
-python -m pip install "funasr==1.4.26"
+python -m pip install -U funasr
 python -m pip check
 python -c "import sys, funasr, torch, torchaudio; from funasr import AutoModel; print(sys.executable); print(funasr.__version__, funasr.__file__); print(torch.__version__, torchaudio.__version__)"
 python -m pip freeze &gt; environment.txt</code></pre>
-<p>This pins FunASR 1.4.26 and pairs torch/torchaudio 2.8.0 using the <a href="https://pytorch.org/get-started/previous-versions/">official PyTorch version instructions</a>. It does not lock the whole dependency graph, so retain <code>environment.txt</code> for troubleshooting. The checks should report FunASR 1.4.26 and the Python executable inside your new <code>.venv</code>. Importing successfully is an environment check, not a successful transcription.</p>
+<p>Install the latest compatible FunASR release. The torch and torchaudio versions follow the <a href="https://pytorch.org/get-started/previous-versions/">official PyTorch instructions</a>. Check that Python runs from your new <code>.venv</code> and keep <code>environment.txt</code> to record the versions you actually installed. The next step tests transcription.</p>
 <h2 id="audio">4. Begin with the example audio</h2>
 <p>Download the Mandarin WAV linked by the <a href="https://github.com/modelscope/FunASR/blob/v1.4.26/docs/tutorial/README.md">official tutorial</a>. This command downloads audio; it does not upload your recording:</p>
 <pre><code data-language="shell">curl --fail --location --output sample.wav https://isv-data.oss-cn-hangzhou.aliyuncs.com/ics/MaaS/ASR/test_audio/asr_example_zh.wav</code></pre>

@@ -70,11 +70,11 @@ python3.11 -m venv .venv
 . .venv/bin/activate
 python -m pip install --upgrade pip
 python -m pip install "torch==2.8.0" "torchaudio==2.8.0" --index-url https://download.pytorch.org/whl/cpu
-python -m pip install "funasr==1.4.26"
+python -m pip install -U funasr
 python -m pip check
 python -c "import sys, funasr, torch, torchaudio; from funasr import AutoModel; print(sys.executable); print(funasr.__version__, funasr.__file__); print(torch.__version__, torchaudio.__version__)"
 python -m pip freeze &gt; environment.txt</code></pre>
-<p>这里固定 FunASR 1.4.26，并按 <a href="https://pytorch.org/get-started/previous-versions/">PyTorch 官方版本页</a>配对 torch/torchaudio 2.8.0。它不是整个依赖树的锁文件，所以保留 <code>environment.txt</code>，以后排错时知道实际安装了什么。版本检查应显示 FunASR 1.4.26，Python 路径应属于刚创建的 <code>.venv</code>；这一步只证明环境能导入，不是识别成功。</p>
+<p>安装与当前环境兼容的最新版 FunASR。torch 和 torchaudio 按 <a href="https://pytorch.org/get-started/previous-versions/">PyTorch 官方版本页</a>配对。确认 Python 路径指向刚创建的 <code>.venv</code>，并保留 <code>environment.txt</code>，方便排错时核对实际安装的版本。下一步再验证转写效果。</p>
 <h2 id="audio">4. 先用示例音频，减少变量</h2>
 <p>下载<a href="https://github.com/modelscope/FunASR/blob/v1.4.26/docs/tutorial/README.md">官方教程引用的中文 WAV</a>。这条命令只下载音频，不会上传你的录音：</p>
 <pre><code data-language="shell">curl --fail --location --output sample.wav https://isv-data.oss-cn-hangzhou.aliyuncs.com/ics/MaaS/ASR/test_audio/asr_example_zh.wav</code></pre>

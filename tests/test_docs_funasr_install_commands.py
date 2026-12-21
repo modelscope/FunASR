@@ -569,19 +569,13 @@ def test_readme_model_tables_surface_public_gguf_entries():
         assert "https://huggingface.co/FunAudioLLM/Fun-ASR-MLT-Nano-GGUF" not in text
 
 
-def test_top_level_readmes_surface_current_release_and_edge_runtime():
-    release_version = (ROOT / "funasr" / "version.txt").read_text().strip()
+def test_top_level_readmes_surface_edge_runtime():
     readmes = {
         name: (ROOT / name).read_text()
         for name in ("README.md", "README_zh.md", "README_ja.md", "README_ko.md")
     }
 
     for name, text in readmes.items():
-        assert f'python -m pip install -U "funasr=={release_version}"' in text, name
-        assert (
-            f"https://github.com/modelscope/FunASR/releases/tag/v{release_version}"
-            in text
-        ), name
         assert "runtime-llamacpp-v0.2.6" in text, name
 
     assert "https://www.funasr.com/en/deploy/llama-cpp.html" in readmes["README.md"]
@@ -619,15 +613,12 @@ def test_top_level_readme_news_stays_concise():
 
 
 def test_repository_roadmap_tracks_current_delivery_and_open_work():
-    release_version = (ROOT / "funasr" / "version.txt").read_text().strip()
     docs = [
         (ROOT / "docs/repository_roles.md").read_text(),
         (ROOT / "docs/repository_roles_zh.md").read_text(),
     ]
 
     for text in docs:
-        assert f"funasr=={release_version}" in text
-        assert f"releases/tag/v{release_version}" in text
         assert "v1.3.26" not in text
         assert "runtime-llamacpp-v0.2.6" in text
         assert "MOSS-Transcribe-Diarize" in text
@@ -684,3 +675,19 @@ def test_realtime_demo_documents_partial_and_hotword_boundaries():
     ]
     for marker in required:
         assert marker in text
+
+
+@pytest.mark.parametrize("guide", [
+    "docs/python_api.md",
+    "docs/python_api_zh.md",
+    "runtime/python/libtorch/README.md",
+    "examples/industrial_data_pretraining/sense_voice/README.md",
+    "examples/industrial_data_pretraining/sense_voice/README_zh.md",
+    "examples/industrial_data_pretraining/sense_voice/README_ja.md",
+])
+def test_general_install_guides_allow_newer_funasr(guide):
+    text = (ROOT / guide).read_text(encoding="utf-8")
+    commands = [line for line in text.splitlines() if "pip install" in line and "funasr" in line]
+    assert commands
+    for command in commands:
+        assert not re.search(r"\bfunasr\s*==", command, re.I)
