@@ -34,6 +34,15 @@ def test_subtitle_story_has_a_bounded_reader_path(root, prefix):
     assert article.select_one('a[data-installation-guide]')
     assert "PyTorch" in article.select_one('[data-editorial="environment"]').get_text()
     assert "torchaudio" in article.select_one('[data-editorial="environment"]').get_text()
+    guide = article.select_one('[data-editorial="sensevoice"]')
+    assert "output_timestamp=True" in guide.get_text()
+    guide_link = guide.select_one('a[href*="Qwen-Audio-Jev/"]')["href"]
+    assert guide_link.endswith("/docs/transcript-review.md#from-sensevoice-to-subtitles" if prefix
+                               else "/docs/transcript-review.md#从-sensevoice-导出字幕并复听")
+    assert shlex.split(article.select_one('[data-example="sensevoice"]').get_text()) == [
+        "python", "examples/review_transcript.py", "--transcript", "sensevoice.json",
+        "--export-captions", "subs", "--include-text",
+    ]
     assert len(article.select("h1")) == 1
     assert len(article.select("h2")) <= 4
     assert len(article.select('[data-editorial="next-step"] a')) == 1
@@ -43,7 +52,7 @@ def test_subtitle_story_has_a_bounded_reader_path(root, prefix):
     assert not article.select("pre code.language-python")
     metadata = json.loads(soup.select_one('script[type="application/ld+json"]').get_text())
     assert metadata["datePublished"] == "2026-06-18"
-    assert metadata["dateModified"] == "2026-09-10"
+    assert metadata["dateModified"] == "2026-12-21"
     assert metadata["headline"] == article.h1.get_text()
     assert soup.select_one('link[rel="canonical"]')["href"] == f"https://www.funasr.com/{prefix}blog/{SLUG}.html"
     image = article.select_one("figure img")

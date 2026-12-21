@@ -109,6 +109,10 @@ SEARCH_STARTS = {
     '/blog/sensevoice-deployment-guide.html': ['sensevoice'],
     '/deploy/llama-cpp.html': ['sensevoice cpu', 'sensevoice gguf'],
     '/deploy/qwen-audio-jev.html': ['qwen-audio-jev', 'jev', 'jev-tiny'],
+    '/blog/generate-subtitles-srt-vtt-from-audio-video.html': [
+        'sensevoice srt', 'sensevoice vtt', 'sensevoice subtitles', 'sensevoice 字幕',
+        'jev subtitles', 'jev 字幕',
+    ],
     '/blog/jev-instrument-choice.html': [
         'jev instrument', 'jev choice', 'jev 乐器', 'jev 候选', '听音猜乐器',
     ],
