@@ -10,7 +10,7 @@ with open(in_f, "r", encoding="utf-8") as f:
 
 with open(out_f, "w", encoding="utf-8") as f:
     for line in lines:
-        outs = line.strip().split(" ", 1)
+        outs = re.split(r"\s+", line.strip(), maxsplit=1)
         if len(outs) == 2:
             idx, text = outs
             text = re.sub("</s>", "", text)
