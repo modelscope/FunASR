@@ -73,8 +73,8 @@ def main():
     if args.time_file and args.time_file.is_file():
         with args.time_file.open(encoding="utf-8") as source:
             for line in source:
-                fields = line.split()
-                if len(fields) >= 2:
+                fields = line.lstrip().rsplit(maxsplit=1)
+                if len(fields) == 2:
                     try:
                         times[fields[0]] = float(fields[1])
                     except ValueError:
