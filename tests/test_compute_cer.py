@@ -1,0 +1,116 @@
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+
+SCRIPT = Path(__file__).resolve().parents[1] / "runtime/llama.cpp/benchmarks/compute_cer.py"
+
+
+class ComputeCerTest(unittest.TestCase):
+    def test_reference_identifiers_match_hypothesis_files(self):
+        cases = [
+            ({"id": "0072"}, "0072"),
+            ({"key": "utt"}, "utt"),
+            ({"id": 7}, "007"),
+            ({"key": 7}, "007"),
+            ({"id": "source", "key": "utt"}, "utt"),
+        ]
+        for fields, stem in cases:
+            with self.subTest(fields=fields), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                refs = root / "refs.json"
+                refs.write_text(json.dumps([{**fields, "ref": "가나"}]), encoding="utf-8")
+                (root / f"{stem}.txt").write_text("나", encoding="utf-8")
+                output = subprocess.check_output(
+                    [sys.executable, SCRIPT, "--refs", refs, "--hyp_dir", root],
+                    text=True,
+                )
+                self.assertEqual(output.strip(), "files=1  micro-CER=50.00%")
+
+
+class ScoringCoverageTest(unittest.TestCase):
+    def score(self, refs, transcripts, *, timing=None, isolated=False, folder="hyps"):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            ref_path = root / "refs.json"
+            ref_path.write_text(json.dumps(refs), encoding="utf-8")
+            hyps = root / folder
+            hyps.mkdir()
+            for name, text in transcripts.items():
+                (hyps / f"{name}.txt").write_text(text, encoding="utf-8")
+            cmd = [sys.executable]
+            if isolated:
+                cmd.append("-S")
+            cmd.extend([SCRIPT, "--refs", ref_path, "--hyp_dir", hyps])
+            if timing is not None:
+                times = root / "times.txt"
+                times.write_text(timing, encoding="utf-8")
+                cmd.extend(["--time_file", times])
+            return subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8")
+
+    def test_no_match_has_no_score(self):
+        result = self.score([{"id": "0072", "ref": "你好"}], {"072": "你好"})
+        self.assertNotEqual(result.returncode, 0)
+        self.assertNotIn("micro-CER", result.stdout)
+        self.assertIn("No matching", result.stderr)
+        self.assertIn("0072.txt", result.stderr)
+
+    def test_empty_normalized_reference_has_no_score(self):
+        result = self.score([{"key": "a", "ref": "<|zh|>。"}], {"a": ""})
+        self.assertNotEqual(result.returncode, 0)
+        self.assertNotIn("micro-CER", result.stdout)
+        self.assertIn("no reference characters", result.stderr)
+
+    def test_partial_result_warns_about_missing_files(self):
+        refs = [{"id": "a", "ref": "abcd"}, {"id": "b", "ref": "abc"}]
+        result = self.score(refs, {"a": "abc", "unrelated": "xyz"})
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.strip(), "files=1  micro-CER=25.00%")
+        self.assertIn("1 of 2", result.stderr)
+        self.assertIn("b.txt", result.stderr)
+
+    def test_colliding_stems_do_not_overwrite_references(self):
+        refs = [{"id": 7, "ref": "a"}, {"key": "007", "ref": "b"}]
+        result = self.score(refs, {"007": "b"})
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Duplicate", result.stderr)
+        self.assertNotIn("micro-CER", result.stdout)
+
+    def test_no_identifier(self):
+        result = self.score([{"ref": "a"}], {"None": "a"})
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("id", result.stderr)
+        self.assertIn("key", result.stderr)
+
+    def test_micro_average_and_timing_without_site_packages(self):
+        refs = [
+            {"id": "说话人.甲", "ref": "你好！", "duration": 3},
+            {"key": 7, "ref": "ABCD", "duration": 1},
+        ]
+        result = self.score(
+            refs,
+            {"说话人.甲": "<|zh|>好", "007": "abcd", "extra": "ignored"},
+            timing="说话人.甲 0.75\n007 0.25\n",
+            isolated=True,
+            folder="clips [1]",
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stderr, "")
+        self.assertEqual(result.stdout.strip(), "files=2  micro-CER=16.67%  RTF=0.2500 (4.0x real-time)")
+
+    def test_exact_and_empty_files_both_count(self):
+        refs = [{"key": "u", "ref": "你好"}]
+        for text, expected in (("你好", "0.00%"), ("", "100.00%")):
+            with self.subTest(text=text):
+                result = self.score(refs, {"u": text})
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(result.stdout.strip(), f"files=1  micro-CER={expected}")
+
+    def test_empty_list_has_no_score(self):
+        result = self.score([], {})
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("reference list is empty", result.stderr)
+        self.assertNotIn("micro-CER", result.stdout)
