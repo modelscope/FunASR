@@ -82,14 +82,24 @@ def main():
 
     errors = characters = 0
     runtime = duration = 0.0
+    skipped = 0
     for stem, file in transcripts.items():
         ref = normalize_zh(refs[stem]["ref"])
         hyp = normalize_zh(file.read_text(encoding="utf-8"))
         errors += edist(ref, hyp)
         characters += len(ref)
         if stem in times:
+            seconds = float(refs[stem].get("duration", 0))
+            if seconds <= 0:
+                skipped += 1
+                continue
             runtime += times[stem]
-            duration += float(refs[stem].get("duration", 0))
+            duration += seconds
+    if skipped:
+        print(
+            f"Warning: RTF excludes {skipped} timed transcript(s) without a positive duration",
+            file=sys.stderr,
+        )
     if characters == 0:
         parser.error("Matched transcripts have no reference characters after normalization")
 

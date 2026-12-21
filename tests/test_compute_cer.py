@@ -109,6 +109,16 @@ class ScoringCoverageTest(unittest.TestCase):
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertEqual(result.stdout.strip(), f"files=1  micro-CER={expected}")
 
+    def test_missing_duration_excludes_only_the_timing(self):
+        refs = [{"id": "a", "ref": "가", "duration": 2}, {"id": "b", "ref": "나"}]
+        result = self.score(refs, {"a": "가", "b": "다"}, timing="a 0.5\nb 1.0\n")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(
+            result.stdout.strip(), "files=2  micro-CER=50.00%  RTF=0.2500 (4.0x real-time)"
+        )
+        self.assertIn("duration", result.stderr)
+        self.assertIn("RTF", result.stderr)
+
     def test_empty_list_has_no_score(self):
         result = self.score([], {})
         self.assertNotEqual(result.returncode, 0)
