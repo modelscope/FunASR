@@ -14,7 +14,7 @@ for (const prefix of ['', 'en/']) {
       await page.screenshot({ path: testInfo.outputPath('opening.png') });
       await article.locator('figure').scrollIntoViewIfNeeded();
       expect(await article.locator('figure img').evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth >= 1400)).toBeTruthy();
-      for (const name of ['transcribe', 'convert', 'srt-output', 'vtt-output']) {
+      for (const name of ['transcribe', 'convert', 'srt-output', 'vtt-output', 'sensevoice']) {
         const example = article.locator(`pre[data-example="${name}"]`);
         await example.scrollIntoViewIfNeeded();
         expect(await example.evaluate(node => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(1);
