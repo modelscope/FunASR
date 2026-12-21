@@ -1,63 +1,103 @@
 #!/usr/bin/env python3
-"""Compute micro-CER (normalize_zh) and RTF for an ASR system's hypotheses.
+"""Compute micro-CER and optional real-time factor for matching transcripts."""
 
-Usage:
-    python compute_cer.py --refs testset.json --hyp_dir <dir of {key}.txt> \
-        [--time_file <key compute_seconds per line>]
+import argparse
+import json
+import re
+import sys
+from pathlib import Path
 
-- micro-CER = sum(edit distance) / sum(reference chars), over all files.
-- normalize_zh(text) = re.sub(r'[^\\w一-鿿]', '', text).upper()  (the FunASR口径)
-- RTF = sum(compute_time) / sum(audio_duration)  (model-load excluded)
-testset.json: list of {"id" or "key", "ref", "duration"}.
-"""
-import argparse, json, glob, os, re
-import numpy as np
 
 def normalize_zh(s):
-    s = re.sub(r"<\|[^|]*\|>", "", s)          # drop SenseVoice meta tags, if any
+    s = re.sub(r"<\|[^|]*\|>", "", s)
     return re.sub(r"[^\w一-鿿]", "", s).upper()
 
+
 def edist(r, h):
-    r, h = list(r), list(h)
-    if not r: return len(h)
-    d = np.arange(len(h)+1)
-    for i in range(1, len(r)+1):
-        prev = d[0]; d[0] = i
-        for j in range(1, len(h)+1):
+    """Levenshtein distance using one row of the distance matrix."""
+    d = list(range(len(h) + 1))
+    for i, ref_char in enumerate(r, 1):
+        prev = d[0]
+        d[0] = i
+        for j, hyp_char in enumerate(h, 1):
             cur = d[j]
-            d[j] = min(d[j]+1, d[j-1]+1, prev + (r[i-1] != h[j-1]))
+            d[j] = min(cur + 1, d[j - 1] + 1, prev + (ref_char != hyp_char))
             prev = cur
-    return int(d[len(h)])
+    return d[-1]
+
+
+def reference_stem(item):
+    identifier = item.get("id", item.get("key"))
+    if type(identifier) is int:
+        return f"{identifier:03d}"
+    # A separate key can name the transcript for a string source ID.
+    identifier = item.get("key", identifier)
+    if isinstance(identifier, str) and identifier.strip():
+        return identifier
+    return None
+
 
 def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--refs", required=True)
-    ap.add_argument("--hyp_dir", required=True)
-    ap.add_argument("--time_file", default=None)
-    a = ap.parse_args()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--refs", required=True, type=Path, help="JSON list of references")
+    parser.add_argument("--hyp_dir", required=True, type=Path, help="Directory of <stem>.txt transcripts")
+    parser.add_argument("--time_file", type=Path, help="Optional lines of <stem> <compute_seconds>")
+    args = parser.parse_args()
+    if not args.hyp_dir.is_dir():
+        parser.error(f"Transcript directory not found: {args.hyp_dir}")
+
     refs = {}
-    dur = {}
-    for it in json.load(open(a.refs)):
-        k = f"{it.get('id', it.get('key')):03d}" if isinstance(it.get('id', it.get('key')), int) else str(it.get('key'))
-        refs[k] = it["ref"]; dur[k] = float(it.get("duration", 0))
+    with args.refs.open(encoding="utf-8") as source:
+        for index, item in enumerate(json.load(source), 1):
+            stem = reference_stem(item)
+            if stem is None:
+                parser.error(f"Reference {index} needs an integer or nonempty string id or key")
+            if stem in refs:
+                parser.error(f"Duplicate reference for {stem}.txt")
+            refs[stem] = item
+    if not refs:
+        parser.error("The reference list is empty")
+
+    transcripts = {
+        file.stem: file for file in args.hyp_dir.iterdir()
+        if file.suffix == ".txt" and file.stem in refs and file.is_file()
+    }
+    missing = [stem for stem in refs if stem not in transcripts]
+    if not transcripts:
+        parser.error(f"No matching transcripts in {args.hyp_dir}. Expected files such as {missing[0]}.txt")
+    if missing:
+        examples = ", ".join(f"{stem}.txt" for stem in missing[:3])
+        print(f"Warning: missing {len(missing)} of {len(refs)} transcripts, including {examples}", file=sys.stderr)
+
     times = {}
-    if a.time_file and os.path.exists(a.time_file):
-        for ln in open(a.time_file):
-            p = ln.split()
-            if len(p) >= 2:
-                try: times[p[0]] = float(p[1])
-                except ValueError: pass
-    E = N = 0; rt = ad = 0.0; n = 0
-    for p in glob.glob(os.path.join(a.hyp_dir, "*.txt")):
-        k = os.path.splitext(os.path.basename(p))[0]
-        if k not in refs: continue
-        h = normalize_zh(open(p).read()); r = normalize_zh(refs[k])
-        E += edist(r, h); N += len(r); n += 1
-        if k in times: rt += times[k]; ad += dur[k]
-    cer = E / max(N, 1) * 100
-    print(f"files={n}  micro-CER={cer:.2f}%", end="")
-    if ad > 0: print(f"  RTF={rt/ad:.4f} ({ad/rt:.1f}x real-time)")
-    else: print()
+    if args.time_file and args.time_file.is_file():
+        with args.time_file.open(encoding="utf-8") as source:
+            for line in source:
+                fields = line.split()
+                if len(fields) >= 2:
+                    try:
+                        times[fields[0]] = float(fields[1])
+                    except ValueError:
+                        continue
+
+    errors = characters = 0
+    runtime = duration = 0.0
+    for stem, file in transcripts.items():
+        ref = normalize_zh(refs[stem]["ref"])
+        hyp = normalize_zh(file.read_text(encoding="utf-8"))
+        errors += edist(ref, hyp)
+        characters += len(ref)
+        if stem in times:
+            runtime += times[stem]
+            duration += float(refs[stem].get("duration", 0))
+    if characters == 0:
+        parser.error("Matched transcripts have no reference characters after normalization")
+
+    result = f"files={len(transcripts)}  micro-CER={errors / characters * 100:.2f}%"
+    if duration > 0 and runtime > 0:
+        result += f"  RTF={runtime / duration:.4f} ({duration / runtime:.1f}x real-time)"
+    print(result)
+
 
 if __name__ == "__main__":
     main()

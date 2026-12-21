@@ -1,0 +1,24 @@
+name: Transcript scoring
+
+on:
+  pull_request:
+    paths: &paths
+      - 'runtime/llama.cpp/benchmarks/compute_cer.py'
+      - 'tests/test_compute_cer.py'
+      - '.github/workflows/test-cer.yml'
+  push:
+    branches: [main]
+    paths: *paths
+
+permissions:
+  contents: read
+
+jobs:
+  transcript-scoring:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: python3 -S -m unittest discover -s tests -p test_compute_cer.py -v

@@ -12,8 +12,24 @@ Scripts and method behind [`../BENCHMARKS.md`](../BENCHMARKS.md).
 ```bash
 python compute_cer.py --refs testset.json --hyp_dir <hyps>/ [--time_file <times>.txt]
 ```
-`testset.json` is a list of `{"id"/"key", "ref", "duration"}`; `<hyps>/{key}.txt` are
-the transcripts; `<times>.txt` has `key compute_seconds` per line.
+Run the scorer with Python 3.9 or later. It uses only the standard library.
+Each entry in the UTF-8 JSON array has a `ref` string and an `id` or `key`.
+Use the same stem in the transcript filename and the optional timing file.
+
+| Reference | Transcript | Timing line |
+| --- | --- | --- |
+| `{"id": "clip-a", "ref": "你好", "duration": 2}` | `clip-a.txt` | `clip-a 0.5` |
+| `{"id": "7", "ref": "你好"}` | `7.txt` | `7 0.5` |
+| `{"key": 7, "ref": "你好"}` | `007.txt` | `007 0.5` |
+
+Strings keep their leading zeros. Integers are padded to at least three digits.
+When both fields exist, an integer `id` takes precedence. For a string `id`, the explicit `key` names the transcript.
+
+Check `files=` before comparing systems. With partial coverage the scorer prints a
+warning to stderr and scores only the matches. A missing transcript is different
+from an empty transcript. An empty file counts every reference character as a
+deletion. Duplicate stems, zero matches and zero reference characters make the
+command exit with an error. A genuine exact match still reports `0.00%`.
 
 ## Producing hypotheses
 
