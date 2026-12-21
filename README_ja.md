@@ -125,10 +125,10 @@ CER/WER をそろえて比較してください。オフラインのスループ
 ## インストール
 
 ```bash
-python -m pip install -U "funasr==1.4.29"
+python -m pip install -U "funasr==1.4.30"
 ```
 
-[パッケージのリリースノート](https://github.com/modelscope/FunASR/releases/tag/v1.4.29)
+[パッケージのリリースノート](https://github.com/modelscope/FunASR/releases/tag/v1.4.30)
 
 要件：Python ≥ 3.8、PyTorch ≥ 1.13、torchaudio
 

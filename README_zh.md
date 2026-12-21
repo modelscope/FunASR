@@ -171,10 +171,10 @@ checkpoint/revision、音频集、硬件、批量大小、预热、计时范围�
 ## 安装
 
 ```bash
-python -m pip install -U "funasr==1.4.29"
+python -m pip install -U "funasr==1.4.30"
 ```
 
-[安装包版本说明](https://github.com/modelscope/FunASR/releases/tag/v1.4.29)
+[安装包版本说明](https://github.com/modelscope/FunASR/releases/tag/v1.4.30)
 
 <details><summary>从源码安装</summary>
 

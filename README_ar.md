@@ -199,12 +199,12 @@ FunASR مجموعة أدوات: اختر المهمة ونقطة التحقق و
 </div>
 
 ```bash
-python -m pip install -U "funasr==1.4.29"
+python -m pip install -U "funasr==1.4.30"
 ```
 
 <div dir="rtl">
 
-[ملاحظات إصدار الحزمة](https://github.com/modelscope/FunASR/releases/tag/v1.4.29)
+[ملاحظات إصدار الحزمة](https://github.com/modelscope/FunASR/releases/tag/v1.4.30)
 
 </div>
 
