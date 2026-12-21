@@ -66,7 +66,10 @@ class TelephoneFst(GraphFst):
         graph = optional_country_code + grpah_phone_number
 
         # ip
-        ip_graph = graph_digit.plus + (graph_dot + graph_digits.plus).plus
+        dotted_group = graph_dot + graph_digits.plus
+        ip_graph = graph_digit.plus + dotted_group.plus
+        # Allow zero in the first octet without matching decimals such as 영점일.
+        ip_graph |= graph_digit.star + graph_zero + graph_digits.star + dotted_group**3
 
         graph |= pynutil.insert('number_part: "') + ip_graph.optimize() + pynutil.insert('"')
         graph |= (
