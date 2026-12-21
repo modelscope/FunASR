@@ -166,10 +166,10 @@ Trying FunASR for the first time? Use the [Colab quickstart](./examples/colab/) 
 ## Installation
 
 ```bash
-python -m pip install -U "funasr==1.4.29"
+python -m pip install -U "funasr==1.4.30"
 ```
 
-[Package release notes](https://github.com/modelscope/FunASR/releases/tag/v1.4.29)
+[Package release notes](https://github.com/modelscope/FunASR/releases/tag/v1.4.30)
 
 <details><summary>From source / Requirements</summary>
 
