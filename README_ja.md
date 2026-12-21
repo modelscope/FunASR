@@ -28,7 +28,7 @@
 
 ## 最新情報
 
-- **新モデル Qwen-Audio-Jev：** この録音ではどの楽器が鳴っている？ 音声と選択肢を渡すと、文字起こしではなく該当する項目を返します。 [ソース版で Tiny を試す（英語）](./examples/qwen_audio_jev/README.md) · [音声デモ](https://qwenaudio.github.io/qwen-audio-jev/#demos)
+- **[Qwen-Audio-Jev](https://github.com/QwenAudio/Qwen-Audio-Jev)** · 4 秒間の音声から、どの楽器が聞こえますか？ Tiny が 10 個の候補に確率を付けます。 [試聴して候補を比較（英語）](https://www.funasr.com/en/blog/jev-instrument-choice.html) · [ブラウザで Tiny を試す](https://huggingface.co/spaces/FunAudioLLM/qwen-audio-jev?demo=tiny-instrument) · [ローカル実行（英語）](./examples/qwen_audio_jev/README.md)
 - **MOSS-Transcribe-Diarize：** 長い録音から文字起こし、タイムスタンプ、匿名の話者ラベルをまとめて取得できます。 [導入ガイド（英語）](./docs/moss_transcribe_diarize.md)
 - **Fun-ASR-Nano が Transformers に対応：** Hugging Face のネイティブ重みでローカルの音声を文字起こしできます。 [使い方（英語）](./docs/transformers_native.md)
 
@@ -69,9 +69,11 @@ for seg in result[0]["sentence_info"]:
     print(f"[{seg['start']/1000:.1f}s] 話者{seg['spk']}: {rich_transcription_postprocess(seg['sentence'])}")
 ```
 
-実際に返された VAD 区間の開始時刻（秒）、匿名話者番号、SenseVoice タグを
-除いたテキストを表示します。テキストや区間は音声と checkpoint に依存し、
-ここでは固定の認識結果を示していません。
+[中国語のサンプルを聞く](https://isv-data.oss-cn-hangzhou.aliyuncs.com/ics/MaaS/ASR/test_audio/asr_example_zh.wav) · CPU で FunASR 1.4.29 を実行すると、この音声では 1 区間が返りました。開始時刻や認識結果はモデルのバージョンによって変わることがあります。
+
+```text
+[0.6s] 話者0: 欢迎大家来体验达摩院推出的语音识别模型
+```
 
 CAM++ は `spk_embedding` ベクトルを抽出し、`AutoModel` がクラスタリングと
 VAD 区間への話者割り当てを行います。番号は録音内だけで有効で、既知の人物の
