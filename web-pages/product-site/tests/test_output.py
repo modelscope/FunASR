@@ -905,7 +905,7 @@ def test_try_online_routes_to_matching_demos_and_source(built_site, prefix):
     demos = section.select('.audio-demo')
     expected = [
         ('Fun-ASR-Nano', 'Transcribe', '/go/fun-asr'),
-        ('SenseVoice', 'Recognize on CPU', '/go/sensevoice'),
+        ('SenseVoice?demo=emotion', 'Compare both on CPU', '/go/sensevoice'),
         ('qwen-audio-jev?demo=tiny-instrument', 'Decide with Tiny',
          'https://github.com/QwenAudio/Qwen-Audio-Jev'),
     ]
@@ -918,7 +918,10 @@ def test_try_online_routes_to_matching_demos_and_source(built_site, prefix):
         ]
         assert all(demo.select_one('.demo-model').get_text() in a['aria-label'] for a in links)
     assert 'Chinese · Fun-ASR-Nano' in demos[0].get_text()
-    assert 'en.mp3' in demos[1].get_text()
+    guide = read_soup(built_site / prefix / 'blog/sensevoice-emotion-language-detection.html')
+    comparison = demos[1].select_one('.demo-actions a')['href']
+    assert guide.select_one(f'a[href="{comparison}"]')
+    assert 'Compare both on CPU' in guide.get_text()
     minimum = '5.17.0 or later' if prefix else '5.17.0 或更高版本'
     assert minimum in models.select_one('[data-native-transformers]').get_text()
 

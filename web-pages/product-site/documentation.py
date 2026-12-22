@@ -108,6 +108,10 @@ SEARCH_STARTS = {
     '/docs/native-transformers.html': ['fun-asr-nano', 'fun-asr-nano transformers'],
     '/blog/fun-asr-nano-guide.html': ['fun-asr'],
     '/blog/sensevoice-deployment-guide.html': ['sensevoice'],
+    '/blog/sensevoice-emotion-language-detection.html': [
+        'sensevoice emotion', 'sensevoice emotion recognition', 'sensevoice 情感', 'sensevoice 情绪',
+        'sensevoice 情感识别', 'sensevoice 情绪识别', 'compare both on cpu',
+    ],
     '/deploy/llama-cpp.html': ['sensevoice cpu', 'sensevoice gguf'],
     '/deploy/qwen-audio-jev.html': ['qwen-audio-jev', 'jev', 'jev-tiny'],
     '/blog/generate-subtitles-srt-vtt-from-audio-video.html': [
