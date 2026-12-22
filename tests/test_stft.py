@@ -168,14 +168,33 @@ def test_stft_librosa_fallback_multichannel_dtype_and_grad_input(monkeypatch, dt
     assert torch.allclose(actual, expected, atol=atol)
 
 
-def test_stft_librosa_fallback_training_mode_raises(monkeypatch):
-    wavs = torch.randn(1, 1600)
-    stft = Stft(n_fft=512, win_length=400, hop_length=160, window="hann")
-    stft.train()
+@pytest.mark.parametrize("dtype", [torch.float32, torch.float64])
+def test_stft_cpu_training_without_mkl_preserves_gradients(monkeypatch, dtype):
     monkeypatch.setattr(torch.backends.mkl, "is_available", lambda: False)
+    wavs = torch.randn(2, 256, dtype=dtype, requires_grad=True)
+    stft = Stft(n_fft=64, win_length=40, hop_length=16, window="hann").train()
 
-    with pytest.raises(NotImplementedError, match="training mode"):
-        stft(wavs)
+    spec, _ = stft(wavs)
+    expected = torch.stft(
+        wavs, n_fft=64, hop_length=16, win_length=40,
+        window=torch.hann_window(40, dtype=dtype), return_complex=True,
+    )
+    torch.testing.assert_close(spec, torch.view_as_real(expected).transpose(1, 2))
+    spec.square().mean().backward()
+    assert torch.isfinite(wavs.grad).all()
+    assert torch.count_nonzero(wavs.grad) > 0
+
+
+def test_stft_cpu_training_without_mkl_propagates_backend_errors(monkeypatch):
+    def unavailable(*args, **kwargs):
+        raise NotImplementedError("FFT backend unavailable")
+
+    monkeypatch.setattr(torch.backends.mkl, "is_available", lambda: False)
+    monkeypatch.setattr(torch, "stft", unavailable)
+    stft = Stft(n_fft=64, win_length=40, hop_length=16).train()
+
+    with pytest.raises(NotImplementedError, match="FFT backend unavailable"):
+        stft(torch.randn(1, 256))
 
 
 def test_stft_librosa_fallback_rectangular_window_ignores_default_device(monkeypatch):
