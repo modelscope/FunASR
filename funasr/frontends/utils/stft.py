@@ -108,9 +108,10 @@ class Stft(torch.nn.Module):
         # or (Batch, Channel, Freq, Frames, 2=real_imag)
         window = self._build_window(device=input.device, dtype=input.dtype)
 
-        # For the compatibility of ARM devices, which do not support
-        # torch.stft() due to the lake of MKL.
-        if input.is_cuda or torch.backends.mkl.is_available():
+        # CPU builds can support torch.stft without MKL. Training needs
+        # autograd, so let the native backend handle it or report its error.
+        cpu_training = self.training and input.device.type == "cpu"
+        if input.is_cuda or torch.backends.mkl.is_available() or cpu_training:
             stft_kwargs = dict(
                 n_fft=self.n_fft,
                 win_length=self.win_length,
