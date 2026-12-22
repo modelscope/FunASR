@@ -135,7 +135,7 @@
 <header class="docs-title"><h1>Choose your first model</h1><a class="source-link" data-source-link="" href="https://github.com/modelscope/FunASR/blob/main/docs/model_selection.md">View / edit source ↗</a></header>
 <article class="docs-article"><div class="source-title-anchor" id="funasr-model-selection-guide"></div>
 <h2 id="transformers-first-nano-evaluation">Transformers-first Nano evaluation</h2>
-<p>For Chinese, English and Japanese transcription through Hugging Face APIs, start with <a href="native-transformers.html">native Transformers 5.17.0</a>, the official <code>FunAudioLLM/Fun-ASR-Nano-2512-hf</code> checkpoint and the CPU example. The toolkit and service paths below remain separate; the native export does not add timestamps, speakers or an HTTP endpoint.</p>
+<p>For Chinese, English and Japanese transcription through Hugging Face APIs, start with <a href="native-transformers.html">native Transformers 5.17.0 or later</a>, the official <code>FunAudioLLM/Fun-ASR-Nano-2512-hf</code> checkpoint and the CPU example. The toolkit and service paths below remain separate; the native export does not add timestamps, speakers or an HTTP endpoint.</p>
 <p>Use this guide when you are choosing a first model, comparing FunASR with Whisper or a cloud ASR provider, or deciding which model alias to expose through the OpenAI-compatible API.</p>
 <span data-legacy-doc-anchor="fast-default-path" id="default"></span><h2 id="fast-default-path">Fast default path</h2>
 <p>For GPU evaluation of Chinese, English, Japanese, or Chinese dialects and regional accents, start with the flagship <strong>Fun-ASR-Nano</strong> (SenseVoice encoder + Qwen3 decoder). Compare it on your own audio before choosing a production model:</p>

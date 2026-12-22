@@ -135,7 +135,7 @@
 <header class="docs-title"><h1>选择第一个模型</h1><a class="source-link" data-source-link="" href="https://github.com/modelscope/FunASR/blob/main/docs/model_selection_zh.md">查看 / 编辑源文档 ↗</a></header>
 <article class="docs-article"><div class="source-title-anchor" id="funasr-模型选择指南"></div>
 <h2 id="先用-transformers-体验-nano">先用 Transformers 体验 Nano</h2>
-<p>通过 Hugging Face API 转写中、英、日语音，先用 <a href="native-transformers.html">原生 Transformers 5.17.0</a>、官方 <code>FunAudioLLM/Fun-ASR-Nano-2512-hf</code> 权重和 CPU 示例。下文的工具库与服务路径仍独立；原生导出不自动提供时间戳、说话人或 HTTP 接口。</p>
+<p>通过 Hugging Face API 转写中、英、日语音，先用 <a href="native-transformers.html">原生 Transformers 5.17.0 或更高版本</a>、官方 <code>FunAudioLLM/Fun-ASR-Nano-2512-hf</code> 权重和 CPU 示例。下文的工具库与服务路径仍独立；原生导出不自动提供时间戳、说话人或 HTTP 接口。</p>
 <p>当你第一次选择模型、评估是否从 Whisper 或云端 ASR 迁移，或者准备通过 OpenAI 兼容 API 暴露模型别名时，可以先看这份指南。</p>
 <span data-legacy-doc-anchor="默认快速路径" id="default"></span><h2 id="默认快速路径">默认快速路径</h2>
 <p>如果有 GPU，需要评估中文、英文、日语或中文方言和地域口音，可以先试旗舰 <strong>Fun-ASR-Nano</strong>（SenseVoice 编码器 + Qwen3 解码器）。确定生产模型前，请用自己的音频做对比：</p>
