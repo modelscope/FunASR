@@ -1,28 +1,56 @@
-# Service with websocket-python
+# Python WebSocket speech recognition
 
-This is a demo using funasr pipeline with websocket python-api. It supports the offline, online, offline/online-2pass unifying speech recognition. 
+Run the server and file client on one CPU machine to see a streaming draft and
+its offline correction. The server also supports online-only and offline-only
+recognition. See the [deployment guide](https://www.funasr.com/en/deploy/realtime.html)
+for a walkthrough.
 
-## For the Server
+## Local two-pass example
 
-### Install the modelscope and funasr
+Open two Bash terminals in the **same parent directory** and activate the same
+Python environment in both. Use matching PyTorch and TorchAudio builds. If
+you already have a checkout named `FunASR` here, skip the clone command.
+The server needs several GB for model downloads on first use.
 
-```shell
-pip install -U modelscope funasr
-# For the users in China, you could install with the command:
-# pip install -U modelscope funasr -i https://mirror.sjtu.edu.cn/pypi/web/simple
-git clone https://github.com/modelscope/FunASR.git && cd FunASR
+### Terminal A — install and start the server
+
+```sh
+python -m pip install funasr torch torchaudio scipy "websockets>=11"
+git clone --depth 1 --filter=blob:none --sparse https://github.com/modelscope/FunASR.git && git -C FunASR sparse-checkout set runtime/python/websocket runtime/funasr_api
+python FunASR/runtime/python/websocket/funasr_wss_server.py --host 127.0.0.1 --port 10095 --ngpu 0 --device cpu --certfile ""
 ```
 
-### Install the requirements for server
+Wait for `WS server started`. Keep this server on loopback. The empty
+`--certfile` disables TLS and pairs with `--ssl 0` on the client.
 
-```shell
-cd runtime/python/websocket
-pip install -r requirements_server.txt
+### Terminal B — check the connection and send the sample
+
+The handshake should print `binary`. The sample uses a WAV file, so it
+requires neither a microphone nor PyAudio.
+
+```sh
+python - <<'PY'
+from websockets.sync.client import connect
+
+with connect("ws://127.0.0.1:10095", subprotocols=["binary"], open_timeout=5) as ws:
+    print(ws.subprotocol)
+PY
 ```
 
-### Start server
+```sh
+python FunASR/runtime/python/websocket/funasr_wss_client.py --host 127.0.0.1 --port 10095 --ssl 0 --mode 2pass --chunk_size "8,8,4" --audio_in FunASR/runtime/funasr_api/asr_example.wav
+```
 
-##### API-reference
+Look for `欢迎大家来体验达摩院推出的语音识别模型` in the final output.
+The client appends events to `asr_logs/meeting_0_0/events.jsonl`. Read the
+nonempty `2pass-offline` text for the corrected segment. The empty end
+acknowledgement is separate. Stop the server with Ctrl+C in terminal A.
+
+## Server options
+
+Run the following commands from `runtime/python/websocket` inside your checkout.
+
+### Server arguments
 ```shell
 python funasr_wss_server.py \
 --port [port id] \
@@ -32,14 +60,14 @@ python funasr_wss_server.py \
 --ngpu [0 or 1] \
 --ncpu [1 or 4] \
 --certfile [path of certfile for ssl] \
---keyfile [path of keyfile for ssl] 
+--keyfile [path of keyfile for ssl]
 ```
-##### Usage examples
+### Local CPU server
 ```shell
-python funasr_wss_server.py --port 10095
+python funasr_wss_server.py --host 127.0.0.1 --port 10095 --ngpu 0 --device cpu --certfile ""
 ```
 
-## For the client
+## Client options
 
 In a separate terminal, start at the root of your FunASR checkout. For the
 file client, use an active Python environment and install its WebSocket
@@ -115,46 +143,49 @@ In each line put a recording ID, whitespace, then the full path, for example
 Relative audio paths are resolved from the client's working directory.
 
 ##### ASR offline client
-Recording from mircrophone
+Record from the microphone
 ```shell
-# --chunk_interval, "10": 600/10=60ms, "5"=600/5=120ms, "20": 600/12=30ms
-python funasr_wss_client.py --host "0.0.0.0" --port 10095 --mode offline
+# --chunk_interval, "10": 600/10=60ms, "5"=600/5=120ms, "20": 600/20=30ms
+python funasr_wss_client.py --host 127.0.0.1 --port 10095 --ssl 0 --mode offline
 ```
-Loadding from wav.scp(kaldi style)
+Read a Kaldi-style wav.scp file
 ```shell
-# --chunk_interval, "10": 600/10=60ms, "5"=600/5=120ms, "20": 600/12=30ms
-python funasr_wss_client.py --host "0.0.0.0" --port 10095 --mode offline --audio_in "./data/wav.scp" --output_dir "./results"
+# --chunk_interval, "10": 600/10=60ms, "5"=600/5=120ms, "20": 600/20=30ms
+python funasr_wss_client.py --host 127.0.0.1 --port 10095 --ssl 0 --mode offline --audio_in "./data/wav.scp" --output_dir "./results"
 ```
 
 ##### ASR streaming client
-Recording from mircrophone
+Record from the microphone
 ```shell
 # --chunk_size, "5,10,5"=600ms, "8,8,4"=480ms
-python funasr_wss_client.py --host "0.0.0.0" --port 10095 --mode online --chunk_size "5,10,5"
+python funasr_wss_client.py --host 127.0.0.1 --port 10095 --ssl 0 --mode online --chunk_size "5,10,5"
 ```
-Loadding from wav.scp(kaldi style)
+Read a Kaldi-style wav.scp file
 ```shell
 # --chunk_size, "5,10,5"=600ms, "8,8,4"=480ms
-python funasr_wss_client.py --host "0.0.0.0" --port 10095 --mode online --chunk_size "5,10,5" --audio_in "./data/wav.scp" --output_dir "./results"
+python funasr_wss_client.py --host 127.0.0.1 --port 10095 --ssl 0 --mode online --chunk_size "5,10,5" --audio_in "./data/wav.scp" --output_dir "./results"
 ```
 
 ##### ASR offline/online 2pass client
-Recording from mircrophone
+Record from the microphone
 ```shell
 # --chunk_size, "5,10,5"=600ms, "8,8,4"=480ms
-python funasr_wss_client.py --host "0.0.0.0" --port 10095 --mode 2pass --chunk_size "8,8,4"
+python funasr_wss_client.py --host 127.0.0.1 --port 10095 --ssl 0 --mode 2pass --chunk_size "8,8,4"
 ```
-Loadding from wav.scp(kaldi style)
+Read a Kaldi-style wav.scp file
 ```shell
 # --chunk_size, "5,10,5"=600ms, "8,8,4"=480ms
-python funasr_wss_client.py --host "0.0.0.0" --port 10095 --mode 2pass --chunk_size "8,8,4" --audio_in "./data/wav.scp" --output_dir "./results"
+python funasr_wss_client.py --host 127.0.0.1 --port 10095 --ssl 0 --mode 2pass --chunk_size "8,8,4" --audio_in "./data/wav.scp" --output_dir "./results"
 ```
 
-#### Websocket api
-```shell
-# class Funasr_websocket_recognizer example with 3 step
-# 1.create an recognizer 
-rcg=Funasr_websocket_recognizer(host="127.0.0.1",port="30035",is_ssl=True,mode="2pass")
+#### Python client API
+
+Run `python -m pip install websocket-client` for this alternative client.
+Here `data` is a chunk of mono 16 kHz signed 16-bit PCM bytes.
+
+```python
+from funasr_client_api import Funasr_websocket_recognizer
+rcg=Funasr_websocket_recognizer(host="127.0.0.1",port="10095",is_ssl=False,mode="2pass")
 # 2.send pcm data to asr engine and get asr result
 text=rcg.feed_chunk(data)
 print("text",text)

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import shlex
 import shutil
 import sys
 import xml.etree.ElementTree as ET
@@ -201,27 +202,42 @@ def test_moss_detail_renders_all_service_runtime_paths(built_site):
         assert 'response_format=verbose_json' in rendered
 
 
-def test_realtime_page_publishes_verified_v142_quickstart(built_site):
+def test_realtime_page_checks_both_ends_of_the_local_connection(built_site):
     registry = load_registry(SITE_ROOT / 'data' / 'deployments.json')
     entry = next(item for item in registry['deployments'] if item['id'] == 'realtime')
-    commands = '\n'.join(
-        command
-        for group in ('install', 'launch', 'smoke')
-        for command in entry['commands'][group]
-    )
+    commands = entry['commands']
+    install = '\n'.join(commands['install'])
+    assert 'pip install funasr ' in install
+    assert 'funasr==' not in install and ' -U ' not in install
+    assert 'runtime/python/websocket' in install and 'runtime/funasr_api' in install
 
-    assert entry['tested']['funasr'] == '1.4.2'
-    assert entry['tested']['verified'] == '2026-08-17'
-    assert 'git clone --branch v1.4.2 --depth 1' in commands
-    assert 'runtime/python/websocket/requirements_server.txt' in commands
-    assert 'cd FunASR/runtime/python/websocket && python funasr_wss_server.py' in commands
-    assert '../../funasr_api/asr_example.wav' in commands
-    assert 'tests/test_audio/zh.wav' not in commands
+    server = shlex.split(commands['launch'][0])
+    client = shlex.split(commands['smoke'][0])
+    assert server[:2] == ['python', 'FunASR/runtime/python/websocket/funasr_wss_server.py']
+    assert client[:2] == ['python', 'FunASR/runtime/python/websocket/funasr_wss_client.py']
+    for argv in (server, client):
+        assert argv[argv.index('--host') + 1] == '127.0.0.1'
+        assert argv[argv.index('--port') + 1] == '10095'
+    assert server[server.index('--certfile') + 1] == ''
+    assert server[server.index('--device') + 1] == 'cpu'
+    assert server[server.index('--ngpu') + 1] == '0'
+    assert client[client.index('--ssl') + 1] == '0'
+    assert client[client.index('--mode') + 1] == '2pass'
+    assert client[client.index('--audio_in') + 1] == 'FunASR/runtime/funasr_api/asr_example.wav'
+    assert 'ws://127.0.0.1:10095' in commands['health'][0]
+    assert 'binary' in commands['health'][0]
 
     for relative in ('deploy/realtime.html', 'en/deploy/realtime.html'):
         soup = read_soup(built_site / relative)
-        source = soup.select_one('.detail-actions a[href="/go/github"]')
-        assert source
+        assert soup.select_one('.detail-actions a[href="/go/github"]')
+        for group in ('install', 'launch', 'health', 'smoke'):
+            for index, command in enumerate(commands[group], 1):
+                target = f'#realtime-{group}-{index}'
+                assert soup.select_one(target).get_text() == command
+                assert soup.select_one(f'button[data-copy-target="{target}"]')
+        text = soup.get_text(' ', strip=True)
+        for marker in ('WS server started', '2pass-offline', 'events.jsonl', 'TLS'):
+            assert marker in text
 
 
 @pytest.mark.parametrize(

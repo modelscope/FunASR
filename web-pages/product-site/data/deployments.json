@@ -929,14 +929,14 @@
       "hardware": ["cpu", "nvidia-gpu", "kubernetes"],
       "priorities": ["latency", "compatibility"],
       "models": ["Paraformer-online", "FSMN-VAD", "CT-Transformer punctuation", "Fun-ASR-Nano realtime"],
-      "operating_systems": ["Linux"],
+      "operating_systems": ["Linux", "macOS"],
       "interfaces": ["WebSocket", "Python client", "C++ client", "Go client"],
-      "tested": {"funasr": "1.4.2", "runtime": "FunASR v1.4.2 Python WebSocket runtime", "verified": "2026-08-17"},
+      "tested": {"funasr": "1.4.30", "runtime": "Python WebSocket · 2pass · CPU · macOS", "verified": "2026-12-23"},
       "commands": {
-        "install": ["python -m pip install -U \"funasr==1.4.2\"", "git clone --branch v1.4.2 --depth 1 https://github.com/modelscope/FunASR.git && python -m pip install -r FunASR/runtime/python/websocket/requirements_server.txt"],
-        "launch": ["cd FunASR/runtime/python/websocket && python funasr_wss_server.py --port 10095"],
-        "health": ["ss -ltn | grep 10095"],
-        "smoke": ["cd FunASR/runtime/python/websocket && python funasr_wss_client.py --host 127.0.0.1 --port 10095 --mode 2pass --chunk_size \"8,8,4\" --audio_in ../../funasr_api/asr_example.wav"]
+        "install": ["python -m pip install funasr torch torchaudio scipy \"websockets>=11\"", "git clone --depth 1 --filter=blob:none --sparse https://github.com/modelscope/FunASR.git && git -C FunASR sparse-checkout set runtime/python/websocket runtime/funasr_api"],
+        "launch": ["python FunASR/runtime/python/websocket/funasr_wss_server.py --host 127.0.0.1 --port 10095 --ngpu 0 --device cpu --certfile \"\""],
+        "health": ["python - <<'PY'\nfrom websockets.sync.client import connect\n\nwith connect(\"ws://127.0.0.1:10095\", subprotocols=[\"binary\"], open_timeout=5) as ws:\n    print(ws.subprotocol)\nPY"],
+        "smoke": ["python FunASR/runtime/python/websocket/funasr_wss_client.py --host 127.0.0.1 --port 10095 --ssl 0 --mode 2pass --chunk_size \"8,8,4\" --audio_in FunASR/runtime/funasr_api/asr_example.wav"]
       },
       "source_url": "/go/github",
       "evidence": [
