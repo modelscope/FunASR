@@ -1041,7 +1041,7 @@
       },
       "commands": {
         "install": [
-          "python -m pip install funasr-onnx==0.4.12 \"modelscope>=1.38.1\""
+          "python -m pip install funasr-onnx modelscope"
         ],
         "launch": [
           "python -c \"from funasr_onnx import SenseVoiceSmall; print(SenseVoiceSmall.__name__)\""
@@ -1069,7 +1069,7 @@
           },
           "commands": {
             "install": [
-              "python -m pip install funasr-onnx==0.4.12 \"modelscope>=1.38.1\""
+              "python -m pip install funasr-onnx modelscope"
             ],
             "launch": [
               "python -c \"from funasr_onnx import SenseVoiceSmall; print(SenseVoiceSmall.__name__)\""

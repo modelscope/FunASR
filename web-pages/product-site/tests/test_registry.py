@@ -548,7 +548,7 @@ def test_cpu_paths_keep_python_and_native_setup_independent(valid_registry):
     assert python['id'] == 'sensevoice-python'
     assert native['id'] == 'linux-cpp'
     commands = python['commands']
-    assert 'funasr-onnx==0.4.12' in commands['install'][0]
+    assert 'funasr-onnx' in commands['install'][0].split()
     assert 'modelscope' in commands['install'][0]
     assert entry['commands'] == commands
     assert 'CPUExecutionProvider' in commands['health'][0]

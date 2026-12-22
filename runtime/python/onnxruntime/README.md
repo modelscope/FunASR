@@ -1,11 +1,11 @@
-# ONNXRuntime-python
+# FunASR ONNX Runtime for Python
 
 ## Transcribe the SenseVoice sample on CPU
 
 Run from the FunASR repository root in a fresh Python 3.12 environment.
 
 ```bash
-python -m pip install funasr-onnx==0.4.12 "modelscope>=1.38.1"
+python -m pip install funasr-onnx modelscope
 python runtime/python/onnxruntime/demo_sencevoice_small.py
 ```
 
@@ -13,12 +13,12 @@ The demo downloads a 241 MB quantized graph and assembles the files in a tempora
 directory. Allow another 241 MB for that copy. No PyTorch export is needed.
 
 Look for `50 pieces of gold.` in the English transcript. Use `textnorm="withitn"`
-for number formatting and punctuation with the package version above. With
+for number formatting and punctuation with the installed wrapper. With
 `textnorm="woitn"`, the same clip ends in `fifty pieces of gold`.
 
-The source wrapper also accepts `use_itn=True` when `textnorm` is omitted.
+The wrapper in 0.4.13 and later also accepts `use_itn=True` when `textnorm` is omitted.
 An explicit `textnorm` takes priority. When both options are omitted the wrapper
-uses `woitn`. To mix settings within one batch, use the source wrapper and provide
+uses `woitn`. To mix settings within one batch, provide
 one tag per recording in input order or a single tag for the entire batch.
 
 ## Install `funasr-onnx`
@@ -27,6 +27,13 @@ one tag per recording in input order or a single tag for the entire batch.
 does not update the installed ONNX wrappers. Check their versions separately
 with `python -m pip show funasr-onnx funasr`; use the source installation below
 when a required wrapper fix is newer than the published PyPI package.
+
+Version 0.4.13 handles empty final packets after streaming Paraformer has
+already emitted the last feature. Offline FSMN-VAD now processes every frame
+once, including recordings with 6,001 or 12,001 frames. If ONNX inference
+fails on one recording, the wrapper logs its zero-based input index and
+returns an empty list at that position, preserving the other results.
+Check the warning log to distinguish inference errors from silence.
 
 Version 0.4.12 distinguishes a missing export toolkit from a broken toolkit
 import (#4059). For example, if the message names `omegaconf`, inspect that
@@ -80,10 +87,13 @@ result fixes, short/final VAD handling and stream-cache reset, and corrected
 timestamp alignment and rich-transcription event handling. These are wrapper
 and postprocessing fixes, not a model-weight update or an ASR accuracy claim.
 
-install from pip
+### Install or update
+
+For a first install, run `python -m pip install funasr-onnx`. To update an
+existing installation for the fixes above, run this in the same environment.
 
 ```shell
-python -m pip install -U "funasr-onnx>=0.4.12"
+python -m pip install -U funasr-onnx
 ```
 
 For inference from a local directory containing the selected ONNX graph and
@@ -99,14 +109,14 @@ export tools in the same interpreter:
 python -m pip install -U modelscope funasr
 ```
 
-or install from source code
+### Install from source
 
 ```shell
 git clone https://github.com/modelscope/FunASR.git
 cd FunASR/runtime/python/onnxruntime
-pip install -e ./
+python -m pip install -e ./
 # For the users in China, you could install with the command:
-# pip install -e ./ -i https://mirror.sjtu.edu.cn/pypi/web/simple
+# python -m pip install -e ./ -i https://mirror.sjtu.edu.cn/pypi/web/simple
 ```
 
 ## Inference with runtime
@@ -165,77 +175,60 @@ with timestamp outputs, `preds` is the text, and `timestamp` and `raw_tokens`
 are separate fields. Empty text is possible; it is not proof that speech was
 recognized.
 
-#### Paraformer-online
-
 ### Voice Activity Detection
 
-#### FSMN-VAD
+#### Detect speech in a sample recording
+
+The [FSMN-VAD repository](https://huggingface.co/funasr/fsmn-vad-onnx)
+includes a quantized CPU model and a 16 kHz WAV. Install the download client
+and audio reader in the same environment as the wrapper.
+
+```bash
+python -m pip install funasr-onnx huggingface_hub soundfile
+```
 
 ```python
+from pathlib import Path
+from huggingface_hub import snapshot_download
 from funasr_onnx import Fsmn_vad
-from pathlib import Path
 
-model_dir = "damo/speech_fsmn_vad_zh-cn-16k-common-pytorch"
-wav_path = '{}/.cache/modelscope/hub/damo/speech_fsmn_vad_zh-cn-16k-common-pytorch/example/vad_example.wav'.format(Path.home())
-
-model = Fsmn_vad(model_dir)
-
-result = model(wav_path)
-print(result)
+folder = snapshot_download(
+    repo_id="funasr/fsmn-vad-onnx",
+    allow_patterns=["model_quant.onnx", "config.yaml", "am.mvn", "asr_example.wav"],
+)
+wav_path = str(Path(folder) / "asr_example.wav")
+detector = Fsmn_vad(folder, quantize=True)
+print(detector(wav_path))
 ```
 
-- `model_dir`: model_name in modelscope or local path downloaded from modelscope. If the local path is set, it should contain `model.onnx`, `config.yaml`, `am.mvn`
-- `batch_size`: `1` (Default), the batch size duration inference
-- `device_id`: `-1` (Default), infer on CPU. If you want to infer with GPU, set it to gpu_id (Please make sure that you have install the onnxruntime-gpu)
-- `quantize`: `False` (Default), load the model of `model.onnx` in `model_dir`. If set `True`, load the model of `model_quant.onnx` in `model_dir`
-- `intra_op_num_threads`: `4` (Default), sets the number of threads used for intraop parallelism on CPU
+The sample returns `[[[610, 5530]]]` on CPU. The outer list follows the
+input order. Each pair gives speech start and end times in milliseconds.
+To process multiple recordings, pass a list of file paths.
 
-Input: wav formt file, support formats: `str, np.ndarray, List[str]`
+#### Stream the same recording
 
-Output: `List[str]`: recognition result
-
-#### FSMN-VAD-online
+Continue in the same Python session. Each 1,600-sample chunk represents
+100 ms at 16 kHz. Pass a fresh state for each recording.
 
 ```python
+import soundfile as sf
 from funasr_onnx import Fsmn_vad_online
-import soundfile
-from pathlib import Path
 
-model_dir = "damo/speech_fsmn_vad_zh-cn-16k-common-pytorch"
-wav_path = '{}/.cache/modelscope/hub/damo/speech_fsmn_vad_zh-cn-16k-common-pytorch/example/vad_example.wav'.format(Path.home())
-
-model = Fsmn_vad_online(model_dir)
-
-
-##online vad
-speech, sample_rate = soundfile.read(wav_path)
-speech_length = speech.shape[0]
-#
-sample_offset = 0
-step = 1600
-param_dict = {'in_cache': []}
-for sample_offset in range(0, speech_length, min(step, speech_length - sample_offset)):
-    if sample_offset + step >= speech_length - 1:
-        step = speech_length - sample_offset
-        is_final = True
-    else:
-        is_final = False
-    param_dict['is_final'] = is_final
-    segments_result = model(audio_in=speech[sample_offset: sample_offset + step],
-                            param_dict=param_dict)
-    if segments_result:
-        print(segments_result)
+audio, rate = sf.read(wav_path, dtype="float32")
+if rate != 16000 or audio.ndim != 1:
+    raise ValueError("Use mono 16 kHz audio for this example.")
+stream = Fsmn_vad_online(folder, quantize=True)
+state = {"in_cache": []}
+for start in range(0, len(audio), 1600):
+    end = min(start + 1600, len(audio))
+    state["is_final"] = end == len(audio)
+    events = stream(audio_in=audio[start:end], param_dict=state)
+    if events and events[0]:
+        print(events[0])
 ```
 
-- `model_dir`: model_name in modelscope or local path downloaded from modelscope. If the local path is set, it should contain `model.onnx`, `config.yaml`, `am.mvn`
-- `batch_size`: `1` (Default), the batch size duration inference
-- `device_id`: `-1` (Default), infer on CPU. If you want to infer with GPU, set it to gpu_id (Please make sure that you have install the onnxruntime-gpu)
-- `quantize`: `False` (Default), load the model of `model.onnx` in `model_dir`. If set `True`, load the model of `model_quant.onnx` in `model_dir`
-- `intra_op_num_threads`: `4` (Default), sets the number of threads used for intraop parallelism on CPU
-
-Input: wav formt file, support formats: `str, np.ndarray, List[str]`
-
-Output: `List[str]`: recognition result
+See the [streaming VAD guide](https://www.funasr.com/en/docs/streaming-vad.html)
+for more examples.
 
 ### Punctuation Restoration
 
