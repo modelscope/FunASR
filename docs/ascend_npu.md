@@ -137,3 +137,35 @@ export ASCEND_LAUNCH_BLOCKING=1   # 仅调试用，会显著降速，定位后�
   对同一输入分别记录模型加载、冷启动和预热后推理耗时，并在计时边界同步设备。
 - 同时核对实际设备、调试开关及原始转录/时间戳等输出正确性；预热后仍慢、算子告警
   或输出异常需要单独定位，不能以“首次编译”解释所有问题。
+
+## 6. Fun-ASR-Nano-2512 在 Ascend 910B4-1 上的验证记录
+
+**验证范围**：以下结果仅代表本次实测的硬件与软件组合，不构成对全部昇腾型号、
+CANN 或 `vllm-ascend` 版本的通用兼容承诺。
+
+- 硬件与系统：Ascend `910B4-1`（`npu:0`，64 GB HBM），`aarch64` openEuler 22.03 SP4
+- 软件栈：Driver `26.2.rc1`、CANN `9.3.0-beta.1`、Python `3.12.16`、`torch 2.10.0+cpu`、`torch_npu 2.10.0.post7`、`torchaudio 2.10.0`、`transformers 5.19.0`、`FunASR 1.4.30`
+- vLLM 栈：`vllm 0.34.1.dev22+gd8d21c553`（运行环境设置 `VLLM_VERSION=0.34.0`）、`vllm_ascend 0.19.1rc2.dev4286+ga0b3985b4`（已加载 `ascend-toolkit/set_env.sh` 与 `nnal/atb/set_env.sh`）
+- 模型与测试音频：`FunAudioLLM/Fun-ASR-Nano-2512@master`；16 kHz 单声道 WAV（由模型自带 `example/zh.mp3` 转换，时长 `5.615 s`）
+
+### 同步计时与输出核对（单样本 `zh_16k.wav`）
+
+| 路径 | `load_s` | Call 1 / RTF | Call 2 / RTF | Call 3 / RTF | 结果与输出 |
+| --- | ---: | ---: | ---: | ---: | --- |
+| `AutoModel` CPU 参考 | 58.36 s | 74.72 s / 13.31 | - | - | 通过 |
+| `AutoModel` `npu:0` `fp32` | 49.49 s | 1.88 s / 0.33 | 0.83 s / 0.15 | 0.84 s / 0.15 | 通过；输出 SHA-256 与 CPU 一致 |
+| `AutoModel` `npu:0` `bf16` | 58.65 s | 1.91 s / 0.34 | 0.93 s / 0.17 | 0.93 s / 0.17 | 通过；输出 SHA-256 与 CPU 一致 |
+| `AutoModelVLLM` `npu:0` `bf16` | 90.00 s（冷编译）/ 63.14 s（热缓存） | 4.27 s / 0.76 | 0.27 s / 0.049 | 0.28 s / 0.050 | 通过（`ACL graph replay`、`has_ts=True`）；输出 SHA-256 与 CPU 一致 |
+| `AutoModelVLLM` `npu:0` `fp16` | 63.14 s（热缓存） | batch=5 共 1.45 s（编码 0.91 s + 生成 0.47 s） | - | - | 通过；`zh`/`en`/`ja`/`yue` 输出正常，`repetition_penalty=1.1` 正常 |
+| `AutoModelVLLM` `npu:0` `fp32` | 失败 | - | - | - | 在 `vllm-ascend` `aclnnScatterPaKvCache` 报错 `EZ0020`（仅支持 `fp16`/`bf16`/`int8`，不支持 `DT_FLOAT`） |
+| `FunASRNanoStreamingVLLM` `npu:0` `bf16` | 62.63 s | 3.27 s / 0.58 | 2.08 s / 0.37 | - | 运行通过（8 个 720 ms chunk，`ACL graph replay`）；注意流式 prompt 与离线版不同，首词可能存在差异 |
+
+### `AutoModelVLLM` / `FunASRNanoStreamingVLLM` 的多进程启动注意
+
+在昇腾 NPU 上，`vllm-ascend` 会在拉起 V1 `EngineCore` 子进程前初始化父进程 NPU 运行时。若使用默认的 `fork` 启动方式，子进程会报错：
+
+```text
+RuntimeError: Cannot re-initialize NPU in forked subprocess. To use NPU with multiprocessing, you must use the 'spawn' start method
+```
+
+FunASR 现在会在 `device` 为 `npu*` 且未显式设置 `VLLM_WORKER_MULTIPROC_METHOD` 时自动将其设为 `"spawn"`（保留调用方显式配置）。从 Python 脚本运行时，请将入口逻辑放入 `if __name__ == "__main__":` 保护块内，以满足 Python `multiprocessing` 的 `spawn` 启动要求。
