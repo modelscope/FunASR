@@ -14,17 +14,17 @@
 <meta property="og:title" content="文字都在，标点为什么还是断错？">
 <meta property="og:description" content="保留原始转写，生成标点候选，再检查归句和专名。">
 <meta property="og:url" content="https://www.funasr.com/blog/punctuation-restoration-python.html">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"文字都在，标点为什么还是断错？","description":"保留原始转写，生成标点候选，再检查归句和专名。","datePublished":"2026-06-23","dateModified":"2026-09-10","author":{"@type":"Organization","name":"FunASR"},"publisher":{"@type":"Organization","name":"FunASR"},"mainEntityOfPage":"https://www.funasr.com/blog/punctuation-restoration-python.html"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"文字都在，标点为什么还是断错？","description":"保留原始转写，生成标点候选，再检查归句和专名。","datePublished":"2026-06-23","dateModified":"2026-12-22","author":{"@type":"Organization","name":"FunASR"},"publisher":{"@type":"Organization","name":"FunASR"},"mainEntityOfPage":"https://www.funasr.com/blog/punctuation-restoration-python.html"}</script>
 <style>body{margin:0;font-family:system-ui,sans-serif;color:#202827;line-height:1.8;background:#fff}*{box-sizing:border-box}.container{max-width:920px;margin:auto;padding:0 24px}a{color:#006a57;text-underline-offset:.15em}.nav{padding:14px 0;border-bottom:1px solid #dce3df}.nav .container{display:flex;gap:20px;align-items:center}.nav-logo{font-weight:700}.nav-links{margin-left:auto}article{padding:48px 0 64px}h1{font-size:2rem;line-height:1.3;letter-spacing:0}h2{font-size:1.4rem;margin-top:36px;letter-spacing:0}.lead{font-size:1.1rem}.meta{color:#515c56;font-size:.875rem}code{overflow-wrap:anywhere}pre{padding:16px;background:#f3f6f5;border:1px solid #dce3df;border-radius:6px;font-size:.875rem;white-space:pre-wrap;overflow-wrap:anywhere}.legacy-page pre[data-example]{white-space:pre-wrap;overflow-wrap:anywhere;padding-top:54px}blockquote{margin:24px 0;padding:8px 20px;border-left:3px solid #bd4770;background:#fcf6f8}details{margin:24px 0}summary{cursor:pointer;font-weight:600}footer{padding:24px;border-top:1px solid #dce3df}@media(max-width:700px){.container{padding:0 20px}h1{font-size:1.6rem}.nav-links{display:none}}</style>
 </head>
 <body>
 <nav class="nav"><div class="container"><a class="nav-logo" href="/">FunASR</a><a class="nav-links" href="/blog/">技术博客</a><a href="/en/blog/punctuation-restoration-python.html">English</a></div></nav>
 <article><div class="container">
 <h1>文字都在，标点为什么还是断错？</h1>
-<p class="meta">2026-06-23 · 更新 2026-09-10 · FunASR</p>
+<p class="meta">2026-06-23 · 更新 2026-12-22 · FunASR</p>
 <p class="lead" data-editorial="opening">转写没有漏字，读起来却像另一句话，问题可能出在标点归句。先别挪字幕时间，也别重跑整段音频：留下原始文本，单独生成标点候选，再比较意思有没有被改变。</p>
 <h2>1. 留一份原文，再生成候选</h2>
-<p data-editorial="environment">先按<a data-installation-guide href="/docs/installation.html">安装与环境验证指南</a>准备 CPU 环境，确认 PyTorch 与 torchaudio 配套且可导入，安装 <code>funasr==1.4.15</code> 并运行 <code>python -m pip check</code>。这里用独立的 <code>ct-punc</code> 文本模型，不需要音频或 VAD；首次运行仍需下载权重。</p>
+<p data-editorial="environment">已有能正常运行的 FunASR 环境可以直接使用。新建 CPU 环境时，先按<a data-installation-guide href="/docs/installation.html">安装指南</a>确认 PyTorch 与 torchaudio 配套且能导入。缺少 FunASR 时运行 <code>python -m pip install funasr</code>，再用 <code>python -m pip check</code> 检查依赖。这里的 <code>ct-punc</code> 直接处理文本，无需音频或 VAD。首次运行会下载权重。</p>
 <pre data-example="punctuate">import json
 from funasr import AutoModel
 

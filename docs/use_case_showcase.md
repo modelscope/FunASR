@@ -16,6 +16,7 @@ FunASR is useful far beyond a single offline transcription command. This page co
 | Choose a deployment path | [Deployment matrix](./deployment_matrix.md) | Compare Python API, OpenAI API, Docker Compose, Kubernetes, WebSocket, vLLM, MCP, batch, subtitles, and Triton. |
 | Serve streaming ASR | [Runtime service docs](../runtime/readme.md) | Run WebSocket or service-mode ASR for live captioning and call-center style workloads. |
 | Accelerate LLM-based ASR | [vLLM guide](./vllm_guide.md) | Use tensor parallel decoding and streaming service support for Fun-ASR-Nano. |
+| Caption a short recording | [Fun-ASR Nano local subtitles](https://github.com/QwenAudio/Fun-ASR/blob/main/examples/README.md#local-subtitles) | Export SRT, WebVTT or timed JSON on CPU. Use [Jev-Tiny](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/docs/transcript-review.md) to prioritize clips for review by sound quality. |
 | Generate subtitles | [Subtitle example](../examples/subtitle/) | Turn long audio or video into subtitle files for media workflows. |
 | Process many recordings | [Batch ASR example](../examples/batch_asr_improved.py) | Build repeatable offline jobs for archives, meetings, and datasets. |
 

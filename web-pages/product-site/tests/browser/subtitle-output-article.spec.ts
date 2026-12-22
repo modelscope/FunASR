@@ -14,7 +14,7 @@ for (const prefix of ['', 'en/']) {
       await page.screenshot({ path: testInfo.outputPath('opening.png') });
       await article.locator('figure').scrollIntoViewIfNeeded();
       expect(await article.locator('figure img').evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth >= 1400)).toBeTruthy();
-      for (const name of ['transcribe', 'convert', 'srt-output', 'vtt-output', 'sensevoice']) {
+      for (const name of ['transcribe', 'convert', 'srt-output', 'vtt-output', 'nano', 'sensevoice']) {
         const example = article.locator(`pre[data-example="${name}"]`);
         await example.scrollIntoViewIfNeeded();
         expect(await example.evaluate(node => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(1);
@@ -29,6 +29,7 @@ for (const prefix of ['', 'en/']) {
           return range.getBoundingClientRect().top >= button.getBoundingClientRect().bottom + 2;
         }), `${name} text must not overlap its copy button`).toBeTruthy();
       }
+      await expect(article.locator('[data-example="nano"]')).toContainText('--output sample.srt');
       await expect(article.locator('[data-example="transcribe"]')).toContainText('--model paraformer');
       await expect(article.locator('[data-example="vtt-output"]')).toContainText('WEBVTT');
       await page.screenshot({ path: testInfo.outputPath('output.png') });

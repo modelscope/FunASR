@@ -32,8 +32,18 @@ def test_subtitle_story_has_a_bounded_reader_path(root, prefix):
     assert article.select_one('[data-editorial="timing-boundary"]')
     assert article.select_one('[data-editorial="native-boundary"] a[href$="native-transformers.html"]')
     assert article.select_one('a[data-installation-guide]')
+    setup = article.select_one('[data-editorial="environment"]')
+    assert "python -m pip install funasr" in [node.get_text() for node in setup.select("code")]
+    assert "==" not in setup.get_text()
+    assert "python -m pip check" in setup.get_text()
     assert "PyTorch" in article.select_one('[data-editorial="environment"]').get_text()
     assert "torchaudio" in article.select_one('[data-editorial="environment"]').get_text()
+    nano = article.select_one('[data-editorial="nano"]')
+    assert nano.select_one('a[href="https://github.com/QwenAudio/Fun-ASR/blob/main/examples/README.md#local-subtitles"]')
+    assert "Fun-ASR-Nano-2512" in nano.get_text() and "CTC" in nano.get_text()
+    assert shlex.split(article.select_one('[data-example="nano"]').get_text()) == [
+        "python", "examples/quickstart.py", "--device", "cpu", "--output", "sample.srt",
+    ]
     guide = article.select_one('[data-editorial="sensevoice"]')
     assert "output_timestamp=True" in guide.get_text()
     guide_link = guide.select_one('a[href*="Qwen-Audio-Jev/"]')["href"]
@@ -52,7 +62,7 @@ def test_subtitle_story_has_a_bounded_reader_path(root, prefix):
     assert not article.select("pre code.language-python")
     metadata = json.loads(soup.select_one('script[type="application/ld+json"]').get_text())
     assert metadata["datePublished"] == "2026-06-18"
-    assert metadata["dateModified"] == "2026-12-21"
+    assert metadata["dateModified"] == "2026-12-22"
     assert metadata["headline"] == article.h1.get_text()
     assert soup.select_one('link[rel="canonical"]')["href"] == f"https://www.funasr.com/{prefix}blog/{SLUG}.html"
     image = article.select_one("figure img")

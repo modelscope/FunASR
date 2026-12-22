@@ -142,6 +142,11 @@ word timestamps or speaker identities. This native export omits the CTC
 timestamp branch. The base Nano checkpoint covers zh/en/ja and Chinese
 dialects/accents; the **31-language MLT** checkpoint is separate.
 
+For subtitles on a short recording, follow the [Nano local subtitle guide](https://github.com/QwenAudio/Fun-ASR/blob/main/examples/README.md#local-subtitles).
+The Fun-ASR checkout uses the original `Fun-ASR-Nano-2512` with CTC weights
+to write SRT, WebVTT or timed JSON on CPU. The `-hf` weights on this page
+cannot supply that alignment.
+
 For transcription with anonymous speakers and segment timestamps, see the
 third-party OpenMOSS [MOSS guide](./moss_transcribe_diarize.md). For other tasks,
 use the [Model Zoo](../model_zoo/readme.md). Validate GPU dtype, attention
