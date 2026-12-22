@@ -267,6 +267,10 @@ Transformers support does not add an HTTP server, queue, streaming protocol,
 word timestamps or speaker identities. This native export omits the CTC
 timestamp branch. The base Nano checkpoint covers zh/en/ja and Chinese
 dialects/accents; the <strong>31-language MLT</strong> checkpoint is separate.</p>
+<p>For subtitles on a short recording, follow the <a href="https://github.com/QwenAudio/Fun-ASR/blob/main/examples/README.md#local-subtitles">Nano local subtitle guide</a>.
+The Fun-ASR checkout uses the original <code>Fun-ASR-Nano-2512</code> with CTC weights
+to write SRT, WebVTT or timed JSON on CPU. The <code>-hf</code> weights on this page
+cannot supply that alignment.</p>
 <p>For transcription with anonymous speakers and segment timestamps, see the
 third-party OpenMOSS <a href="moss-transcribe-diarize.html">MOSS guide</a>. For other tasks,
 use the <a href="https://www.funasr.com/en/docs/model-zoo.html">Model Zoo</a>. Validate GPU dtype, attention

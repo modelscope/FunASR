@@ -253,6 +253,9 @@ token ID 转成浮点数；输出记录实际设备与精度。测试中出现�
 <p>这些是不同格式，不能只替换模型 ID。Transformers 原生支持不自动提供 HTTP
 服务、队列、流式协议、字级时间戳或说话人身份。该原生导出不包含 CTC 时间戳
 分支。基础 Nano 支持中、英、日及中文方言、口音；<strong>31 语言 MLT 是独立 checkpoint</strong>。</p>
+<p>需要给短录音配字幕时，请按 <a href="https://github.com/QwenAudio/Fun-ASR/blob/main/examples/README.md#local-subtitles">Nano 本地字幕指南</a>
+使用带 CTC 权重的原始 <code>Fun-ASR-Nano-2512</code> 和 Fun-ASR 源码，在 CPU 上导出
+SRT、WebVTT 或带时间的 JSON。请勿将本页的 <code>-hf</code> 权重用于这条路径。</p>
 <p>需要转写、匿名说话人和片段时间戳时，查看第三方 OpenMOSS
 <a href="moss-transcribe-diarize.html">MOSS 指南</a>；其他任务见
 <a href="https://www.funasr.com/docs/model-zoo.html">Model Zoo</a>。GPU dtype、attention 后端、显存、
