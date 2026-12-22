@@ -20465,8 +20465,7 @@
                 line: TODO.
             """
         if self.seg_dict is not None:
-            tokens = line.strip().split(" ")
-            tokens = seg_tokenize(tokens, self.seg_dict)
+            tokens = seg_tokenize(line.split(), self.seg_dict)
         else:
             tokens = []
             while len(line) != 0:
@@ -20485,7 +20484,7 @@
                     tokens.append(t)
                     line = line[1:]
         return tokens
-</code></pre></details></div><div class="mblk"><code>.tokens2text(tokens: Iterable[str]) -&gt; str</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/tokenizer/char_tokenizer.py#L95" rel="noopener noreferrer" target="_blank">L95</a><div class="mdoc"><p>Tokens2text.</p>
+</code></pre></details></div><div class="mblk"><code>.tokens2text(tokens: Iterable[str]) -&gt; str</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/tokenizer/char_tokenizer.py#L94" rel="noopener noreferrer" target="_blank">L94</a><div class="mdoc"><p>Tokens2text.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>tokens</code> — TODO.</li>
@@ -20512,8 +20511,7 @@
                 line: TODO.
             """
         if self.seg_dict is not None:
-            tokens = line.strip().split(" ")
-            tokens = seg_tokenize(tokens, self.seg_dict)
+            tokens = seg_tokenize(line.split(), self.seg_dict)
         else:
             tokens = []
             while len(line) != 0:
@@ -20533,7 +20531,7 @@
                     line = line[1:]
         return tokens
 </code></pre></details></div>
-<div class="api-detail" id="e328" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>CharTokenizer.tokens2text(tokens: Iterable[str]) -&gt; str</code></h2><div class="dmod">funasr.tokenizer.char_tokenizer.CharTokenizer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/tokenizer/char_tokenizer.py#L95" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Tokens2text.</p>
+<div class="api-detail" id="e328" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>CharTokenizer.tokens2text(tokens: Iterable[str]) -&gt; str</code></h2><div class="dmod">funasr.tokenizer.char_tokenizer.CharTokenizer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/tokenizer/char_tokenizer.py#L94" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Tokens2text.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>tokens</code> — TODO.</li>
@@ -20547,7 +20545,7 @@
         tokens = [t if t != self.space_symbol else " " for t in tokens]
         return "".join(tokens)
 </code></pre></details></div>
-<div class="api-detail" id="e329" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>load_seg_dict(seg_dict_file)</code></h2><div class="dmod">funasr.tokenizer.char_tokenizer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/tokenizer/char_tokenizer.py#L105" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Load seg dict.</p>
+<div class="api-detail" id="e329" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>load_seg_dict(seg_dict_file)</code></h2><div class="dmod">funasr.tokenizer.char_tokenizer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/tokenizer/char_tokenizer.py#L104" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Load seg dict.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>seg_dict_file</code> — TODO.</li>
@@ -20571,7 +20569,7 @@
             seg_dict[key] = " ".join(value)
     return seg_dict
 </code></pre></details></div>
-<div class="api-detail" id="e330" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>seg_tokenize(txt, seg_dict)</code></h2><div class="dmod">funasr.tokenizer.char_tokenizer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/tokenizer/char_tokenizer.py#L125" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Seg tokenize.</p>
+<div class="api-detail" id="e330" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>seg_tokenize(txt, seg_dict)</code></h2><div class="dmod">funasr.tokenizer.char_tokenizer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/tokenizer/char_tokenizer.py#L124" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Seg tokenize.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>txt</code> — TODO.</li>
