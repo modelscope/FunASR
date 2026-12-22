@@ -14,6 +14,10 @@
         {{ '开始构建' if language == 'zh' else 'Start building' }}
         <img src="{{ assets['lucide/arrow-right.svg'] }}" alt="">
       </a>
+      <a class="button button-secondary" href="{{ '/models.html#try-online' if language == 'zh' else '/en/models.html#try-online' }}">
+        <img src="{{ assets['lucide/activity.svg'] }}" alt="">
+        {{ '在线试用' if language == 'zh' else 'Try online' }}
+      </a>
       <a class="button button-secondary" href="#deployment-selector">
         <img src="{{ assets['lucide/terminal.svg'] }}" alt="">
         {{ '选择部署方案' if language == 'zh' else 'Choose a deployment' }}
