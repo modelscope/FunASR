@@ -104,6 +104,9 @@ def render_source(entry: dict, language: str, catalogue: dict, *, extra_routes: 
 # prefix and the destination URL on the existing canonical index entry.
 SEARCH_STARTS = {
     '/docs/quickstart.html': ['funasr'],
+    '/docs/agent-integration.html': [
+        'open webui', 'openwebui', 'chatbox', 'airi', 'hermes agent',
+    ],
     '/docs/installation.html': ['ascend', 'ascend npu', '昇腾', '昇腾 npu', 'torch_npu'],
     '/docs/native-transformers.html': ['fun-asr-nano', 'fun-asr-nano transformers'],
     '/blog/fun-asr-nano-guide.html': ['fun-asr'],

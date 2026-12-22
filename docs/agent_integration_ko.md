@@ -8,39 +8,29 @@
 
 ## HTTP 서버
 
-다음은 뒤에서 사용할 예제 스크립트까지 포함하는 소스 기반 준비 절차입니다.
-POSIX 셸에서 새 체크아웃과 가상 환경을 사용하세요.
-PyPI 패키지만 설치하면 이 저장소의 예제 스크립트가 함께 배치되지는 않습니다.
+**터미널 1 · HTTP 서버 설치.** 빈 디렉터리에서 POSIX 셸을 엽니다. PyPI 패키지에 `funasr-server`가 포함되어 있습니다.
+이미 PyTorch와 torchaudio가 함께 작동하는 환경이라면 `pip install funasr` 줄부터 시작하세요.
+CUDA를 사용하려면 [설치 가이드(영문)](installation/installation.md)에서 호환되는 패키지를 확인하세요.
 
 ```bash
-git clone https://github.com/modelscope/FunASR.git FunASR-agent
-cd FunASR-agent
-git checkout --detach e19029adca384a06a2f60bd8c18cb98f1a0499aa
-python3.11 -m venv .venv
-source .venv/bin/activate
-python -m pip install -e .
-python -m pip install fastapi uvicorn python-multipart
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install torch torchaudio
+python -m pip install funasr fastapi uvicorn python-multipart
 python -m pip check
 ```
 
-이 절차는 소스 리비전만 고정하며 모든 의존 패키지와 모델 가중치를 고정하지는 않습니다.
-[설치 가이드(영문)](installation/installation.md)에 따라 CPU/GPU 환경을 준비하고,
-실제 패키지 및 모델 버전을 기록한 뒤 대상 모델로 요청을 검증하세요.
-`pip check`만으로 CUDA, 오디오 디코더, 새 환경 설치가 정상임을 확인할 수는 없습니다.
-
-준비된 환경에서 다음 명령 중 **하나만** 실행하세요. CPU 예제는 SenseVoice를 명시적으로 선택합니다.
-CUDA 대안에는 작동하는 GPU 환경이 필요합니다. 서버 터미널을 유지하고,
-클라이언트는 별도로 준비한 다른 터미널에서 실행하세요.
+CPU에서 SenseVoice를 시작합니다. 처음 실행하면 음성 인식 모델과 음성 구간 탐지 모델을 다운로드합니다.
+클라이언트를 테스트하는 동안 이 터미널을 열어 두세요.
 
 ```bash
 funasr-server --host 127.0.0.1 --device cpu --model sensevoice --port 8000
-# Alternative: stop the CPU server before using the same port.
-funasr-server --host 127.0.0.1 --device cuda --model sensevoice --port 8000
 ```
 
+**CUDA로 시작하려면** 터미널 1의 CPU 서버를 중지한 뒤 같은 포트를 사용하세요.
+
 ```bash
-curl -fsS http://localhost:8000/health
-curl -fsS http://localhost:8000/v1/models
+funasr-server --host 127.0.0.1 --device cuda --model sensevoice --port 8000
 ```
 
 - 파일 업로드에는 `/v1/audio/transcriptions`를 사용합니다.
@@ -73,17 +63,40 @@ TLS, 인증, 업로드 크기 제한, 요청 속도 제한을 추가하세요. C
 
 ## SDK와 curl
 
-클라이언트 환경에 별도의 OpenAI HTTP 클라이언트를 설치합니다.
+**터미널 2 · 실제 음성 전사 확인.** 같은 디렉터리에서 서버를 확인하고 공개된 표준 중국어 음성을
+`sample.wav`로 다운로드합니다. 같은 이름의 파일을 덮어씁니다. 마지막 요청은 음성을 로컬 서버로 보냅니다.
 
 ```bash
+curl -fsS http://127.0.0.1:8000/health
+curl -fsS http://127.0.0.1:8000/v1/models
+```
+
+```bash
+curl -fsSL https://isv-data.oss-cn-hangzhou.aliyuncs.com/ics/MaaS/ASR/test_audio/asr_example_zh.wav -o sample.wav && \
+curl -fsS http://127.0.0.1:8000/v1/audio/transcriptions \
+  -F file=@sample.wav \
+  -F model=sensevoice \
+  -F response_format=verbose_json
+```
+
+응답의 `text`에 `欢迎大家来体验达摩院推出的语音识别模型` 같은 문장이 표시됩니다. 문장 부호는 달라질 수 있습니다.
+서버가 SenseVoice를 미리 로드했더라도 요청에 `model=sensevoice`를 지정하세요.
+자신의 녹음을 사용하려면 `@sample.wav`의 파일 이름을 바꾸고 마지막 요청만 실행하세요.
+
+기존 환경을 사용하는 경우 각 터미널에서 해당 환경을 활성화하고 아래의 `. .venv/bin/activate`는 건너뛰세요.
+
+터미널 2에서 같은 환경을 활성화하고 OpenAI 클라이언트를 설치합니다. 앞에서 받은 `sample.wav`로 같은 요청을 Python에서 보냅니다.
+
+```bash
+. .venv/bin/activate
 python -m pip install openai
 ```
 
 ```python
 from openai import OpenAI
 
-client = OpenAI(base_url="http://localhost:8000/v1", api_key="local-development")
-with open("meeting.wav", "rb") as audio:
+client = OpenAI(base_url="http://127.0.0.1:8000/v1", api_key="local-development")
+with open("sample.wav", "rb") as audio:
     result = client.audio.transcriptions.create(
         model="sensevoice",
         file=audio,
@@ -92,13 +105,6 @@ with open("meeting.wav", "rb") as audio:
 print(result.text)
 for segment in getattr(result, "segments", []):
     print(segment)
-```
-
-```bash
-curl -fsS http://localhost:8000/v1/audio/transcriptions \
-  -F file=@audio.wav \
-  -F model=sensevoice \
-  -F response_format=verbose_json
 ```
 
 `verbose_json`은 응답 형식만 선택합니다. 화자 분리를 켜거나 리치 태그를 복구하지 않으며,
@@ -133,7 +139,16 @@ URL worker 예제는 완전한 보안 기능을 갖춘 다운로더가 아닙니
 
 ## MCP 서버
 
-준비된 저장소 루트와 환경에서 실행합니다.
+**저장소 스크립트를 사용할 때만 필요합니다.** 아래 MCP, 데스크톱 음성 입력, 자막 예제에는 소스가 필요합니다.
+`.venv`가 있는 디렉터리에서 최신 예제를 한 번 내려받고 커밋 ID를 기록하세요.
+이미 저장소가 있다면 환경을 활성화하고 저장소 루트로 이동해 스크립트를 실행하세요.
+
+```bash
+. .venv/bin/activate
+git clone --depth 1 https://github.com/modelscope/FunASR.git FunASR-agent
+cd FunASR-agent
+git rev-parse HEAD
+```
 
 ```bash
 python examples/mcp_server/funasr_mcp.py
@@ -149,7 +164,7 @@ MCP 클라이언트가 HTTP가 아닌 stdio로 스크립트를 시작합니다.
 {
   "mcpServers": {
     "funasr": {
-      "command": "/path/to/FunASR-agent/.venv/bin/python",
+      "command": "/path/to/.venv/bin/python",
       "args": ["/path/to/FunASR-agent/examples/mcp_server/funasr_mcp.py"],
       "env": {
         "FUNASR_DEVICE": "cpu",
@@ -179,7 +194,7 @@ HTTP 서버를 실행한 상태에서 준비된 체크아웃의 다른 터미널
 
 ```bash
 python -m pip install sounddevice numpy pyperclip openai pynput
-python examples/voice_input/funasr_input.py --server http://localhost:8000/v1 --model sensevoice
+python examples/voice_input/funasr_input.py --server http://127.0.0.1:8000/v1 --model sensevoice
 ```
 
 스크립트는 녹음을 시작하거나 중지하고, WAV를 HTTP 서비스에 업로드한 뒤 전사 텍스트를 복사합니다.

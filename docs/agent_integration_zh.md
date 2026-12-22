@@ -10,37 +10,28 @@
 
 ## HTTP 服务
 
-以下源码安装起点包含本页后续用到的示例脚本，命令使用 POSIX shell。
-使用新目录和虚拟环境；仅安装
-PyPI 包不会安装这些仓库示例。
+**终端 1 · 安装 HTTP 服务。** 在空目录中打开 POSIX shell。PyPI 包自带 `funasr-server`。
+如果当前环境已经有能配合使用的 PyTorch 和 torchaudio，直接从 `pip install funasr` 所在行开始。
+使用 CUDA 时，请先按[安装指南](installation/installation_zh.md)选择匹配的安装包。
 
 ```bash
-git clone https://github.com/modelscope/FunASR.git FunASR-agent
-cd FunASR-agent
-git checkout --detach e19029adca384a06a2f60bd8c18cb98f1a0499aa
-python3.11 -m venv .venv
-source .venv/bin/activate
-python -m pip install -e .
-python -m pip install fastapi uvicorn python-multipart
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install torch torchaudio
+python -m pip install funasr fastapi uvicorn python-multipart
 python -m pip check
 ```
 
-这只固定源码，不会锁定所有依赖和模型权重。按照[安装指南](installation/installation_zh.md)
-准备 CPU/GPU 环境，记录实际依赖版本和模型版本，再验证真实请求。
-`pip check` 不能代替 CUDA、音频解码或全新环境安装测试。
-
-在该环境中选择以下**一条**命令运行。CPU 示例显式选择 SenseVoice；CUDA 方案需要
-可用的 GPU 环境。保持服务终端运行，在另一个已准备好的终端执行客户端命令。
+在 CPU 上启动 SenseVoice。首次运行会下载识别模型和语音活动检测模型。测试客户端期间请保持该终端运行。
 
 ```bash
 funasr-server --host 127.0.0.1 --device cpu --model sensevoice --port 8000
-# 备选：使用相同端口前先停止 CPU 服务。
-funasr-server --host 127.0.0.1 --device cuda --model sensevoice --port 8000
 ```
 
+**可选的 CUDA 启动方式。** 先在终端 1 停止 CPU 服务，再使用同一端口。
+
 ```bash
-curl -fsS http://localhost:8000/health
-curl -fsS http://localhost:8000/v1/models
+funasr-server --host 127.0.0.1 --device cuda --model sensevoice --port 8000
 ```
 
 上传文件使用 `/v1/audio/transcriptions`，运行中服务的 schema 位于 `/openapi.json`，
@@ -66,17 +57,40 @@ CORS 不是身份认证。
 
 ## SDK 与 curl
 
-在客户端环境单独安装 OpenAI HTTP 客户端：
+**终端 2 · 验证实际转写。** 在同一目录检查服务，下载一段公开的普通话录音为 `sample.wav`。
+下载会覆盖同名文件。最后一条请求把录音发给本机服务。
 
 ```bash
+curl -fsS http://127.0.0.1:8000/health
+curl -fsS http://127.0.0.1:8000/v1/models
+```
+
+```bash
+curl -fsSL https://isv-data.oss-cn-hangzhou.aliyuncs.com/ics/MaaS/ASR/test_audio/asr_example_zh.wav -o sample.wav && \
+curl -fsS http://127.0.0.1:8000/v1/audio/transcriptions \
+  -F file=@sample.wav \
+  -F model=sensevoice \
+  -F response_format=verbose_json
+```
+
+响应里的 `text` 应与 `欢迎大家来体验达摩院推出的语音识别模型` 接近，标点可能略有差异。
+即使启动时已加载 SenseVoice，请求中也要指定 `model=sensevoice`。转写自己的文件时，
+将最后一条 curl 命令中的 `@sample.wav` 换成实际文件路径，只执行该请求。
+
+如果使用已有环境，在每个终端激活自己的环境，跳过下文的 `. .venv/bin/activate`。
+
+在终端 2 激活同一个环境，安装 OpenAI 客户端，用刚才的 `sample.wav` 发送相同的 Python 请求。
+
+```bash
+. .venv/bin/activate
 python -m pip install openai
 ```
 
 ```python
 from openai import OpenAI
 
-client = OpenAI(base_url="http://localhost:8000/v1", api_key="local-development")
-with open("meeting.wav", "rb") as audio:
+client = OpenAI(base_url="http://127.0.0.1:8000/v1", api_key="local-development")
+with open("sample.wav", "rb") as audio:
     result = client.audio.transcriptions.create(
         model="sensevoice",
         file=audio,
@@ -85,13 +99,6 @@ with open("meeting.wav", "rb") as audio:
 print(result.text)
 for segment in getattr(result, "segments", []):
     print(segment)
-```
-
-```bash
-curl -fsS http://localhost:8000/v1/audio/transcriptions \
-  -F file=@audio.wav \
-  -F model=sensevoice \
-  -F response_format=verbose_json
 ```
 
 `verbose_json` 只选择格式，不会开启说话人分离、恢复富标签或保证词级对齐。
@@ -122,7 +129,16 @@ HTTP 节点使用 `POST` 转写端点和 multipart 请求体：二进制文件�
 
 ## MCP 服务
 
-在已准备好的仓库根目录和环境中运行：
+**仅运行仓库脚本时需要。** 下文的 MCP、桌面语音输入和字幕示例需要仓库代码。
+在包含 `.venv` 的目录下载一次当前示例，记录提交号。如果已有源码，激活环境后直接进入仓库根目录即可。
+从仓库根目录运行脚本。
+
+```bash
+. .venv/bin/activate
+git clone --depth 1 https://github.com/modelscope/FunASR.git FunASR-agent
+cd FunASR-agent
+git rev-parse HEAD
+```
 
 ```bash
 python examples/mcp_server/funasr_mcp.py
@@ -137,7 +153,7 @@ MCP 客户端通过 stdio 启动此脚本，它不是 HTTP 监听服务。
 {
   "mcpServers": {
     "funasr": {
-      "command": "/path/to/FunASR-agent/.venv/bin/python",
+      "command": "/path/to/.venv/bin/python",
       "args": ["/path/to/FunASR-agent/examples/mcp_server/funasr_mcp.py"],
       "env": {
         "FUNASR_DEVICE": "cpu",
@@ -165,7 +181,7 @@ MCP 客户端通过 stdio 启动此脚本，它不是 HTTP 监听服务。
 
 ```bash
 python -m pip install sounddevice numpy pyperclip openai pynput
-python examples/voice_input/funasr_input.py --server http://localhost:8000/v1 --model sensevoice
+python examples/voice_input/funasr_input.py --server http://127.0.0.1:8000/v1 --model sensevoice
 ```
 
 脚本切换录音状态，将 WAV 上传至 HTTP 服务，再复制转写结果供粘贴。
