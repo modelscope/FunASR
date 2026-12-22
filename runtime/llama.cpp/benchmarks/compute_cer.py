@@ -3,6 +3,7 @@
 
 import argparse
 import json
+import math
 import re
 import sys
 from pathlib import Path
@@ -89,15 +90,20 @@ def main():
         errors += edist(ref, hyp)
         characters += len(ref)
         if stem in times:
-            seconds = float(refs[stem].get("duration", 0))
-            if seconds <= 0:
+            try:
+                seconds = float(refs[stem].get("duration", 0))
+            except (TypeError, ValueError, OverflowError):
                 skipped += 1
                 continue
-            runtime += times[stem]
+            elapsed = times[stem]
+            if not math.isfinite(seconds) or seconds <= 0 or not math.isfinite(elapsed) or elapsed < 0:
+                skipped += 1
+                continue
+            runtime += elapsed
             duration += seconds
     if skipped:
         print(
-            f"Warning: RTF excludes {skipped} timed transcript(s) without a positive duration",
+            f"Warning: RTF excludes {skipped} timed transcript(s) with invalid duration or compute time",
             file=sys.stderr,
         )
     if characters == 0:
