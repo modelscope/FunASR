@@ -97,6 +97,13 @@ class Paraformer:
         else:
             self.language = None
 
+    def _empty_batch(self, session, size):
+        # BiCif models return text and timestamps instead of a (text, tokens) pair.
+        if len(session.get_output_names()) == 4:
+            return [{"preds": "", "timestamp": [], "raw_tokens": []} for _ in range(size)]
+        postprocess = sentence_postprocess_sentencepiece if self.language == "en-bpe" else sentence_postprocess
+        return [{"preds": postprocess([])} for _ in range(size)]
+
     def __call__(self, wav_content: Union[str, np.ndarray, List[str]], **kwargs) -> List:
         waveform_list = self.load_data(wav_content, self.frontend.opts.frame_opts.samp_freq)
         waveform_nums = len(waveform_list)
@@ -114,9 +121,8 @@ class Paraformer:
                 else:
                     us_alphas, us_peaks = None, None
             except ONNXRuntimeError:
-                # logging.warning(traceback.format_exc())
-                logging.warning("input wav is silence or noise")
-                preds = [""]
+                logging.warning("Paraformer inference failed for inputs [%d:%d]", beg_idx, end_idx)
+                asr_res.extend(self._empty_batch(self.ort_infer, end_idx - beg_idx))
             else:
                 preds = self.decode(am_scores, valid_token_lens)
                 if us_peaks is None:
@@ -362,9 +368,8 @@ class ContextualParaformer(Paraformer):
                     us_alphas, us_peaks = None, None
 
             except ONNXRuntimeError:
-                # logging.warning(traceback.format_exc())
-                logging.warning("input wav is silence or noise")
-                preds = [""]
+                logging.warning("Paraformer inference failed for inputs [%d:%d]", beg_idx, end_idx)
+                asr_res.extend(self._empty_batch(self.ort_infer_bb, end_idx - beg_idx))
             else:
                 preds = self.decode(am_scores, valid_token_lens)
                 if us_peaks is None:
