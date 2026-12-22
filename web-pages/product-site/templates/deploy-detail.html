@@ -98,6 +98,15 @@
     <h2>{{ '从安装到已知音频验证' if language == 'zh' else 'From installation to known-audio verification' }}</h2>
     <p>{{ '以下命令来自当前验证清单；上线前固定依赖、模型和硬件。' if language == 'zh' else 'These commands come from the current verification registry. Pin dependencies, model, and hardware before rollout.' }}</p>
   </div>
+  {% if entry.id == 'llama-cpp' %}
+  <p>{{ '以下为 Linux x64 的 SenseVoice F16 示例。在空目录中准备好 Bash、curl、tar 和 sha256sum，按顺序执行。模型下载约 472 MB。' if zh else 'This SenseVoice F16 example targets Linux x64. Start in an empty directory with Bash, curl, tar and sha256sum. Run the commands in order. The models total about 472 MB.' }}</p>
+  <p>{{ '已解压运行包？选一个模型直接转写并导出 SRT 字幕。' if zh else 'Already extracted a package? Choose a model to transcribe a sample and save SRT subtitles.' }}</p>
+  <div class="detail-actions">
+    {% for id, model in [('sensevoice', 'SenseVoice Q8'), ('paraformer', 'Paraformer Q8'), ('nano', 'Fun-ASR-Nano Q4')] %}
+    <a class="button button-secondary" href="{{ '' if zh else '/en' }}/llama-cpp.html#{{ id }}-cpu">{{ model }}</a>
+    {% endfor %}
+  </div>
+  {%- endif %}
   {% if realtime %}
   <p>{{ '在同一台机器打开两个 Bash 终端，进入同一空目录并激活同一个 Python 环境。已有匹配的 PyTorch 和 TorchAudio 时可以继续使用。若已有名为 FunASR 的完整仓库目录，跳过克隆命令。' if zh else 'Open two Bash terminals on one machine. Start in the same empty directory and activate the same Python environment in both. Keep your matching PyTorch and TorchAudio builds. Skip the clone if you already have a complete checkout named FunASR here.' }}</p>
   <p>{{ '本例只在本机 CPU 上运行。首次启动会下载离线和流式识别、语音检测、标点及说话人模型。请为模型缓存预留数 GB 空间。文件测试无需麦克风或 PyAudio。' if zh else 'This CPU demo runs on loopback. Allow several GB for the first download of offline and streaming ASR, VAD, punctuation and speaker models. The WAV test needs neither a microphone nor PyAudio.' }}</p>

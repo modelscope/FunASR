@@ -30,7 +30,7 @@ a{color:var(--primary);text-decoration:none}a:hover{text-decoration:underline}
 .nav-btn{padding:7px 16px;background:var(--primary);color:#fff;border-radius:7px;font-size:0.83rem;font-weight:600}
 article{padding:120px 0 80px}
 h1{font-size:2rem;font-weight:800;line-height:1.3;margin-bottom:14px}
-h2{font-size:1.3rem;font-weight:700;margin:36px 0 14px;padding-top:16px;border-top:1px solid var(--border)}
+h2{scroll-margin-top:88px;font-size:1.3rem;font-weight:700;margin:36px 0 14px;padding-top:16px;border-top:1px solid var(--border)}
 h3{font-size:1.05rem;font-weight:700;margin:22px 0 10px}
 p{margin-bottom:14px;color:var(--text-soft)}
 ul,ol{margin:0 0 14px 22px;color:var(--text-soft)}li{margin-bottom:6px}
@@ -66,26 +66,47 @@ footer a{color:#94a3b8}
 <div class="hero"><h1>Run FunASR on CPU — the llama.cpp / GGUF Runtime</h1>
 <p class="tags">Single binary · No Python · No GPU · Quantized weights · whisper.cpp-style on-device ASR, strong on Chinese</p></div>
 
-<p><strong>FunASR on llama.cpp</strong> is to FunASR what <a href="https://github.com/ggml-org/whisper.cpp" target="_blank">whisper.cpp</a> is to Whisper: it runs SenseVoice / Paraformer / Fun-ASR-Nano on the <a href="https://github.com/ggml-org/llama.cpp" target="_blank">ggml</a> stack, so the models work <strong>where there is no GPU and no Python</strong> (laptops, edge boxes, embedded C/C++ apps), complementing the PyTorch / vLLM paths for GPU serving. FSMN-VAD is built into the binaries.</p>
-
-<h2>Download prebuilt binaries (download &amp; run)</h2>
-<p>Linux (x64/arm64), macOS (arm64), Windows (x64) — static, self-contained, zero dependencies. Available in all three repos' Releases:</p>
+<p>Choose a model, download the package for your computer and transcribe the same six-second Mandarin recording. The examples run locally with curl and a prebuilt executable.</p>
+<h2>Choose a model and download the runtime</h2>
+<p>Check the <a href="/en/deploy/llama-cpp.html">platform downloads and SHA-256 checksums</a>. Extract the <a href="https://github.com/modelscope/FunASR/releases/tag/runtime-llamacpp-v0.2.6">FunASR runtime</a> into an empty directory. On Linux or macOS, open a terminal alongside the executables and run one example below. Each download includes the voice activity detector and recording.</p>
 <div class="dl-grid">
-<a class="dl-card" href="https://github.com/modelscope/FunASR/releases" target="_blank"><b>⬇ modelscope/FunASR</b><br><span style="color:var(--text-soft);font-size:0.88rem">all three models</span></a>
-<a class="dl-card" href="https://github.com/modelscope/FunASR/releases/tag/runtime-llamacpp-v0.2.6"><b>⬇ FunASR runtime v0.2.6</b><br><span style="color:var(--text-soft);font-size:0.88rem">Choose a v0.2.6 package for Linux, macOS or Windows</span></a>
-<a class="dl-card" href="/en/deploy/llama-cpp.html"><b>Platform downloads and checksums</b><br><span style="color:var(--text-soft);font-size:0.88rem">Ten packages and a Linux F16 example</span></a>
-<a class="dl-card" href="https://github.com/QwenAudio/SenseVoice/releases" target="_blank"><b>⬇ QwenAudio/SenseVoice</b><br><span style="color:var(--text-soft);font-size:0.88rem">multilingual + emotion/events</span></a>
-<a class="dl-card" href="https://github.com/QwenAudio/Fun-ASR/releases" target="_blank"><b>⬇ QwenAudio/Fun-ASR</b><br><span style="color:var(--text-soft);font-size:0.88rem">Fun-ASR-Nano (LLM-ASR)</span></a>
+<a class="dl-card" href="#sensevoice-cpu"><b>SenseVoice Q8</b><br>Speech and emotion tags · 256 MB</a>
+<a class="dl-card" href="#paraformer-cpu"><b>Paraformer Q8</b><br>Mandarin transcription · 239 MB</a>
+<a class="dl-card" href="#nano-cpu"><b>Fun-ASR-Nano Q4</b><br>Chinese, English and Japanese · 955 MB</a>
 </div>
-<h2 id="sensevoice-cpu">Transcribe a six-second clip on CPU</h2>
-<p>For Linux or macOS, extract the archive into a fresh folder and open a terminal there. Use curl to download the Q8 model, voice activity detector and recording (about 256 MB total).</p>
+<h2 id="sensevoice-cpu">SenseVoice Q8</h2>
+<p>For language, emotion and sound event tags, add <code>--keep-tags</code> to the last command. <a href="https://huggingface.co/FunAudioLLM/SenseVoiceSmall-GGUF">Model files</a> · <a href="https://github.com/QwenAudio/SenseVoice">GitHub</a></p>
 <pre id="sensevoice-example">curl -fL https://huggingface.co/FunAudioLLM/SenseVoiceSmall-GGUF/resolve/90c1c61912018b70ada0fcc024ea24aca62f2e63/sensevoice-small-q8.gguf -o sensevoice-small-q8.gguf
 curl -fL https://huggingface.co/FunAudioLLM/fsmn-vad-GGUF/resolve/6840bae4c5c92ee8c04faaf4db23dd0105098d7f/fsmn-vad.gguf -o fsmn-vad.gguf
 curl -fL https://raw.githubusercontent.com/QwenAudio/SenseVoice/253be9f4d23d33b515931baf7b6ea57540577c55/runtime/llama.cpp/tests/sample.wav -o sample.wav
 ./llama-funasr-sensevoice -m sensevoice-small-q8.gguf --vad fsmn-vad.gguf -a sample.wav</pre>
-<p>Expect <strong>我想问我在滨海新区有房。</strong> Add <code>--srt</code> to the last command for subtitles. The sample produced one cue from 00:00:00,770 to 00:00:05,980 with v0.2.6 on Apple Silicon.</p>
+<p>Expected transcript <strong>我想问我在滨海新区有房。</strong></p>
 <p>For a microphone or WebSocket client, <a href="https://github.com/QwenAudio/SenseVoice/tree/main/runtime/llama.cpp/sensevoice-server#try-live-captions-on-cpu">build the SenseVoice realtime server from source</a>. The guide includes a browser demo and a file test.</p>
-<p>Other models: <code>download-funasr-model.sh paraformer</code> with <code>llama-funasr-paraformer</code>; <code>download-funasr-model.sh nano</code> with <code>llama-funasr-cli</code> (Fun-ASR-Nano for zh/en/ja + Chinese dialects/accents). The 31-language scope belongs to the separate MLT-Nano checkpoint.</p>
+<h3>Save subtitles</h3>
+<pre id="sensevoice-srt">./llama-funasr-sensevoice -m sensevoice-small-q8.gguf --vad fsmn-vad.gguf -a sample.wav --srt &gt; sensevoice.srt
+cat sensevoice.srt</pre>
+<h2 id="paraformer-cpu">Paraformer Q8</h2>
+<p>The Q8 file includes the encoder, predictor and decoder. <a href="https://huggingface.co/FunAudioLLM/Paraformer-GGUF">Model files</a> · <a href="https://github.com/modelscope/FunASR">GitHub</a></p>
+<pre id="paraformer-example">curl -fL https://huggingface.co/FunAudioLLM/Paraformer-GGUF/resolve/1a5063b305a2b4e418ccffaf7be2c02a3cac6c89/paraformer-q8.gguf -o paraformer-q8.gguf
+curl -fL https://huggingface.co/FunAudioLLM/fsmn-vad-GGUF/resolve/8b7009d408d9cf3b31c1dec25d995b5437660ec9/fsmn-vad.gguf -o fsmn-vad.gguf
+curl -fL https://raw.githubusercontent.com/QwenAudio/SenseVoice/253be9f4d23d33b515931baf7b6ea57540577c55/runtime/llama.cpp/tests/sample.wav -o sample.wav
+./llama-funasr-paraformer -m paraformer-q8.gguf --vad fsmn-vad.gguf -a sample.wav</pre>
+<p>Expected transcript <strong>我想问我在滨海新区有房</strong></p>
+<h3>Save subtitles</h3>
+<pre id="paraformer-srt">./llama-funasr-paraformer -m paraformer-q8.gguf --vad fsmn-vad.gguf -a sample.wav --srt &gt; paraformer.srt
+cat paraformer.srt</pre>
+<h2 id="nano-cpu">Fun-ASR-Nano Q4</h2>
+<p>Use the encoder with <code>--enc</code> and one decoder with <code>-m</code>. The <a href="https://huggingface.co/FunAudioLLM/Fun-ASR-Nano-2512-GGUF">single-file audio.cpp package</a> uses a different program. For 31 languages, see the separate MLT-Nano checkpoint. <a href="https://huggingface.co/FunAudioLLM/Fun-ASR-Nano-GGUF">Model files</a> · <a href="https://github.com/QwenAudio/Fun-ASR">GitHub</a></p>
+<pre id="nano-example">curl -fL https://huggingface.co/FunAudioLLM/Fun-ASR-Nano-GGUF/resolve/46e849502a867080d66d351b8dfb1018b607e509/funasr-encoder-f16.gguf -o funasr-encoder-f16.gguf
+curl -fL https://huggingface.co/FunAudioLLM/Fun-ASR-Nano-GGUF/resolve/46e849502a867080d66d351b8dfb1018b607e509/qwen3-0.6b-q4km.gguf -o qwen3-0.6b-q4km.gguf
+curl -fL https://huggingface.co/FunAudioLLM/fsmn-vad-GGUF/resolve/8b7009d408d9cf3b31c1dec25d995b5437660ec9/fsmn-vad.gguf -o fsmn-vad.gguf
+curl -fL https://raw.githubusercontent.com/QwenAudio/SenseVoice/253be9f4d23d33b515931baf7b6ea57540577c55/runtime/llama.cpp/tests/sample.wav -o sample.wav
+./llama-funasr-cli --enc funasr-encoder-f16.gguf -m qwen3-0.6b-q4km.gguf --vad fsmn-vad.gguf -a sample.wav</pre>
+<p>Expected transcript <strong>我想问我在滨海新区有房。</strong></p>
+<h3>Save subtitles</h3>
+<pre id="nano-srt">./llama-funasr-cli --enc funasr-encoder-f16.gguf -m qwen3-0.6b-q4km.gguf --vad fsmn-vad.gguf -a sample.wav --srt &gt; nano.srt
+cat nano.srt</pre>
+<p>On Apple silicon with v0.2.6, all three examples produced a single cue from 00:00:00,770 to 00:00:05,980. To transcribe your own WAV, replace <code>sample.wav</code> after <code>-a</code>. Choose a new output filename to preserve previous subtitles.</p>
 
 <h2>Chinese speech recognition benchmark</h2>
 <p>Same 184-clip Chinese test set, character error rate (CER, micro-avg, lower is better):</p>
