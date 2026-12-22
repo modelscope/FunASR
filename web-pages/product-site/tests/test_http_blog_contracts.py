@@ -12,6 +12,7 @@ import venv
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
+import packaging
 import pytest
 from bs4 import BeautifulSoup
 
@@ -315,10 +316,23 @@ def test_packaged_prerequisites_are_verified_before_startup(site_tree, prefix, s
     assert release in text, text
 
 
+@pytest.mark.parametrize("prefix", ["", "en/"])
+def test_open_webui_local_dictation(site_tree, prefix):
+    soup = read_page(site_tree, prefix, SLUGS[0])
+    heading = soup.select_one("article h2#open-webui")
+    fields = heading.find_next_sibling("ul").get_text(" ", strip=True)
+    for value in ("http://127.0.0.1:8000/v1", "sensevoice", "Multipart Upload", "422"):
+        assert value in fields
+    assert "openai httpx" in soup.article.get_text()
+    assert not re.search(r"(?:funasr|openai|httpx)\s*==", soup.article.get_text())
+
+
 @pytest.fixture(scope="module")
 def packaged_env(tmp_path_factory):
     env = tmp_path_factory.mktemp("operator") / "prepared venv"
-    venv.EnvBuilder(with_pip=True).create(env)
+    venv.EnvBuilder(with_pip=True, symlinks=True).create(env)
+    # Expose only the version parser in the isolated fixture, without a network install.
+    (env.parent / "packaging").symlink_to(Path(packaging.__file__).parent, target_is_directory=True)
     launcher = env / "bin/funasr-server"
     launcher.write_text('#!/bin/sh\nprintf "%s\\n" "$@" > "$START_RECORD"\n')
     launcher.chmod(0o700)
@@ -327,7 +341,7 @@ def packaged_env(tmp_path_factory):
 
 @pytest.mark.parametrize("prefix", ["", "en/"])
 @pytest.mark.skipif(os.name != "posix", reason="the server operator recipe requires a POSIX shell")
-@pytest.mark.parametrize("case", ["inactive", "missing", "wrong", "optimized-wrong", "broken-dep", "ready"])
+@pytest.mark.parametrize("case", ["inactive", "missing", "wrong", "optimized-wrong", "broken-dep", "ready", "newer"])
 def test_documented_operator_stops_before_launch(site_tree, prefix, case, packaged_env, tmp_path):
     soup = read_page(site_tree, prefix, SLUGS[0])
     starts = soup.select('article pre[data-command="guarded-start"]')
@@ -335,12 +349,12 @@ def test_documented_operator_stops_before_launch(site_tree, prefix, case, packag
     script = starts[0].get_text()
     # Execute only the reviewed snippet, not arbitrary commands from an edited article.
     assert hashlib.sha256(script.encode()).hexdigest() == (
-        "cfd8b8ca14fadcea01c86d4738cfd290b5339b92a332dc9389013115035b9ca3"
+        "de3f893ab305a58130bf99665661952977fa2bd2c1c98acd45e67ddc1548d3a4"
     )
     record = tmp_path / "started"
     child = {
         "HOME": str(tmp_path), "PATH": str(packaged_env / "bin") + os.pathsep + os.defpath,
-        "VIRTUAL_ENV": str(packaged_env), "PYTHONPATH": str(tmp_path),
+        "VIRTUAL_ENV": str(packaged_env), "PYTHONPATH": os.pathsep.join((str(tmp_path), str(packaged_env.parent))),
         "PIP_NO_INDEX": "1", "PIP_CONFIG_FILE": os.devnull, "PIP_DISABLE_PIP_VERSION_CHECK": "1",
         "START_RECORD": str(record),
     }
@@ -350,6 +364,8 @@ def test_documented_operator_stops_before_launch(site_tree, prefix, case, packag
         child["PYTHONOPTIMIZE"] = "1"
     if case != "missing":
         version = "1.4.14" if "wrong" in case else "1.4.15"
+        if case == "newer":
+            version = "1.4.30"
         dist = tmp_path / f"funasr-{version}.dist-info"
         dist.mkdir()
         (dist / "METADATA").write_text(
@@ -358,8 +374,8 @@ def test_documented_operator_stops_before_launch(site_tree, prefix, case, packag
         )
     run = subprocess.run(["/bin/sh", "-c", script], env=child, cwd=tmp_path,
                          capture_output=True, timeout=30)
-    assert (run.returncode == 0) == (case == "ready")
-    assert record.exists() == (case == "ready")
+    assert (run.returncode == 0) == (case in {"ready", "newer"})
+    assert record.exists() == (case in {"ready", "newer"})
     if record.exists():
         assert record.read_text().splitlines() == [
             "--host", "127.0.0.1", "--port", "8000", "--model", "sensevoice", "--device", "cpu"

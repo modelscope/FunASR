@@ -135,6 +135,8 @@ FunClip 路径见 [MOSS 部署指南](../../docs/moss_transcribe_diarize_zh.md)�
 
 不想写代码验证接口时，可以使用 [Gradio 浏览器 Demo](GRADIO_zh.md) 做本地上传或麦克风测试，也可以导入 [Postman 集合](POSTMAN_zh.md)。如果要接入 API 网关、开发者门户或生成内部客户端，可以使用 [OpenAPI 规范](OPENAPI_zh.md)。
 
+使用包内服务在聊天框中听写，参见 [Open WebUI 语音转文字](../../docs/agent_integration_zh.md#open-webui)。
+
 ## Agent 与低代码工作流
 
 可以通过 multipart HTTP 或工具函数模式接入 **LangChain**、**LlamaIndex**、**AutoGen**、**CrewAI**、**Semantic Kernel**、**Dify**、**n8n**，但应按本服务支持的字段验证具体集成。这些示例不保证兼容每个框架版本或实时 API。
