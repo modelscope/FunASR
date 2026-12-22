@@ -50,18 +50,22 @@ sudo docker run -p 10096:10095 -it --privileged=true \
 
 ### 从源码构建 online CPU 镜像
 
-上面的 0.1.13 镜像是公开预构建版本。如果需要基于当前 FunASR 源码自行构建，
-请使用仓库内的 `runtime/dockerfile/Dockerfile.online.cpu`：
+长时间运行双遍识别或复用同一个 VAD 实例时，请从当前源码构建。
+16 kHz 音频约在 37 小时 17 分钟后超过 2³¹ 个采样点。当前源码用 64 位记录绝对采样位置，
+并在一段录音结束时重置 VAD 采样计数。仅升级 Python 包不会替换容器中的 C++ 服务。
+
+以下命令会直接启动服务。使用源码镜像时，跳过下方针对预构建镜像的手动启动步骤。
 
 ```shell
 git clone https://github.com/modelscope/FunASR.git
 cd FunASR
-docker build \
+docker build --label "org.opencontainers.image.revision=$(git rev-parse HEAD)" \
   -f runtime/dockerfile/Dockerfile.online.cpu \
   -t funasr-online-cpu:local .
+docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' funasr-online-cpu:local
 mkdir -p ./funasr-runtime-resources/models
 docker run --rm -p 10096:10095 \
-  -v $PWD/funasr-runtime-resources/models:/workspace/models \
+  -v "$PWD/funasr-runtime-resources/models:/workspace/models" \
   funasr-online-cpu:local
 ```
 

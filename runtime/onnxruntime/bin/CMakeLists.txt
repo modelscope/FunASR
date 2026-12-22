@@ -62,6 +62,10 @@ if(FUNASR_BUILD_TESTS)
     add_executable(funasr-audio-split-test "tests/audio-split-test.cpp")
     target_link_libraries(funasr-audio-split-test PRIVATE funasr)
     add_test(NAME funasr-audio-split-test COMMAND funasr-audio-split-test)
+    add_executable(funasr-vad-reset-test "tests/vad-reset-test.cpp")
+    target_include_directories(funasr-vad-reset-test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../src)
+    add_test(NAME funasr-vad-reset-test COMMAND funasr-vad-reset-test)
+    set_tests_properties(funasr-vad-reset-test PROPERTIES TIMEOUT 120)
     add_test(
         NAME funasr-cli-output-format-test
         COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/cli-output-format-test.py

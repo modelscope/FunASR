@@ -39,19 +39,23 @@ sudo docker run -p 10096:10095 -it --privileged=true -v $PWD/funasr-runtime-reso
 
 ### Build the online CPU image from source
 
-The public 0.1.13 image above is the supported prebuilt release. To rebuild the
-online CPU server from the current FunASR checkout, use the repository-owned
-`runtime/dockerfile/Dockerfile.online.cpu`:
+For long two-pass streams or repeated recordings on one VAD instance, build from the current source.
+At 16 kHz, audio crosses 2³¹ samples after about 37 hours and 17 minutes. The current server tracks
+absolute sample positions in 64 bits and resets VAD sample counters at the end of each recording.
+Upgrading the Python package alone leaves the C++ server in the container unchanged.
+
+This image starts the server automatically. Skip the manual launch steps for the prebuilt image below.
 
 ```shell
 git clone https://github.com/modelscope/FunASR.git
 cd FunASR
-docker build \
+docker build --label "org.opencontainers.image.revision=$(git rev-parse HEAD)" \
   -f runtime/dockerfile/Dockerfile.online.cpu \
   -t funasr-online-cpu:local .
+docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' funasr-online-cpu:local
 mkdir -p ./funasr-runtime-resources/models
 docker run --rm -p 10096:10095 \
-  -v $PWD/funasr-runtime-resources/models:/workspace/models \
+  -v "$PWD/funasr-runtime-resources/models:/workspace/models" \
   funasr-online-cpu:local
 ```
 
