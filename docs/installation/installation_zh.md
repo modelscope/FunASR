@@ -2,13 +2,15 @@
 
 # 安装 Python SDK
 
-> **只需 Fun-ASR-Nano 原生推理？** 使用 [Transformers 5.17.0 快速开始](../transformers_native_zh.md)。它加载独立的 `-hf` 权重，不要求 FunASR 工具库。本页保留 `funasr.AutoModel` 工具库路径，两者的依赖、参数和输出不可混用。
+> **只需 Fun-ASR-Nano 原生推理？** 使用 [Transformers 快速开始（5.17.0 或更高版本）](../transformers_native_zh.md)。它加载独立的 `-hf` 权重，不要求 FunASR 工具库。本页保留 `funasr.AutoModel` 工具库路径，两者的依赖、参数和输出不可混用。
 
 本页适用于 `from funasr import AutoModel`。需要打包好的 C++ 服务时，请先看 [Docker 与运行时镜像](./docker_zh.md)。安装完成后进入 [SDK 教程](../tutorial/README_zh.md)。
 
 要给录音分类或评分，先在独立环境里[部署 Jev-Tiny](https://www.funasr.com/deploy/qwen-audio-jev.html)。校验示例问题和音频无需下载权重。
 
 使用 `AutoModelVLLM` 批量处理 Qwen-Audio-Jev 判断请求时，请按 [Jev 的 Python 3.12 与 vLLM 安装步骤](../../examples/qwen_audio_jev/README_zh.md#jev-vllm)准备环境。
+
+已有可用的 PyTorch 与 torchaudio 时，保留现有构建。[昇腾 NPU 安装指南](../ascend_npu.md)提供在现有环境中预览依赖变更的方法。
 
 ## 1. 创建独立环境
 
@@ -39,7 +41,7 @@ python -m pip install --upgrade pip
 ### PyPI：使用已发布的软件包
 
 ```sh
-python -m pip install --upgrade funasr
+python -m pip install funasr
 ```
 
 这会从已配置的索引安装可用软件包，不是当前 Git 工作区。当前源码文档中的模型或功能未必已包含在该发行包中。需要复现时，将不锁版本的安装命令改为已验证的精确版本。当前工作区版本记录在 [version.txt](../../funasr/version.txt)，不能据此证明索引上已有该版本。

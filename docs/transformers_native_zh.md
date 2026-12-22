@@ -3,7 +3,7 @@
 简体中文 | [English](./transformers_native.md)
 
 用 `AutoProcessor` 和 `AutoModelForSpeechSeq2Seq` 转写中、英、日语音。
-**正式发布的 Transformers 5.17.0 已包含 Fun-ASR-Nano 原生支持。**
+**原生 Fun-ASR-Nano 支持需要 Transformers 5.17.0 或更高版本。**
 不需要克隆源码、安装 FunASR 工具库，也不需要执行模型仓库的远程 Python 代码。
 
 [在线 Space](https://huggingface.co/spaces/FunAudioLLM/Fun-ASR-Nano) ·

@@ -2,13 +2,15 @@
 
 # Install the Python SDK
 
-> **Only need native Fun-ASR-Nano transcription?** Start with [Transformers 5.17.0](../transformers_native.md). It loads the separate `-hf` checkpoint without the FunASR toolkit. This page covers the `funasr.AutoModel` toolkit path; do not mix dependencies, parameters or output contracts.
+> **Only need native Fun-ASR-Nano transcription?** Start with [Transformers 5.17.0 or later](../transformers_native.md). It loads the separate `-hf` checkpoint without the FunASR toolkit. This page covers the `funasr.AutoModel` toolkit path; do not mix dependencies, parameters or output contracts.
 
 Use this guide for `from funasr import AutoModel`. For a packaged C++ service, start with [Docker and runtime images](./docker.md). After installation, continue to the [SDK tutorial](../tutorial/README.md).
 
 For classification or scoring, start in a separate environment. [Deploy Jev-Tiny on CPU](https://www.funasr.com/en/deploy/qwen-audio-jev.html) and validate the sample question and audio before downloading weights.
 
 To batch Qwen-Audio-Jev decisions with `AutoModelVLLM`, use the [Jev Python 3.12 and vLLM setup](../../examples/qwen_audio_jev/README.md#jev-vllm).
+
+Keep working PyTorch and torchaudio builds. On Ascend, start with the [NPU installation guide (Chinese)](../ascend_npu.md) to preview dependency changes in your existing environment.
 
 ## 1. Create an isolated environment
 
@@ -39,7 +41,7 @@ Install matching `torch` and `torchaudio` builds for your interpreter, OS, and a
 ### PyPI: use a released package
 
 ```sh
-python -m pip install --upgrade funasr
+python -m pip install funasr
 ```
 
 This installs the package available from your configured index, not the current Git checkout. A model or feature documented in this checkout may not be in that release. For reproducible work, replace the unpinned install with the exact version you have validated. Package version for this checkout is recorded in [version.txt](../../funasr/version.txt); it is not evidence of index availability.

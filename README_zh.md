@@ -42,7 +42,7 @@ FunASR 对你有帮助？欢迎 [Star 项目](https://github.com/modelscope/FunA
 
 ### 原生 Transformers
 
-使用 Hugging Face API 转写 Fun-ASR-Nano，先看 [Transformers 5.17.0 CPU 快速开始](./docs/transformers_native_zh.md)，不需要安装 FunASR 工具库或执行远程 Python 代码。
+使用 Hugging Face API 转写 Fun-ASR-Nano，先看 [CPU 快速开始（Transformers 5.17.0 或更高版本）](./docs/transformers_native_zh.md)，不需要安装 FunASR 工具库或执行远程 Python 代码。
 
 [Space](https://huggingface.co/spaces/FunAudioLLM/Fun-ASR-Nano) · [Notebook](https://colab.research.google.com/github/QwenAudio/Fun-ASR/blob/main/examples/colab/fun_asr_nano_transformers.ipynb) · [Python / batch examples](https://github.com/QwenAudio/Fun-ASR/tree/main/examples/transformers)
 
@@ -52,9 +52,11 @@ FunASR 对你有帮助？欢迎 [Star 项目](https://github.com/modelscope/FunA
 
 不想先配置本地环境？可以打开 [Colab 快速体验](./examples/colab/README_zh.md) 在浏览器里转写公开样例或上传自己的音频。
 
+已安装匹配的 PyTorch 和 torchaudio 时，可跳过第一条命令。[昇腾 NPU 用户](./docs/ascend_npu.md)请直接使用已配好的环境，先预览依赖变更。
+
 ```bash
-pip install torch torchaudio
-pip install funasr
+python -m pip install torch torchaudio
+python -m pip install funasr
 ```
 
 如果要运行 GPU quickstart，请先按 [pytorch.org](https://pytorch.org/get-started/locally/)
@@ -169,6 +171,8 @@ checkpoint/revision、音频集、硬件、批量大小、预热、计时范围�
 ---
 
 ## 安装
+
+如需将已安装的 FunASR 升级到最新发行版，请运行以下命令。
 
 ```bash
 python -m pip install -U funasr

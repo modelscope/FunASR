@@ -1,6 +1,6 @@
 # Fun-ASR
 
-> **只需 Fun-ASR-Nano 原生推理？** 使用 [Transformers 5.17.0 快速开始](../../../docs/transformers_native_zh.md)。它加载独立的 `-hf` 权重，不要求 FunASR 工具库。本页保留 `funasr.AutoModel` 工具库路径，两者的依赖、参数和输出不可混用。
+> **只需 Fun-ASR-Nano 原生推理？** 使用 [Transformers 快速开始（5.17.0 或更高版本）](../../../docs/transformers_native_zh.md)。它加载独立的 `-hf` 权重，不要求 FunASR 工具库。本页保留 `funasr.AutoModel` 工具库路径，两者的依赖、参数和输出不可混用。
 
 「简体中文」|「[English](README.md)」
 

@@ -43,7 +43,7 @@ Found FunASR useful? [Star the project](https://github.com/modelscope/FunASR) so
 
 ### Native Transformers
 
-For Fun-ASR-Nano transcription with the Hugging Face API, start with the [Transformers 5.17.0 CPU quickstart](./docs/transformers_native.md). No FunASR toolkit or remote Python code is needed.
+For Fun-ASR-Nano transcription with the Hugging Face API, start with the [CPU quickstart for Transformers 5.17.0 or later](./docs/transformers_native.md). No FunASR toolkit or remote Python code is needed.
 
 [Space](https://huggingface.co/spaces/FunAudioLLM/Fun-ASR-Nano) · [Notebook](https://colab.research.google.com/github/QwenAudio/Fun-ASR/blob/main/examples/colab/fun_asr_nano_transformers.ipynb) · [Python / batch examples](https://github.com/QwenAudio/Fun-ASR/tree/main/examples/transformers)
 
@@ -53,10 +53,11 @@ For Fun-ASR-Nano transcription with the Hugging Face API, start with the [Transf
 
 No local setup? Open the [Colab quickstart](./examples/colab/) to transcribe a public sample or upload your own audio in a browser.
 
+Already have matching PyTorch and torchaudio builds? Skip the first command. For [Ascend NPU (中文)](./docs/ascend_npu.md), use the existing vendor environment and preview dependency changes first.
+
 ```bash
-# CPU-only installs can use the default PyPI wheels.
-pip install torch torchaudio
-pip install funasr
+python -m pip install torch torchaudio
+python -m pip install funasr
 ```
 
 For GPU quickstarts, install the PyTorch and torchaudio wheels that match your
@@ -164,6 +165,8 @@ Trying FunASR for the first time? Use the [Colab quickstart](./examples/colab/) 
 ---
 
 ## Installation
+
+To upgrade an existing installation to the latest release, run the following command.
 
 ```bash
 python -m pip install -U funasr

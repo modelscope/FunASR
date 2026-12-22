@@ -2,6 +2,8 @@
 
 from pathlib import Path
 import re
+import subprocess
+import sys
 
 import pytest
 
@@ -82,3 +84,36 @@ def test_ascend_pooling_and_latency_are_not_universal_npu_guarantees():
     assert '\u4e0d\u80fd\u4ec5\u51ed' in behavior
     assert '\u5c5e\u6b63\u5e38\u73b0\u8c61\uff0c\u975e\u5361\u6b7b' not in behavior
     assert 'fsmn-vad / paraformer / ct-transformer \u53ef\u76f4\u63a5\u8fd0\u884c' not in behavior
+
+
+def test_ascend_install_uses_the_active_accelerator_environment():
+    guide = (ROOT / 'docs/ascend_npu.md').read_text(encoding='utf-8')
+    section = guide.split('## 1.', 1)[1].split('## 2.', 1)[0]
+    commands = re.findall(r'^python -m pip install .+$', section, re.M)
+    assert len(commands) == 2
+    preview, install = commands
+    assert '--dry-run' in preview and preview.replace(' --dry-run', '') == install
+    assert ' -c ' in install and install.endswith(' funasr')
+    assert not re.search(r'--no-deps|--upgrade|funasr\s*==', install)
+    assert 'python -m pip check' in section
+    for name in ('README.md', 'README_zh.md', 'README_ja.md', 'README_ko.md', 'README_ar.md'):
+        page = (ROOT / name).read_text(encoding='utf-8')
+        assert page.index('(./docs/ascend_npu.md)') < page.index('pip install torch torchaudio')
+
+
+def test_ascend_constraints_keep_local_build_tags_and_skip_absent_packages(tmp_path):
+    guide = (ROOT / 'docs/ascend_npu.md').read_text(encoding='utf-8')
+    script = guide.split("<<'PY'\n", 1)[1].split('\nPY\n', 1)[0]
+    # Use the documented Python snippet without depending on the host's PyTorch or NPU.
+    (tmp_path / 'torch.py').write_text('class npu:\n    is_available = staticmethod(lambda: True)\n')
+    (tmp_path / 'torch_npu.py').write_text('')
+    for name, version in [('torch', '2.10.0+cpu'), ('torch_npu', '2.10.0'), ('torchaudio', '2.10.0+cpu')]:
+        dist = tmp_path / f'{name}-{version}.dist-info'
+        dist.mkdir()
+        (dist / 'METADATA').write_text(f'Name: {name}\nVersion: {version}\n')
+    output = tmp_path / 'constraints.txt'
+    subprocess.run([sys.executable, '-E', '-S', '-', str(output)], input=script,
+                   text=True, cwd=tmp_path, check=True)
+    assert output.read_text().splitlines() == [
+        'torch==2.10.0+cpu', 'torch-npu==2.10.0', 'torchaudio==2.10.0+cpu',
+    ]

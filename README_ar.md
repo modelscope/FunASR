@@ -54,7 +54,7 @@
 
 ### Transformers الأصلي
 
-لنسخ الكلام بنموذج Fun-ASR-Nano عبر واجهة Hugging Face البرمجية، ابدأ من [دليل البدء السريع لـ Transformers 5.17.0 على CPU](./docs/transformers_native.md). لا حاجة إلى مجموعة أدوات FunASR ولا إلى شيفرة Python البعيدة.
+لنسخ الكلام بنموذج Fun-ASR-Nano عبر واجهة Hugging Face البرمجية، ابدأ من [دليل البدء السريع لـ Transformers 5.17.0 أو أحدث على CPU](./docs/transformers_native.md). لا حاجة إلى مجموعة أدوات FunASR ولا إلى شيفرة Python البعيدة.
 
 [Space](https://huggingface.co/spaces/FunAudioLLM/Fun-ASR-Nano) · [دفتر Notebook](https://colab.research.google.com/github/QwenAudio/Fun-ASR/blob/main/examples/colab/fun_asr_nano_transformers.ipynb) · [أمثلة Python / الدفعات](https://github.com/QwenAudio/Fun-ASR/tree/main/examples/transformers)
 
@@ -68,12 +68,13 @@
 
 لا تريد إعداد بيئة محلية؟ افتح [البدء السريع على Colab](./examples/colab/) لنسخ عيّنة عامة أو لرفع ملفك الصوتي الخاص من المتصفح.
 
+إذا كانت لديك نسختان متوافقتان من PyTorch وtorchaudio، فتجاوز الأمر الأول. على [Ascend NPU (بالصينية)](./docs/ascend_npu.md)، استخدم البيئة المجهّزة مسبقًا وراجع تغييرات التبعيات أولًا.
+
 </div>
 
 ```bash
-# CPU-only installs can use the default PyPI wheels.
-pip install torch torchaudio
-pip install funasr
+python -m pip install torch torchaudio
+python -m pip install funasr
 ```
 
 <div dir="rtl">
@@ -195,6 +196,8 @@ FunASR مجموعة أدوات: اختر المهمة ونقطة التحقق و
 ---
 
 ## التثبيت
+
+لترقية FunASR المثبّت إلى أحدث إصدار، شغّل الأمر التالي.
 
 </div>
 

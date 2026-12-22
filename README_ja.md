@@ -42,11 +42,13 @@
 
 ### ネイティブ Transformers
 
-Hugging Face API で Fun-ASR-Nano を使う場合は [Transformers 5.17.0 CPU ガイド（英語）](./docs/transformers_native.md) から開始できます。FunASR toolkit とリモート Python コードは不要です。
+Hugging Face API で Fun-ASR-Nano を使う場合は [Transformers 5.17.0 以降の CPU ガイド（英語）](./docs/transformers_native.md) から開始できます。FunASR toolkit とリモート Python コードは不要です。
 
 [Space](https://huggingface.co/spaces/FunAudioLLM/Fun-ASR-Nano) · [Notebook](https://colab.research.google.com/github/QwenAudio/Fun-ASR/blob/main/examples/colab/fun_asr_nano_transformers.ipynb) · [Python / batch examples](https://github.com/QwenAudio/Fun-ASR/tree/main/examples/transformers)
 
 ### FunASR toolkit とパイプライン
+
+互換性のある PyTorch と torchaudio があれば、最初のコマンドは不要です。[Ascend NPU（中国語）](./docs/ascend_npu.md) では既存の環境を使い、依存関係の変更を先に確認してください。
 
 ```bash
 python -m pip install torch torchaudio
@@ -123,6 +125,8 @@ CER/WER をそろえて比較してください。オフラインのスループ
 ---
 
 ## インストール
+
+インストール済みの FunASR を最新版に更新する場合は、次のコマンドを実行します。
 
 ```bash
 python -m pip install -U funasr

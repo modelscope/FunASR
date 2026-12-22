@@ -41,7 +41,7 @@ Using the native runner and source revisions in the guide below, Tiny can run wi
 Use [FunAudioLLM/Fun-ASR-Nano-2512-hf](https://huggingface.co/FunAudioLLM/Fun-ASR-Nano-2512-hf)
 with `AutoProcessor` and `AutoModelForSpeechSeq2Seq`, not the original toolkit,
 native vLLM or GGUF loader. [Installation and inference](../docs/transformers_native.md)
-use released Transformers **5.17.0** and a pinned official revision. CPU examples,
+use Transformers **5.17.0 or later** and a pinned official revision. CPU examples,
 batching and a notebook are available; matching torchaudio is required. This
 zh/en/ja export returns text, not word timestamps or speaker identities.
 

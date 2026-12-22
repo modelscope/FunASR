@@ -24,7 +24,7 @@ Here we provided several pretrained models on different datasets. The details of
 
 | Checkpoint | Interface | Scope |
 | --- | --- | --- |
-| [Fun-ASR-Nano-2512-hf](https://huggingface.co/FunAudioLLM/Fun-ASR-Nano-2512-hf) | Native Transformers **5.17.0**, `AutoProcessor` + `AutoModelForSpeechSeq2Seq` | Chinese, English, Japanese transcription; no remote Python code, native word timestamps or speaker identities |
+| [Fun-ASR-Nano-2512-hf](https://huggingface.co/FunAudioLLM/Fun-ASR-Nano-2512-hf) | Native Transformers **5.17.0 or later**, `AutoProcessor` + `AutoModelForSpeechSeq2Seq` | Chinese, English, Japanese transcription; no remote Python code, native word timestamps or speaker identities |
 | [Fun-ASR-Nano-2512](https://huggingface.co/FunAudioLLM/Fun-ASR-Nano-2512) | FunASR toolkit `AutoModel` | Original toolkit artifact; not interchangeable with the native export |
 | [Fun-ASR-Nano-2512-vllm](https://huggingface.co/FunAudioLLM/Fun-ASR-Nano-2512-vllm) | Native vLLM | Separate serving conversion and runtime |
 | [Fun-ASR-MLT-Nano-2512](https://huggingface.co/FunAudioLLM/Fun-ASR-MLT-Nano-2512) | FunASR toolkit | Separate 31-language checkpoint, not the zh/en/ja native export |
