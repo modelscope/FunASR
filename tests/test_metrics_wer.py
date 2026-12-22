@@ -46,6 +46,15 @@ def test_lcbnet_alignment_preserves_tokens_and_tie_order():
     assert calculator.overall() == {"all": 4, "cor": 2, "sub": 1, "ins": 1, "del": 1}
 
 
+def test_lcbnet_alignment_edges_across_utterances():
+    helper = _load_helper("examples/industrial_data_pretraining/lcbnet/compute_wer_details.py")
+    calculator = helper.Calculator()
+    assert calculator.calculate(["a", "b"], [])["code"] == [helper.Code.deletion] * 2
+    assert calculator.calculate([], ["a", "b"])["code"] == [helper.Code.insertion] * 2
+    assert calculator.calculate([], [])["code"] == []
+    assert calculator.cluster(["a"]) == {"all": 1, "cor": 0, "sub": 0, "ins": 1, "del": 1}
+
+
 @pytest.mark.parametrize("relative_path", DUPLICATE_WER_HELPERS)
 def test_duplicate_wer_helpers_handle_inputs_at_the_int16_boundary(relative_path):
     helper = _load_helper(relative_path)

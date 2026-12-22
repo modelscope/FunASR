@@ -142,7 +142,6 @@ def normalize(sentence, ignore_words, cs, split=None):
 class Calculator:
     def __init__(self):
         self.data = {}
-        self.space = []
         self.cost = {}
         self.cost["cor"] = 0
         self.cost["sub"] = 1
@@ -153,55 +152,42 @@ class Calculator:
         # Initialization
         lab = ["", *lab]
         rec = ["", *rec]
-        while len(self.space) < len(lab):
-            self.space.append([])
-        for row in self.space:
-            for element in row:
-                element["dist"] = 0
-                element["error"] = "non"
-            while len(row) < len(rec):
-                row.append({"dist": 0, "error": "non"})
-        for i in range(len(lab)):
-            self.space[i][0]["dist"] = i
-            self.space[i][0]["error"] = "del"
-        for j in range(len(rec)):
-            self.space[0][j]["dist"] = j
-            self.space[0][j]["error"] = "ins"
-        self.space[0][0]["error"] = "non"
         for token in lab:
             if token not in self.data and len(token) > 0:
                 self.data[token] = {"all": 0, "cor": 0, "sub": 0, "ins": 0, "del": 0}
         for token in rec:
             if token not in self.data and len(token) > 0:
                 self.data[token] = {"all": 0, "cor": 0, "sub": 0, "ins": 0, "del": 0}
-        # Computing edit distance
-        for i, lab_token in enumerate(lab):
-            for j, rec_token in enumerate(rec):
-                if i == 0 or j == 0:
-                    continue
-                min_dist = sys.maxsize
-                min_error = "none"
-                dist = self.space[i - 1][j]["dist"] + self.cost["del"]
-                error = "del"
-                if dist < min_dist:
-                    min_dist = dist
-                    min_error = error
-                dist = self.space[i][j - 1]["dist"] + self.cost["ins"]
-                error = "ins"
-                if dist < min_dist:
-                    min_dist = dist
-                    min_error = error
-                if lab_token == rec_token.replace("<BIAS>", ""):
-                    dist = self.space[i - 1][j - 1]["dist"] + self.cost["cor"]
-                    error = "cor"
-                else:
-                    dist = self.space[i - 1][j - 1]["dist"] + self.cost["sub"]
-                    error = "sub"
-                if dist < min_dist:
-                    min_dist = dist
-                    min_error = error
-                self.space[i][j]["dist"] = min_dist
-                self.space[i][j]["error"] = min_error
+        # The report needs the exact path, but only the previous cost row.
+        # Keep one byte per decision for this utterance, including the edges.
+        deletion = Code.deletion.value
+        insertion = Code.insertion.value
+        match = Code.match.value
+        substitution = Code.substitution.value
+        trace = [bytearray([insertion]) * len(rec)]
+        previous = list(range(len(rec)))
+        clean_rec = [token.replace("<BIAS>", "") for token in rec]
+        for i in range(1, len(lab)):
+            row = bytearray(len(rec))
+            row[0] = deletion
+            current = [i]
+            for j in range(1, len(rec)):
+                # Equal costs prefer deletion, then insertion, then the diagonal.
+                best = previous[j] + self.cost["del"]
+                op = deletion
+                insert_cost = current[j - 1] + self.cost["ins"]
+                if insert_cost < best:
+                    best, op = insert_cost, insertion
+                same = lab[i] == clean_rec[j]
+                diagonal = previous[j - 1] + self.cost["cor" if same else "sub"]
+                if diagonal < best:
+                    best = diagonal
+                    op = match if same else substitution
+                current.append(best)
+                row[j] = op
+            trace.append(row)
+            previous = current
+
         # Tracing back
         result = {
             "lab": [],
@@ -215,8 +201,9 @@ class Calculator:
         }
         i = len(lab) - 1
         j = len(rec) - 1
-        while True:
-            if self.space[i][j]["error"] == "cor":  # correct
+        while i or j:
+            op = trace[i][j]
+            if op == match:
                 if len(lab[i]) > 0:
                     self.data[lab[i]]["all"] = self.data[lab[i]]["all"] + 1
                     self.data[lab[i]]["cor"] = self.data[lab[i]]["cor"] + 1
@@ -227,7 +214,7 @@ class Calculator:
                 result["code"].append(Code.match)
                 i = i - 1
                 j = j - 1
-            elif self.space[i][j]["error"] == "sub":  # substitution
+            elif op == substitution:
                 if len(lab[i]) > 0:
                     self.data[lab[i]]["all"] = self.data[lab[i]]["all"] + 1
                     self.data[lab[i]]["sub"] = self.data[lab[i]]["sub"] + 1
@@ -238,7 +225,7 @@ class Calculator:
                 result["code"].append(Code.substitution)
                 i = i - 1
                 j = j - 1
-            elif self.space[i][j]["error"] == "del":  # deletion
+            elif op == deletion:
                 if len(lab[i]) > 0:
                     self.data[lab[i]]["all"] = self.data[lab[i]]["all"] + 1
                     self.data[lab[i]]["del"] = self.data[lab[i]]["del"] + 1
@@ -248,7 +235,7 @@ class Calculator:
                 result["rec"].append("")
                 result["code"].append(Code.deletion)
                 i = i - 1
-            elif self.space[i][j]["error"] == "ins":  # insertion
+            elif op == insertion:
                 if len(rec[j]) > 0:
                     self.data[rec[j]]["ins"] = self.data[rec[j]]["ins"] + 1
                     result["ins"] = result["ins"] + 1
@@ -256,14 +243,6 @@ class Calculator:
                 result["rec"].append(rec[j])
                 result["code"].append(Code.insertion)
                 j = j - 1
-            elif self.space[i][j]["error"] == "non":  # starting point
-                break
-            else:  # shouldn't reach here
-                print(
-                    "this should not happen , i = {i} , j = {j} , error = {error}".format(
-                        i=i, j=j, error=self.space[i][j]["error"]
-                    )
-                )
         # Traceback visits the final token first. Reverse once per output list.
         for key in ("lab", "rec", "code"):
             result[key].reverse()
