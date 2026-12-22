@@ -48,3 +48,57 @@ FUNASR_TEST_DEVICE=0 python -m pytest tests/test_runtime_eval_native.py
 
 Native tests require Torch, ONNX, ONNX Runtime and the runtimes' audio/tokenizer
 dependencies. They test device and CLI mechanics, not pretrained ASR accuracy.
+
+## Score transcripts
+
+Try the [local WER and CER calculator](https://www.funasr.com/en/benchmarks.html#score)
+([中文](https://www.funasr.com/benchmarks.html#score)) for short samples.
+Select **Match utterance IDs** to paste rows from `transcripts/text` and the
+matching references. Each row starts with a unique, case-sensitive recording
+ID. The score sums edits across recordings and divides by the total number of
+reference words or characters.
+
+For batch scoring, run the following examples from the repository root with
+NumPy installed. Neither command needs a model. Use a fresh directory for the
+example files.
+
+### Word error rate
+
+```sh
+work=$(mktemp -d "${TMPDIR:-/tmp}/funasr-score.XXXXXX")
+printf 'a Please send the draft today\nb Thank you\n' > "$work/ref"
+printf 'b Thank you\na Please send a draft today\n' > "$work/hyp"
+python runtime/python/utils/compute_wer.py "$work/ref" "$work/hyp" "$work/words.report"
+tail -n 3 "$work/words.report"
+```
+
+One substitution across seven reference words gives **14.29% WER**.
+The scorer splits on whitespace, lowercases words and keeps punctuation.
+Replace the first two input paths with your reference file and
+`transcripts/text`. Use the same text normalization on both sides.
+
+### Character error rate
+
+For Chinese text without word boundaries, split both inputs into characters
+first. The example uses the same temporary directory.
+
+```sh
+printf 'a 请明天发给我\n' > "$work/ref.zh"
+printf 'a 请明天发我\n' > "$work/hyp.zh"
+python runtime/python/utils/proce_text.py "$work/ref.zh" "$work/ref.chars"
+python runtime/python/utils/proce_text.py "$work/hyp.zh" "$work/hyp.chars"
+python runtime/python/utils/compute_wer.py "$work/ref.chars" "$work/hyp.chars" "$work/chars.report"
+tail -n 3 "$work/chars.report"
+```
+
+The report labels the rate `%WER` even with character input. Here one deletion
+across six reference characters gives **16.67% CER**. The preprocessing script
+also strips `<s>`, `</s>`, `<unk>` and `@`. The browser keeps those characters.
+Normalize such inputs before comparing results.
+
+**Check coverage before comparing models.** The command-line scorer evaluates
+only matching IDs. A missing hypothesis is reported separately and excluded
+from the denominator. Extra hypothesis IDs are skipped and a repeated ID
+overwrites the earlier row. The browser checks for these mismatches. For a
+recording that produced no words, keep a line containing only its ID in the
+hypothesis file so every reference word counts as a deletion.

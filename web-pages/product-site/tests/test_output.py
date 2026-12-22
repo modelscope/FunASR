@@ -880,3 +880,16 @@ def test_funclip_v220_blog_builds_with_real_media_and_product_routes(
     assert soup.select_one(
         'a[href="https://github.com/modelscope/FunClip/releases/tag/v2.2.0"]'
     )
+
+
+@pytest.mark.parametrize('relative', ('benchmarks.html', 'en/benchmarks.html'))
+def test_transcript_scoring_uses_local_assets(built_site, relative):
+    soup = read_soup(built_site / relative)
+    panel = soup.select_one('#score')
+    assert panel is not None
+    assert panel.select_one('output[aria-live="polite"]')
+    assert len(panel.select('textarea[spellcheck="false"]')) == 2
+    assert panel.select_one('a[href*="runtime/python/utils/README.md"]')
+    for selector, attr in [('script[src*="/scoring."]', 'src'), ('link[href*="/scoring."]', 'href')]:
+        url = soup.select_one(selector)[attr]
+        assert url.startswith('/assets/') and (built_site / url.lstrip('/')).is_file()
