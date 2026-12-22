@@ -286,6 +286,61 @@ request, so it is not an effective language control in this path.</p>
 as an unconditional offline/privacy guarantee or a measured latency promise.
 See <a href="https://github.com/modelscope/FunASR/blob/main/examples/voice_input/README.md#配置选项">configuration</a> and the
 <a href="https://github.com/modelscope/FunASR/blob/main/examples/voice_input/funasr_input.py">implementation</a> before deployment.</p>
+<h3 id="open-webui">Open WebUI</h3>
+<p>Use <strong>dictation</strong> to turn a short recording into editable chat input. Keep the
+existing chat provider. This setup uses the packaged SenseVoice CPU server
+from <a href="#http-server">HTTP server</a>. Leave FFmpeg and ffprobe available to the
+Open WebUI backend and install FFmpeg on the FunASR host for WebM decoding.</p>
+<p>First run the <a href="#sdk-and-curl">curl check</a> from the <strong>Open WebUI backend</strong>
+environment. If it shares the server's loopback interface, open the admin
+audio settings and configure <strong>Speech-to-Text</strong> as follows.</p>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Engine</td>
+<td>OpenAI</td>
+</tr>
+<tr>
+<td>API base URL</td>
+<td><code>http://127.0.0.1:8000/v1</code></td>
+</tr>
+<tr>
+<td>API key</td>
+<td><code>local</code> as a placeholder only for this loopback demo</td>
+</tr>
+<tr>
+<td>Request format</td>
+<td>Multipart Upload</td>
+</tr>
+<tr>
+<td>Model</td>
+<td>Type <code>sensevoice</code> even if the suggestion is <code>whisper-1</code></td>
+</tr>
+</tbody>
+</table>
+<p>Save, record a sentence with the dictation button and review the text before
+sending. Review audio and transcript retention in Open WebUI before using
+sensitive recordings. Its backend can save the transcription response to disk.</p>
+<ul>
+<li><strong>Connection refused in Docker</strong> — loopback inside the container points to
+  that container. Use an authenticated gateway on a private network reachable
+  from the backend. The demo server ignores the key. Keep its port private.</li>
+<li><strong>404</strong> — end the base URL at <code>/v1</code>. The backend adds <code>/audio/transcriptions</code>.</li>
+<li><strong>422</strong> — switch from JSON Base64 to Multipart Upload. The server expects a
+  file field named <code>file</code>.</li>
+</ul>
+<p>We ran the <a href="https://github.com/open-webui/open-webui/blob/dd63cdd5ee1124ca10ac73bdea8fae7744dc5be5/backend/open_webui/routers/audio/__init__.py#L914-L977">Open WebUI 0.14.3 backend transcription functions</a>
+in isolation against FunASR 1.4.30 with local SenseVoice and VAD weights.
+A Chrome WebM/Opus sample returned the same English text after MP3 conversion
+and as a direct upload, both with automatic language detection and with
+<code>language=en</code>. This check covered HTTP and inference. The complete Open WebUI
+interface, live calls and container networking were outside the test.</p>
 <h3 id="chatbox-1250">Chatbox 1.25.0</h3>
 <p>To dictate directly into <a href="https://github.com/chatboxai/chatbox/releases/tag/v1.25.0">Chatbox 1.25.0</a>,
 run the SenseVoice HTTP server above on the same computer. You can skip the
@@ -379,6 +434,7 @@ the <a href="https://www.funasr.com/en/docs/speaker-emotion.html">speaker guide<
 <li><a href="#workflow-integrations">Workflow integrations</a></li>
 <li><a href="#mcp-server">MCP server</a></li>
 <li><a href="#desktop-voice-input">Desktop voice input</a><ul>
+<li><a href="#open-webui">Open WebUI</a></li>
 <li><a href="#chatbox-1250">Chatbox 1.25.0</a></li>
 <li><a href="#airi-with-local-sensevoice">AIRI with local SenseVoice</a></li>
 <li><a href="#hermes-agent-with-local-sensevoice">Hermes Agent with local SenseVoice</a></li>

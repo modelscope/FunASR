@@ -268,6 +268,52 @@ python examples/voice_input/funasr_input.py --server http://localhost:8000/v1 --
 <p>远程 <code>--server</code> 会把录音发送给该端点，不能无条件宣称完全离线、音频不离开本机或
 达到固定延迟。部署前请阅读<a href="https://github.com/modelscope/FunASR/blob/main/examples/voice_input/README.md#配置选项">配置选项</a>
 及<a href="https://github.com/modelscope/FunASR/blob/main/examples/voice_input/funasr_input.py">实现</a>。</p>
+<h3 id="open-webui">Open WebUI</h3>
+<p>使用听写功能，可以先把一段录音转成可编辑的文字，再发送给现有聊天模型。
+先按<a href="#http-服务">启动说明</a>运行包内的 SenseVoice CPU 服务。确保 Open WebUI
+后端能调用 FFmpeg 和 ffprobe，FunASR 所在机器也要安装 FFmpeg 以解码 WebM。</p>
+<p>先从 <strong>Open WebUI 后端所在的环境</strong>运行上面的 <a href="#sdk-与-curl">curl 请求</a>。
+如果两个服务共用本机回环地址，在管理面板的音频设置中找到<strong>语音转文字</strong>，按下表填写。</p>
+<table>
+<thead>
+<tr>
+<th>设置</th>
+<th>值</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>引擎</td>
+<td>OpenAI</td>
+</tr>
+<tr>
+<td>API 基址</td>
+<td><code>http://127.0.0.1:8000/v1</code></td>
+</tr>
+<tr>
+<td>API 密钥</td>
+<td>仅在本机示例中用 <code>local</code> 占位</td>
+</tr>
+<tr>
+<td>请求格式</td>
+<td>Multipart Upload</td>
+</tr>
+<tr>
+<td>模型</td>
+<td>手动输入 <code>sensevoice</code>，即使下拉提示只有 <code>whisper-1</code></td>
+</tr>
+</tbody>
+</table>
+<p>保存后用听写按钮录一句话，发送前先核对文字。Open WebUI 后端可能会将转写响应写入磁盘。
+使用敏感录音前，请检查音频和文字的保留策略。</p>
+<ul>
+<li><strong>Docker 中连接被拒绝</strong>。容器内的回环地址指向容器自身。请使用后端可访问、带鉴权的内网网关。示例服务不会校验密钥，请勿对外开放端口。</li>
+<li><strong>404</strong>。基址填到 <code>/v1</code> 即可，后端会追加 <code>/audio/transcriptions</code>。</li>
+<li><strong>422</strong>。将 JSON Base64 切换为 Multipart Upload。服务需要名为 <code>file</code> 的文件字段。</li>
+</ul>
+<p>我们单独运行了 <a href="https://github.com/open-webui/open-webui/blob/dd63cdd5ee1124ca10ac73bdea8fae7744dc5be5/backend/open_webui/routers/audio/__init__.py#L914-L977">Open WebUI 0.14.3 后端转写函数</a>，通过 HTTP 请求使用本地 SenseVoice 和 VAD 权重的 FunASR 1.4.30 服务。
+同一段 Chrome WebM/Opus 英文录音直接上传和先转 MP3，分别使用自动检测和 <code>language=en</code>，四次结果一致。
+测试覆盖 HTTP 请求与模型推理，未覆盖完整界面、实时通话或容器网络。</p>
 <h3 id="chatbox-1250">Chatbox 1.25.0</h3>
 <p>在同一台电脑上启动上文的 SenseVoice HTTP 服务后，可以直接用
 <a href="https://github.com/chatboxai/chatbox/releases/tag/v1.25.0">Chatbox 1.25.0</a>
@@ -349,6 +395,7 @@ VAD 和标点模型；这套固定流水线不是任意模型的通用配方。<
 <li><a href="#工作流集成">工作流集成</a></li>
 <li><a href="#mcp-服务">MCP 服务</a></li>
 <li><a href="#桌面语音输入">桌面语音输入</a><ul>
+<li><a href="#open-webui">Open WebUI</a></li>
 <li><a href="#chatbox-1250">Chatbox 1.25.0</a></li>
 <li><a href="#airi-接入本地-sensevoice">AIRI 接入本地 SenseVoice</a></li>
 <li><a href="#hermes-agent-使用本地-sensevoice">Hermes Agent 使用本地 SenseVoice</a></li>
