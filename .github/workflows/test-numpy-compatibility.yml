@@ -74,12 +74,14 @@ on:
       - "funasr/models/emotion2vec/**"
       - "funasr/models/campplus/**"
       - "funasr/models/sense_voice/model.py"
+      - "funasr/models/sense_voice/utils/ctc_alignment.py"
       - "funasr/models/eend/utils/feature.py"
       - "tests/test_numpy_compatibility.py"
       - "tests/test_numpy_cluster_compatibility.py"
       - "tests/test_cluster_backend.py"
       - "tests/test_eend_feature_compatibility.py"
       - "tests/test_sensevoice_fbank.py"
+      - "tests/test_sensevoice_ctc_alignment.py"
       - "tests/test_sensevoice_word_timestamps.py"
       - "tests/test_pypi_metadata.py"
       - ".github/workflows/test-numpy-compatibility.yml"
@@ -157,12 +159,14 @@ on:
       - "funasr/models/emotion2vec/**"
       - "funasr/models/campplus/**"
       - "funasr/models/sense_voice/model.py"
+      - "funasr/models/sense_voice/utils/ctc_alignment.py"
       - "funasr/models/eend/utils/feature.py"
       - "tests/test_numpy_compatibility.py"
       - "tests/test_numpy_cluster_compatibility.py"
       - "tests/test_cluster_backend.py"
       - "tests/test_eend_feature_compatibility.py"
       - "tests/test_sensevoice_fbank.py"
+      - "tests/test_sensevoice_ctc_alignment.py"
       - "tests/test_sensevoice_word_timestamps.py"
       - "tests/test_pypi_metadata.py"
       - ".github/workflows/test-numpy-compatibility.yml"
@@ -220,6 +224,7 @@ jobs:
             tests/test_eend_feature_compatibility.py \
             tests/test_pypi_metadata.py \
             tests/test_sensevoice_fbank.py \
+            tests/test_sensevoice_ctc_alignment.py \
             tests/test_sensevoice_word_timestamps.py \
             tests/test_sentencepiece_tokenizer.py \
             tests/test_char_tokenizer_non_linguistic_symbols.py \
