@@ -38,11 +38,11 @@ class LineProcessor:
             return {"error": f"UTT mismatch: {utt1} vs {utt2}"}
 
         try:
-            if wav_path.startswith("http"):
-                response = urlopen(wav_path)
-                if response.status != 200:
-                    return {"error": f"WAV not found: {wav_path}"}
-                audio_file = BytesIO(response.read())
+            if wav_path.lower().startswith(("http://", "https://")):
+                with urlopen(wav_path) as response:
+                    if response.status != 200:
+                        return {"error": f"WAV not found: {wav_path}"}
+                    audio_file = BytesIO(response.read())
                 duration = sf.info(audio_file).duration
             else:
                 if not os.path.exists(wav_path):

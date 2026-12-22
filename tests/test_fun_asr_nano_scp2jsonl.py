@@ -6,6 +6,7 @@ import runpy
 import subprocess
 import sys
 import wave
+from io import BytesIO
 from pathlib import Path
 from unittest.mock import MagicMock, Mock
 
@@ -16,8 +17,15 @@ EXAMPLE = Path(__file__).parents[1] / "examples/industrial_data_pretraining/fun_
 PACKAGE = Path(__file__).parents[1] / "funasr/models/fun_asr_nano"
 
 
+@pytest.fixture
+def audio_request(monkeypatch):
+    request = Mock()
+    monkeypatch.setattr("urllib.request.urlopen", request)
+    return request
+
+
 @pytest.fixture(params=[EXAMPLE, PACKAGE], ids=["example", "package"])
-def convert(tmp_path, monkeypatch, request):
+def convert(tmp_path, monkeypatch, request, audio_request):
     tokenizer = Mock()
     tokenizer.from_pretrained.return_value.tokenize.side_effect = str.split
     modules = {
@@ -50,6 +58,39 @@ def _wav(path, samples):
         stream.setparams((1, 2, 16000, samples, "NONE", ""))
         stream.writeframes(b"\0\0" * samples)
     return path
+
+
+def test_http_prefix_can_be_a_local_filename(tmp_path, monkeypatch, convert, audio_request):
+    monkeypatch.chdir(tmp_path)
+    wav = _wav(Path("http interview.wav"), 1600)
+    run, _ = convert
+    run(f"a {wav}", "a hello")
+    audio_request.assert_not_called()
+    row = json.loads((tmp_path / "output.jsonl").read_text(encoding="utf-8"))
+    assert row["speech_length"] == 8
+    assert str(wav) in row["messages"][1]["content"]
+
+
+@pytest.mark.parametrize("url", ["HTTP://example.org/Clip.wav", "https://example.org/Clip.wav"])
+@pytest.mark.parametrize("status", [200, 404])
+def test_remote_wav_is_closed(tmp_path, convert, audio_request, url, status):
+    run, _ = convert
+    response = BytesIO(_wav(tmp_path / "clip.wav", 3200).read_bytes())
+    response.status = status
+    audio_request.return_value = response
+    output = tmp_path / "output.jsonl"
+    if status == 200:
+        run(f"a {url}", "a hello")
+        row = json.loads(output.read_text(encoding="utf-8"))
+        assert row["speech_length"] == 18
+        assert url in row["messages"][1]["content"]
+    else:
+        output.write_bytes(b"previous")
+        with pytest.raises(ValueError, match="not updated"):
+            run(f"a {url}", "a hello")
+        assert output.read_bytes() == b"previous"
+    audio_request.assert_called_once_with(url)
+    assert response.closed
 
 
 def test_join_by_id_preserves_scp_order_and_chatml(tmp_path, convert, capsys):
