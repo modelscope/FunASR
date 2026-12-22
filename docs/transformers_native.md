@@ -3,9 +3,8 @@
 [简体中文](./transformers_native_zh.md) | English
 
 Transcribe Chinese, English and Japanese with `AutoProcessor` and
-`AutoModelForSpeechSeq2Seq`. **Transformers 5.17.0 is a released package with
-native Fun-ASR-Nano support.** No source checkout, FunASR toolkit or
-checkpoint-provided Python code is needed.
+`AutoModelForSpeechSeq2Seq`. **Use Transformers 5.17.0 or later for native Fun-ASR-Nano support.**
+No source checkout, FunASR toolkit or checkpoint-provided Python code is needed.
 
 [Try the Space](https://huggingface.co/spaces/FunAudioLLM/Fun-ASR-Nano) ·
 [Open the notebook](https://colab.research.google.com/github/QwenAudio/Fun-ASR/blob/main/examples/colab/fun_asr_nano_transformers.ipynb) ·

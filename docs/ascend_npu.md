@@ -15,58 +15,93 @@ CAM++ 池化规避不能解决模型配置或 Transformers/Torch 的依赖兼容
 Qwen3 配置而单独升级 torch，破坏与 torch_npu/CANN 的配对。后续耗时报告也尚不能
 证明 NPU 性能或识别质量已通过验证。
 
-## 1. 安装注意
+## 1. 在已有昇腾环境中安装
 
-昇腾环境要求 torch 为 CPU 版并与 torch_npu 严格配对（如 torch 2.10.0+cpu + torch_npu 2.10.0）。
-funasr 元数据不声明 torch（由用户自备环境）。在 #3707 记录的 dry-run 环境（已装
-torch 2.10.0+cpu + torch_npu 2.10.0 + funasr 1.3.14，对默认安装命令做解析）中，
-已满足的 torch 配对未被解析计划触碰；但在全新无 torch 的环境里，依赖解析可能安装
-最新通用（CUDA）构建，与预装 torch_npu 不配对。
-注意 `--no-deps` 只作用于下面第一条命令，后续普通 pip 安装仍会解析传递依赖；
-执行这些安装前建议先跑 `pip install --dry-run --report` 检查解析计划，
-或用 constraint 固定当前 torch（`pip install -c torch-constraint.txt ...`，
-constraint 文件内容如 `torch==2.10.0+cpu`），不要默认已有配对必然保持不变。
+先进入厂商镜像或已配好驱动、CANN、PyTorch 和 `torch_npu` 的 Python 环境。保留这套已验证的组合。
+若是空环境，请先按硬件和镜像要求配好这套软件，再安装 FunASR。上面的版本号只记录历史测试环境。
 
-本节清单对应 funasr **1.3.14** 的声明依赖（取自 PyPI 1.3.14 元数据），作为依赖完整性的基准：
+### 预览将要安装的包
+
+下面的 Bash 示例需要 Python 3.8 或更高版本和支持 `--dry-run` 的 pip。它从**当前解释器**读取
+PyTorch 和 `torch_npu` 的实际版本，保留 `+cpu` 等本地构建标记，也保护已经装好的音视频配套包。
+约束文件仅供这个环境使用。任一步失败时先修复环境，不要继续安装。
 
 ```bash
-pip install funasr==1.3.14 --no-deps
+npu_dir=$(mktemp -d)
+python - "${npu_dir:?}/constraints.txt" <<'PY'
+import sys
+from importlib.metadata import PackageNotFoundError, version
+from pathlib import Path
 
-# funasr 1.3.14 完整声明依赖（install_requires）
-pip install "scipy>=1.4.1" librosa "soundfile>=0.12.1" numpy "PyYAML>=5.1.2" tqdm requests \
-    "omegaconf>=2.0" "hydra-core>=1.3.2" modelscope huggingface_hub safetensors transformers \
-    tiktoken sentencepiece "kaldiio>=2.17.0" jieba jamo jaconv umap_learn "editdistance>=0.5.2" \
-    torch_complex tensorboardX oss2
+import torch
+import torch_npu
 
-# 部分模型运行时还会用到（按需）
-pip install kaldi-native-fbank zhconv tgt praat-parselmouth onnxruntime
+if not torch.npu.is_available():
+    raise SystemExit("NPU unavailable. Check the driver, CANN and torch_npu.")
 
-# 安装后自检
-pip check
+pins = [f"{name}=={version(name)}" for name in ("torch", "torch-npu")]
+for name in ("torchaudio", "torchvision"):
+    try:
+        pins.append(f"{name}=={version(name)}")
+    except PackageNotFoundError:
+        pass
+Path(sys.argv[1]).write_text("\n".join(pins) + "\n", encoding="utf-8")
+print(*pins, sep="\n")
+PY
+python -m pip install --dry-run -c "${npu_dir:?}/constraints.txt" funasr
 ```
 
-其中 `hydra-core`、`modelscope`、`huggingface_hub`、`safetensors`、`transformers`、`tiktoken`
-等在常见 NPU 基础镜像中通常已预装，是否缺项以 `pip check` 为准；
-预装镜像可运行不代表清单本身完整，补包时仍应对照上面的声明依赖全集。
+先看预览结果。若解析冲突或计划替换已有的 PyTorch 组件，请停止并核对当前解释器、镜像源和版本配对。
+如果 FunASR 已满足要求且没有待安装的包，可以跳过安装，直接运行下方自检。
 
-注意：在某个已配好环境 dry-run 中曾解析出 7 个缺失包（jaconv、jamo、oss2、
-aliyun-python-sdk-core、aliyun-python-sdk-kms、crcmod、pycryptodome），
-那只是该环境与镜像预装的当次差集，不是所有环境通用的依赖表；
-其中 oss2 会带入 aliyun-python-sdk-*、crcmod、pycryptodome 等传递依赖。
+### 安装和自检
 
-## 2. 设备指定
+在同一个终端中使用相同的约束。pip 会根据所选发行包的元数据解析依赖，无需照抄旧版本的依赖列表。
+如果目标模型支持无 torchaudio 的特征提取且镜像缺少对应的 wheel，可在预览和安装命令中都将
+`funasr` 换成 `"funasr[knf]"`，由该扩展安装 `kaldi-native-fbank`。
 
-```python
-import torch_npu  # 必须先导入，注册 npu 设备
+```bash
+python -m pip install -c "${npu_dir:?}/constraints.txt" funasr
+python -m pip check
+python - <<'PY'
+from importlib.metadata import requires, version
+import torch
+import torch_npu
 from funasr import AutoModel
 
+print("FunASR", version("funasr"), "torch", version("torch"), "torch_npu", version("torch-npu"))
+if not torch.npu.is_available():
+    raise SystemExit("NPU unavailable after installation")
+print("NPU available")
+print(*requires("funasr"), sep="\n")
+PY
+```
+
+核对安装前后的版本，确认 `pip check` 通过且输出 `NPU available`。最后一段列出实际安装包的
+依赖声明，带 `extra` 条件的依赖只在启用对应扩展时生效。`pip check` 不能验证驱动、算子或模型精度。
+如果镜像制作流程使用 `--no-deps`，也要依据这个版本的元数据检查依赖，并实际导入所需模型。
+
+## 2. 指定设备
+
+将 `FUNASR_MODEL_DIR` 设为已有的本地模型目录。下面检查模型参数所在设备，避免把回退到 CPU 的运行误认为 NPU 验证。
+
+```python
+import os
+import torch
+import torch_npu
+from funasr import AutoModel
+
+if not torch.npu.is_available():
+    raise SystemExit("NPU unavailable")
+
 model = AutoModel(
-    model=<模型路径>,
+    model=os.environ["FUNASR_MODEL_DIR"],
     device="npu:0",
     disable_update=True,
     disable_log=True,
     disable_pbar=True,
 )
+print("Model device", next(model.model.parameters()).device)
 ```
 
 ## 3. CAM++（说话人模型）已知问题与等价规避

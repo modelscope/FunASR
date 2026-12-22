@@ -282,6 +282,9 @@ def test_search_starting_pages_have_examples_in_both_languages(output):
                 assert query and query == query.strip().lower() and query not in starts
                 starts[query] = row['url']
         assert starts['funasr'] == prefix + '/docs/quickstart.html'
+        for term in ('ascend', 'ascend npu', '昇腾', '昇腾 npu', 'torch_npu'):
+            assert starts[term] == prefix + '/docs/installation.html'
+        assert 'npu' not in starts
         assert starts['fun-asr-nano'] == prefix + '/docs/native-transformers.html'
         subtitles = prefix + '/blog/generate-subtitles-srt-vtt-from-audio-video.html'
         for model in ('nano', 'fun-asr-nano'):

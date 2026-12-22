@@ -1,6 +1,6 @@
 # Python SDK: AutoModel
 
-> **Only need native Fun-ASR-Nano transcription?** Start with [Transformers 5.17.0](./transformers_native.md). It loads the separate `-hf` checkpoint without the FunASR toolkit. This page covers the `funasr.AutoModel` toolkit path; do not mix dependencies, parameters or output contracts.
+> **Only need native Fun-ASR-Nano transcription?** Start with [Transformers 5.17.0 or later](./transformers_native.md). It loads the separate `-hf` checkpoint without the FunASR toolkit. This page covers the `funasr.AutoModel` toolkit path; do not mix dependencies, parameters or output contracts.
 
 [简体中文](python_api_zh.md) | [Installation](installation/installation.md) | [Model selection](model_selection.md)
 
