@@ -21,3 +21,17 @@ def test_ctc_empty_axes_and_nonzero_blank():
 
     no_frames = ctc_forced_align(torch.zeros(2, 0, 3), empty, lengths, lengths)
     assert no_frames.shape == (2, 0)
+
+
+def test_ctc_padded_batch_matches_cropped_utterances():
+    # An extra blank frame can change the best end state of the shorter item.
+    emissions = torch.tensor([[[0.0, 8.0], [8.0, 0.0]]]).repeat(3, 1, 1)
+    targets = torch.ones((3, 1), dtype=torch.int32)
+    batch = ctc_forced_align(emissions, targets, torch.tensor([1, 2, 0]), torch.tensor(1))
+    assert batch.dtype == targets.dtype
+    assert batch.tolist() == [[1, 0], [1, 0], [0, 0]]
+    for i, length in enumerate((1, 2)):
+        single = ctc_forced_align(
+            emissions[i : i + 1, :length], targets[i : i + 1], torch.tensor(length), torch.tensor([1])
+        )
+        assert torch.equal(batch[i, :length], single[0])

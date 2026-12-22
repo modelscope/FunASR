@@ -60,16 +60,23 @@ def ctc_forced_align(
             (best_score[:, 2:], best_score[:, 1:-1], torch.where(diff_labels, best_score[:, :-2], neg_inf))
         )
         prev_max_value, prev_max_idx = prev.max(dim=0)
-        best_score[:, padding_num:] = log_probs[:, t].gather(-1, gather_targets) + prev_max_value
+        # Preserve each item's scores at its last real frame.
+        updated = log_probs[:, t].gather(-1, gather_targets) + prev_max_value
+        best_score[:, padding_num:] = torch.where(
+            (t < input_lengths).unsqueeze(-1), updated, best_score[:, padding_num:]
+        )
         backpointers[:, t, padding_num:] = prev_max_idx
     l1l2 = best_score.gather(
         -1, torch.stack((padding_num + target_lengths * 2 - 1, padding_num + target_lengths * 2), dim=-1)
     )
     path = torch.zeros((batch_size, input_time_size), device=best_score.device, dtype=torch.long)
-    path[bsz_indices, input_lengths - 1] = padding_num + target_lengths * 2 - 1 + l1l2.argmax(dim=-1)
+    end_states = padding_num + target_lengths * 2 - 1 + l1l2.argmax(dim=-1)
+    # State zero maps to blank. A zero-length item has no terminal frame.
+    last = (input_lengths - 1).clamp_min(0)
+    path[bsz_indices, last] = torch.where(input_lengths > 0, end_states, 0)
     for t in range(input_time_size - 1, 0, -1):
         target_indices = path[:, t]
         prev_max_idx = backpointers[bsz_indices, t, target_indices]
-        path[:, t - 1] += target_indices - prev_max_idx
+        path[:, t - 1] = torch.where(t < input_lengths, target_indices - prev_max_idx, path[:, t - 1])
     alignments = _t_a_r_g_e_t_s_.gather(dim=-1, index=(path - padding_num).clamp(min=0))
     return alignments
