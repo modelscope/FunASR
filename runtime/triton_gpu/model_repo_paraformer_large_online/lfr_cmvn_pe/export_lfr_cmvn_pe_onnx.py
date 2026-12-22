@@ -73,24 +73,20 @@ class LFR_CMVN_PE(torch.nn.Module):
 
 def load_cmvn(cmvn_file):
     with open(cmvn_file, "r", encoding="utf-8") as f:
-        lines = f.readlines()
+        lines = [line.split() for line in f if line.strip()]
 
     means_list = []
     vars_list = []
-    for i in range(len(lines)):
-        line_item = lines[i].split()
-        if line_item[0] == "<AddShift>":
-            line_item = lines[i + 1].split()
-            if line_item[0] == "<LearnRateCoef>":
-                add_shift_line = line_item[3 : (len(line_item) - 1)]
-                means_list = list(add_shift_line)
-                continue
-        elif line_item[0] == "<Rescale>":
-            line_item = lines[i + 1].split()
-            if line_item[0] == "<LearnRateCoef>":
-                rescale_line = line_item[3 : (len(line_item) - 1)]
-                vars_list = list(rescale_line)
-                continue
+    for tag, values in zip(lines, lines[1:]):
+        if values[0] != "<LearnRateCoef>":
+            continue
+        if tag[0] == "<AddShift>":
+            means_list = values[3:-1]
+        elif tag[0] == "<Rescale>":
+            vars_list = values[3:-1]
+
+    if not means_list or not vars_list:
+        raise ValueError(f"No <AddShift>/<Rescale> statistics found in cmvn file: {cmvn_file}")
 
     means = np.array(means_list).astype(np.float32)
     vars = np.array(vars_list).astype(np.float32)
