@@ -99,6 +99,11 @@ def test_jev_cpu_example_validates_before_download_and_links_to_gpu_and_training
     page = BeautifulSoup((output / prefix / 'deploy/qwen-audio-jev.html').read_text(), 'html.parser')
     commands = '\n'.join(node.get_text() for node in page.select('.command-block pre code'))
     assert re.search(r'qwen_audio_jev-[\w.-]+\.whl#sha256=[a-f0-9]{64}', commands)
+    create, pytorch, sdk = [node.get_text() for node in page.select('.command-block pre code')[:3]]
+    assert '-m venv' in create and 'torch torchaudio' in pytorch
+    assert 'qwen-audio-jev @ ' in sdk and 'transformers>=' in sdk
+    assert 'qwen-audio-jev[hf]' not in sdk and 'pip check' in sdk
+    assert '==' not in commands and 'torchaudio' not in sdk
     assert 'examples/audios/choice.wav' in commands
     validate = commands.index('qwen-audio-jev --validate-only --input examples/choice.json')
     download = commands.index('hf download FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny')

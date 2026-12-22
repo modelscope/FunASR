@@ -214,14 +214,15 @@
         "AutoModelVLLM"
       ],
       "tested": {
-        "funasr": "Qwen-Audio-Jev SDK 0.6.1 · FunASR AutoModel",
+        "funasr": "Qwen-Audio-Jev SDK 0.6.2 · FunASR AutoModel",
         "runtime": "Jev-Tiny · CPU · Python 3.12 · PyTorch 2.10.0 · macOS arm64",
-        "verified": "2026-12-20"
+        "verified": "2026-12-22"
       },
       "commands": {
         "install": [
           "python3.12 -m venv .venv\nsource .venv/bin/activate",
-          "python -m pip install torch==2.10.0+cpu torchaudio==2.10.0+cpu \\\n  --extra-index-url https://download.pytorch.org/whl/cpu\npython -m pip install 'qwen-audio-jev[hf] @ https://github.com/QwenAudio/Qwen-Audio-Jev/releases/download/sdk-v0.6.1/qwen_audio_jev-0.6.1-py3-none-any.whl#sha256=68d9025948720d0dfd96570200264b3cfc913070750c8d5085ee7a27eb8e16f6'\npython -m pip check"
+          "python -m pip install torch torchaudio \\\n  --index-url https://download.pytorch.org/whl/cpu",
+          "python -m pip install 'qwen-audio-jev @ https://github.com/QwenAudio/Qwen-Audio-Jev/releases/download/sdk-v0.6.2/qwen_audio_jev-0.6.2-py3-none-any.whl#sha256=9d25d506fe7908625874f03825abaeb84d0d48fb85340d61c30c902779503d3a' \\\n  'transformers>=5.3.0' numpy safetensors accelerate soundfile \\\n  imageio-ffmpeg regex tqdm einops packaging psutil\npython -m pip check"
         ],
         "launch": [
           "sample=https://raw.githubusercontent.com/QwenAudio/Qwen-Audio-Jev/b29dc0dc1175e23081a33db5d705192eaaba24f3/examples\nmkdir -p examples/audios\ncurl -fsSL \"$sample/choice.json\" -o examples/choice.json\ncurl -fsSL \"$sample/audios/choice.wav\" -o examples/audios/choice.wav\nqwen-audio-jev --validate-only --input examples/choice.json"
@@ -235,8 +236,8 @@
       },
       "evidence": [
         {
-          "label": "Qwen-Audio-Jev · SDK 0.6.1",
-          "url": "https://github.com/QwenAudio/Qwen-Audio-Jev/releases/tag/sdk-v0.6.1"
+          "label": "Qwen-Audio-Jev · SDK 0.6.2",
+          "url": "https://github.com/QwenAudio/Qwen-Audio-Jev/releases/tag/sdk-v0.6.2"
         },
         {
           "label": "Jev-Tiny · Hugging Face",
