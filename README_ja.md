@@ -5,15 +5,16 @@
 </p>
 
 <p align="center">
-  <strong>オフライン、ストリーミング、エッジ展開に対応する産業グレードの音声認識ツールキット。</strong><br>
-  <em>ASR · VAD · 句読点 · 話者パイプライン · 感情/音声イベントモデル · OpenAI互換配信</em>
+  <strong>オフライン処理、ストリーミング、エッジ環境に対応するオープンソースの音声認識ツールキット。</strong><br>
+  <em>ASR · VAD · 句読点 · 話者パイプライン · 感情/音声イベントモデル · OpenAI互換配信</em><br>
+  <a href="https://www.funasr.com/en/models.html#try-online"><strong>ブラウザで3つのモデルを試す（英語）</strong></a> · 文字起こし・感情認識・楽器の分類
 </p>
 
 <p align="center">
   <a href="https://pypi.org/project/funasr/"><img src="https://img.shields.io/pypi/v/funasr" alt="PyPI"></a>
   <a href="https://github.com/modelscope/FunASR"><img src="https://img.shields.io/github/stars/modelscope/FunASR?style=social" alt="Stars"></a>
   <a href="https://pypi.org/project/funasr/"><img src="https://img.shields.io/pypi/dm/funasr" alt="Downloads"></a>
-  <a href="https://modelscope.github.io/FunASR/"><img src="https://img.shields.io/badge/ドキュメント-オンライン-blue" alt="Docs"></a>
+  <a href="https://www.funasr.com/en/docs/"><img src="https://img.shields.io/badge/ドキュメント-オンライン-blue" alt="Docs"></a>
 </p>
 
 <p align="center">
@@ -208,7 +209,7 @@ CPU/エッジで Python なしのオフライン ASR が必要な場合は、lla
 
 Windows GPU では、[runtime-llamacpp-v0.2.6](https://github.com/modelscope/FunASR/releases/tag/runtime-llamacpp-v0.2.6) の `windows-x64-vulkan`、`windows-x64-cuda` または `windows-x64-cuda-blackwell` パッケージを選択してください。RTX 50 / Blackwell (`sm_120`) には専用の `windows-x64-cuda-blackwell` パッケージがあります。CI のアーカイブ検証は実機での Blackwell 推論を保証しません。詳細は [llama.cpp 配布ガイド](https://www.funasr.com/en/deploy/llama-cpp.html) を参照してください。
 
-[Colab quickstart →](./examples/colab/README_ja.md) · [OpenAI API example →](./examples/openai_api/README_ja.md) · [Client recipes →](./examples/openai_api/CLIENTS.md) · [Workflow recipes →](./examples/openai_api/WORKFLOWS.md) · [Postman collection →](./examples/openai_api/POSTMAN.md) · [OpenAPI spec →](./examples/openai_api/OPENAPI.md) · [Security guide →](./examples/openai_api/SECURITY.md) · [Deployment matrix →](./docs/deployment_matrix_ja.md) · [デプロイドキュメント →](./runtime/readme.md) · [Agent連携 →](https://modelscope.github.io/FunASR/agent.html)
+[Colab quickstart →](./examples/colab/README_ja.md) · [OpenAI API example →](./examples/openai_api/README_ja.md) · [Client recipes →](./examples/openai_api/CLIENTS.md) · [Workflow recipes →](./examples/openai_api/WORKFLOWS.md) · [Postman collection →](./examples/openai_api/POSTMAN.md) · [OpenAPI spec →](./examples/openai_api/OPENAPI.md) · [Security guide →](./examples/openai_api/SECURITY.md) · [Deployment matrix →](./docs/deployment_matrix_ja.md) · [デプロイドキュメント →](./runtime/readme.md) · [Agent連携 →](https://www.funasr.com/en/docs/agent-integration.html)
 
 ---
 
@@ -216,7 +217,7 @@ Windows GPU では、[runtime-llamacpp-v0.2.6](https://github.com/modelscope/Fun
 
 |  |  |
 |---|---|
-| 📖 [ドキュメント](https://modelscope.github.io/FunASR/) | 🐛 [Issues](https://github.com/modelscope/FunASR/issues) |
+| 📖 [ドキュメント](https://www.funasr.com/en/docs/) | 🐛 [Issues](https://github.com/modelscope/FunASR/issues) |
 | 💬 [Discussions](https://github.com/modelscope/FunASR/discussions) | 🤗 [HuggingFace](https://huggingface.co/funasr) |
 
 ## ライセンス

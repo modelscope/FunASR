@@ -265,3 +265,15 @@ def test_arabic_news_starts_with_arabic_text_for_auto_direction():
     first = next(line for line in news.splitlines() if line.startswith("- "))
     directions = (unicodedata.bidirectional(c) for c in render(first).get_text())
     assert next(d for d in directions if d in {"L", "R", "AL"}) == "AL"
+
+
+@pytest.mark.parametrize("name", [*LANGUAGES, "README_ar.md"])
+def test_online_examples_and_docs_use_the_readme_language(name):
+    prefix = "" if name == "README_zh.md" else "en/"
+    site = f"https://www.funasr.com/{prefix}"
+    intro = render(read(name).split("## ", 1)[0])
+    demo, = intro.find_all("a", href=site + "models.html#try-online")
+    assert demo.get_text(strip=True)
+    assert intro.find("a", href=site)
+    badge = intro.find("img", alt="Docs")
+    assert badge.find_parent("a")["href"] == site + "docs/"

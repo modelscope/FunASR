@@ -7,8 +7,9 @@
 <div dir="rtl">
 
 <p align="center">
-  <strong>مجموعة أدوات صناعية للتعرف على الكلام، تدعم النشر في الوضع غير المتدفق (offline)، والبث المتدفق (streaming)، والأجهزة الطرفية (edge).</strong><br>
-  <em>ASR · VAD · علامات الترقيم · خطوط معالجة المتحدثين · نماذج المشاعر والأحداث الصوتية · خدمة متوافقة مع OpenAI</em>
+  <strong>مجموعة أدوات مفتوحة المصدر للتعرّف على الكلام دون اتصال أو أثناء البث أو على الأجهزة الطرفية.</strong><br>
+  <em>ASR · VAD · علامات الترقيم · خطوط معالجة المتحدثين · نماذج المشاعر والأحداث الصوتية · خدمة متوافقة مع OpenAI</em><br>
+  <a href="https://www.funasr.com/en/models.html#try-online"><strong>جرّب ثلاثة نماذج في المتصفح (بالإنجليزية)</strong></a> · تحويل الكلام إلى نص والتعرّف على المشاعر وتصنيف الآلات الموسيقية.
 </p>
 
 </div>
@@ -17,7 +18,7 @@
   <a href="https://pypi.org/project/funasr/"><img src="https://img.shields.io/pypi/v/funasr" alt="PyPI"></a>
   <a href="https://github.com/modelscope/FunASR"><img src="https://img.shields.io/github/stars/modelscope/FunASR?style=social" alt="Stars"></a>
   <a href="https://pypi.org/project/funasr/"><img src="https://img.shields.io/pypi/dm/funasr" alt="Downloads"></a>
-  <a href="https://modelscope.github.io/FunASR/"><img src="https://img.shields.io/badge/docs-online-blue" alt="Docs"></a>
+  <a href="https://www.funasr.com/en/docs/"><img src="https://img.shields.io/badge/docs-online-blue" alt="Docs"></a>
   <a href="https://mcptoplist.com/server/io.github.modelscope%2Ffunasr-mcp"><img src="https://mcptoplist.com/badge/io.github.modelscope%2Ffunasr-mcp.svg" alt="MCP Toplist"></a>
 </p>
 
@@ -28,7 +29,7 @@
 <div dir="rtl">
 
 <p align="center">
-  <a href="#quick-start">البدء السريع</a> · <a href="./docs/model_selection.md">اختيار النموذج</a> · <a href="#model-zoo">النماذج</a> · <a href="./docs/deployment_matrix.md">مصفوفة النشر</a> · <a href="https://www.funasr.com/">مركز النشر</a> · <a href="https://www.funasr.com/en/docs/">الوثائق</a> · <a href="#benchmark">قياس الأداء</a> · <a href="./CONTRIBUTING.md">المساهمة</a>
+  <a href="#quick-start">البدء السريع</a> · <a href="./docs/model_selection.md">اختيار النموذج</a> · <a href="#model-zoo">النماذج</a> · <a href="./docs/deployment_matrix.md">مصفوفة النشر</a> · <a href="https://www.funasr.com/en/">مركز النشر</a> · <a href="https://www.funasr.com/en/docs/">الوثائق</a> · <a href="#benchmark">قياس الأداء</a> · <a href="./CONTRIBUTING.md">المساهمة</a>
 </p>
 
 </div>
@@ -436,7 +437,7 @@ CUDA Toolkit منفصل. يتحقق CI من المعمارية وحدود الح
 
 **الملفات التنفيذية الجاهزة:** [الإصدارات](https://github.com/modelscope/FunASR/releases) · [v0.2.6](https://github.com/modelscope/FunASR/releases/tag/runtime-llamacpp-v0.2.6) · [أرشيف Linux Vulkan](https://github.com/modelscope/FunASR/releases/download/runtime-llamacpp-v0.2.6/funasr-llamacpp-linux-x64-vulkan.tar.gz) · [ملف Windows Vulkan المضغوط](https://github.com/modelscope/FunASR/releases/download/runtime-llamacpp-v0.2.6/funasr-llamacpp-windows-x64-vulkan.zip) · [ملف Windows CUDA المضغوط](https://github.com/modelscope/FunASR/releases/download/runtime-llamacpp-v0.2.6/funasr-llamacpp-windows-x64-cuda.zip) · [ملف Windows Blackwell CUDA المضغوط](https://github.com/modelscope/FunASR/releases/download/runtime-llamacpp-v0.2.6/funasr-llamacpp-windows-x64-cuda-blackwell.zip) · **التنزيل والبدء السريع:** [funasr.com/deploy/llama-cpp](https://www.funasr.com/en/deploy/llama-cpp.html) · **نماذج GGUF:** [Hugging Face](https://huggingface.co/FunAudioLLM) · **الوثائق وقياسات الأداء:** [runtime/llama.cpp/](./runtime/llama.cpp/)
 
-[مثال OpenAI API ←](./examples/openai_api/) · [عرض Gradio التجريبي ←](./examples/openai_api/GRADIO.md) · [وصفات العملاء ←](./examples/openai_api/CLIENTS.md) · [وصفات JavaScript/TypeScript ←](./examples/openai_api/JAVASCRIPT.md) · [قالب Kubernetes ←](./examples/openai_api/kubernetes/) · [وصفات سير العمل ←](./examples/openai_api/WORKFLOWS.md) · [مجموعة Postman ←](./examples/openai_api/POSTMAN.md) · [مواصفة OpenAPI ←](./examples/openai_api/OPENAPI.md) · [دليل الأمان ←](./examples/openai_api/SECURITY.md) · [مصفوفة النشر ←](./docs/deployment_matrix.md) · [وثائق النشر ←](./runtime/readme.md) · [التكامل مع الوكلاء ←](https://modelscope.github.io/FunASR/agent.html)
+[مثال OpenAI API ←](./examples/openai_api/) · [عرض Gradio التجريبي ←](./examples/openai_api/GRADIO.md) · [وصفات العملاء ←](./examples/openai_api/CLIENTS.md) · [وصفات JavaScript/TypeScript ←](./examples/openai_api/JAVASCRIPT.md) · [قالب Kubernetes ←](./examples/openai_api/kubernetes/) · [وصفات سير العمل ←](./examples/openai_api/WORKFLOWS.md) · [مجموعة Postman ←](./examples/openai_api/POSTMAN.md) · [مواصفة OpenAPI ←](./examples/openai_api/OPENAPI.md) · [دليل الأمان ←](./examples/openai_api/SECURITY.md) · [مصفوفة النشر ←](./docs/deployment_matrix.md) · [وثائق النشر ←](./runtime/readme.md) · [التكامل مع الوكلاء ←](https://www.funasr.com/en/docs/agent-integration.html)
 
 ---
 
@@ -463,9 +464,9 @@ CUDA Toolkit منفصل. يتحقق CI من المعمارية وحدود الح
 
 |  |  |
 |---|---|
-| 📖 [الوثائق](https://modelscope.github.io/FunASR/) | 🐛 [المشكلات (Issues)](https://github.com/modelscope/FunASR/issues) |
+| 📖 [الوثائق](https://www.funasr.com/en/docs/) | 🐛 [المشكلات (Issues)](https://github.com/modelscope/FunASR/issues) |
 | 💬 [النقاشات](https://github.com/modelscope/FunASR/discussions) | 🤗 [HuggingFace](https://huggingface.co/funasr) |
-| 🤝 [المساهمة](./CONTRIBUTING.md) | 🌐 [funasr.com](https://www.funasr.com) |
+| 🤝 [المساهمة](./CONTRIBUTING.md) | 🌐 [funasr.com](https://www.funasr.com/en/) |
 | 🗺️ [أدوار المستودعات وخارطة الطريق](./docs/repository_roles.md) | 📈 [خطة النمو](./docs/community_growth_20k.md) |
 | 🧩 [مشاريع المجتمع](./docs/community_projects.md) | 💡 [معرض حالات الاستخدام](./docs/use_case_showcase.md) |
 

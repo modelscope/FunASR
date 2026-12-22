@@ -56,6 +56,12 @@ def test_pypi_description_survives_sdist_to_wheel(tmp_path):
     assert html is not None, "Install the Markdown extra of readme-renderer"
     links = Links()
     links.feed(html)
+    demo = "https://www.funasr.com/en/models.html#try-online"
+    assert demo in links.urls
+    for package in (sdist, whl):
+        urls = dict(value.split(", ", 1) for value in package.get_all("Project-URL"))
+        assert urls["Try online"] == demo
+        assert urls["Documentation"] == "https://www.funasr.com/en/docs/"
     base = f"https://github.com/modelscope/FunASR/blob/v{version}/"
     assert base + "examples/qwen_audio_jev/README.md" in links.urls
     assert base + "examples/qwen_audio_jev/README_zh.md" in links.urls
