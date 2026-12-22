@@ -134,6 +134,21 @@ class ScoringCoverageTest(unittest.TestCase):
         self.assertIn("duration", result.stderr)
         self.assertIn("RTF", result.stderr)
 
+    def test_invalid_optional_timing_does_not_change_other_scores(self):
+        for duration, runtime in (
+            (None, "1"), ("unknown", "1"), ("NaN", "1"), ("inf", "1"),
+            (4, "nan"), (4, "inf"), (4, "-0.1"),
+        ):
+            with self.subTest(duration=duration, runtime=runtime):
+                refs = [
+                    {"id": "a", "ref": "甲", "duration": "2"},
+                    {"id": "b", "ref": "乙", "duration": duration},
+                ]
+                result = self.score(refs, {"a": "甲", "b": ""}, timing=f"a 0.5\nb {runtime}\n", isolated=True)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(result.stdout.strip(), "files=2  micro-CER=50.00%  RTF=0.2500 (4.0x real-time)")
+                self.assertIn("RTF excludes 1", result.stderr)
+
     def test_empty_list_has_no_score(self):
         result = self.score([], {})
         self.assertNotEqual(result.returncode, 0)

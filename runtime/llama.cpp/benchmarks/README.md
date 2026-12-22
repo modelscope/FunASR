@@ -15,6 +15,9 @@ python compute_cer.py --refs testset.json --hyp_dir <hyps>/ [--time_file <times>
 Run the scorer with Python 3.9 or later. It uses only the standard library.
 Each entry in the UTF-8 JSON array has a `ref` string and an `id` or `key`.
 Use the same stem in the transcript filename and the optional timing file.
+RTF uses pairs with a finite, positive audio duration and a finite, nonnegative
+compute time. An invalid pair is excluded from both sums. Its transcript still
+counts toward micro-CER.
 
 | Reference | Transcript | Timing line |
 | --- | --- | --- |
