@@ -45,10 +45,13 @@ def test_catalogue_and_pages_export_own_both_native_guides():
 
 
 @pytest.mark.parametrize("suffix", ["", "_zh"])
-def test_native_guide_pins_format_runtime_and_audio_dependency(suffix):
+def test_native_guide_pins_weights_and_reuses_compatible_packages(suffix):
     text = guide(suffix)
-    for expected in (MODEL, REVISION, HEAD, "torchaudio==2.10.0+cpu",
-                     "torch==2.10.0+cpu", "transformers==5.17.0", "2026-09-09",
+    install = text.split("```bash", 1)[1].split("```", 1)[0]
+    assert "==" not in install and "--upgrade" not in install
+    assert 'python -m pip install "transformers>=5.17.0" numpy librosa soundfile' in install
+    assert "https://download.pytorch.org/whl/cpu torch torchaudio" in install
+    for expected in (MODEL, REVISION, HEAD, "2026-09-09",
                      "vllm", "GGUF", "46180"):
         assert expected in text
     assert "huggingface/transformers/archive/" not in text
@@ -102,7 +105,7 @@ def test_cuda_route_is_explicit_bounded_and_reaches_canonical_recipe(suffix):
                      "2.11.0+cu128", "2026-09-10", "requirements-gpu.txt"):
         assert expected in text
     assert "https://github.com/QwenAudio/Fun-ASR/tree/main/examples/transformers#cuda-an-isolated-tested-recipe" in text
-    assert "torch==2.10.0+cpu" in text
+    assert "https://download.pytorch.org/whl/cpu torch torchaudio" in text
 
 
 def test_hf_catalogue_and_sphinx_reach_native_model():
