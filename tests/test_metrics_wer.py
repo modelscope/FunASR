@@ -1,4 +1,6 @@
 import importlib.util
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -204,3 +206,58 @@ def test_compute_wer_ignores_blank_lines(tmp_path, relative_path, blank_in):
     output = report.read_text(encoding="utf-8")
     assert "%WER 0.0 [ 0 / 1, 0 ins, 0 del, 0 sub ]" in output
     assert "Scored 2 sentences, 0 not present in hyp." in output
+
+
+@pytest.mark.parametrize(
+    ("ocr", "empty_group"),
+    [("u1 甲", None), ("u1", "B-WER"), ("u1 甲乙", "U-WER")],
+)
+def test_lcbnet_summary_without_baseline(tmp_path, ocr, empty_group):
+    scorer = Path(__file__).resolve().parents[1] / (
+        "examples/industrial_data_pretraining/lcbnet/compute_wer_details.py"
+    )
+    reference = tmp_path / "reference text"
+    reference.write_text("u1 甲乙\n", encoding="utf-8")
+    hints = tmp_path / "hints"
+    hints.write_text(ocr + "\n", encoding="utf-8")
+    hypothesis = tmp_path / "hyp"
+    hypothesis.write_text("u1 甲丙\n", encoding="utf-8")
+
+    def report(verbosity, name):
+        return subprocess.run(
+            [
+                sys.executable,
+                "-X",
+                "utf8",
+                str(scorer),
+                "--ref",
+                str(reference),
+                "--ref_ocr",
+                str(hints),
+                "--rec_name",
+                name,
+                "--rec_file",
+                str(hypothesis),
+                "--verbose",
+                str(verbosity),
+            ],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            check=True,
+        ).stdout
+
+    summary = report(0, "base")
+    assert "base Overall -> 50.00 %" in summary
+    assert "WER: error_rate=50.0000, ref_words=2, subs=1" in summary
+    assert "hotword: tp:" in summary
+    assert "utt:" not in summary and "lab:" not in summary and "ocr:" not in summary
+    if empty_group:
+        assert f"{empty_group}: error_rate=N/A, ref_words=0" in summary
+
+    detailed = report(1, "hot")
+    assert "utt: u1" in detailed and "WER(hot): 50.00 %" in detailed
+    assert "helps" not in detailed and "hurts" not in detailed
+    assert detailed.split("hot Overall ->", 1)[1].strip() == summary.split(
+        "base Overall ->", 1
+    )[1].strip()
