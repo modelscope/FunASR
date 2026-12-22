@@ -141,31 +141,22 @@ file-transcription request, a local MCP tool, desktop recording, or a local
 subtitle pipeline. These paths do not share every model, option, or result field.
 For direct in-process inference, use the <a href="https://www.funasr.com/en/docs/python-api.html">Python SDK</a>.</p>
 <span data-legacy-doc-anchor="http-server" id="server"></span><h2 id="http-server">HTTP server</h2>
-<p>The following source-based starting point includes the example scripts used
-later on this page. The commands use a POSIX shell. Use a new checkout and virtual environment; installing the
-PyPI package alone does not install these repository examples.</p>
-<pre id="code-0"><code class="language-bash">git clone https://github.com/modelscope/FunASR.git FunASR-agent
-cd FunASR-agent
-git checkout --detach e19029adca384a06a2f60bd8c18cb98f1a0499aa
-python3.11 -m venv .venv
-source .venv/bin/activate
-python -m pip install -e .
-python -m pip install fastapi uvicorn python-multipart
+<p><strong>Terminal 1 · Install the HTTP server.</strong> Start in an empty directory in a POSIX shell.
+The PyPI package includes <code>funasr-server</code>. If PyTorch and torchaudio already work together in your
+environment, start at the <code>pip install funasr</code> line.
+For CUDA, choose matching builds from the <a href="https://www.funasr.com/en/docs/installation.html">installation guide</a>.</p>
+<pre id="code-0"><code class="language-bash">python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install torch torchaudio
+python -m pip install funasr fastapi uvicorn python-multipart
 python -m pip check
 </code></pre>
-<p>This pins the source, not all dependencies or model weights. Use the
-<a href="https://www.funasr.com/en/docs/installation.html">installation guide</a> to prepare the selected
-CPU/GPU environment, record resolved package/model versions, and validate a
-real request. <code>pip check</code> alone is not a CUDA, audio-decoder, or clean-install test.</p>
-<p>From that environment, run <strong>one</strong> of these commands. The CPU recipe selects
-SenseVoice explicitly; the CUDA alternative needs a working GPU environment.
-Keep this terminal running and use another prepared terminal for clients.</p>
+<p>Start SenseVoice on CPU. The first run downloads the recognizer and voice activity
+detector. Keep this terminal running until you finish testing the client.</p>
 <pre id="code-1"><code class="language-bash">funasr-server --host 127.0.0.1 --device cpu --model sensevoice --port 8000
-# Alternative: stop the CPU server before using the same port.
-funasr-server --host 127.0.0.1 --device cuda --model sensevoice --port 8000
 </code></pre>
-<pre id="code-2"><code class="language-bash">curl -fsS http://localhost:8000/health
-curl -fsS http://localhost:8000/v1/models
+<p><strong>Optional CUDA launch.</strong> Stop the CPU process in terminal 1 before reusing its port.</p>
+<pre id="code-2"><code class="language-bash">funasr-server --host 127.0.0.1 --device cuda --model sensevoice --port 8000
 </code></pre>
 <p>Use <code>/v1/audio/transcriptions</code> for uploaded files, <code>/openapi.json</code> for the running
 service schema, and <code>/docs</code> for its Swagger UI. This service <code>/docs</code> is not the
@@ -188,13 +179,31 @@ or assume every client exposes all of its output.</p>
 network access, add TLS, authentication, upload limits and rate limits according
 to the <a href="https://www.funasr.com/en/docs/security.html">security guide</a>. CORS is not authentication.</p>
 <span data-legacy-doc-anchor="sdk-and-curl" id="sdk"></span><h2 id="sdk-and-curl">SDK and curl</h2>
-<p>Install the separate OpenAI HTTP client in the client environment:</p>
-<pre id="code-3"><code class="language-bash">python -m pip install openai
+<p><strong>Terminal 2 · Transcribe a sample.</strong> In the same directory, check the server
+and download a public Mandarin recording as <code>sample.wav</code>. The download replaces a file
+of that name. The final request sends the audio to the local service.</p>
+<pre id="code-3"><code class="language-bash">curl -fsS http://127.0.0.1:8000/health
+curl -fsS http://127.0.0.1:8000/v1/models
 </code></pre>
-<pre id="code-4"><code class="language-python">from openai import OpenAI
+<pre id="code-4"><code class="language-bash">curl -fsSL https://isv-data.oss-cn-hangzhou.aliyuncs.com/ics/MaaS/ASR/test_audio/asr_example_zh.wav -o sample.wav &amp;&amp; \
+curl -fsS http://127.0.0.1:8000/v1/audio/transcriptions \
+  -F file=@sample.wav \
+  -F model=sensevoice \
+  -F response_format=verbose_json
+</code></pre>
+<p>The <code>text</code> field should read <code>欢迎大家来体验达摩院推出的语音识别模型</code> or similar.
+Punctuation may vary. Keep <code>model=sensevoice</code> in the request even when the server preloads SenseVoice.
+To transcribe your own file, change <code>@sample.wav</code> in the final curl command and run only that request.</p>
+<p>Use the activation commands below only if you created <code>.venv</code>. Otherwise, activate your own environment in each terminal.</p>
+<p>In terminal 2, activate the same environment and install the OpenAI client.
+Use the <code>sample.wav</code> downloaded above for the same request in Python.</p>
+<pre id="code-5"><code class="language-bash">. .venv/bin/activate
+python -m pip install openai
+</code></pre>
+<pre id="code-6"><code class="language-python">from openai import OpenAI
 
-client = OpenAI(base_url="http://localhost:8000/v1", api_key="local-development")
-with open("meeting.wav", "rb") as audio:
+client = OpenAI(base_url="http://127.0.0.1:8000/v1", api_key="local-development")
+with open("sample.wav", "rb") as audio:
     result = client.audio.transcriptions.create(
         model="sensevoice",
         file=audio,
@@ -203,11 +212,6 @@ with open("meeting.wav", "rb") as audio:
 print(result.text)
 for segment in getattr(result, "segments", []):
     print(segment)
-</code></pre>
-<pre id="code-5"><code class="language-bash">curl -fsS http://localhost:8000/v1/audio/transcriptions \
-  -F file=@audio.wav \
-  -F model=sensevoice \
-  -F response_format=verbose_json
 </code></pre>
 <p><code>verbose_json</code> chooses a format; it does not enable diarization, recover rich
 tags, or guarantee word alignment. The example server copies available
@@ -238,18 +242,26 @@ client result contract above instead of assuming the workflow field table fits
 both server implementations. These recipes are not proof that every framework version has
 been integrated or that untrusted download URLs are safe.</p>
 <span data-legacy-doc-anchor="mcp-server" id="mcp"></span><h2 id="mcp-server">MCP server</h2>
-<p>From the prepared repository root and environment:</p>
-<pre id="code-6"><code class="language-bash">python examples/mcp_server/funasr_mcp.py
+<p><strong>Repository scripts only.</strong> The MCP, desktop input and subtitle examples below need
+a checkout. From the directory containing <code>.venv</code>, fetch the current examples once and
+record the revision. If you already have the repository, activate your environment
+and open its root instead. Run the script from that root.</p>
+<pre id="code-7"><code class="language-bash">. .venv/bin/activate
+git clone --depth 1 https://github.com/modelscope/FunASR.git FunASR-agent
+cd FunASR-agent
+git rev-parse HEAD
+</code></pre>
+<pre id="code-8"><code class="language-bash">python examples/mcp_server/funasr_mcp.py
 </code></pre>
 <p>Prepare PyTorch and a compatible audio-feature backend using the installation
 guide before attempting transcription. Installing the toolkit or completing an
 MCP handshake alone does not verify model execution; this script does not need
 a separate MCP SDK package. An MCP client launches it over stdio, not HTTP.
 Configure absolute paths to the prepared Python environment and checkout:</p>
-<pre id="code-7"><code class="language-json">{
+<pre id="code-9"><code class="language-json">{
   "mcpServers": {
     "funasr": {
-      "command": "/path/to/FunASR-agent/.venv/bin/python",
+      "command": "/path/to/.venv/bin/python",
       "args": ["/path/to/FunASR-agent/examples/mcp_server/funasr_mcp.py"],
       "env": {
         "FUNASR_DEVICE": "cpu",
@@ -273,8 +285,8 @@ client configuration and filesystem mounts. Control which files the assistant
 and server can access; a local tool is not a filesystem authorization boundary.</p>
 <span data-legacy-doc-anchor="desktop-voice-input" id="voice"></span><h2 id="desktop-voice-input">Desktop voice input</h2>
 <p>With the HTTP server already running, use a second terminal in the prepared checkout:</p>
-<pre id="code-8"><code class="language-bash">python -m pip install sounddevice numpy pyperclip openai pynput
-python examples/voice_input/funasr_input.py --server http://localhost:8000/v1 --model sensevoice
+<pre id="code-10"><code class="language-bash">python -m pip install sounddevice numpy pyperclip openai pynput
+python examples/voice_input/funasr_input.py --server http://127.0.0.1:8000/v1 --model sensevoice
 </code></pre>
 <p>The script toggles recording, uploads WAV audio to the HTTP service, and copies
 the transcript for pasting. Microphone permissions and audio-device support are
@@ -358,7 +370,7 @@ the server receives <code>POST /v1/audio/transcriptions</code>.</p>
 <a href="https://github.com/QwenAudio/SenseVoice">SenseVoice</a>. For a browser client, stop the
 earlier server and restart it with the exact origin of your trusted AIRI page.
 Replace <code>http://localhost:5173</code> with its scheme, host and port, without a path or trailing slash.</p>
-<pre id="code-9"><code class="language-bash">funasr-server --host 127.0.0.1 --port 8000 --device cpu --model sensevoice \
+<pre id="code-11"><code class="language-bash">funasr-server --host 127.0.0.1 --port 8000 --device cpu --model sensevoice \
   --cors-origin http://localhost:5173
 </code></pre>
 <ol>
@@ -377,7 +389,7 @@ If curl works but the browser fails, compare the page origin with <code>--cors-o
 <p>For recorded clips, run Hermes Agent and the CPU server above on the same machine.
 First check that the curl example returns text. Merge these fields into the active
 Hermes profile's <code>config.yaml</code>. Keep other settings under <code>stt</code> and <code>voice</code>.</p>
-<pre id="code-10"><code class="language-yaml">stt:
+<pre id="code-12"><code class="language-yaml">stt:
   enabled: true
   provider: openai
   streaming: false
@@ -402,7 +414,7 @@ Local transcription only covers the audio step. Hermes may send the resulting te
 <span data-legacy-doc-anchor="subtitle-generation" id="subtitle"></span><h2 id="subtitle-generation">Subtitle generation</h2>
 <p>This is a local <code>AutoModel</code> pipeline, not an HTTP or MCP client. From the prepared
 checkout, with local input files and a suitable inference environment:</p>
-<pre id="code-11"><code class="language-bash">python examples/subtitle/generate_subtitle.py video.mp4
+<pre id="code-13"><code class="language-bash">python examples/subtitle/generate_subtitle.py video.mp4
 python examples/subtitle/generate_subtitle.py meeting.wav --spk
 python examples/subtitle/generate_subtitle.py podcast.mp3 --format vtt
 python examples/subtitle/generate_subtitle.py audio.wav --device cpu

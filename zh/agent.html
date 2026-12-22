@@ -140,29 +140,20 @@
 这些路径的模型、选项和输出字段并不完全相同。直接在进程内推理请使用
 <a href="https://www.funasr.com/docs/python-api.html">Python SDK</a>。</p>
 <span data-legacy-doc-anchor="http-服务" id="server"></span><h2 id="http-服务">HTTP 服务</h2>
-<p>以下源码安装起点包含本页后续用到的示例脚本，命令使用 POSIX shell。
-使用新目录和虚拟环境；仅安装
-PyPI 包不会安装这些仓库示例。</p>
-<pre id="code-0"><code class="language-bash">git clone https://github.com/modelscope/FunASR.git FunASR-agent
-cd FunASR-agent
-git checkout --detach e19029adca384a06a2f60bd8c18cb98f1a0499aa
-python3.11 -m venv .venv
-source .venv/bin/activate
-python -m pip install -e .
-python -m pip install fastapi uvicorn python-multipart
+<p><strong>终端 1 · 安装 HTTP 服务。</strong> 在空目录中打开 POSIX shell。PyPI 包自带 <code>funasr-server</code>。
+如果当前环境已经有能配合使用的 PyTorch 和 torchaudio，直接从 <code>pip install funasr</code> 所在行开始。
+使用 CUDA 时，请先按<a href="https://www.funasr.com/docs/installation.html">安装指南</a>选择匹配的安装包。</p>
+<pre id="code-0"><code class="language-bash">python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install torch torchaudio
+python -m pip install funasr fastapi uvicorn python-multipart
 python -m pip check
 </code></pre>
-<p>这只固定源码，不会锁定所有依赖和模型权重。按照<a href="https://www.funasr.com/docs/installation.html">安装指南</a>
-准备 CPU/GPU 环境，记录实际依赖版本和模型版本，再验证真实请求。
-<code>pip check</code> 不能代替 CUDA、音频解码或全新环境安装测试。</p>
-<p>在该环境中选择以下<strong>一条</strong>命令运行。CPU 示例显式选择 SenseVoice；CUDA 方案需要
-可用的 GPU 环境。保持服务终端运行，在另一个已准备好的终端执行客户端命令。</p>
+<p>在 CPU 上启动 SenseVoice。首次运行会下载识别模型和语音活动检测模型。测试客户端期间请保持该终端运行。</p>
 <pre id="code-1"><code class="language-bash">funasr-server --host 127.0.0.1 --device cpu --model sensevoice --port 8000
-# 备选：使用相同端口前先停止 CPU 服务。
-funasr-server --host 127.0.0.1 --device cuda --model sensevoice --port 8000
 </code></pre>
-<pre id="code-2"><code class="language-bash">curl -fsS http://localhost:8000/health
-curl -fsS http://localhost:8000/v1/models
+<p><strong>可选的 CUDA 启动方式。</strong> 先在终端 1 停止 CPU 服务，再使用同一端口。</p>
+<pre id="code-2"><code class="language-bash">funasr-server --host 127.0.0.1 --device cuda --model sensevoice --port 8000
 </code></pre>
 <p>上传文件使用 <code>/v1/audio/transcriptions</code>，运行中服务的 schema 位于 <code>/openapi.json</code>，
 Swagger UI 位于 <code>/docs</code>。这个服务的 <code>/docs</code> 不是 FunASR 官网文档目录。
@@ -182,13 +173,29 @@ Nano 与 MLT-Nano 的语种和时间戳能力应按<a href="model-selection.html
 <a href="https://www.funasr.com/docs/security.html">安全指南</a> 配置 TLS、鉴权、上传大小及速率限制。
 CORS 不是身份认证。</p>
 <span data-legacy-doc-anchor="sdk-与-curl" id="sdk"></span><h2 id="sdk-与-curl">SDK 与 curl</h2>
-<p>在客户端环境单独安装 OpenAI HTTP 客户端：</p>
-<pre id="code-3"><code class="language-bash">python -m pip install openai
+<p><strong>终端 2 · 验证实际转写。</strong> 在同一目录检查服务，下载一段公开的普通话录音为 <code>sample.wav</code>。
+下载会覆盖同名文件。最后一条请求把录音发给本机服务。</p>
+<pre id="code-3"><code class="language-bash">curl -fsS http://127.0.0.1:8000/health
+curl -fsS http://127.0.0.1:8000/v1/models
 </code></pre>
-<pre id="code-4"><code class="language-python">from openai import OpenAI
+<pre id="code-4"><code class="language-bash">curl -fsSL https://isv-data.oss-cn-hangzhou.aliyuncs.com/ics/MaaS/ASR/test_audio/asr_example_zh.wav -o sample.wav &amp;&amp; \
+curl -fsS http://127.0.0.1:8000/v1/audio/transcriptions \
+  -F file=@sample.wav \
+  -F model=sensevoice \
+  -F response_format=verbose_json
+</code></pre>
+<p>响应里的 <code>text</code> 应与 <code>欢迎大家来体验达摩院推出的语音识别模型</code> 接近，标点可能略有差异。
+即使启动时已加载 SenseVoice，请求中也要指定 <code>model=sensevoice</code>。转写自己的文件时，
+将最后一条 curl 命令中的 <code>@sample.wav</code> 换成实际文件路径，只执行该请求。</p>
+<p>如果使用已有环境，在每个终端激活自己的环境，跳过下文的 <code>. .venv/bin/activate</code>。</p>
+<p>在终端 2 激活同一个环境，安装 OpenAI 客户端，用刚才的 <code>sample.wav</code> 发送相同的 Python 请求。</p>
+<pre id="code-5"><code class="language-bash">. .venv/bin/activate
+python -m pip install openai
+</code></pre>
+<pre id="code-6"><code class="language-python">from openai import OpenAI
 
-client = OpenAI(base_url="http://localhost:8000/v1", api_key="local-development")
-with open("meeting.wav", "rb") as audio:
+client = OpenAI(base_url="http://127.0.0.1:8000/v1", api_key="local-development")
+with open("sample.wav", "rb") as audio:
     result = client.audio.transcriptions.create(
         model="sensevoice",
         file=audio,
@@ -197,11 +204,6 @@ with open("meeting.wav", "rb") as audio:
 print(result.text)
 for segment in getattr(result, "segments", []):
     print(segment)
-</code></pre>
-<pre id="code-5"><code class="language-bash">curl -fsS http://localhost:8000/v1/audio/transcriptions \
-  -F file=@audio.wav \
-  -F model=sensevoice \
-  -F response_format=verbose_json
 </code></pre>
 <p><code>verbose_json</code> 只选择格式，不会开启说话人分离、恢复富标签或保证词级对齐。
 示例服务把已有 <code>sentence_info</code> 转为 segments，没有时返回空列表；打包服务可能生成
@@ -227,17 +229,24 @@ for segment in getattr(result, "segments", []):
 这些示例不代表所有框架版本均已完成
 集成验证，也不代表任意不可信下载 URL 都是安全的。</p>
 <span data-legacy-doc-anchor="mcp-服务" id="mcp"></span><h2 id="mcp-服务">MCP 服务</h2>
-<p>在已准备好的仓库根目录和环境中运行：</p>
-<pre id="code-6"><code class="language-bash">python examples/mcp_server/funasr_mcp.py
+<p><strong>仅运行仓库脚本时需要。</strong> 下文的 MCP、桌面语音输入和字幕示例需要仓库代码。
+在包含 <code>.venv</code> 的目录下载一次当前示例，记录提交号。如果已有源码，激活环境后直接进入仓库根目录即可。
+从仓库根目录运行脚本。</p>
+<pre id="code-7"><code class="language-bash">. .venv/bin/activate
+git clone --depth 1 https://github.com/modelscope/FunASR.git FunASR-agent
+cd FunASR-agent
+git rev-parse HEAD
+</code></pre>
+<pre id="code-8"><code class="language-bash">python examples/mcp_server/funasr_mcp.py
 </code></pre>
 <p>执行转写前，应按安装指南准备 PyTorch 和兼容的音频特征后端。
 安装工具包或完成 MCP 握手，都不等于模型执行已通过验证；此脚本不需要额外安装 MCP SDK。
 MCP 客户端通过 stdio 启动此脚本，它不是 HTTP 监听服务。
 配置时使用已准备好的 Python 环境与仓库绝对路径：</p>
-<pre id="code-7"><code class="language-json">{
+<pre id="code-9"><code class="language-json">{
   "mcpServers": {
     "funasr": {
-      "command": "/path/to/FunASR-agent/.venv/bin/python",
+      "command": "/path/to/.venv/bin/python",
       "args": ["/path/to/FunASR-agent/examples/mcp_server/funasr_mcp.py"],
       "env": {
         "FUNASR_DEVICE": "cpu",
@@ -258,8 +267,8 @@ MCP 客户端通过 stdio 启动此脚本，它不是 HTTP 监听服务。
 控制助手及服务端可访问的文件；本地工具本身不是文件系统权限隔离机制。</p>
 <span data-legacy-doc-anchor="桌面语音输入" id="voice"></span><h2 id="桌面语音输入">桌面语音输入</h2>
 <p>保持 HTTP 服务运行，在已准备好的仓库内打开另一个终端：</p>
-<pre id="code-8"><code class="language-bash">python -m pip install sounddevice numpy pyperclip openai pynput
-python examples/voice_input/funasr_input.py --server http://localhost:8000/v1 --model sensevoice
+<pre id="code-10"><code class="language-bash">python -m pip install sounddevice numpy pyperclip openai pynput
+python examples/voice_input/funasr_input.py --server http://127.0.0.1:8000/v1 --model sensevoice
 </code></pre>
 <p>脚本切换录音状态，将 WAV 上传至 HTTP 服务，再复制转写结果供粘贴。
 需要麦克风权限和音频设备支持；macOS 还可能需要辅助功能权限，Linux 自动粘贴使用
@@ -328,7 +337,7 @@ python examples/voice_input/funasr_input.py --server http://localhost:8000/v1 --
 <h3 id="airi-接入本地-sensevoice">AIRI 接入本地 SenseVoice</h3>
 <p>在运行 <a href="https://github.com/QwenAudio/SenseVoice">SenseVoice</a> 的电脑上使用 AIRI 的 <strong>OpenAI Compatible</strong> 转写服务。
 使用浏览器时，先停止前面的服务，再按下面的命令重启。把 <code>http://localhost:5173</code> 换成可信的 AIRI 页面实际使用的协议、主机和端口，不带路径和末尾斜杠。</p>
-<pre id="code-9"><code class="language-bash">funasr-server --host 127.0.0.1 --port 8000 --device cpu --model sensevoice \
+<pre id="code-11"><code class="language-bash">funasr-server --host 127.0.0.1 --port 8000 --device cpu --model sensevoice \
   --cors-origin http://localhost:5173
 </code></pre>
 <ol>
@@ -344,7 +353,7 @@ python examples/voice_input/funasr_input.py --server http://localhost:8000/v1 --
 <h3 id="hermes-agent-使用本地-sensevoice">Hermes Agent 使用本地 SenseVoice</h3>
 <p>在同一台电脑上运行 Hermes Agent 和前面的 CPU 服务。先用上面的 curl 示例确认能返回文字，
 再将下面的字段合并到当前 Hermes 配置目录的 <code>config.yaml</code> 中，保留 <code>stt</code> 和 <code>voice</code> 下的其他设置。</p>
-<pre id="code-10"><code class="language-yaml">stt:
+<pre id="code-12"><code class="language-yaml">stt:
   enabled: true
   provider: openai
   streaming: false
@@ -368,7 +377,7 @@ voice:
 <span data-legacy-doc-anchor="字幕生成" id="subtitle"></span><h2 id="字幕生成">字幕生成</h2>
 <p>这是本地 <code>AutoModel</code> 流水线，不是 HTTP 或 MCP 客户端。
 在已准备好的仓库中，使用本地输入文件及适合的推理环境：</p>
-<pre id="code-11"><code class="language-bash">python examples/subtitle/generate_subtitle.py video.mp4
+<pre id="code-13"><code class="language-bash">python examples/subtitle/generate_subtitle.py video.mp4
 python examples/subtitle/generate_subtitle.py meeting.wav --spk
 python examples/subtitle/generate_subtitle.py podcast.mp3 --format vtt
 python examples/subtitle/generate_subtitle.py audio.wav --device cpu
