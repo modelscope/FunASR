@@ -151,8 +151,8 @@ class Calculator:
 
     def calculate(self, lab, rec):
         # Initialization
-        lab.insert(0, "")
-        rec.insert(0, "")
+        lab = ["", *lab]
+        rec = ["", *rec]
         while len(self.space) < len(lab):
             self.space.append([])
         for row in self.space:
@@ -222,9 +222,9 @@ class Calculator:
                     self.data[lab[i]]["cor"] = self.data[lab[i]]["cor"] + 1
                     result["all"] = result["all"] + 1
                     result["cor"] = result["cor"] + 1
-                result["lab"].insert(0, lab[i])
-                result["rec"].insert(0, rec[j])
-                result["code"].insert(0, Code.match)
+                result["lab"].append(lab[i])
+                result["rec"].append(rec[j])
+                result["code"].append(Code.match)
                 i = i - 1
                 j = j - 1
             elif self.space[i][j]["error"] == "sub":  # substitution
@@ -233,9 +233,9 @@ class Calculator:
                     self.data[lab[i]]["sub"] = self.data[lab[i]]["sub"] + 1
                     result["all"] = result["all"] + 1
                     result["sub"] = result["sub"] + 1
-                result["lab"].insert(0, lab[i])
-                result["rec"].insert(0, rec[j])
-                result["code"].insert(0, Code.substitution)
+                result["lab"].append(lab[i])
+                result["rec"].append(rec[j])
+                result["code"].append(Code.substitution)
                 i = i - 1
                 j = j - 1
             elif self.space[i][j]["error"] == "del":  # deletion
@@ -244,17 +244,17 @@ class Calculator:
                     self.data[lab[i]]["del"] = self.data[lab[i]]["del"] + 1
                     result["all"] = result["all"] + 1
                     result["del"] = result["del"] + 1
-                result["lab"].insert(0, lab[i])
-                result["rec"].insert(0, "")
-                result["code"].insert(0, Code.deletion)
+                result["lab"].append(lab[i])
+                result["rec"].append("")
+                result["code"].append(Code.deletion)
                 i = i - 1
             elif self.space[i][j]["error"] == "ins":  # insertion
                 if len(rec[j]) > 0:
                     self.data[rec[j]]["ins"] = self.data[rec[j]]["ins"] + 1
                     result["ins"] = result["ins"] + 1
-                result["lab"].insert(0, "")
-                result["rec"].insert(0, rec[j])
-                result["code"].insert(0, Code.insertion)
+                result["lab"].append("")
+                result["rec"].append(rec[j])
+                result["code"].append(Code.insertion)
                 j = j - 1
             elif self.space[i][j]["error"] == "non":  # starting point
                 break
@@ -264,6 +264,9 @@ class Calculator:
                         i=i, j=j, error=self.space[i][j]["error"]
                     )
                 )
+        # Traceback visits the final token first. Reverse once per output list.
+        for key in ("lab", "rec", "code"):
+            result[key].reverse()
         return result
 
     def overall(self):
@@ -484,7 +487,7 @@ def main(args):
                         default_clusters[default_cluster_name][word] = 1
                     default_words[word] = default_cluster_name
 
-            result = calculators_dict[rec_name].calculate(lab.copy(), rec.copy())
+            result = calculators_dict[rec_name].calculate(lab, rec)
             if verbose:
                 if result["all"] != 0:
                     wer = (

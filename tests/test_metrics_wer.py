@@ -26,6 +26,26 @@ def _load_helper(relative_path):
     return module
 
 
+def test_lcbnet_alignment_preserves_tokens_and_tie_order():
+    helper = _load_helper("examples/industrial_data_pretraining/lcbnet/compute_wer_details.py")
+    calculator = helper.Calculator()
+    code = helper.Code
+
+    ref = ["a", "b"]
+    hyp = ["b", "a"]
+    result = calculator.calculate(ref, hyp)
+    assert result["lab"] == ["", "a", "b"]
+    assert result["rec"] == ["b", "a", ""]
+    assert result["code"] == [code.insertion, code.match, code.deletion]
+    assert ref == ["a", "b"]
+    assert hyp == ["b", "a"]
+
+    biased = calculator.calculate(ref, ["<BIAS>a", "x"])
+    assert biased["rec"] == ["<BIAS>a", "x"]
+    assert biased["code"] == [code.match, code.substitution]
+    assert calculator.overall() == {"all": 4, "cor": 2, "sub": 1, "ins": 1, "del": 1}
+
+
 @pytest.mark.parametrize("relative_path", DUPLICATE_WER_HELPERS)
 def test_duplicate_wer_helpers_handle_inputs_at_the_int16_boundary(relative_path):
     helper = _load_helper(relative_path)
