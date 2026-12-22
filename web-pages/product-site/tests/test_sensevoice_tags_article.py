@@ -40,6 +40,10 @@ def test_raw_prediction_and_display_are_separate(root, prefix):
     assert article.select_one(f'a[href*="/{SOURCE}/benchmarks/ser/README.md"]')
     assert article.select_one('a[href*="/issues/212"]')
     assert article.select_one('a[data-installation-guide]')
+    setup = article.select_one('[data-editorial="environment"]')
+    assert "python -m pip install funasr" in [node.get_text() for node in setup.select("code")]
+    assert "==" not in setup.get_text()
+    assert "python -m pip check" in setup.get_text()
     assert "PyTorch" in article.select_one('[data-editorial="environment"]').get_text()
     assert "ban_emo_unk" in article.get_text()
     assert not any(text in article.get_text() for text in ["15×", "15x", "56 out of 60", "56 段被正确"])
@@ -48,7 +52,7 @@ def test_raw_prediction_and_display_are_separate(root, prefix):
     assert soup.select_one('link[rel="canonical"]')["href"] == f"https://www.funasr.com/{prefix}blog/{SLUG}.html"
     metadata = json.loads(soup.select_one('script[type="application/ld+json"]').get_text())
     assert metadata["datePublished"] == "2026-06-19"
-    assert metadata["dateModified"] == "2026-09-10"
+    assert metadata["dateModified"] == "2026-12-22"
     assert metadata["headline"] == article.h1.get_text()
     image = article.select_one("figure img")
     assert image is not None and image.get("alt")

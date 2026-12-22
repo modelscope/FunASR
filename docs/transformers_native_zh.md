@@ -128,6 +128,10 @@ token ID 转成浮点数；输出记录实际设备与精度。测试中出现�
 服务、队列、流式协议、字级时间戳或说话人身份。该原生导出不包含 CTC 时间戳
 分支。基础 Nano 支持中、英、日及中文方言、口音；**31 语言 MLT 是独立 checkpoint**。
 
+需要给短录音配字幕时，请按 [Nano 本地字幕指南](https://github.com/QwenAudio/Fun-ASR/blob/main/examples/README.md#local-subtitles)
+使用带 CTC 权重的原始 `Fun-ASR-Nano-2512` 和 Fun-ASR 源码，在 CPU 上导出
+SRT、WebVTT 或带时间的 JSON。请勿将本页的 `-hf` 权重用于这条路径。
+
 需要转写、匿名说话人和片段时间戳时，查看第三方 OpenMOSS
 [MOSS 指南](./moss_transcribe_diarize_zh.md)；其他任务见
 [Model Zoo](../model_zoo/readme_zh.md)。GPU dtype、attention 后端、显存、

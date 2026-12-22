@@ -42,6 +42,10 @@ def test_reader_sees_candidate_boundaries_and_one_next_step(root, prefix):
     assert len(article.select("h2")) <= 4
     assert "ct-punc" in article.select_one('[data-editorial="environment"]').get_text()
     assert article.select_one('a[data-installation-guide]')
+    setup = article.select_one('[data-editorial="environment"]')
+    assert "python -m pip install funasr" in [node.get_text() for node in setup.select("code")]
+    assert "==" not in setup.get_text()
+    assert "python -m pip check" in setup.get_text()
     boundary = article.select_one('[data-editorial="timing-boundary"]').get_text().lower()
     assert ("timestamps" if prefix else "时间戳") in boundary
     assert article.select_one('[data-editorial="native-boundary"] a')["href"] == f"/{prefix}docs/native-transformers.html"
@@ -55,7 +59,7 @@ def test_reader_sees_candidate_boundaries_and_one_next_step(root, prefix):
     ])
     metadata = json.loads(soup.select_one('script[type="application/ld+json"]').get_text())
     assert metadata["datePublished"] == "2026-06-23"
-    assert metadata["dateModified"] == "2026-09-10"
+    assert metadata["dateModified"] == "2026-12-22"
     assert metadata["headline"] == article.h1.get_text()
     assert soup.select_one('link[rel="canonical"]')["href"] == f"https://www.funasr.com/{prefix}blog/{SLUG}.html"
 

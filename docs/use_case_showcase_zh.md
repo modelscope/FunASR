@@ -16,6 +16,7 @@ FunASR 不只是一个离线转写命令。这个页面把常见的评测、部�
 | 选择部署路径 | [部署选型表](./deployment_matrix_zh.md) | 对比 Python API、OpenAI API、Docker Compose、Kubernetes、WebSocket、vLLM、MCP、批处理、字幕和 Triton。 |
 | 部署流式 ASR | [Runtime 服务文档](../runtime/readme_cn.md) | 面向实时字幕、客服、会议等低延迟场景。 |
 | 加速 LLM-based ASR | [vLLM 指南](./vllm_guide.md) | 为 Fun-ASR-Nano 使用 tensor parallel 解码和流式服务能力。 |
+| 给短录音配字幕 | [Fun-ASR Nano 本地字幕](https://github.com/QwenAudio/Fun-ASR/blob/main/examples/README.md#local-subtitles) | 在 CPU 上直接导出 SRT、WebVTT 或带时间的 JSON，再用 [Jev-Tiny](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/docs/transcript-review.md) 按音质挑选复听片段。 |
 | 生成字幕 | [字幕示例](../examples/subtitle/) | 将长音频或视频转成字幕文件。 |
 | 批量处理录音 | [批处理示例](../examples/batch_asr_improved.py) | 为录音归档、会议纪要、数据集处理搭建可重复流水线。 |
 
