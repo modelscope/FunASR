@@ -133,9 +133,8 @@ class Fsmn_vad:
                         segments[beg_idx] += segments_part[0]
 
             except ONNXRuntimeError:
-                # logging.warning(traceback.format_exc())
-                logging.warning("input wav is silence or noise")
-                segments = ""
+                logging.warning("ONNX VAD inference failed for input index %d", beg_idx)
+                segments[beg_idx] = []
 
         return segments
 

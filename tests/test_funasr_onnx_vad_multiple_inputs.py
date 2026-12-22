@@ -13,6 +13,7 @@ if importlib.util.find_spec("funasr_onnx") is None:
 
 import soundfile
 from funasr_onnx.utils.frontend import WavFrontend
+from funasr_onnx.utils.utils import ONNXRuntimeError
 from funasr_onnx.vad_bin import Fsmn_vad
 
 # frontend_conf of funasr/models/fsmn_vad_streaming/template.yaml
@@ -163,6 +164,24 @@ class FsmnVadMultipleInputsTest(unittest.TestCase):
                             model.infer.call_count, sum(name != "short" for name in names)
                         )
                         self.assertEqual(len({id(segments) for segments in result}), len(result))
+
+    def test_inference_error_keeps_other_results_in_input_order(self):
+        names = ["a", "b", "a"]
+        for failed_index in range(len(names)):
+            with self.subTest(failed_index=failed_index):
+                model = make_model()
+                indices = iter(range(len(names)))
+
+                def infer(inputs):
+                    if next(indices) == failed_index:
+                        raise ONNXRuntimeError("failed inference")
+                    return fake_infer(inputs)
+
+                model.infer = infer
+                result = model([self.wav[name] for name in names])
+                expected = [SEGMENTS[name] for name in names]
+                expected[failed_index] = []
+                self.assertEqual(result, expected)
 
     def test_extract_feat_with_empty_frames(self):
         for lfr_m, lfr_n in ((1, 1), (5, 1), (3, 2)):
