@@ -78,7 +78,7 @@ def main():
     if args.non_lang_syms is not None:
         with codecs.open(args.non_lang_syms, "r", encoding="utf-8") as f:
             nls = [x.rstrip() for x in f.readlines()]
-            rs = [re.compile(re.escape(x)) for x in nls]
+            rs = [re.compile(re.escape(x)) for x in nls if x]
 
     if args.text:
         f = codecs.open(args.text, encoding="utf-8")
