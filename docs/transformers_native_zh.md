@@ -12,18 +12,17 @@
 
 ## 先得到第一条转写
 
-使用独立环境。下面是已验证的 Linux x86-64、Python 3.12 **CPU** 安装路径，
-不要直接升级已有的 FunASR 或 vLLM 服务环境。torch 与 torchaudio 必须匹配，
-因为原生特征提取器使用 `torchaudio.compliance.kaldi.fbank`。
+已有匹配的 torch 和 torchaudio 时，跳过下面的环境创建和 CPU 安装步骤，
+直接从安装 Transformers 的命令开始。满足要求的包会保留。原生特征提取器使用
+`torchaudio.compliance.kaldi.fbank`，因此请保持 torch 和 torchaudio 的版本与硬件后端一致。
+
+新建 Linux x86-64 **CPU** 环境可用以下命令。请将它与线上 FunASR 或 vLLM 服务隔离。
 
 ```bash
 python3.12 -m venv .venv-funasr-native
 . .venv-funasr-native/bin/activate
-python -m pip install --index-url https://download.pytorch.org/whl/cpu \
-  'torch==2.10.0+cpu' 'torchaudio==2.10.0+cpu'
-python -m pip install 'transformers==5.17.0' 'numpy==1.26.4' \
-  'librosa==0.11.0' 'soundfile==0.13.1' \
-  'huggingface-hub==1.30.0' 'tokenizers==0.23.2'
+python -m pip install --index-url https://download.pytorch.org/whl/cpu torch torchaudio
+python -m pip install "transformers>=5.17.0" numpy librosa soundfile
 python -m pip check
 ```
 

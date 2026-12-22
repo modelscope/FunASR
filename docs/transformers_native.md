@@ -13,19 +13,19 @@ checkpoint-provided Python code is needed.
 
 ## Get your first transcript
 
-Start in an isolated environment. This reproducible installation is for Linux
-x86-64, Python 3.12 and **CPU**; do not upgrade an existing vLLM or FunASR service
-environment in place. Torch and torchaudio must match because the native
-feature extractor uses `torchaudio.compliance.kaldi.fbank`.
+Already have matching torch and torchaudio builds? Skip environment creation
+and the CPU wheel step. Start with the Transformers command to keep compatible
+packages. The native feature extractor uses `torchaudio.compliance.kaldi.fbank`,
+so match the PyTorch release and hardware backend for both packages.
+
+For a fresh Linux x86-64 **CPU** environment, run the full block. Keep this
+environment separate from production FunASR or vLLM services.
 
 ```bash
 python3.12 -m venv .venv-funasr-native
 . .venv-funasr-native/bin/activate
-python -m pip install --index-url https://download.pytorch.org/whl/cpu \
-  'torch==2.10.0+cpu' 'torchaudio==2.10.0+cpu'
-python -m pip install 'transformers==5.17.0' 'numpy==1.26.4' \
-  'librosa==0.11.0' 'soundfile==0.13.1' \
-  'huggingface-hub==1.30.0' 'tokenizers==0.23.2'
+python -m pip install --index-url https://download.pytorch.org/whl/cpu torch torchaudio
+python -m pip install "transformers>=5.17.0" numpy librosa soundfile
 python -m pip check
 ```
 
