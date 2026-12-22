@@ -385,10 +385,14 @@ def test_llama_cpp_contract_tracks_v026_release_assets(valid_registry):
     ) for item in entry['downloads'])
     assert any('actions/runs/33290555297' in item['url'] for item in entry['evidence'])
     assert any('pull/3570' in item['url'] for item in entry['evidence'])
-    assert any(
-        'download-funasr-model.sh sensevoice ./funasr-gguf f16' in command
-        for command in entry['commands']['install']
-    )
+    install = entry['commands']['install']
+    assert not any('download-funasr-model.sh' in command for command in install)
+    assert 'mkdir -p funasr-llamacpp/funasr-gguf' in install
+    for filename in ('sensevoice-small-f16.gguf', 'fsmn-vad.gguf'):
+        path = f'funasr-llamacpp/funasr-gguf/{filename}'
+        command, = [cmd for cmd in install if f'/{filename} -o {path}' in cmd]
+        assert command.startswith('curl -fL https://')
+        assert f'  {path}" | sha256sum -c -' in command
     assert 'sensevoice-small-f16.gguf' in entry['commands']['launch'][0]
     assert 'Blackwell' in entry['translations']['en']['primary_limitation']
     assert 'cuBLAS' in entry['translations']['en']['primary_limitation']

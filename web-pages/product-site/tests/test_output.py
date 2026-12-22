@@ -921,3 +921,30 @@ def test_try_online_routes_to_matching_demos_and_source(built_site, prefix):
     assert 'en.mp3' in demos[1].get_text()
     minimum = '5.17.0 or later' if prefix else '5.17.0 或更高版本'
     assert minimum in models.select_one('[data-native-transformers]').get_text()
+
+
+@pytest.mark.parametrize('prefix', ('', 'en/'))
+def test_gguf_quickstarts_are_self_contained(built_site, prefix):
+    page = read_soup(built_site / prefix / 'llama-cpp.html')
+    deploy = read_soup(built_site / prefix / 'deploy/llama-cpp.html')
+    host = 'huggingface.co' if prefix else 'modelscope.cn'
+    for key, executable, weights in (
+        ('sensevoice', 'sensevoice', ['sensevoice-small-q8.gguf']),
+        ('paraformer', 'paraformer', ['paraformer-q8.gguf']),
+        ('nano', 'cli', ['funasr-encoder-f16.gguf', 'qwen3-0.6b-q4km.gguf']),
+    ):
+        assert deploy.select_one(f'a[href="/{prefix}llama-cpp.html#{key}-cpu"]')
+        assert page.select_one(f'h2#{key}-cpu')
+        *downloads, run = page.select_one(f'#{key}-example').get_text().splitlines()
+        assert [line.split(' -o ')[1] for line in downloads] == [
+            *weights, 'fsmn-vad.gguf', 'sample.wav'
+        ]
+        assert all(line.startswith(f'curl -fL https://{host}/') for line in downloads[:-1])
+        encoder = f' --enc {weights[0]}' if key == 'nano' else ''
+        assert run == (
+            f'./llama-funasr-{executable}{encoder} -m {weights[-1]} '
+            '--vad fsmn-vad.gguf -a sample.wav'
+        )
+        assert page.select_one(f'#{key}-srt').get_text().splitlines() == [
+            f'{run} --srt > {key}.srt', f'cat {key}.srt'
+        ]

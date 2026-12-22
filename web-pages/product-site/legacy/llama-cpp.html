@@ -30,7 +30,7 @@ a{color:var(--primary);text-decoration:none}a:hover{text-decoration:underline}
 .nav-btn{padding:7px 16px;background:var(--primary);color:#fff;border-radius:7px;font-size:0.83rem;font-weight:600}
 article{padding:120px 0 80px}
 h1{font-size:2rem;font-weight:800;line-height:1.3;margin-bottom:14px}
-h2{font-size:1.3rem;font-weight:700;margin:36px 0 14px;padding-top:16px;border-top:1px solid var(--border)}
+h2{scroll-margin-top:88px;font-size:1.3rem;font-weight:700;margin:36px 0 14px;padding-top:16px;border-top:1px solid var(--border)}
 h3{font-size:1.05rem;font-weight:700;margin:22px 0 10px}
 p{margin-bottom:14px;color:var(--text-soft)}
 ul,ol{margin:0 0 14px 22px;color:var(--text-soft)}li{margin-bottom:6px}
@@ -66,26 +66,47 @@ footer a{color:#94a3b8}
 <div class="hero"><h1>在 CPU 上运行 FunASR —— llama.cpp / GGUF 运行时</h1>
 <p class="tags">单个二进制 · 无需 Python · 无需 GPU · 量化权重 · whisper.cpp 式的端侧语音识别,中文更强</p></div>
 
-<p><strong>FunASR on llama.cpp</strong> 之于 FunASR,正如 <a href="https://github.com/ggml-org/whisper.cpp" target="_blank">whisper.cpp</a> 之于 Whisper:把 SenseVoice / Paraformer / Fun-ASR-Nano 三个模型搬到 <a href="https://github.com/ggml-org/llama.cpp" target="_blank">ggml</a> 栈上,**在没有 GPU、没有 Python 的地方也能跑**(笔记本、边缘盒子、嵌入式 C/C++ 应用),与 GPU 上的 PyTorch / vLLM 路线互补。VAD(FSMN)已内置进二进制。</p>
-
-<h2>下载预编译二进制(下载即用)</h2>
-<p>覆盖 Linux(x64/arm64)、macOS(arm64)、Windows(x64),静态自包含、无依赖。三个仓库的 Releases 都能下:</p>
+<p>选一个模型，下载适合你电脑的运行包，用同一段六秒普通话录音测试转写。只需用 curl 下载文件，转写在本地完成。</p>
+<h2>选择模型并下载运行包</h2>
+<p>在<a href="/deploy/llama-cpp.html">分平台下载页</a>选择系统和处理器，核对 SHA-256 后将 <a href="https://github.com/modelscope/FunASR/releases/tag/runtime-llamacpp-v0.2.6">FunASR 运行包</a>解压到空目录。在 Linux 或 macOS 上进入可执行文件所在目录，任选一组命令运行。每组都包含语音端点检测模型和录音。</p>
 <div class="dl-grid">
-<a class="dl-card" href="https://github.com/modelscope/FunASR/releases" target="_blank"><b>⬇ modelscope/FunASR</b><br><span style="color:var(--text-soft);font-size:0.88rem">三模型全套 runtime</span></a>
-<a class="dl-card" href="https://github.com/modelscope/FunASR/releases/tag/runtime-llamacpp-v0.2.6"><b>⬇ FunASR runtime v0.2.6</b><br><span style="color:var(--text-soft);font-size:0.88rem">选择适配 Linux、macOS 或 Windows 的 v0.2.6 运行包</span></a>
-<a class="dl-card" href="/deploy/llama-cpp.html"><b>分平台下载与校验</b><br><span style="color:var(--text-soft);font-size:0.88rem">十种运行包和 Linux F16 示例</span></a>
-<a class="dl-card" href="https://github.com/QwenAudio/SenseVoice/releases" target="_blank"><b>⬇ QwenAudio/SenseVoice</b><br><span style="color:var(--text-soft);font-size:0.88rem">多语种 + 情感/事件</span></a>
-<a class="dl-card" href="https://github.com/QwenAudio/Fun-ASR/releases" target="_blank"><b>⬇ QwenAudio/Fun-ASR</b><br><span style="color:var(--text-soft);font-size:0.88rem">Fun-ASR-Nano(LLM-ASR)</span></a>
+<a class="dl-card" href="#sensevoice-cpu"><b>SenseVoice Q8</b><br>语音识别和情感标签 · 256 MB</a>
+<a class="dl-card" href="#paraformer-cpu"><b>Paraformer Q8</b><br>普通话转写 · 239 MB</a>
+<a class="dl-card" href="#nano-cpu"><b>Fun-ASR-Nano Q4</b><br>中英日语音识别 · 955 MB</a>
 </div>
-<h2 id="sensevoice-cpu">用 CPU 转写六秒样例</h2>
-<p>在 Linux 或 macOS 上将压缩包解压到新目录，在该目录打开终端。用 curl 下载 Q8 模型、语音活动检测模型和录音，合计约 256 MB。</p>
-<pre id="sensevoice-example">curl -fL https://huggingface.co/FunAudioLLM/SenseVoiceSmall-GGUF/resolve/90c1c61912018b70ada0fcc024ea24aca62f2e63/sensevoice-small-q8.gguf -o sensevoice-small-q8.gguf
-curl -fL https://huggingface.co/FunAudioLLM/fsmn-vad-GGUF/resolve/6840bae4c5c92ee8c04faaf4db23dd0105098d7f/fsmn-vad.gguf -o fsmn-vad.gguf
+<h2 id="sensevoice-cpu">SenseVoice Q8</h2>
+<p>在最后一条命令末尾添加 <code>--keep-tags</code>，可保留语种、情感和声音事件标签。 <a href="https://modelscope.cn/models/FunAudioLLM/SenseVoiceSmall-GGUF">模型文件</a> · <a href="https://github.com/QwenAudio/SenseVoice">GitHub</a></p>
+<pre id="sensevoice-example">curl -fL https://modelscope.cn/models/FunAudioLLM/SenseVoiceSmall-GGUF/resolve/6f13884973ec2d74b57d2ffdb65f67c95614786f/sensevoice-small-q8.gguf -o sensevoice-small-q8.gguf
+curl -fL https://modelscope.cn/models/FunAudioLLM/fsmn-vad-GGUF/resolve/f04fc3013641c8d59c156e2cbf171c1ad596f74d/fsmn-vad.gguf -o fsmn-vad.gguf
 curl -fL https://raw.githubusercontent.com/QwenAudio/SenseVoice/253be9f4d23d33b515931baf7b6ea57540577c55/runtime/llama.cpp/tests/sample.wav -o sample.wav
 ./llama-funasr-sensevoice -m sensevoice-small-q8.gguf --vad fsmn-vad.gguf -a sample.wav</pre>
-<p>预期文字为<strong>我想问我在滨海新区有房。</strong>在最后一条命令末尾加 <code>--srt</code> 可生成字幕。使用 Apple 芯片 Mac 上的 v0.2.6 实测，字幕从 00:00:00,770 到 00:00:05,980。</p>
+<p>预期转写 <strong>我想问我在滨海新区有房。</strong></p>
 <p>需要麦克风实时字幕或 WebSocket 接口时，请<a href="https://github.com/QwenAudio/SenseVoice/tree/main/runtime/llama.cpp/sensevoice-server#try-live-captions-on-cpu">从源码构建 SenseVoice 实时服务</a>。指南包含浏览器演示和免麦克风验证步骤。</p>
-<p>换模型:<code>download-funasr-model.sh paraformer</code> 配 <code>llama-funasr-paraformer</code>;<code>download-funasr-model.sh nano</code> 配 <code>llama-funasr-cli</code>(Fun-ASR-Nano,中英日 + 中文方言/口音)。31 语种属于独立的 MLT-Nano checkpoint。</p>
+<h3>保存字幕</h3>
+<pre id="sensevoice-srt">./llama-funasr-sensevoice -m sensevoice-small-q8.gguf --vad fsmn-vad.gguf -a sample.wav --srt &gt; sensevoice.srt
+cat sensevoice.srt</pre>
+<h2 id="paraformer-cpu">Paraformer Q8</h2>
+<p>一个 Q8 文件包含编码器、预测器和解码器。 <a href="https://modelscope.cn/models/FunAudioLLM/Paraformer-GGUF">模型文件</a> · <a href="https://github.com/modelscope/FunASR">GitHub</a></p>
+<pre id="paraformer-example">curl -fL https://modelscope.cn/models/FunAudioLLM/Paraformer-GGUF/resolve/6231c426de8033aa6e5aeceaea63b4645afce449/paraformer-q8.gguf -o paraformer-q8.gguf
+curl -fL https://modelscope.cn/models/FunAudioLLM/fsmn-vad-GGUF/resolve/f04fc3013641c8d59c156e2cbf171c1ad596f74d/fsmn-vad.gguf -o fsmn-vad.gguf
+curl -fL https://raw.githubusercontent.com/QwenAudio/SenseVoice/253be9f4d23d33b515931baf7b6ea57540577c55/runtime/llama.cpp/tests/sample.wav -o sample.wav
+./llama-funasr-paraformer -m paraformer-q8.gguf --vad fsmn-vad.gguf -a sample.wav</pre>
+<p>预期转写 <strong>我想问我在滨海新区有房</strong></p>
+<h3>保存字幕</h3>
+<pre id="paraformer-srt">./llama-funasr-paraformer -m paraformer-q8.gguf --vad fsmn-vad.gguf -a sample.wav --srt &gt; paraformer.srt
+cat paraformer.srt</pre>
+<h2 id="nano-cpu">Fun-ASR-Nano Q4</h2>
+<p>用 <code>--enc</code> 指定编码器，用 <code>-m</code> 指定一个解码器。<a href="https://huggingface.co/FunAudioLLM/Fun-ASR-Nano-2512-GGUF">单文件 audio.cpp 版本</a>使用另一套程序。31 语种支持来自独立的 MLT-Nano 模型。 <a href="https://modelscope.cn/models/FunAudioLLM/Fun-ASR-Nano-GGUF">模型文件</a> · <a href="https://github.com/QwenAudio/Fun-ASR">GitHub</a></p>
+<pre id="nano-example">curl -fL https://modelscope.cn/models/FunAudioLLM/Fun-ASR-Nano-GGUF/resolve/51dcf4922439c10e0c2e59bc99be8a343d2fe71f/funasr-encoder-f16.gguf -o funasr-encoder-f16.gguf
+curl -fL https://modelscope.cn/models/FunAudioLLM/Fun-ASR-Nano-GGUF/resolve/51dcf4922439c10e0c2e59bc99be8a343d2fe71f/qwen3-0.6b-q4km.gguf -o qwen3-0.6b-q4km.gguf
+curl -fL https://modelscope.cn/models/FunAudioLLM/fsmn-vad-GGUF/resolve/f04fc3013641c8d59c156e2cbf171c1ad596f74d/fsmn-vad.gguf -o fsmn-vad.gguf
+curl -fL https://raw.githubusercontent.com/QwenAudio/SenseVoice/253be9f4d23d33b515931baf7b6ea57540577c55/runtime/llama.cpp/tests/sample.wav -o sample.wav
+./llama-funasr-cli --enc funasr-encoder-f16.gguf -m qwen3-0.6b-q4km.gguf --vad fsmn-vad.gguf -a sample.wav</pre>
+<p>预期转写 <strong>我想问我在滨海新区有房。</strong></p>
+<h3>保存字幕</h3>
+<pre id="nano-srt">./llama-funasr-cli --enc funasr-encoder-f16.gguf -m qwen3-0.6b-q4km.gguf --vad fsmn-vad.gguf -a sample.wav --srt &gt; nano.srt
+cat nano.srt</pre>
+<p>使用 v0.2.6 在 Apple 芯片的 Mac 上实测，三个示例均生成一条字幕，从 00:00:00,770 到 00:00:05,980。换成自己的 WAV 文件时，替换 <code>-a</code> 后的 <code>sample.wav</code>，并更换输出文件名以保留已有字幕。</p>
 
 <h2>中文语音识别基准测试</h2>
 <p>同一 184 集中文测试集,字错误率 CER(micro-avg,越低越准):</p>
