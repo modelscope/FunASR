@@ -131,6 +131,20 @@ class ParaformerOnlineShortChunkTest(unittest.TestCase):
                 model.infer.assert_called_once()
                 self.assertIsNone(model.frontend.input_cache)
 
+    def test_frontend_empty_final_does_not_reemit_left_context(self):
+        for samples in (880, 1040, 1200, 2000):
+            with self.subTest(samples=samples):
+                frontend = self.make_model().frontend
+                audio = np.ones((1, samples), dtype=np.float32)
+                first, _ = frontend.extract_fbank(audio, np.array([samples]))
+                self.assertGreater(first.size, 0)
+                tail, lengths = frontend.extract_fbank(audio[:, :0], np.array([0]), is_final=True)
+                self.assertEqual(tail.size, 0)
+                self.assertFalse(lengths.any())
+                self.assertIsNone(frontend.input_cache)
+                self.assertEqual(frontend.lfr_splice_cache, [])
+                self.assertIsNone(frontend.reserve_waveforms)
+
     def test_empty_final_still_decodes_existing_overlap_cache(self):
         model = self.make_model()
         cache = {}

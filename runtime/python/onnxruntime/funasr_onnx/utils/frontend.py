@@ -366,8 +366,10 @@ class WavFrontendOnline(WavFrontend):
                 # No LFR frame yet; a final call still resets the caches below.
                 feats = np.empty(0, dtype=np.float32)
         else:
-            # A stream without a full 25 ms window has no fbank frame to flush.
-            if is_final and self.lfr_splice_cache:
+            # A nonempty cache can contain only context for a window already
+            # emitted. apply_lfr needs at least one frame past that context.
+            context = (self.lfr_m - 1) // 2
+            if is_final and self.lfr_splice_cache and self.lfr_splice_cache[0].shape[0] > context:
                 self.waveforms = (
                     waveforms if self.reserve_waveforms is None else self.reserve_waveforms
                 )
