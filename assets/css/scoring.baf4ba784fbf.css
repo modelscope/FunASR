@@ -1,0 +1,19 @@
+#score { scroll-margin-top: calc(var(--header-height) + 18px); }
+#score .score-panel { padding: clamp(16px, 3vw, 32px); background: var(--soft); border-radius: 16px; }
+#score .score-options, #score .score-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
+#score .score-options label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+#score input { accent-color: var(--green); margin: 0; width: 18px; height: 18px; }
+#score .score-inputs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 16px; margin: 20px 0; }
+#score .score-inputs label { font-weight: 600; min-width: 0; }
+#score textarea { display: block; width: 100%; resize: vertical; font-family: inherit; font-size: 16px; line-height: 1.5; font-weight: 400; margin-top: 8px; padding: 12px; color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 8px; }
+#score output { font-size: 18px; font-weight: 650; color: var(--green); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; white-space: pre-wrap; }
+#score .score-error { color: var(--red); }
+#score .score-note { margin: 14px 0 0; color: var(--muted); font-size: 14px; line-height: 1.65; }
+#score a { color: var(--blue-dark); text-decoration: underline; }
+
+/* Model identifiers and runtime flags must wrap inside narrow benchmark cards. */
+.benchmark-record { min-width: 0; overflow-wrap: anywhere; }
+.benchmark-record-heading > * { min-width: 0; }
+@media (max-width: 420px) {
+  .benchmark-fields div { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+}
