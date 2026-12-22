@@ -13,10 +13,11 @@ import pytest
 
 
 EXAMPLE = Path(__file__).parents[1] / "examples/industrial_data_pretraining/fun_asr_nano"
+PACKAGE = Path(__file__).parents[1] / "funasr/models/fun_asr_nano"
 
 
-@pytest.fixture
-def convert(tmp_path, monkeypatch):
+@pytest.fixture(params=[EXAMPLE, PACKAGE], ids=["example", "package"])
+def convert(tmp_path, monkeypatch, request):
     tokenizer = Mock()
     tokenizer.from_pretrained.return_value.tokenize.side_effect = str.split
     modules = {
@@ -29,7 +30,7 @@ def convert(tmp_path, monkeypatch):
     with monkeypatch.context() as stubs:
         for name, module in modules.items():
             stubs.setitem(sys.modules, name, module)
-        main = runpy.run_path(str(EXAMPLE / "tools/scp2jsonl.py"))["main_hydra"]
+        main = runpy.run_path(str(request.param / "tools/scp2jsonl.py"))["main_hydra"]
 
     def run(scp, text, output="output.jsonl"):
         (tmp_path / "wav.scp").write_text(scp, encoding="utf-8")
