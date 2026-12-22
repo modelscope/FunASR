@@ -71,8 +71,7 @@ class CharTokenizer(BaseTokenizer):
                 line: TODO.
             """
         if self.seg_dict is not None:
-            tokens = line.strip().split(" ")
-            tokens = seg_tokenize(tokens, self.seg_dict)
+            tokens = seg_tokenize(line.split(), self.seg_dict)
         else:
             tokens = []
             while len(line) != 0:
