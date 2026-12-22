@@ -5,6 +5,19 @@ import torch
 from funasr.models.sense_voice.utils.ctc_alignment import ctc_forced_align
 
 
+def test_ctc_large_labels_and_states_survive_traceback():
+    targets = torch.tensor([[300, 301] * 70])
+    # Include a stay, a blank and direct transitions between different labels.
+    expected = torch.cat((torch.tensor([[300, 300, 302]]), targets[:, 1:]), dim=1)
+    emissions = torch.full((1, expected.size(1), 303), -10.0)
+    emissions[0, torch.arange(expected.size(1)), expected[0]] = 0.0
+    aligned = ctc_forced_align(
+        emissions, targets, torch.tensor([expected.size(1)]), torch.tensor([targets.size(1)]), blank=302
+    )
+    assert aligned.dtype == targets.dtype
+    assert torch.equal(aligned, expected)
+
+
 def test_ctc_padding_does_not_modify_reusable_targets():
     targets = torch.tensor([[1, -1], [1, 2]])
     original = targets.clone()
