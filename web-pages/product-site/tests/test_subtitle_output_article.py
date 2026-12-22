@@ -38,6 +38,8 @@ def test_subtitle_story_has_a_bounded_reader_path(root, prefix):
     assert "python -m pip check" in setup.get_text()
     assert "PyTorch" in article.select_one('[data-editorial="environment"]').get_text()
     assert "torchaudio" in article.select_one('[data-editorial="environment"]').get_text()
+    preview = article.select_one('a[href$="/caption-gaps/sync.html#files"]').parent
+    assert ("Include words in preview and downloads" if prefix else "在预览和下载中保留字幕原文") in preview.get_text()
     nano = article.select_one('[data-editorial="nano"]')
     assert nano.select_one('a[href="https://github.com/QwenAudio/Fun-ASR/blob/main/examples/README.md#local-subtitles"]')
     assert "Fun-ASR-Nano-2512" in nano.get_text() and "CTC" in nano.get_text()

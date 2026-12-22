@@ -39,7 +39,7 @@
 <h3>用 Fun-ASR Nano 直接生成字幕</h3>
 <p data-editorial="nano">按<a href="https://github.com/QwenAudio/Fun-ASR/blob/main/examples/README.md#local-subtitles">本地字幕指南</a>准备最新版 Fun-ASR 源码和依赖，在仓库根目录运行下面的命令。首次运行会下载带 CTC 权重的 <code>Fun-ASR-Nano-2512</code>，使用模型自带的普通话录音，无需启动服务。原生 Transformers 版 <code>-hf</code> 缺少这组权重。</p>
 <pre data-example="nano">python examples/quickstart.py --device cpu --output sample.srt</pre>
-<p>换成自己的短录音时，把 <code>clip.wav</code> 放在 <code>--device</code> 前，另选输出文件名。将后缀改为 <code>.vtt</code> 可直接生成 WebVTT。把同一份录音和字幕放进<a href="https://qwenaudio.github.io/qwen-audio-jev/caption-gaps/sync.html#files">本地字幕预览页</a>，听一听第一句话和最后一句话的起止时间。需要按音质挑选复听片段时，参考 <a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/docs/transcript-review.md">Jev-Tiny 复听指南</a>。</p>
+<p>换成自己的短录音时，把 <code>clip.wav</code> 放在 <code>--device</code> 前，另选输出文件名。将后缀改为 <code>.vtt</code> 可直接生成 WebVTT。把同一份录音和字幕放进<a href="https://qwenaudio.github.io/qwen-audio-jev/caption-gaps/sync.html#files">本地字幕预览页</a>，点击<strong>载入文件</strong>。默认只显示字幕编号。勾选<strong>在预览和下载中保留字幕原文</strong>，再听一听第一句和最后一句的起止时间。需要按音质挑选复听片段时，参考 <a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/docs/transcript-review.md">Jev-Tiny 复听指南</a>。</p>
 <h3>已有 SenseVoice 转写结果</h3>
 <p data-editorial="sensevoice">处理一段短录音时，按 <a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/docs/transcript-review.md#从-sensevoice-导出字幕并复听">Qwen-Audio-Jev 的 SenseVoice 字幕指南</a>，在调用 <code>model.generate</code> 时设置 <code>output_timestamp=True</code>，将包含原文、词和时间戳的原始结果保存为 <code>sensevoice.json</code>。在 Jev 仓库根目录用 Python 3.10–3.12 运行下方命令，输出目录须为新目录。</p>
 <pre data-example="sensevoice">python examples/review_transcript.py --transcript sensevoice.json --export-captions subs --include-text</pre>
