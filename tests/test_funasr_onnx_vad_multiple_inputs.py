@@ -80,6 +80,17 @@ class FsmnVadMultipleInputsTest(unittest.TestCase):
                 audio, _ = soundfile.read(self.wav[name], dtype="float32")
                 self.assertEqual(model(audio), [SEGMENTS[name]])
 
+    def test_inference_windows_do_not_repeat_the_final_frame(self):
+        for frames, expected in ((6000, [6000]), (6001, [6000, 1]), (12001, [6000, 6000, 1])):
+            with self.subTest(frames=frames):
+                model = make_model()
+                model.infer = Mock(side_effect=fake_infer)
+                # A 25 ms first frame followed by 10 ms shifts at 16 kHz.
+                waveform = np.zeros(400 + (frames - 1) * 160, dtype=np.float32)
+                self.assertEqual(model(waveform), [[]])
+                sizes = [call.args[0][0].shape[1] for call in model.infer.call_args_list]
+                self.assertEqual(sizes, expected)
+
     def test_list_input(self):
         # A list of paths gives one segment list per file, in input order.
         model = make_model()
