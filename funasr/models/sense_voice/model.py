@@ -1034,8 +1034,7 @@ class SenseVoiceSmall(nn.Module):
 
         # c. Passed the encoder result and the beam search
         ctc_logits = self.ctc.log_softmax(encoder_out)
-        if kwargs.get("ban_emo_unk", False):
-            ctc_logits[:, :, self.emo_dict["unk"]] = -float("inf")
+        ban_emo_unk = kwargs.get("ban_emo_unk", False)
 
         results = []
         b, n, d = encoder_out.size()
@@ -1044,7 +1043,12 @@ class SenseVoiceSmall(nn.Module):
         if len(key) < b:
             key = key * b
         for i in range(b):
-            x = ctc_logits[i, : encoder_out_lens[i].item(), :]
+            length = encoder_out_lens[i].item()
+            x = ctc_logits[i, :length]
+            if ban_emo_unk:
+                # The timestamp aligner needs the original, unmasked scores.
+                x = x.clone()
+                x[:, self.emo_dict["unk"]] = -float("inf")
             yseq = x.argmax(dim=-1)
             yseq = torch.unique_consecutive(yseq, dim=-1)
 
@@ -1080,8 +1084,8 @@ class SenseVoiceSmall(nn.Module):
                     results.append(result_i)
                     continue
 
-                logits_speech = self.ctc.log_softmax(encoder_out)[i, 4 : encoder_out_lens[i].item(), :]
-                pred = logits_speech.argmax(-1).cpu()
+                logits_speech = ctc_logits[i, 4:length].clone()
+                pred = logits_speech.argmax(-1)
                 logits_speech[pred == self.blank_id, self.blank_id] = 0
                 align = ctc_forced_align(
                     logits_speech.unsqueeze(0).float(),

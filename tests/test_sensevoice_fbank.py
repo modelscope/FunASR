@@ -1,6 +1,7 @@
 """SenseVoiceSmall inference with precomputed, optionally padded filterbanks."""
 
 from types import SimpleNamespace
+from unittest.mock import Mock
 
 import pytest
 import torch
@@ -8,7 +9,7 @@ import torch
 from funasr.models.sense_voice.model import SenseVoiceSmall
 
 
-def _decode(features, lengths=None, *, timestamps=False):
+def _decode(features, lengths=None, *, timestamps=False, ctc=None, ban_emo_unk=False):
     # Four query positions, then one CTC label per frame. Extra frames spell "bad".
     def encoder(speech, counts):
         logits = torch.full((*speech.shape[:2], 9), -12.0)
@@ -26,11 +27,12 @@ def _decode(features, lengths=None, *, timestamps=False):
     model = SimpleNamespace(
         blank_id=0,
         ignore_id=-1,
+        emo_dict={"unk": 7},
         lid_dict={"auto": 0},
         textnorm_dict={"woitn": 0},
         embed=torch.nn.Embedding(3, 8),
         encoder=encoder,
-        ctc=SimpleNamespace(log_softmax=lambda x: x.log_softmax(-1)),
+        ctc=ctc or SimpleNamespace(log_softmax=lambda x: x.log_softmax(-1)),
         post=lambda spans, **kwargs: SenseVoiceSmall.post(None, spans, **kwargs),
     )
     results, _ = SenseVoiceSmall.inference(
@@ -42,8 +44,26 @@ def _decode(features, lengths=None, *, timestamps=False):
         device="cpu",
         data_type="fbank",
         output_timestamp=timestamps,
+        ban_emo_unk=ban_emo_unk,
     )
     return results
+
+
+def test_timestamp_batch_reuses_unmodified_ctc_scores():
+    logits = torch.full((2, 9, 9), -12.0)
+    logits[:, torch.arange(9), [0, 0, 0, 0, 1, 0, 2, 3, 4]] = 12.0
+    logits[:, 4, 7] = 15.0  # Suppress the unknown emotion only during decoding.
+    scores = logits.log_softmax(-1)
+    original = scores.clone()
+    ctc = SimpleNamespace(log_softmax=Mock(return_value=scores))
+    results = _decode(
+        torch.zeros(2, 5, 8), torch.tensor([3, 5]), timestamps=True, ctc=ctc, ban_emo_unk=True
+    )
+
+    assert [item["text"] for item in results] == ["ok", "okba"]
+    assert all(item["timestamp"] for item in results)
+    ctc.log_softmax.assert_called_once()
+    assert torch.equal(scores, original)
 
 
 def test_reusing_lengths_keeps_padding_out_of_text_and_timestamps():
