@@ -14,6 +14,7 @@
 <p class="meta">2026-12-22 修订 · 技术解读 · 阅读约 5 分钟</p>
 <p class="lead" data-editorial="opening">你把一段客服录音转成文字，发现前面还有 ANGRY 或 NEUTRAL。能不能据此自动判断客户是否生气？先别急着给人下结论：这些是模型对音频片段的分类预测。接入应用前，先分清原始预测、显示文本和评测依据。</p>
 <p data-editorial="boundary">情绪标签不是人的真实心理状态、身份或诊断，也不是已经校准的置信度。它可以作为经过验证后的辅助检索线索，但不能单独决定员工考核、客户处置或其他影响人的重要结论。</p>
+<p><a href="https://huggingface.co/spaces/FunAudioLLM/SenseVoice?demo=emotion">听听同一句话的两种读法</a>。哪段听起来更开心？点击 <strong>Compare both on CPU</strong>，对比两段录音的转写和情感标签。演示使用内置样例，无需上传录音。标签反映模型对语气的判断。</p>
 <h2>先保留原始结果</h2>
 <p>SenseVoiceSmall 在转写之外还会生成语种、情绪、音频事件及文本规范化标签。下面用短音频观察输出，不接 VAD、不做说话人分离。将有权使用的短录音放到 <code>audio.wav</code>；第一次使用模型名时需要下载权重。</p>
 <p data-editorial="environment">已有能正常运行的 FunASR 环境可以直接使用。新建 CPU 环境时，先按<a data-installation-guide href="/docs/installation.html">安装指南</a>确认 PyTorch 与 torchaudio 配套且能导入。缺少 FunASR 时运行 <code>python -m pip install funasr</code>，再用 <code>python -m pip check</code> 检查依赖。</p>
