@@ -3,7 +3,10 @@
 
 """Device helpers for Fun-ASR-Nano runtime paths."""
 
+import os
+
 _SUPPORTED_AUTOCAST_DEVICE_TYPES = {"cuda", "xpu", "mps", "npu"}
+_VLLM_MULTIPROC_METHOD_ENV = "VLLM_WORKER_MULTIPROC_METHOD"
 
 
 def _device_type_from_value(device):
@@ -32,3 +35,30 @@ def resolve_autocast_device_type(device):
     if device_type in _SUPPORTED_AUTOCAST_DEVICE_TYPES:
         return device_type
     return "cpu"
+
+
+def configure_vllm_multiprocess_method(device, env=None):
+    """Default vLLM worker multiprocessing to ``spawn`` on Ascend NPU.
+
+    On Ascend NPU, ``vllm-ascend`` initializes the NPU runtime in the parent
+    process before vLLM launches the V1 ``EngineCore`` subprocess. Using the
+    default ``fork`` start method fails with ``Cannot re-initialize NPU in
+    forked subprocess``. Setting ``VLLM_WORKER_MULTIPROC_METHOD=spawn`` before
+    importing/initializing vLLM avoids that crash while preserving any explicit
+    caller override. Callers running from Python scripts must guard their
+    entrypoint with ``if __name__ == "__main__":``.
+
+    Args:
+        device: Target device string or device-like object.
+        env: Optional mapping to update (defaults to ``os.environ``).
+
+    Returns:
+        ``"spawn"`` if the env var was set, otherwise ``None``.
+    """
+    if _device_type_from_value(device) != "npu":
+        return None
+    target_env = os.environ if env is None else env
+    if not target_env.get(_VLLM_MULTIPROC_METHOD_ENV):
+        target_env[_VLLM_MULTIPROC_METHOD_ENV] = "spawn"
+        return "spawn"
+    return None

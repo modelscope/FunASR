@@ -34,6 +34,7 @@ import torch
 import torch.nn as nn
 
 from .checkpoint_utils import disable_incomplete_ctc, normalize_checkpoint_state
+from .device_utils import configure_vllm_multiprocess_method
 
 logger = logging.getLogger(__name__)
 
@@ -161,7 +162,7 @@ class FunASRNanoVLLM:
 
     Args:
         model_dir: Path to the Fun-ASR-Nano model directory.
-        device: Device for audio encoder/adaptor (e.g. "cuda:0").
+        device: Device for audio encoder/adaptor (e.g. "cuda:0", "npu:0").
         dtype: Dtype for audio processing ("bf16", "fp16", "fp32"). The Qwen3
             language model uses bf16 when audio processing uses fp16.
         tensor_parallel_size: Number of GPUs for vLLM tensor parallelism.
@@ -190,6 +191,7 @@ class FunASRNanoVLLM:
         enforce_eager: bool = False,
         **kwargs,
     ):
+        configure_vllm_multiprocess_method(device)
         from vllm import LLM, SamplingParams
         try:
             from vllm.inputs import EmbedsPrompt

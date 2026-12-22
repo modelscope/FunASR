@@ -1,4 +1,5 @@
 import logging
+import os
 import sys
 import types
 
@@ -77,3 +78,62 @@ def test_vllm_dtype_mapping_preserves_supported_values(caplog):
         assert inference_vllm._resolve_vllm_dtype("custom") == "custom"
 
     assert not caplog.text
+
+
+def test_npu_vllm_init_defaults_multiprocess_method_to_spawn(monkeypatch):
+    seen_methods = []
+
+    class _CapturingLLM:
+        def __init__(self, **kwargs):
+            seen_methods.append(os.environ.get("VLLM_WORKER_MULTIPROC_METHOD"))
+
+        def get_tokenizer(self):
+            return object()
+
+    vllm = types.ModuleType("vllm")
+    vllm.LLM = _CapturingLLM
+    vllm.SamplingParams = object
+    inputs = types.ModuleType("vllm.inputs")
+    inputs.EmbedsPrompt = object
+    monkeypatch.setitem(sys.modules, "vllm", vllm)
+    monkeypatch.setitem(sys.modules, "vllm.inputs", inputs)
+    monkeypatch.setattr(inference_vllm, "prepare_vllm_model_dir", lambda path: path)
+    monkeypatch.setattr(
+        inference_vllm.FunASRNanoVLLM,
+        "_load_audio_components",
+        lambda self, model_dir, **kwargs: None,
+    )
+    monkeypatch.setattr(
+        inference_vllm.FunASRNanoVLLM,
+        "_load_embedding_layer",
+        lambda self, model_dir: None,
+    )
+    monkeypatch.setattr(
+        inference_vllm_streaming.FunASRNanoStreamingVLLM,
+        "_load_audio_components",
+        lambda self, model_dir: setattr(self, "frontend", types.SimpleNamespace(fs=16000)),
+    )
+    monkeypatch.setattr(
+        inference_vllm_streaming.FunASRNanoStreamingVLLM,
+        "_load_embedding_layer",
+        lambda self, model_dir: None,
+    )
+
+    monkeypatch.delenv("VLLM_WORKER_MULTIPROC_METHOD", raising=False)
+    inference_vllm.FunASRNanoVLLM("/tmp/model", device="cuda:0")
+    assert seen_methods[-1] is None
+    assert "VLLM_WORKER_MULTIPROC_METHOD" not in os.environ
+
+    inference_vllm.FunASRNanoVLLM("/tmp/model", device="npu:0")
+    assert seen_methods[-1] == "spawn"
+    assert os.environ["VLLM_WORKER_MULTIPROC_METHOD"] == "spawn"
+
+    monkeypatch.delenv("VLLM_WORKER_MULTIPROC_METHOD", raising=False)
+    inference_vllm_streaming.FunASRNanoStreamingVLLM("/tmp/model", device="npu:0")
+    assert seen_methods[-1] == "spawn"
+    assert os.environ["VLLM_WORKER_MULTIPROC_METHOD"] == "spawn"
+
+    monkeypatch.setenv("VLLM_WORKER_MULTIPROC_METHOD", "fork")
+    inference_vllm.FunASRNanoVLLM("/tmp/model", device="npu:0")
+    assert seen_methods[-1] == "fork"
+    assert os.environ["VLLM_WORKER_MULTIPROC_METHOD"] == "fork"

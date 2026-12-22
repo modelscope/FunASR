@@ -70,7 +70,7 @@ SenseVoice 生成转写和富文本标签；`fsmn-vad` 定位语音，`cam++` �
 切换到该格式不会恢复情感/事件标签。需要原始标签时，请使用 Python SDK，
 在展示后处理前保存返回的 `text`，参见[原始标签示例](./speaker_emotion_zh.md)。
 
-如果部署目标是昇腾 NPU，请把 `fun-asr-nano` 和 SenseVoice / Paraformer 分开看。Fun-ASR-Nano 的 PyTorch `AutoModel` 路径在修复 NPU autocast 后已有 310P3 社区兼容性 smoke 结果，但该测试明显慢于 CPU；`AutoModelVLLM` 仍依赖 vLLM-Ascend 算子支持，并已遇到 Qwen3 rotary / `TransData` 失败。生产部署优先使用 CUDA/vLLM、标准 PyTorch CPU/GPU 或 GGUF runtime，除非你正在主动验证 Ascend 后端。
+如果部署目标是昇腾 NPU，请把 `fun-asr-nano` 和 SenseVoice / Paraformer 分开看。早期的 310P3 社区 smoke 测试中 PyTorch `AutoModel` 路径明显慢于 CPU，且 `vllm_ascend 0.9.2rc1` 曾遇到 Qwen3 rotary / `TransData` 失败；在更新的 Ascend `910B4-1` + CANN `9.3.0-beta.1` + `torch_npu 2.10.0.post7` / `vllm_ascend` 组合上已验证 `AutoModel`（`fp32`/`bf16`）和 `AutoModelVLLM`（`bf16`/`fp16`，默认 `spawn`；`dtype="fp32"` 在 `aclnnScatterPaKvCache` 失败），详情与适用范围见 [docs/ascend_npu.md](./ascend_npu.md)。昇腾 NPU 仍属于社区实测范围而非通用官方生产运行时；除非正在针对具体昇腾环境验证，否则生产部署优先使用 CUDA/vLLM、标准 PyTorch CPU/GPU 或 GGUF runtime。
 
 接入客户端前先检查在线服务：
 

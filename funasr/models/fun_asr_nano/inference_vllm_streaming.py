@@ -25,6 +25,8 @@ import numpy as np
 import torch
 import torch.nn as nn
 
+from funasr.models.fun_asr_nano.device_utils import configure_vllm_multiprocess_method
+
 logger = logging.getLogger(__name__)
 dtype_map = {"bf16": torch.bfloat16, "fp16": torch.float16, "fp32": torch.float32}
 
@@ -69,6 +71,7 @@ class FunASRNanoStreamingVLLM:
                  tensor_parallel_size=1, gpu_memory_utilization=0.8,
                  max_model_len=2048, enforce_eager=False,
                  chunk_ms=720, rollback_chars=8, **kwargs):
+        configure_vllm_multiprocess_method(device)
         from vllm import LLM
         from funasr.models.fun_asr_nano.inference_vllm import (
             _resolve_vllm_dtype,

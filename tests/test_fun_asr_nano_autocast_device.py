@@ -52,3 +52,32 @@ def test_fun_asr_nano_autocast_calls_use_shared_resolver():
         source = path.read_text(encoding="utf-8")
         assert old_inline_fallback not in source
         assert source.count("resolve_autocast_device_type(") >= 2
+
+
+def test_configure_vllm_multiprocess_method_defaults_npu_to_spawn():
+    device_utils = _load_device_utils()
+
+    class DeviceLike:
+        type = "npu"
+
+    for device in ("npu", "npu:0", "NPU:1", DeviceLike()):
+        env = {}
+        assert device_utils.configure_vllm_multiprocess_method(device, env=env) == "spawn"
+        assert env == {"VLLM_WORKER_MULTIPROC_METHOD": "spawn"}
+
+    empty_env = {"VLLM_WORKER_MULTIPROC_METHOD": ""}
+    assert device_utils.configure_vllm_multiprocess_method("npu:0", env=empty_env) == "spawn"
+    assert empty_env == {"VLLM_WORKER_MULTIPROC_METHOD": "spawn"}
+
+
+def test_configure_vllm_multiprocess_method_preserves_override_and_non_npu():
+    device_utils = _load_device_utils()
+
+    override_env = {"VLLM_WORKER_MULTIPROC_METHOD": "fork"}
+    assert device_utils.configure_vllm_multiprocess_method("npu:0", env=override_env) is None
+    assert override_env == {"VLLM_WORKER_MULTIPROC_METHOD": "fork"}
+
+    for device in ("cuda:0", "cpu", "mps", "xpu:0", None):
+        env = {}
+        assert device_utils.configure_vllm_multiprocess_method(device, env=env) is None
+        assert env == {}

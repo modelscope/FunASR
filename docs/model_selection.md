@@ -74,7 +74,7 @@ The example HTTP service cleans both top-level `text` and segment `text` in
 the original tags, use the Python SDK and preserve the returned `text` before
 display postprocessing. See the [raw-tag recipe](./speaker_emotion.md).
 
-For Ascend NPU deployments, treat `fun-asr-nano` separately from SenseVoice / Paraformer. The Fun-ASR-Nano PyTorch `AutoModel` path has community compatibility evidence on 310P3 after the NPU autocast fix, but it was much slower than CPU in that smoke test; `AutoModelVLLM` still depends on vLLM-Ascend operator support and has hit Qwen3 rotary / `TransData` failures. Use CUDA/vLLM, standard PyTorch CPU/GPU, or GGUF runtime for production unless you are actively validating an Ascend backend.
+For Ascend NPU deployments, treat `fun-asr-nano` separately from SenseVoice / Paraformer. Earlier 310P3 smoke runs of the PyTorch `AutoModel` path were much slower than CPU and `vllm_ascend 0.9.2rc1` hit Qwen3 rotary / `TransData` failures; a newer Ascend `910B4-1` + CANN `9.3.0-beta.1` + `torch_npu 2.10.0.post7` / `vllm_ascend` run verified both `AutoModel` (`fp32`/`bf16`) and `AutoModelVLLM` (`bf16`/`fp16`, with `spawn` default; `dtype="fp32"` fails in `aclnnScatterPaKvCache`). See [docs/ascend_npu.md](./ascend_npu.md) for the exact scope. Ascend NPU remains contributor-verified rather than an official blanket production runtime; use CUDA/vLLM, standard PyTorch CPU/GPU, or GGUF runtime unless you are validating your specific Ascend stack.
 
 Check the live service before wiring clients:
 

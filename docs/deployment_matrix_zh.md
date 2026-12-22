@@ -89,6 +89,8 @@ Fun-ASR-Nano 的 LLM-based 路径目前主要按 CUDA/vLLM、标准 PyTorch CPU/
 
 [#3034](https://github.com/modelscope/FunASR/issues/3034) 里的社区复测表明：修复 autocast device 之后，PyTorch `AutoModel(..., device="npu:*")` 路径已经能进入 NPU 后端，并在 310P3、`torch_npu 2.5.1`、CANN 8.5.1 环境里产出正确文本。但该 smoke run 明显慢于 CPU（NPU `rtf_avg` 约 124，CPU 约 1.9），所以这只能作为兼容性证据，不是性能推荐。同一报告里，`AutoModelVLLM` + `vllm_ascend 0.9.2rc1` 仍在 Qwen3 rotary embedding / `TransData` 算子支持处失败；这条路径应按 vLLM-Ascend runtime / 算子兼容问题继续排查，并建议带 `ASCEND_LAUNCH_BLOCKING=1` 复现日志。
 
+在更新的硬件与软件栈（Ascend `910B4-1`、Driver `26.2.rc1`、CANN `9.3.0-beta.1`、`torch 2.10.0+cpu`、`torch_npu 2.10.0.post7`、`vllm 0.34.1.dev22+gd8d21c553` + `VLLM_VERSION=0.34.0`、`vllm_ascend 0.19.1rc2.dev4286+ga0b3985b4`、`FunASR 1.4.30`）上，`AutoModel`（`fp32`/`bf16`）与 `AutoModelVLLM`（`bf16`/`fp16`，启用 `ACL graph replay` 且含时间戳）在自带 5.6 s 中文样例上均产出与 CPU 一致的结果；`AutoModelVLLM(..., dtype="fp32")` 仍会在 `vllm-ascend` 的 `aclnnScatterPaKvCache` 报错 `EZ0020`（仅支持 `fp16`/`bf16`/`int8`）。FunASR 现会在 `device` 为 `npu*` 且未显式指定时默认设置 `VLLM_WORKER_MULTIPROC_METHOD=spawn`，以避免 `fork` 子进程重初始化 NPU 报错；Python 脚本入口需放入 `if __name__ == "__main__":`。完整范围与耗时见 [docs/ascend_npu.md](./ascend_npu.md)。
+
 如果你正在适配这个后端，请保持第一版范围很小：先从 `torch.bfloat16` 开始，记录 `torch` / `torch_npu` / CANN / 驱动 / NPU 型号，把 PyTorch `AutoModel` 和 `AutoModelVLLM` 分开验证，并在 PR 或 deployment issue 里附上最小命令和完整 stack trace。
 
 ## 上线检查清单
