@@ -7,8 +7,6 @@ import re, sys, unicodedata
 import codecs
 import argparse
 from tqdm import tqdm
-import os
-import pdb
 
 remove_tag = False
 spacelist = [" ", "\t", "\r", "\n"]
@@ -59,8 +57,9 @@ class WordError(object):
         return 100.0 * errors / self.ref_words
 
     def get_result_string(self):
+        rate = f"{self.get_wer():.4f}" if self.ref_words else "N/A"
         return (
-            f"error_rate={self.get_wer():.4f}, "
+            f"error_rate={rate}, "
             f"ref_words={self.ref_words}, "
             f"subs={self.errors[Code.substitution]}, "
             f"ins={self.errors[Code.insertion]}, "
@@ -327,10 +326,23 @@ def get_args():
     parser.add_argument("--ref_ocr", type=str, help="Text input path")
     parser.add_argument("--rec_name", type=str, action="append", default=[])
     parser.add_argument("--rec_file", type=str, action="append", default=[])
-    parser.add_argument("--verbose", type=int, default=1, help="show")
+    parser.add_argument(
+        "--verbose", type=int, default=1,
+        help="0 for summary only, 1 for alignments, 2 to include IDs",
+    )
     parser.add_argument("--char", type=bool, default=True, help="show")
     args = parser.parse_args()
     return args
+
+
+def reference_lines(path, verbose):
+    with open(path, encoding="utf-8") as reference:
+        if not verbose:
+            yield from reference
+            return
+        total = sum(1 for _ in reference)
+        reference.seek(0)
+        yield from tqdm(reference, total=total)
 
 
 def main(args):
@@ -411,12 +423,8 @@ def main(args):
     for rec_name in rec_names:
         wrong_rec_but_in_ocr_dict[rec_name] = 0
 
-    _file_total_len = 0
-    with os.popen("cat {} | wc -l".format(ref_file)) as pipe:
-        _file_total_len = int(pipe.read().strip())
-
-    # compute error rate on the interaction of reference file and hyp file
-    for line in tqdm(open(ref_file, "r", encoding="utf-8"), total=_file_total_len):
+    # Overall and per-group counts are independent of the alignment display.
+    for line in reference_lines(ref_file, verbose):
         if tochar:
             array = characterize(line)
         else:
@@ -431,7 +439,8 @@ def main(args):
 
         ocr_text = ref_ocr_dict[fid]
         ocr_set = set(ocr_text)
-        print("ocr: {}".format(" ".join(ocr_text)))
+        if verbose:
+            print("ocr: {}".format(" ".join(ocr_text)))
         list_match = []  # 指label里面在ocr里面的内容
         list_not_mathch = []
         tmp_error = 0
@@ -444,7 +453,8 @@ def main(args):
             else:
                 tmp_match += 1
                 list_match.append(lab[index])
-        print("label in ocr: {}".format(" ".join(list_match)))
+        if verbose:
+            print("label in ocr: {}".format(" ".join(list_match)))
 
         # for each reco file
         base_wrong_ocr_wer = None
@@ -474,11 +484,11 @@ def main(args):
                     )
                 else:
                     wer = 0.0
-            print("WER(%s): %4.2f %%" % (rec_name, wer), end=" ")
-            print(
-                "N=%d C=%d S=%d D=%d I=%d"
-                % (result["all"], result["cor"], result["sub"], result["del"], result["ins"])
-            )
+                print("WER(%s): %4.2f %%" % (rec_name, wer), end=" ")
+                print(
+                    "N=%d C=%d S=%d D=%d I=%d"
+                    % (result["all"], result["cor"], result["sub"], result["del"], result["ins"])
+                )
 
             # print(result['rec'])
             wrong_rec_but_in_ocr = []
@@ -488,11 +498,16 @@ def main(args):
                         if result["lab"][idx] in list_match:
                             wrong_rec_but_in_ocr.append(result["lab"][idx])
                             wrong_rec_but_in_ocr_dict[rec_name] += 1
-            print("wrong_rec_but_in_ocr: {}".format(" ".join(wrong_rec_but_in_ocr)))
+            if verbose:
+                print("wrong_rec_but_in_ocr: {}".format(" ".join(wrong_rec_but_in_ocr)))
 
             if rec_name == "base":
                 base_wrong_ocr_wer = len(wrong_rec_but_in_ocr)
-            if "ocr" in rec_name or "hot" in rec_name:
+            if (
+                verbose
+                and base_wrong_ocr_wer is not None
+                and ("ocr" in rec_name or "hot" in rec_name)
+            ):
                 ocr_wrong_ocr_wer = len(wrong_rec_but_in_ocr)
                 if ocr_wrong_ocr_wer < base_wrong_ocr_wer:
                     print(
@@ -564,16 +579,17 @@ def main(args):
                     hotwords_related_dict[rec_name]["fn"] += true_count - rec_count
                     _tp += rec_count
                     _fn += true_count - rec_count
-            print(
-                "hotword: tp: {}, tn: {}, fp: {}, fn: {}, all: {}, recall: {:.2f}%".format(
-                    _tp,
-                    _tn,
-                    _fp,
-                    _fn,
-                    sum([_tp, _tn, _fp, _fn]),
-                    _tp / (_tp + _fn) * 100 if (_tp + _fn) != 0 else 0,
+            if verbose:
+                print(
+                    "hotword: tp: {}, tn: {}, fp: {}, fn: {}, all: {}, recall: {:.2f}%".format(
+                        _tp,
+                        _tn,
+                        _fp,
+                        _fn,
+                        sum([_tp, _tn, _fp, _fn]),
+                        _tp / (_tp + _fn) * 100 if (_tp + _fn) != 0 else 0,
+                    )
                 )
-            )
 
             # if hotword in _rec_list:
             #     hotwords_related_dict[rec_name]['tp'] += 1
@@ -614,6 +630,9 @@ def main(args):
                         ub_wer_dict[rec_name]["b_wer"].errors[Code.insertion] += 1
                     else:
                         ub_wer_dict[rec_name]["u_wer"].errors[Code.insertion] += 1
+
+            if not verbose:
+                continue
 
             space = {}
             space["lab"] = []
@@ -656,7 +675,8 @@ def main(args):
                 # print('\n', end='\n')
                 lab1 = lab2
                 rec1 = rec2
-        print("\n", end="\n")
+        if verbose:
+            print("\n", end="\n")
         # break
     if verbose:
         print("===========================================================================")
@@ -668,9 +688,9 @@ def main(args):
 
         if result["all"] != 0:
             wer = float(result["ins"] + result["sub"] + result["del"]) * 100.0 / result["all"]
+            print(f"{rec_name} Overall -> {wer:4.2f} %", end=" ")
         else:
-            wer = 0.0
-        print("{} Overall -> {:4.2f} %".format(rec_name, wer), end=" ")
+            print(f"{rec_name} Overall -> N/A", end=" ")
         print(
             "N=%d C=%d S=%d D=%d I=%d"
             % (result["all"], result["cor"], result["sub"], result["del"], result["ins"])
@@ -704,14 +724,12 @@ def main(args):
         # tn: 热词不在label里，同时不在rec里
         # fp: 热词不在label里，但是在rec里
         # fn: 热词在label里，但是不在rec里
-        if not verbose:
-            print()
         print()
 
 
 if __name__ == "__main__":
     args = get_args()
 
-    # print("")
-    print(args)
+    if args.verbose:
+        print(args)
     main(args)
