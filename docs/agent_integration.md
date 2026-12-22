@@ -195,6 +195,43 @@ as an unconditional offline/privacy guarantee or a measured latency promise.
 See [configuration](../examples/voice_input/README.md#配置选项) and the
 [implementation](../examples/voice_input/funasr_input.py) before deployment.
 
+### Open WebUI
+
+Use **dictation** to turn a short recording into editable chat input. Keep the
+existing chat provider. This setup uses the packaged SenseVoice CPU server
+from [HTTP server](#http-server). Leave FFmpeg and ffprobe available to the
+Open WebUI backend and install FFmpeg on the FunASR host for WebM decoding.
+
+First run the [curl check](#sdk-and-curl) from the **Open WebUI backend**
+environment. If it shares the server's loopback interface, open the admin
+audio settings and configure **Speech-to-Text** as follows.
+
+| Setting | Value |
+| --- | --- |
+| Engine | OpenAI |
+| API base URL | `http://127.0.0.1:8000/v1` |
+| API key | `local` as a placeholder only for this loopback demo |
+| Request format | Multipart Upload |
+| Model | Type `sensevoice` even if the suggestion is `whisper-1` |
+
+Save, record a sentence with the dictation button and review the text before
+sending. Review audio and transcript retention in Open WebUI before using
+sensitive recordings. Its backend can save the transcription response to disk.
+
+- **Connection refused in Docker** — loopback inside the container points to
+  that container. Use an authenticated gateway on a private network reachable
+  from the backend. The demo server ignores the key. Keep its port private.
+- **404** — end the base URL at `/v1`. The backend adds `/audio/transcriptions`.
+- **422** — switch from JSON Base64 to Multipart Upload. The server expects a
+  file field named `file`.
+
+We ran the [Open WebUI 0.14.3 backend transcription functions](https://github.com/open-webui/open-webui/blob/dd63cdd5ee1124ca10ac73bdea8fae7744dc5be5/backend/open_webui/routers/audio/__init__.py#L914-L977)
+in isolation against FunASR 1.4.30 with local SenseVoice and VAD weights.
+A Chrome WebM/Opus sample returned the same English text after MP3 conversion
+and as a direct upload, both with automatic language detection and with
+`language=en`. This check covered HTTP and inference. The complete Open WebUI
+interface, live calls and container networking were outside the test.
+
 ### Chatbox 1.25.0
 
 To dictate directly into [Chatbox 1.25.0](https://github.com/chatboxai/chatbox/releases/tag/v1.25.0),

@@ -32,8 +32,8 @@ ARTICLES = {
     "self-hosted-openai-whisper-api-alternative": {
         "titles": ("把语音转写接进自己的 API", "Add transcription to your own API"),
         "published": "2026-06-18",
-        "modified": "2026-12-02",
-        "codes": ["cfd8b8ca14fadcea01c86d4738cfd290b5339b92a332dc9389013115035b9ca3", "87884a9d79b45fb44a16ba081eab472720b092a7cf5ed8048a38e381020ff05d", "7594e9fd94aa191cc945436c87428406dc491db4262792c08378ea4662001628", "44fd3b366dd6149f8fa901b010a5a3c7bcfa82ffaf976c8be02e8da52155bdb2"],
+        "modified": "2026-12-23",
+        "codes": ["de3f893ab305a58130bf99665661952977fa2bd2c1c98acd45e67ddc1548d3a4", "87884a9d79b45fb44a16ba081eab472720b092a7cf5ed8048a38e381020ff05d", "3b0206cd3e30dbc16e16b00f886ba207fc3d23794bf23ed7db87164579e577dd", "44fd3b366dd6149f8fa901b010a5a3c7bcfa82ffaf976c8be02e8da52155bdb2"],
     },
     "meeting-transcript-acceptance": {
         "titles": ("会议转写，怎样才算做好了？", "When is a meeting transcript ready to use?"),
