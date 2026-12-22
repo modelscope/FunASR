@@ -149,7 +149,8 @@ setup(
     ],
     project_urls={
         "Homepage": "https://github.com/modelscope/FunASR",
-        "Documentation": "https://modelscope.github.io/FunASR/",
+        "Documentation": "https://www.funasr.com/en/docs/",
+        "Try online": "https://www.funasr.com/en/models.html#try-online",
         "Bug Tracker": "https://github.com/modelscope/FunASR/issues",
     },
     long_description=description,

@@ -1,11 +1,15 @@
 # FunASR
 
-FunASR is a Python toolkit for working with audio. Pick the output you need before choosing a model: a transcript, an answer to a question, and an edited video are different products.
+FunASR is an open-source Python toolkit for speech recognition and audio analysis.
+
+[Try three models in your browser](https://www.funasr.com/en/models.html#try-online) · [中文在线试用](https://www.funasr.com/models.html#try-online)
+
+Use the public samples to transcribe speech with Fun-ASR-Nano, recognize emotion with SenseVoice or identify an instrument with Qwen-Audio-Jev-Tiny. You can try all three without installing packages or uploading a recording.
 
 | I want to… | Start here |
 | --- | --- |
 | Turn a speech recording into text | [Transcribe a first clip and inspect the Python result](@DOCS@/README.md#quick-start). The toolkit can combine speech detection, recognition and punctuation. |
-| Choose an instrument label from a fixed set | [Run the Jev-Tiny instrument example](@DOCS@/examples/qwen_audio_jev/README.md) ([中文](@DOCS@/examples/qwen_audio_jev/README_zh.md)). Qwen-Audio-Jev returns a structured decision, not a transcript. The guide uses the official runner, a separate checkpoint and a supported GPU. |
+| Choose an instrument label from a fixed set | [Run the Jev-Tiny instrument example](@DOCS@/examples/qwen_audio_jev/README.md) ([中文](@DOCS@/examples/qwen_audio_jev/README_zh.md)). Tiny returns a probability for each label. [Run it on CPU](https://www.funasr.com/en/deploy/qwen-audio-jev.html) with a separate checkpoint. |
 | Send audio to an application | [Read the Python SDK contract](@DOCS@/docs/python_api.md) or [configure a local HTTP service](@DOCS@/examples/openai_api/README.md). Installing the package does not start a server. |
 | Cut a video by selecting words | Use [FunClip](https://github.com/modelscope/FunClip), a separate application for editing from a transcript. |
 
