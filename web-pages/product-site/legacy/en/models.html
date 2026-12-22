@@ -57,6 +57,18 @@ code{font-family:'SF Mono',Consolas,monospace;font-size:0.88em}
 footer{background:#0f172a;color:#94a3b8;padding:32px 0;font-size:0.82rem;text-align:center;margin-top:60px}
 footer a{color:#60a5fa}
 @media(max-width:640px){h1{font-size:1.5rem}.nav .container{gap:12px}.nav-links{gap:12px;margin-left:auto}.nav-links a{display:none}.nav-links a:nth-last-child(-n+2){display:block}.nav-links .nav-btn{color:white}table{display:block;overflow-x:auto;white-space:nowrap;font-size:0.78rem;-webkit-overflow-scrolling:touch}td,th{padding:8px}}
+
+#try-online{scroll-margin-top:88px}
+.audio-demos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,265px),1fr));gap:18px}
+.audio-demo{display:flex;flex-direction:column;padding:16px 0 0;border-top:3px solid #087f5b}
+.audio-demo:nth-child(2){border-color:#715dba}
+.audio-demo:nth-child(3){border-color:#b48125}
+.audio-demo h3{margin:4px 0 8px}
+.audio-demo .demo-model{font-size:14px;font-weight:650;color:#475569}
+.audio-demo .demo-actions{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-top:auto}
+.audio-demo .demo-actions a{display:inline-flex;align-items:center;min-height:44px;font-size:14px;font-weight:600;color:#066347}
+.audio-demo .demo-actions a:first-child{padding:8px 16px;border-radius:6px;color:white;background:#066347}
+.audio-demo a:focus-visible{outline:3px solid #315ac5;outline-offset:3px}
 </style>
 </head>
 <body>
@@ -67,6 +79,40 @@ footer a{color:#60a5fa}
 
 <h1>FunASR Models</h1>
 <p class="subtitle">For a transcript, choose a model by language and timestamp support. To identify an instrument in a clip, try <a href="#qwen-audio-jev">Qwen-Audio-Jev</a>.</p>
+
+<section id="try-online" aria-labelledby="try-online-title">
+<h2 id="try-online-title">Try a model online</h2>
+<p>Try a public sample on Hugging Face Spaces without installing anything. Uploaded audio is processed on the demo server.</p>
+<div class="audio-demos">
+<div class="audio-demo">
+<span class="demo-model">Fun-ASR-Nano</span>
+<h3>Transcribe speech</h3>
+<p>Choose <strong>Chinese · Fun-ASR-Nano</strong> under Try a sample, then select <strong>Transcribe</strong>.</p>
+<div class="demo-actions">
+<a href="https://huggingface.co/spaces/FunAudioLLM/Fun-ASR-Nano" aria-label="Open demo · Try Fun-ASR-Nano on Hugging Face Spaces">Open demo</a>
+<a href="/go/fun-asr" aria-label="GitHub · Fun-ASR-Nano">GitHub</a>
+</div>
+</div>
+<div class="audio-demo">
+<span class="demo-model">SenseVoice</span>
+<h3>Explore speech emotion</h3>
+<p>Choose <strong>en.mp3</strong>, then select <strong>Recognize on CPU</strong>. Try <strong>emo_1.wav</strong> next and look for an emotion tag.</p>
+<div class="demo-actions">
+<a href="https://huggingface.co/spaces/FunAudioLLM/SenseVoice" aria-label="Open demo · Try SenseVoice on Hugging Face Spaces">Open demo</a>
+<a href="/go/sensevoice" aria-label="GitHub · SenseVoice">GitHub</a>
+</div>
+</div>
+<div class="audio-demo">
+<span class="demo-model">Qwen-Audio-Jev-Tiny</span>
+<h3>Identify an instrument</h3>
+<p>Play the four-second clip, then select <strong>Decide with Tiny</strong>. Compare scores for ten instrument families.</p>
+<div class="demo-actions">
+<a href="https://huggingface.co/spaces/FunAudioLLM/qwen-audio-jev?demo=tiny-instrument" aria-label="Open demo · Try Qwen-Audio-Jev-Tiny on Hugging Face Spaces">Open demo</a>
+<a href="https://github.com/QwenAudio/Qwen-Audio-Jev" aria-label="GitHub · Qwen-Audio-Jev-Tiny">GitHub</a>
+</div>
+</div>
+</div>
+</section>
 
 <h2>Quick Comparison</h2>
 
@@ -91,7 +137,7 @@ footer a{color:#60a5fa}
 <div class="model-card">
 <div class="model-name">Fun-ASR-Nano <span class="badge badge-orange">⭐ Flagship / default</span></div>
 <div class="model-meta">800M params &middot; LLM-based (SenseVoice encoder + Qwen3-0.6B) &middot; <a href="/go/fun-asr">GitHub</a> &middot; <a href="https://huggingface.co/FunAudioLLM/Fun-ASR-Nano-2512-hf">HuggingFace</a></div>
-<p data-native-transformers>Start with released <strong>Transformers 5.17.0</strong> and the <a href="https://huggingface.co/FunAudioLLM/Fun-ASR-Nano-2512-hf">official -hf checkpoint</a>. <a href="/en/docs/native-transformers.html">CPU quickstart and batches</a> · <a href="https://huggingface.co/spaces/FunAudioLLM/Fun-ASR-Nano">Try online</a> · <a href="https://colab.research.google.com/github/QwenAudio/Fun-ASR/blob/main/examples/colab/fun_asr_nano_transformers.ipynb">Notebook</a>. Text transcription for zh/en/ja; original, -vllm and GGUF artifacts use different interfaces.</p>
+<p data-native-transformers>Use <strong>Transformers 5.17.0 or later</strong> with the <a href="https://huggingface.co/FunAudioLLM/Fun-ASR-Nano-2512-hf">official -hf checkpoint</a>. <a href="/en/docs/native-transformers.html">CPU quickstart and batches</a> · <a href="https://huggingface.co/spaces/FunAudioLLM/Fun-ASR-Nano">Try online</a> · <a href="https://colab.research.google.com/github/QwenAudio/Fun-ASR/blob/main/examples/colab/fun_asr_nano_transformers.ipynb">Notebook</a>. Text transcription for zh/en/ja; original, -vllm and GGUF artifacts use different interfaces.</p>
 <div class="model-desc">SenseVoice audio encoder plus Qwen3-0.6B decoder. Native Transformers produces text; service and edge paths use their own vLLM or GGUF artifacts. Timestamp and speaker capabilities depend on the exact checkpoint and pipeline: see the <a href="https://github.com/QwenAudio/Fun-ASR#capability-boundaries">model capability boundaries</a>.</div>
 <div class="model-features">
 <span class="badge badge-green">vLLM runtime</span>
