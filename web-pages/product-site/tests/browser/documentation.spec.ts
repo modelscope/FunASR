@@ -158,6 +158,10 @@ for (const prefix of ['', '/en']) {
       ['Fun-ASR', '/blog/fun-asr-nano-guide.html'],
       ['FunASRNano', '/docs/native-transformers.html'],
       ['fun  asr nano', '/docs/native-transformers.html'],
+      ['Nano subtitles', '/blog/generate-subtitles-srt-vtt-from-audio-video.html'],
+      ['Nano 字幕', '/blog/generate-subtitles-srt-vtt-from-audio-video.html'],
+      ['FunASRNano SRT', '/blog/generate-subtitles-srt-vtt-from-audio-video.html'],
+      ['Fun-ASR-Nano WebVTT', '/blog/generate-subtitles-srt-vtt-from-audio-video.html'],
       ['Sense Voice', '/blog/sensevoice-deployment-guide.html'],
       ['SenseVoiceSmall GGUF', '/deploy/llama-cpp.html'],
     ]) {

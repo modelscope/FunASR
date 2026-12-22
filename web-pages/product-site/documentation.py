@@ -111,6 +111,9 @@ SEARCH_STARTS = {
     '/deploy/qwen-audio-jev.html': ['qwen-audio-jev', 'jev', 'jev-tiny'],
     '/blog/generate-subtitles-srt-vtt-from-audio-video.html': [
         'sensevoice srt', 'sensevoice vtt', 'sensevoice subtitles', 'sensevoice 字幕',
+        'nano srt', 'nano vtt', 'nano webvtt', 'nano subtitles', 'nano 字幕',
+        'fun-asr-nano srt', 'fun-asr-nano vtt', 'fun-asr-nano webvtt',
+        'fun-asr-nano subtitles', 'fun-asr-nano 字幕',
         'jev subtitles', 'jev 字幕',
     ],
     '/blog/jev-instrument-choice.html': [

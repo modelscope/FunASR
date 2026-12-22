@@ -283,6 +283,11 @@ def test_search_starting_pages_have_examples_in_both_languages(output):
                 starts[query] = row['url']
         assert starts['funasr'] == prefix + '/docs/quickstart.html'
         assert starts['fun-asr-nano'] == prefix + '/docs/native-transformers.html'
+        subtitles = prefix + '/blog/generate-subtitles-srt-vtt-from-audio-video.html'
+        for model in ('nano', 'fun-asr-nano'):
+            for task in ('subtitles', '字幕', 'srt', 'vtt', 'webvtt'):
+                assert starts[f'{model} {task}'] == subtitles
+        assert 'nano' not in starts
         assert starts['qwen-audio-jev'] == prefix + '/deploy/qwen-audio-jev.html'
         assert starts['sensevoice'] == prefix + '/blog/sensevoice-deployment-guide.html'
 
