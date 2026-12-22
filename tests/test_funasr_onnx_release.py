@@ -7,7 +7,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGE_ROOT = ROOT / "runtime" / "python" / "onnxruntime"
 SETUP_PATH = PACKAGE_ROOT / "setup.py"
-EXPECTED_VERSION = "0.4.12"
+EXPECTED_VERSION = "0.4.13"
 REQUIREMENT_NAME_PATTERN = re.compile(r"^\s*([A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?)")
 
 
@@ -66,7 +66,10 @@ class FunASROnnxReleaseContractTest(unittest.TestCase):
 
     def test_readme_names_the_standalone_fix_release(self):
         readme = (PACKAGE_ROOT / "README.md").read_text()
-        self.assertIn(f'pip install -U "funasr-onnx>={EXPECTED_VERSION}"', readme)
+        self.assertIn(f"Version {EXPECTED_VERSION} ", readme)
+        self.assertIn("python -m pip install -U funasr-onnx\n", readme)
+        self.assertIn("python -m pip install funasr-onnx modelscope\n", readme)
+        self.assertNotRegex(readme, r"(?m)^.*pip install .*funasr[-_]onnx\s*==")
         self.assertIn("does not update the installed ONNX wrappers", readme)
         self.assertIn("#3865", readme)
         self.assertIn("without creating a WAV sidecar", readme)

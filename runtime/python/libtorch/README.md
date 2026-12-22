@@ -5,16 +5,16 @@
 Run from the FunASR repository root in a fresh Python 3.12 environment.
 
 ```bash
-python -m pip install torch==2.12.1 torchaudio==2.11.1 funasr funasr-torch==0.1.7 modelscope==1.38.1 "numpy<2"
+python -m pip install torch torchaudio funasr funasr-torch modelscope "numpy<2"
 python runtime/python/libtorch/demo_sensevoice_small.py
 ```
 
 The first run downloads the checkpoint and writes `model.torchscript` to the model
-directory. Allow about 940 MB of extra space. Use the PyTorch version above for
-TorchScript export.
+directory. Allow about 940 MB of extra space. Keep an existing compatible PyTorch and torchaudio pair.
+TorchScript export was tested with PyTorch 2.12.1 on CPU.
 
 Look for `50 pieces of gold.` in the English transcript. Use `textnorm="withitn"`
-for number formatting and punctuation with the package version above. With
+for number formatting and punctuation with the installed wrapper. With
 `textnorm="woitn"`, the same clip ends in `fifty pieces of gold`.
 
 The source wrapper also accepts `use_itn=True` when `textnorm` is omitted.

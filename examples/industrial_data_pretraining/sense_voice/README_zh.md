@@ -207,7 +207,7 @@ Undo
 #### ONNX
 
 ```bash
-python -m pip install funasr-onnx==0.4.12 "modelscope>=1.38.1"
+python -m pip install funasr-onnx modelscope
 python examples/industrial_data_pretraining/sense_voice/demo_onnx.py
 ```
 
@@ -219,7 +219,7 @@ python examples/industrial_data_pretraining/sense_voice/demo_onnx.py
 #### LibTorch
 
 ```bash
-python -m pip install torch==2.12.1 torchaudio==2.11.1 funasr funasr-torch==0.1.7 modelscope==1.38.1 "numpy<2"
+python -m pip install torch torchaudio funasr funasr-torch modelscope "numpy<2"
 python examples/industrial_data_pretraining/sense_voice/demo_libtorch.py
 ```
 
