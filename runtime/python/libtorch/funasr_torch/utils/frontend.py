@@ -115,11 +115,10 @@ class WavFrontend:
         """
         Apply CMVN with mvn data
         """
-        frame, dim = inputs.shape
-        means = np.tile(self.cmvn[0:1, :dim], (frame, 1))
-        vars = np.tile(self.cmvn[1:2, :dim], (frame, 1))
-        inputs = (inputs + means) * vars
-        return inputs
+        _, dim = inputs.shape
+        normalized = inputs + self.cmvn[0:1, :dim]
+        normalized *= self.cmvn[1:2, :dim]
+        return normalized
 
     def load_cmvn(
         self,
