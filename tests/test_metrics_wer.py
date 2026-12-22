@@ -46,10 +46,15 @@ def test_duplicate_wer_helpers_agree_with_the_library(relative_path):
         (["a", "b", "c"], ["a", "x", "c"]),
         (["uh"], []),
         (["the", "cat", "sat"], ["the", "cat", "sat", "down"]),
+        # Transposition must not reverse the insertion/deletion tie break.
+        (list("aba"), list("bcab")),
+        (list("bcab"), list("aba")),
+        ([], ["unheard"]),
     ]:
-        assert {
-            k: int(v) for k, v in helper.compute_wer_by_line(hyp, ref).items()
-        } == {k: int(v) for k, v in compute_wer_by_line(hyp, ref).items()}
+        actual = helper.compute_wer_by_line(hyp, ref)
+        expected = compute_wer_by_line(hyp, ref)
+        assert actual == expected
+        assert type(actual["wrong"]) is type(expected["wrong"])
 
 
 def test_cer_detail_for_empty_reference_does_not_divide_by_zero():

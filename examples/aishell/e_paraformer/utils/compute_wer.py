@@ -98,80 +98,43 @@ def compute_wer(ref_file, hyp_file, cer_detail_file):
 
 
 def compute_wer_by_line(hyp, ref):
-    hyp = list(map(lambda x: x.lower(), hyp))
-    ref = list(map(lambda x: x.lower(), ref))
+    """Score a hypothesis against a reference, including the edit breakdown."""
+    hyp = [word.lower() for word in hyp]
+    ref = [word.lower() for word in ref]
 
-    len_hyp = len(hyp)
-    len_ref = len(ref)
-
-    # An edit distance can be as large as max(len_hyp, len_ref), so a 16-bit
-    # accumulator overflows as soon as either input reaches 32768 tokens and
-    # the first row/column initialisation tries to store that index. int32
-    # covers any input this O(len_hyp * len_ref) loop can realistically reach.
-    cost_matrix = np.zeros((len_hyp + 1, len_ref + 1), dtype=np.int32)
-
-    ops_matrix = np.zeros((len_hyp + 1, len_ref + 1), dtype=np.int8)
-
-    for i in range(len_hyp + 1):
-        cost_matrix[i][0] = i
-    for j in range(len_ref + 1):
-        cost_matrix[0][j] = j
-
-    for i in range(1, len_hyp + 1):
-        for j in range(1, len_ref + 1):
-            if hyp[i - 1] == ref[j - 1]:
-                cost_matrix[i][j] = cost_matrix[i - 1][j - 1]
+    # Carry (distance, insertions, deletions) along the chosen alignment.
+    # Only the previous row is needed, not a full matrix for backtracking.
+    transposed = len(ref) > len(hyp)
+    rows, columns = (ref, hyp) if transposed else (hyp, ref)
+    previous = [(j, 0, j) for j in range(len(columns) + 1)]
+    for i, word in enumerate(rows, 1):
+        current = [(i, i, 0)]
+        for j, other in enumerate(columns, 1):
+            diagonal, above, left = previous[j - 1], previous[j], current[-1]
+            if word == other:
+                current.append(diagonal)
+            elif diagonal[0] <= above[0] and diagonal[0] <= left[0]:
+                current.append((diagonal[0] + 1, diagonal[1], diagonal[2]))
+            # Preserve the original tie order: substitution, insertion, deletion.
+            # An insertion comes from the left when the axes are swapped.
+            elif above[0] < left[0] or (above[0] == left[0] and not transposed):
+                current.append((above[0] + 1, above[1] + 1, above[2]))
             else:
-                substitution = cost_matrix[i - 1][j - 1] + 1
-                insertion = cost_matrix[i - 1][j] + 1
-                deletion = cost_matrix[i][j - 1] + 1
+                current.append((left[0] + 1, left[1], left[2] + 1))
+        previous = current
 
-                compare_val = [substitution, insertion, deletion]
-
-                min_val = min(compare_val)
-                operation_idx = compare_val.index(min_val) + 1
-                cost_matrix[i][j] = min_val
-                ops_matrix[i][j] = operation_idx
-
-    match_idx = []
-    i = len_hyp
-    j = len_ref
-    rst = {"nwords": len_ref, "cor": 0, "wrong": 0, "ins": 0, "del": 0, "sub": 0}
-    while i >= 0 or j >= 0:
-        i_idx = max(0, i)
-        j_idx = max(0, j)
-
-        if ops_matrix[i_idx][j_idx] == 0:  # correct
-            if i - 1 >= 0 and j - 1 >= 0:
-                match_idx.append((j - 1, i - 1))
-                rst["cor"] += 1
-
-            i -= 1
-            j -= 1
-
-        elif ops_matrix[i_idx][j_idx] == 2:  # insert
-            i -= 1
-            rst["ins"] += 1
-
-        elif ops_matrix[i_idx][j_idx] == 3:  # delete
-            j -= 1
-            rst["del"] += 1
-
-        elif ops_matrix[i_idx][j_idx] == 1:  # substitute
-            i -= 1
-            j -= 1
-            rst["sub"] += 1
-
-        if i < 0 and j >= 0:
-            rst["del"] += 1
-        elif j < 0 and i >= 0:
-            rst["ins"] += 1
-
-    match_idx.reverse()
-    wrong_cnt = cost_matrix[len_hyp][len_ref]
-    rst["wrong"] = wrong_cnt
-
-    return rst
+    wrong, ins, deletions = previous[-1]
+    if transposed:
+        ins, deletions = deletions, ins
+    substitutions = wrong - ins - deletions
+    return {
+        "nwords": len(ref),
+        "cor": len(ref) - substitutions - deletions,
+        "wrong": np.int32(wrong),
+        "ins": ins,
+        "del": deletions,
+        "sub": substitutions,
+    }
 
 
 def print_cer_detail(rst):
