@@ -54,7 +54,9 @@ def ctc_forced_align(
     best_score = torch.full((batch_size, padded_t), neg_inf, device=log_probs.device, dtype=log_probs.dtype)
     best_score[:, padding_num + 0] = log_probs[:, 0, blank]
     best_score[:, padding_num + 1] = log_probs[bsz_indices, 0, gather_targets[:, 1]]
-    backpointers = torch.zeros((batch_size, input_time_size, padded_t), device=log_probs.device, dtype=targets.dtype)
+    # Store only the winning transition (stay, advance one, or skip a blank).
+    # The absolute state indices used for traceback still need torch.long.
+    backpointers = torch.zeros((batch_size, input_time_size, padded_t), device=device, dtype=torch.uint8)
     for t in range(1, input_time_size):
         prev = torch.stack(
             (best_score[:, 2:], best_score[:, 1:-1], torch.where(diff_labels, best_score[:, :-2], neg_inf))
