@@ -11,39 +11,30 @@ For direct in-process inference, use the [Python SDK](python_api.md).
 
 ## HTTP server
 
-The following source-based starting point includes the example scripts used
-later on this page. The commands use a POSIX shell. Use a new checkout and virtual environment; installing the
-PyPI package alone does not install these repository examples.
+**Terminal 1 · Install the HTTP server.** Start in an empty directory in a POSIX shell.
+The PyPI package includes `funasr-server`. If PyTorch and torchaudio already work together in your
+environment, start at the `pip install funasr` line.
+For CUDA, choose matching builds from the [installation guide](installation/installation.md).
 
 ```bash
-git clone https://github.com/modelscope/FunASR.git FunASR-agent
-cd FunASR-agent
-git checkout --detach e19029adca384a06a2f60bd8c18cb98f1a0499aa
-python3.11 -m venv .venv
-source .venv/bin/activate
-python -m pip install -e .
-python -m pip install fastapi uvicorn python-multipart
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install torch torchaudio
+python -m pip install funasr fastapi uvicorn python-multipart
 python -m pip check
 ```
 
-This pins the source, not all dependencies or model weights. Use the
-[installation guide](installation/installation.md) to prepare the selected
-CPU/GPU environment, record resolved package/model versions, and validate a
-real request. `pip check` alone is not a CUDA, audio-decoder, or clean-install test.
-
-From that environment, run **one** of these commands. The CPU recipe selects
-SenseVoice explicitly; the CUDA alternative needs a working GPU environment.
-Keep this terminal running and use another prepared terminal for clients.
+Start SenseVoice on CPU. The first run downloads the recognizer and voice activity
+detector. Keep this terminal running until you finish testing the client.
 
 ```bash
 funasr-server --host 127.0.0.1 --device cpu --model sensevoice --port 8000
-# Alternative: stop the CPU server before using the same port.
-funasr-server --host 127.0.0.1 --device cuda --model sensevoice --port 8000
 ```
 
+**Optional CUDA launch.** Stop the CPU process in terminal 1 before reusing its port.
+
 ```bash
-curl -fsS http://localhost:8000/health
-curl -fsS http://localhost:8000/v1/models
+funasr-server --host 127.0.0.1 --device cuda --model sensevoice --port 8000
 ```
 
 Use `/v1/audio/transcriptions` for uploaded files, `/openapi.json` for the running
@@ -72,17 +63,42 @@ to the [security guide](../examples/openai_api/SECURITY.md). CORS is not authent
 
 ## SDK and curl
 
-Install the separate OpenAI HTTP client in the client environment:
+**Terminal 2 · Transcribe a sample.** In the same directory, check the server
+and download a public Mandarin recording as `sample.wav`. The download replaces a file
+of that name. The final request sends the audio to the local service.
 
 ```bash
+curl -fsS http://127.0.0.1:8000/health
+curl -fsS http://127.0.0.1:8000/v1/models
+```
+
+```bash
+curl -fsSL https://isv-data.oss-cn-hangzhou.aliyuncs.com/ics/MaaS/ASR/test_audio/asr_example_zh.wav -o sample.wav && \
+curl -fsS http://127.0.0.1:8000/v1/audio/transcriptions \
+  -F file=@sample.wav \
+  -F model=sensevoice \
+  -F response_format=verbose_json
+```
+
+The `text` field should read `欢迎大家来体验达摩院推出的语音识别模型` or similar.
+Punctuation may vary. Keep `model=sensevoice` in the request even when the server preloads SenseVoice.
+To transcribe your own file, change `@sample.wav` in the final curl command and run only that request.
+
+Use the activation commands below only if you created `.venv`. Otherwise, activate your own environment in each terminal.
+
+In terminal 2, activate the same environment and install the OpenAI client.
+Use the `sample.wav` downloaded above for the same request in Python.
+
+```bash
+. .venv/bin/activate
 python -m pip install openai
 ```
 
 ```python
 from openai import OpenAI
 
-client = OpenAI(base_url="http://localhost:8000/v1", api_key="local-development")
-with open("meeting.wav", "rb") as audio:
+client = OpenAI(base_url="http://127.0.0.1:8000/v1", api_key="local-development")
+with open("sample.wav", "rb") as audio:
     result = client.audio.transcriptions.create(
         model="sensevoice",
         file=audio,
@@ -91,13 +107,6 @@ with open("meeting.wav", "rb") as audio:
 print(result.text)
 for segment in getattr(result, "segments", []):
     print(segment)
-```
-
-```bash
-curl -fsS http://localhost:8000/v1/audio/transcriptions \
-  -F file=@audio.wav \
-  -F model=sensevoice \
-  -F response_format=verbose_json
 ```
 
 `verbose_json` chooses a format; it does not enable diarization, recover rich
@@ -133,7 +142,17 @@ been integrated or that untrusted download URLs are safe.
 
 ## MCP server
 
-From the prepared repository root and environment:
+**Repository scripts only.** The MCP, desktop input and subtitle examples below need
+a checkout. From the directory containing `.venv`, fetch the current examples once and
+record the revision. If you already have the repository, activate your environment
+and open its root instead. Run the script from that root.
+
+```bash
+. .venv/bin/activate
+git clone --depth 1 https://github.com/modelscope/FunASR.git FunASR-agent
+cd FunASR-agent
+git rev-parse HEAD
+```
 
 ```bash
 python examples/mcp_server/funasr_mcp.py
@@ -149,7 +168,7 @@ Configure absolute paths to the prepared Python environment and checkout:
 {
   "mcpServers": {
     "funasr": {
-      "command": "/path/to/FunASR-agent/.venv/bin/python",
+      "command": "/path/to/.venv/bin/python",
       "args": ["/path/to/FunASR-agent/examples/mcp_server/funasr_mcp.py"],
       "env": {
         "FUNASR_DEVICE": "cpu",
@@ -180,7 +199,7 @@ With the HTTP server already running, use a second terminal in the prepared chec
 
 ```bash
 python -m pip install sounddevice numpy pyperclip openai pynput
-python examples/voice_input/funasr_input.py --server http://localhost:8000/v1 --model sensevoice
+python examples/voice_input/funasr_input.py --server http://127.0.0.1:8000/v1 --model sensevoice
 ```
 
 The script toggles recording, uploads WAV audio to the HTTP service, and copies

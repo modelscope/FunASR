@@ -288,6 +288,8 @@ def test_search_starting_pages_have_examples_in_both_languages(output):
                 assert query and query == query.strip().lower() and query not in starts
                 starts[query] = row['url']
         assert starts['funasr'] == prefix + '/docs/quickstart.html'
+        for client in ('open webui', 'openwebui', 'chatbox', 'airi', 'hermes agent'):
+            assert starts[client] == prefix + '/docs/agent-integration.html'
         for term in ('ascend', 'ascend npu', '昇腾', '昇腾 npu', 'torch_npu'):
             assert starts[term] == prefix + '/docs/installation.html'
         assert 'npu' not in starts
@@ -426,6 +428,30 @@ def test_agent_guide_has_shared_sources_discovery_and_six_sections(output, langu
         assert marker in text, (language, marker)
     assert '31-language LLM-based ASR with timestamps' not in text
     assert '31 语种 LLM-based ASR，支持时间戳' not in text
+
+
+def test_agent_http_quickstart_uses_one_sample_in_all_four_languages():
+    docs = SITE_ROOT.parents[1] / 'docs'
+    recipes = []
+    for suffix in ('', '_zh', '_ja', '_ko'):
+        source = (docs / f'agent_integration{suffix}.md').read_text()
+        http, scripts = source.split('## MCP ', 1)
+        assert 'git clone' not in http
+        assert 'git checkout --detach' not in source
+        assert 'git clone --depth 1' in scripts
+        blocks = re.findall(r'^```(?:bash|python)\n(.*?)^```', http, re.M | re.S)
+        recipes.append(blocks)
+        assert 'python -m pip install funasr fastapi uvicorn python-multipart' in blocks[0]
+        launches = [block for block in blocks if 'funasr-server ' in block]
+        assert len(launches) == 2
+        for device, block in zip(('cpu', 'cuda'), launches):
+            assert block.count('funasr-server ') == 1
+            assert f'--device {device}' in block and '--model sensevoice' in block
+        request, = [block for block in blocks if '/v1/audio/transcriptions' in block]
+        assert 'asr_example_zh.wav -o sample.wav &&' in request
+        assert 'file=@sample.wav' in request and 'model=sensevoice' in request
+        assert 'with open("sample.wav", "rb")' in blocks[-1]
+    assert all(blocks == recipes[0] for blocks in recipes[1:])
 
 
 def test_agent_recipes_are_bilingual_and_use_existing_script_options():
