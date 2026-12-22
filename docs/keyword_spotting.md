@@ -73,25 +73,23 @@ The bundled layer 30 calibration uses a demo threshold of `0.8662`.
 Before deployment, tune `--threshold` on separate positive and negative
 recordings from your environment and check misses and false alarms.
 
-## Pin a Source Version (SANM)
+## Install the SANM keyword detection dependencies
 
-The SANM recipe uses a separate environment and requires the fixes merged in [#3655](https://github.com/modelscope/FunASR/pull/3655)
-and [#3656](https://github.com/modelscope/FunASR/pull/3656). **PyPI `funasr==1.4.14`
-does not include them.** After the [environment checks](installation/installation.md),
-install the exact tested source in your isolated environment:
+Skip installation if you already have FunASR 1.4.15 or later, matching PyTorch
+and TorchAudio builds, and SoundFile. For a new environment, follow the
+[installation guide](installation/installation.md) to select PyTorch and
+TorchAudio for your hardware, then run this command in the same environment.
 
 ```sh
-python -m pip uninstall -y funasr
-python -m pip install "funasr @ git+https://github.com/modelscope/FunASR.git@403555289a6d4f79f5c4a48e5beb00f521c5e172"
+python -m pip install "funasr>=1.4.15" torch torchaudio soundfile
 ```
 
-The uninstall step replaces an already installed package with the same version
-number; a Git URL or `--upgrade` alone may leave that older package installed.
-Run these commands in the isolated environment, not a shared production worker.
-
-A source checkout may still report package version `1.4.14`; record the Git
-commit and actual imported module path as well as the package version. A later release must explicitly include
-both fixes before substituting its wheel. This guide is not a new PyPI release.
+The minimum release for this example is 1.4.15. It includes the fixes for
+[optional output directories](https://github.com/modelscope/FunASR/pull/3655)
+and [streaming continuity](https://github.com/modelscope/FunASR/pull/3656).
+When running from a source checkout, check which copy Python loads with
+`python -c "import funasr; print(funasr.__file__)"`. Record the package version
+or Git commit to reproduce the run.
 
 Prepare a complete local snapshot of
 `iic/speech_sanm_kws_phone-xiaoyun-commands-online`, including configuration,
@@ -177,7 +175,7 @@ for item in results:
   Separate caches alone do not make concurrent calls on one `AutoModel`
   thread-safe; serialize calls or isolate model workers.
 - The last nonempty packet in this example carries `is_final=True`, even for
-  exact packet multiples. With the pinned SANM fixes, a single empty **array**
+  exact packet multiples. With these SANM fixes, a single empty **array**
   final call after nonfinal audio also flushes pending state. Do not resend
   consumed audio, add a second EOS after finalization, or assume other models
   share this behavior. File/URL inputs are whole utterances and finalize

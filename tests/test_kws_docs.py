@@ -19,13 +19,20 @@ def test_bilingual_guides_exist():
 
 
 @pytest.mark.parametrize("name", ["keyword_spotting.md", "keyword_spotting_zh.md"])
-def test_pinned_install_replaces_an_existing_same_version(name):
-    soup = BeautifulSoup(markdown((ROOT / "docs" / name).read_text(), extensions=["fenced_code"]), "html.parser")
-    commands = [shlex.split(line) for line in soup.select_one("code.language-sh").get_text().splitlines() if line.strip()]
-    assert commands == [
-        ["python", "-m", "pip", "uninstall", "-y", "funasr"],
-        ["python", "-m", "pip", "install", "funasr @ git+https://github.com/modelscope/FunASR.git@403555289a6d4f79f5c4a48e5beb00f521c5e172"],
+def test_sanm_install_keeps_compatible_environments(name):
+    html = markdown((ROOT / "docs" / name).read_text(), extensions=["fenced_code"])
+    soup = BeautifulSoup(html, "html.parser")
+    commands = [
+        shlex.split(line)
+        for block in soup.select("code.language-sh, code.language-bash")
+        for line in block.get_text().splitlines()
+        if "pip " in line and "funasr" in line.lower()
     ]
+    assert commands == [
+        ["python", "-m", "pip", "install", "funasr>=1.4.15", "torch", "torchaudio", "soundfile"],
+    ]
+    # shlex also accepts a bare >, which a shell would parse as output redirection.
+    assert '"funasr>=1.4.15"' in soup.get_text()
 
 
 class Audio:

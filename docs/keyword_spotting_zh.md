@@ -68,23 +68,20 @@ python examples/training_free_kws/demo.py \
 示例使用第 30 层特征，随附校准文件中的阈值为 `0.8662`。
 部署前请另取实际场景的正负样本调整 `--threshold`，检查漏检和误报。
 
-## 固定源码版本 (SANM)
+## 安装 SANM 关键词检测依赖
 
-请为 SANM 示例另建环境。此示例要求包含 [#3655](https://github.com/modelscope/FunASR/pull/3655) 和
-[#3656](https://github.com/modelscope/FunASR/pull/3656) 的修复。
-**PyPI `funasr==1.4.14` 尚未包含这些修复。** 完成
-[环境检查](installation/installation_zh.md) 后，在隔离环境中安装已测试的确切源码：
+已有可用的 FunASR 1.4.15 或更高版本、匹配的 PyTorch 与 TorchAudio 和 SoundFile 时，
+可直接准备模型。首次安装请先按[环境指南](installation/installation_zh.md)选择适合设备的
+PyTorch 与 TorchAudio，再在同一环境中运行以下命令。
 
 ```sh
-python -m pip uninstall -y funasr
-python -m pip install "funasr @ git+https://github.com/modelscope/FunASR.git@403555289a6d4f79f5c4a48e5beb00f521c5e172"
+python -m pip install "funasr>=1.4.15" torch torchaudio soundfile
 ```
 
-先卸载是为了替换已安装的同版本旧包；只指定 Git 地址或增加 `--upgrade`
-仍可能保留旧包。请在隔离环境运行，不要直接修改共享生产工作进程的环境。
-
-源码安装仍可能显示包版本 `1.4.14`，因此必须同时记录 Git commit 和实际导入模块路径。
-只有明确包含这两项修复的后续发布才能用对应 wheel 替代。本指南不代表发布了新 PyPI 包。
+1.4.15 是本例的最低发行版本，包含[可选输出目录](https://github.com/modelscope/FunASR/pull/3655)
+和[流式分包连续性](https://github.com/modelscope/FunASR/pull/3656)修复。
+如果在源码目录中运行，请用 `python -c "import funasr; print(funasr.__file__)"`
+确认实际导入的是预期版本。记录发行版本或源码提交号，以便复现。
 
 准备 `iic/speech_sanm_kws_phone-xiaoyun-commands-online` 的完整本地快照，
 包括配置、tokenizer、前端/CMVN 文件和权重。记录解析后的版本或文件校验清单；
@@ -163,7 +160,7 @@ for item in results:
   新录音或取消会话后创建新缓存。独立缓存不代表同一个 `AutoModel` 可以线程安全地
   并发调用；应串行调用或隔离模型工作进程。
 - 本例最后一个非空包携带 `is_final=True`，整包倍数长度也一样。
-  固定版本的 SANM 修复也支持：先输入非末包音频，再用一次空**数组**末包刷新状态。
+  上述 SANM 版本也支持：先输入非末包音频，再用一次空**数组**末包刷新状态。
   不要重发已消费音频，不要在终结后追加第二次 EOS，也不要将此行为推广到其他模型。
   文件/URL 输入会按完整一句自动终结，不能重复传文件路径来模拟连续音频包。
 - 终结会原地重置模型缓存字段，不保证字典变空。应用侧仍应在会话边界丢弃状态。
