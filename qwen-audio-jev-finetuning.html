@@ -153,7 +153,7 @@ cd FunASR
 <p>Get the Jev source used by the trainer. You can also set <code>JEV_SOURCE</code> to an existing checkout at the revision below. Run the remaining blocks in the same shell.</p>
 <pre id="code-1"><code class="language-bash">git clone https://github.com/QwenAudio/Qwen-Audio-Jev.git ../Qwen-Audio-Jev
 export JEV_SOURCE="$(cd ../Qwen-Audio-Jev &amp;&amp; pwd)"
-git -C "$JEV_SOURCE" switch --detach 7d5243230a4606effd69b42549402f3c1af38d80
+git -C "$JEV_SOURCE" switch --detach 951c24d9e3ee7ff4ab3aec2007a37af77a20f3f8
 </code></pre>
 <p>Choose one data preparation block. Generate the tones below, or start with the six recordings in CSV, labelled ChatML, Fun-ASR-Nano indexes or a Hugging Face dataset. Each block sets <code>WORK</code> and training arguments.</p>
 <h3 id="validate-the-data">Validate the data</h3>
@@ -169,7 +169,7 @@ python "$RECIPE/train.py" "${args[@]}" --validate-only
 <p>Before training on your own calls, <a href="https://github.com/modelscope/FunASR/blob/main/examples/qwen_audio_jev/finetune/task-guide.md#check-for-shared-recordings-and-speakers">check for shared audio and speakers</a>. The <code>VALID</code> result above checks the schema, labels, paths and split IDs. Two different clips can still come from the same caller.</p>
 <p>If you have only a training pool, <a href="https://github.com/modelscope/FunASR/blob/main/examples/qwen_audio_jev/finetune/task-guide.md#hold-out-speakers-from-one-training-pool">hold out complete speakers</a> using <code>wav.scp</code> with <code>--utt2spk</code> or a Parquet speaker column. The example generates both manifests before the CPU check.</p>
 <h3 id="train-on-six-recordings-from-csv">Train on six recordings from CSV</h3>
-<p>Run this block from the FunASR root. The Jev checkout includes the audio, so validation needs no dataset or model download. The <a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/7d5243230a4606effd69b42549402f3c1af38d80/finetune/commands-train.csv">training CSV</a> and <a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/7d5243230a4606effd69b42549402f3c1af38d80/finetune/commands-validation.csv">validation CSV</a> each contain one recording of <code>down</code>, <code>go</code> and <code>up</code>. Each recording has a different speaker.</p>
+<p>Run this block from the FunASR root. The Jev checkout includes the audio, so validation needs no dataset or model download. The <a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/951c24d9e3ee7ff4ab3aec2007a37af77a20f3f8/finetune/commands-train.csv">training CSV</a> and <a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/951c24d9e3ee7ff4ab3aec2007a37af77a20f3f8/finetune/commands-validation.csv">validation CSV</a> each contain one recording of <code>down</code>, <code>go</code> and <code>up</code>. Each recording has a different speaker.</p>
 <pre id="code-3"><code class="language-bash">export RECIPE="$PWD/examples/qwen_audio_jev/finetune"
 mkdir -p runs
 export WORK="$(mktemp -d "$PWD/runs/jev-commands.XXXXXXXX")"
@@ -182,11 +182,11 @@ args=(--jev-source "$JEV_SOURCE" --train "$WORK/data/train.jsonl"
       --validation "$WORK/data/validation.jsonl")
 python "$RECIPE/train.py" "${args[@]}" --validate-only
 </code></pre>
-<p>Once you see <code>VALID</code> and <code>choice</code>, skip to “Install training dependencies and get the Tiny checkpoint” in the same shell. For <a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/7d5243230a4606effd69b42549402f3c1af38d80/finetune/README.md#import-csv-data">your own CSV</a>, keep the <code>id,audio_0,target</code> columns. Relative audio paths start at the CSV directory.</p>
+<p>Once you see <code>VALID</code> and <code>choice</code>, skip to “Install training dependencies and get the Tiny checkpoint” in the same shell. For <a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/951c24d9e3ee7ff4ab3aec2007a37af77a20f3f8/finetune/README.md#import-csv-data">your own CSV</a>, keep the <code>id,audio_0,target</code> columns. Relative audio paths start at the CSV directory.</p>
 <p>The validation clips cover only three of the 12 possible classes. Both checkpoints got all three right in our run. The nine absent classes each count as zero F1, giving a macro-F1 of 0.25. Use this example to check the workflow. Measuring an improvement requires a separate test set.</p>
 <h3 id="select-a-question-from-multi-question-chatml">Select a question from multi-question ChatML</h3>
 <p>If you imported multi-question data with an older reader, rebuild both manifests from the original labels. It could keep only the first question even when you gave the task a different name.</p>
-<p>For example, each recording might have a word classification and a word count. To train the count, use the same key <code>words</code> in <code>questions</code> and <code>answers</code> in both splits. With Score levels <code>["none", "one", "two or more"]</code>, one word has target <code>1</code>. See the <a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/7d5243230a4606effd69b42549402f3c1af38d80/finetune/README.md#select-a-question-from-labelled-chatml">complete ChatML example</a> for the message and audio fields.</p>
+<p>For example, each recording might have a word classification and a word count. To train the count, use the same key <code>words</code> in <code>questions</code> and <code>answers</code> in both splits. With Score levels <code>["none", "one", "two or more"]</code>, one word has target <code>1</code>. See the <a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/951c24d9e3ee7ff4ab3aec2007a37af77a20f3f8/finetune/README.md#select-a-question-from-labelled-chatml">complete ChatML example</a> for the message and audio fields.</p>
 <p>Place your labelled files in <code>annotations/train.jsonl</code> and <code>annotations/validation.jsonl</code> under the FunASR root. Recording paths are relative to each input file. Keep each speaker and all questions about a recording in one split. Install FFmpeg and replace <code>words</code> with your question ID. The <code>--task</code> argument names the dataset task.</p>
 <pre id="code-4"><code class="language-bash">export RECIPE="$PWD/examples/qwen_audio_jev/finetune"
 mkdir -p runs
@@ -224,7 +224,7 @@ python "$RECIPE/train.py" "${args[@]}" --validate-only
 <p>Use this route for downloaded Parquet shards with one embedded recording per row. Prepare a shared Jev <code>request.json</code> containing your task, question and criteria in inference order, omitting <code>audio</code>. In the commands below, replace <code>id</code> and <code>label</code> with your top-level column names. Use <code>--audio-column</code> if the recording column is named something other than <code>audio</code>. Supply your training and validation shards separately.</p>
 <pre id="code-6"><code class="language-bash">export RECIPE="$PWD/examples/qwen_audio_jev/finetune"
 export WORK="$PWD/runs/jev-parquet"
-python -m pip install pyarrow==24.0.0
+python -m pip install pyarrow
 prep=(--jev-source "$JEV_SOURCE" --id-column id --target-column label --request request.json)
 python "$RECIPE/prepare_parquet.py" "${prep[@]}" --parquet data/train-*.parquet \
     --split train --output "$WORK/data/train.jsonl"
@@ -237,12 +237,13 @@ python "$RECIPE/train.py" "${args[@]}" --validate-only
 <p>To keep speaker IDs, add <code>--speaker-column caller</code> to <code>prep</code> above, replacing <code>caller</code> with your top-level column name. Use nonempty strings, integers or a <code>ClassLabel</code> whose names identify speakers across shards. Each shard's class names are decoded before writing <code>provenance.speaker_id</code>. Without this flag no speaker metadata is copied. Use pseudonymous IDs and check the resulting files before sharing.</p>
 <p>For Choice, a Hugging Face <code>ClassLabel</code> maps through the names in each shard's metadata. For example, <a href="https://huggingface.co/datasets/PolyAI/minds14/tree/40ce77cb32a384e4d50a568e1ec39ac804019d33/en-US">MINDS-14 en-US</a> uses <code>--id-column path --target-column intent_class</code>; index 11 means <code>joint_account</code>. Plain text labels must already match a criterion. Noul and Score accept the same numeric targets as other Jev manifests. For path-only audio, use the recording indexes above. Once the checkpoint is installed, run <code>python "$RECIPE/train.py" "${args[@]}" --checkpoint "$JEV_CHECKPOINT" --check-inputs</code> to decode the recordings before training. <a href="https://huggingface.co/docs/datasets/audio_load">Hugging Face Audio features</a></p>
 <h3 id="install-training-dependencies-and-get-the-tiny-checkpoint">Install training dependencies and get the Tiny checkpoint</h3>
-<p>The Jev trainer uses FFmpeg from <code>PATH</code>. If your environment has no FFmpeg executable, install the optional binary with <code>python -m pip install imageio-ffmpeg==0.6.0</code>. Install matching PyTorch and torchaudio builds. For a Tiny CPU run on Linux, install the CPU wheels in a fresh environment and select the device for the commands below.</p>
-<pre id="code-7"><code class="language-bash">python -m pip install torch==2.10.0 torchaudio==2.10.0 --index-url https://download.pytorch.org/whl/cpu
+<p>The Jev trainer uses FFmpeg from <code>PATH</code>. If your environment has no FFmpeg executable, install the optional binary with <code>python -m pip install imageio-ffmpeg</code>. Install matching PyTorch and torchaudio builds. If your environment already has a compatible pair, skip the wheel installation. For Tiny on CPU, set <code>JEV_TRAIN_DEVICE=cpu</code>. In a fresh Linux CPU environment, run the following commands.</p>
+<pre id="code-7"><code class="language-bash">python -m pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu
 export JEV_TRAIN_DEVICE=cpu
 </code></pre>
-<p>On macOS, install the same versions from the default Python package index and set <code>JEV_TRAIN_DEVICE=cpu</code>. For a GPU run on Linux, install the CUDA pair for the available BF16-capable GPU and set <code>CUDA_VISIBLE_DEVICES=0</code>. The trainer defaults to CUDA. Then install the shared dependencies.</p>
+<p>On macOS, install both packages from the default Python package index and set <code>JEV_TRAIN_DEVICE=cpu</code>. For a GPU run on Linux, install the CUDA pair for the available BF16-capable GPU and keep the GPU allocation from your scheduler. The trainer defaults to CUDA. Then install the shared dependencies.</p>
 <pre id="code-8"><code class="language-bash">python -m pip install -e '.[train]' -r "$JEV_SOURCE/requirements/hf.txt" openai-whisper
+python -m pip check
 </code></pre>
 <p>Download the complete <a href="https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny/tree/63057b786f90c0faf5a98ffaa285e05c9bb76a5d">official Tiny snapshot</a>. The Hub reuses files in its local cache. If you already have the complete snapshot at this revision, set <code>JEV_CHECKPOINT</code> to its absolute path and skip the download block.</p>
 <pre id="code-9"><code class="language-bash">JEV_CHECKPOINT=$(python -c 'from huggingface_hub import snapshot_download; print(snapshot_download("FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny", revision="63057b786f90c0faf5a98ffaa285e05c9bb76a5d"))')

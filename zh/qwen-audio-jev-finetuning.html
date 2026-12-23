@@ -153,7 +153,7 @@ cd FunASR
 <p>获取训练器使用的 Jev 源码。如果已有下方版本的 Jev 源码，可直接将 <code>JEV_SOURCE</code> 设为其绝对路径。后续命令都在同一 Bash 会话中运行。</p>
 <pre id="code-1"><code class="language-bash">git clone https://github.com/QwenAudio/Qwen-Audio-Jev.git ../Qwen-Audio-Jev
 export JEV_SOURCE="$(cd ../Qwen-Audio-Jev &amp;&amp; pwd)"
-git -C "$JEV_SOURCE" switch --detach 7d5243230a4606effd69b42549402f3c1af38d80
+git -C "$JEV_SOURCE" switch --detach 951c24d9e3ee7ff4ab3aec2007a37af77a20f3f8
 </code></pre>
 <p>选择一种数据准备方式。可以生成下面的测试音，也可以直接用 CSV 里的六段录音、多题 ChatML 标注、Fun-ASR-Nano 索引或 Hugging Face 数据集。每组命令都会设置 <code>WORK</code> 和训练参数。</p>
 <h3 id="校验数据">校验数据</h3>
@@ -169,7 +169,7 @@ python "$RECIPE/train.py" "${args[@]}" --validate-only
 <p>使用自己的通话录音训练前，可以先<a href="https://github.com/modelscope/FunASR/blob/main/examples/qwen_audio_jev/finetune/task-guide_zh.md#检查重复录音和说话人">检查重复录音和说话人</a>。上面的 <code>VALID</code> 表示格式、标签、路径和划分 ID 检查通过。两段不同的录音仍然可能来自同一位用户。</p>
 <p>如果只有一份训练数据，可以用 <code>wav.scp</code> 和 <code>--utt2spk</code> 或 Parquet 的说话人列，<a href="https://github.com/modelscope/FunASR/blob/main/examples/qwen_audio_jev/finetune/task-guide_zh.md#从一份训练清单按说话人留出验证集">按说话人留出验证集</a>，再在 CPU 上检查两份清单。</p>
 <h3 id="用-csv-里的六段录音训练">用 CSV 里的六段录音训练</h3>
-<p>在 FunASR 根目录运行下面的命令。Jev 仓库已包含录音，无需下载数据集或模型权重就能校验。<a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/7d5243230a4606effd69b42549402f3c1af38d80/finetune/commands-train.csv">训练表</a>和<a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/7d5243230a4606effd69b42549402f3c1af38d80/finetune/commands-validation.csv">验证表</a>各有三位说话人，两个集合没有重复的说话人。每个集合都包含 <code>down</code>、<code>go</code>、<code>up</code> 各一段。</p>
+<p>在 FunASR 根目录运行下面的命令。Jev 仓库已包含录音，无需下载数据集或模型权重就能校验。<a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/951c24d9e3ee7ff4ab3aec2007a37af77a20f3f8/finetune/commands-train.csv">训练表</a>和<a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/951c24d9e3ee7ff4ab3aec2007a37af77a20f3f8/finetune/commands-validation.csv">验证表</a>各有三位说话人，两个集合没有重复的说话人。每个集合都包含 <code>down</code>、<code>go</code>、<code>up</code> 各一段。</p>
 <pre id="code-3"><code class="language-bash">export RECIPE="$PWD/examples/qwen_audio_jev/finetune"
 mkdir -p runs
 export WORK="$(mktemp -d "$PWD/runs/jev-commands.XXXXXXXX")"
@@ -182,11 +182,11 @@ args=(--jev-source "$JEV_SOURCE" --train "$WORK/data/train.jsonl"
       --validation "$WORK/data/validation.jsonl")
 python "$RECIPE/train.py" "${args[@]}" --validate-only
 </code></pre>
-<p>看到 <code>VALID</code> 和 <code>choice</code> 后，在同一终端跳到“安装训练依赖并获取 Tiny 权重”。换成<a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/7d5243230a4606effd69b42549402f3c1af38d80/finetune/README.md#import-csv-data">自己的 CSV</a> 时，保留 <code>id,audio_0,target</code> 列，音频相对路径从 CSV 所在目录算起。</p>
+<p>看到 <code>VALID</code> 和 <code>choice</code> 后，在同一终端跳到“安装训练依赖并获取 Tiny 权重”。换成<a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/951c24d9e3ee7ff4ab3aec2007a37af77a20f3f8/finetune/README.md#import-csv-data">自己的 CSV</a> 时，保留 <code>id,audio_0,target</code> 列，音频相对路径从 CSV 所在目录算起。</p>
 <p>这三段验证录音只覆盖 12 个候选类别中的 3 个。实测原版和微调后都答对了三段，另外 9 类的 F1 计为零，因此宏平均 F1 为 0.25。这个例子只用来检查训练流程，无法判断微调是否提升了准确率。</p>
 <h3 id="从多题-chatml-中选择训练问题">从多题 ChatML 中选择训练问题</h3>
 <p>如果用旧版导入过多题数据，请从原始标注重新生成训练和验证清单。旧版可能只保留第一道题，改任务名也无法选中后面的题目。</p>
-<p>例如，同一段录音既标了“说了哪个词”，又标了“说了几个词”。训练词数评分时，两个分区的 <code>questions</code> 和 <code>answers</code> 都用 <code>words</code> 作为题目编号。Score 的三个等级为 <code>["none", "one", "two or more"]</code> 时，一个词的目标值为 <code>1</code>。消息和音频字段见<a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/7d5243230a4606effd69b42549402f3c1af38d80/finetune/README.md#select-a-question-from-labelled-chatml">完整 ChatML 示例</a>。</p>
+<p>例如，同一段录音既标了“说了哪个词”，又标了“说了几个词”。训练词数评分时，两个分区的 <code>questions</code> 和 <code>answers</code> 都用 <code>words</code> 作为题目编号。Score 的三个等级为 <code>["none", "one", "two or more"]</code> 时，一个词的目标值为 <code>1</code>。消息和音频字段见<a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/951c24d9e3ee7ff4ab3aec2007a37af77a20f3f8/finetune/README.md#select-a-question-from-labelled-chatml">完整 ChatML 示例</a>。</p>
 <p>把两份标注放在 FunASR 根目录下的 <code>annotations/train.jsonl</code> 和 <code>annotations/validation.jsonl</code>。音频路径相对各自的标注文件解析。同一说话人、同一段录音上的所有问题都要放在同一个分区。安装 FFmpeg 后，把下面的 <code>words</code> 换成你的题目编号。<code>--task</code> 用于命名数据集中的任务。</p>
 <pre id="code-4"><code class="language-bash">export RECIPE="$PWD/examples/qwen_audio_jev/finetune"
 mkdir -p runs
@@ -224,7 +224,7 @@ python "$RECIPE/train.py" "${args[@]}" --validate-only
 <p>如果已下载的 Parquet 分片每行内嵌一段音频，可直接导入。准备一份训练和推理共用的 <code>request.json</code>，按推理时的顺序填写任务、问题和候选项，省略 <code>audio</code>。将命令中的 <code>id</code> 和 <code>label</code> 换成自己数据的顶层列名。音频列默认是 <code>audio</code>，可用 <code>--audio-column</code> 指定其他列。训练集、验证集分别传入各自的分片。</p>
 <pre id="code-6"><code class="language-bash">export RECIPE="$PWD/examples/qwen_audio_jev/finetune"
 export WORK="$PWD/runs/jev-parquet"
-python -m pip install pyarrow==24.0.0
+python -m pip install pyarrow
 prep=(--jev-source "$JEV_SOURCE" --id-column id --target-column label --request request.json)
 python "$RECIPE/prepare_parquet.py" "${prep[@]}" --parquet data/train-*.parquet \
     --split train --output "$WORK/data/train.jsonl"
@@ -237,11 +237,12 @@ python "$RECIPE/train.py" "${args[@]}" --validate-only
 <p>要保留说话人编号，在上面的 <code>prep</code> 中加入 <code>--speaker-column caller</code>，把 <code>caller</code> 换成实际的顶层列名。支持非空字符串、整数，或各分片中名称能稳定标识说话人的 <code>ClassLabel</code>。程序会按每个分片的类别表解码后写入 <code>provenance.speaker_id</code>。省略该参数时不复制说话人信息。建议使用匿名代号，分享清单前检查内容。</p>
 <p>Choice 会读取各分片的 Hugging Face <code>ClassLabel</code> 元数据，将编号还原为候选名称。例如 <a href="https://huggingface.co/datasets/PolyAI/minds14/tree/40ce77cb32a384e4d50a568e1ec39ac804019d33/en-US">MINDS-14 英语分片</a> 对应 <code>--id-column path --target-column intent_class</code>，编号 11 表示 <code>joint_account</code>。纯文本标签需与候选名称一致，Noul 和 Score 沿用普通 Jev 清单的数值目标。如果音频列只存放路径，请使用上一节的录音索引。安装权重后可执行 <code>python "$RECIPE/train.py" "${args[@]}" --checkpoint "$JEV_CHECKPOINT" --check-inputs</code>，在训练前逐条解码检查。<a href="https://huggingface.co/docs/datasets/audio_load">Hugging Face Audio 格式</a></p>
 <h3 id="安装训练依赖并获取-tiny-权重">安装训练依赖并获取 Tiny 权重</h3>
-<p>Jev 训练优先使用 <code>PATH</code> 中的 FFmpeg。若环境中没有 FFmpeg 可执行文件，可运行 <code>python -m pip install imageio-ffmpeg==0.6.0</code> 安装可选解码器。请安装版本匹配的 PyTorch 和 torchaudio。Tiny 的决策头可以在 CPU 上以 FP32 训练。在新的 Linux CPU 环境中可先安装以下两个包。</p>
-<pre id="code-7"><code class="language-bash">python -m pip install torch==2.10.0 torchaudio==2.10.0 --index-url https://download.pytorch.org/whl/cpu
+<p>Jev 训练优先使用 <code>PATH</code> 中的 FFmpeg。若环境中没有 FFmpeg 可执行文件，可运行 <code>python -m pip install imageio-ffmpeg</code> 安装可选解码器。请安装版本匹配的 PyTorch 和 torchaudio。Tiny 的决策头可以在 CPU 上以 FP32 训练。已有匹配版本时可跳过安装。在新的 Linux CPU 环境中可先安装以下两个包。</p>
+<pre id="code-7"><code class="language-bash">python -m pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu
 </code></pre>
 <p>GPU 训练默认使用一张支持原生 BF16 的 CUDA 显卡，请为该环境安装匹配的 CUDA 版 PyTorch 和 torchaudio。两种环境都从 FunASR 根目录安装剩余依赖。</p>
 <pre id="code-8"><code class="language-bash">python -m pip install -e '.[train]' -r "$JEV_SOURCE/requirements/hf.txt" openai-whisper
+python -m pip check
 </code></pre>
 <p>下载包含权重、分词器和前端文件的<a href="https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny/tree/63057b786f90c0faf5a98ffaa285e05c9bb76a5d">官方 Tiny 快照</a>。Hub 会复用本地缓存。如果已备好该版本的完整快照，可将 <code>JEV_CHECKPOINT</code> 设为其绝对路径并跳过下载命令。</p>
 <pre id="code-9"><code class="language-bash">JEV_CHECKPOINT=$(python -c 'from huggingface_hub import snapshot_download; print(snapshot_download("FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny", revision="63057b786f90c0faf5a98ffaa285e05c9bb76a5d"))')
@@ -252,7 +253,7 @@ args+=(--checkpoint "$JEV_CHECKPOINT")
 python "$RECIPE/train.py" "${args[@]}" --validate-only
 </code></pre>
 <h2 id="训练续训和导出">训练、续训和导出</h2>
-<p>在 CPU 上微调 Tiny 时，在同一终端选定设备。下文的训练、续训和评测命令都会读取这个变量。GPU 用户使用默认设备，在多卡主机上设置 <code>CUDA_VISIBLE_DEVICES=0</code> 选定一张卡即可。</p>
+<p>在 CPU 上微调 Tiny 时，在同一终端选定设备。下文的训练、续训和评测命令都会读取这个变量。GPU 用户使用默认设备，保留调度器分配的单卡可见范围。</p>
 <pre id="code-11"><code class="language-bash"># Tiny CPU
 export JEV_TRAIN_DEVICE=cpu
 </code></pre>
