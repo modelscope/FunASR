@@ -314,6 +314,46 @@ def timestamp_fixture(hotword_fixture, tmp_path_factory):
     return directory, paths
 
 
+@pytest.mark.parametrize("wrapper", ["Paraformer", "ContextualParaformer", "SeacoParaformer"])
+@pytest.mark.parametrize("batch_size", [1, 2, 4])
+def test_onnx_subframe_rows_keep_their_positions(
+    timestamp_fixture, tmp_path, monkeypatch, wrapper, batch_size
+):
+    directory, paths = timestamp_fixture
+    monkeypatch.syspath_prepend(str(ROOT / "runtime/python/onnxruntime"))
+    module = importlib.import_module("funasr_onnx.paraformer_bin")
+    model = getattr(module, wrapper)(str(directory), batch_size=batch_size, intra_op_num_threads=1)
+    short = str(tmp_path / "short.wav")
+    with wave.open(short, "wb") as output:
+        output.setparams((1, 2, 16000, 0, "NONE", ""))
+        output.writeframes(bytes(399 * 2))
+
+    calls = []
+
+    def infer(inputs):
+        feats, lengths = inputs[:2]
+        assert (lengths > 0).all()
+        if len(inputs) == 3:
+            assert len(inputs[2]) == len(lengths)
+        calls.append(len(lengths))
+        return timestamp_outputs(feats, lengths)
+
+    infer.get_output_names = lambda: ["scores", "lengths", "alphas", "peaks"]
+    session_attr = "ort_infer" if wrapper == "Paraformer" else "ort_infer_bb"
+    monkeypatch.setattr(model, session_attr, infer)
+    args = () if wrapper == "Paraformer" else ("魔搭",)
+    expected = [model(path, *args)[0] for path in paths]
+    empty = {"preds": "", "timestamp": [], "raw_tokens": []}
+    calls.clear()
+    assert model([short, paths[0], short, paths[1], short], *args) == [
+        empty, expected[0], empty, expected[1], empty,
+    ]
+    assert sum(calls) == 2
+    calls.clear()
+    assert model([short, short], *args) == [empty, empty]
+    assert not calls
+
+
 def timestamp_outputs(feats, feats_len):
     """BiCifParaformer-style outputs for 你 好, padded to the longest row like the exported graph.
 

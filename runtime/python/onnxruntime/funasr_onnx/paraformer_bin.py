@@ -97,63 +97,54 @@ class Paraformer:
         else:
             self.language = None
 
-    def _empty_batch(self, session, size):
+    def _empty_result(self, session):
         # BiCif models return text and timestamps instead of a (text, tokens) pair.
         if len(session.get_output_names()) == 4:
-            return [{"preds": "", "timestamp": [], "raw_tokens": []} for _ in range(size)]
+            return {"preds": "", "timestamp": [], "raw_tokens": []}
         postprocess = sentence_postprocess_sentencepiece if self.language == "en-bpe" else sentence_postprocess
-        return [{"preds": postprocess([])} for _ in range(size)]
+        return {"preds": postprocess([])}
 
     def __call__(self, wav_content: Union[str, np.ndarray, List[str]], **kwargs) -> List:
         waveform_list = self.load_data(wav_content, self.frontend.opts.frame_opts.samp_freq)
-        waveform_nums = len(waveform_list)
-        asr_res = []
-        for beg_idx in range(0, waveform_nums, self.batch_size):
+        return self._recognize(waveform_list, self.infer, lambda: self._empty_result(self.ort_infer))
 
-            end_idx = min(waveform_nums, beg_idx + self.batch_size)
+    def _recognize(self, waveform_list, infer, empty_result):
+        # Keep original positions when a recording has no frames or inference fails.
+        asr_res = [None] * len(waveform_list)
+        for beg_idx in range(0, len(waveform_list), self.batch_size):
+            end_idx = min(len(waveform_list), beg_idx + self.batch_size)
             feats, feats_len = self.extract_feat(waveform_list[beg_idx:end_idx])
+            rows = np.flatnonzero(feats_len)
+            if not len(rows):
+                continue
+            if len(rows) != len(feats_len):
+                feats, feats_len = feats[rows], feats_len[rows]
             try:
-                outputs = self.infer(feats, feats_len)
-                am_scores, valid_token_lens = outputs[0], outputs[1]
-                if len(outputs) == 4:
-                    # for BiCifParaformer Inference
-                    us_alphas, us_peaks = outputs[2], outputs[3]
-                else:
-                    us_alphas, us_peaks = None, None
+                outputs = infer(feats, feats_len)
             except ONNXRuntimeError:
                 logging.warning("Paraformer inference failed for inputs [%d:%d]", beg_idx, end_idx)
-                asr_res.extend(self._empty_batch(self.ort_infer, end_idx - beg_idx))
+                continue
+
+            preds = self.decode(outputs[0], outputs[1])
+            if len(outputs) != 4:
+                postprocess = sentence_postprocess_sentencepiece if self.language == "en-bpe" else sentence_postprocess
+                for row, pred in zip(rows, preds):
+                    asr_res[beg_idx + row] = {"preds": postprocess(pred)}
             else:
-                preds = self.decode(am_scores, valid_token_lens)
-                if us_peaks is None:
-                    for pred in preds:
-                        if self.language == "en-bpe":
-                            pred = sentence_postprocess_sentencepiece(pred)
-                        else:
-                            pred = sentence_postprocess(pred)
-                        asr_res.append({"preds": pred})
-                else:
-                    for pred, us_peaks_, feat_len in zip(preds, us_peaks, feats_len):
-                        raw_tokens = pred
-                        timestamp, timestamp_raw = time_stamp_lfr6_onnx(
-                            us_peaks_[: feat_len * 3], copy.copy(raw_tokens)
-                        )
-                        text_proc, timestamp_proc, _ = sentence_postprocess(
-                            raw_tokens, timestamp_raw
-                        )
-                        # logging.warning(timestamp)
-                        if len(self.plot_timestamp_to):
-                            self.plot_wave_timestamp(
-                                waveform_list[0], timestamp, self.plot_timestamp_to
-                            )
-                        asr_res.append(
-                            {
-                                "preds": text_proc,
-                                "timestamp": timestamp_proc,
-                                "raw_tokens": raw_tokens,
-                            }
-                        )
-        return asr_res
+                for row, raw_tokens, peaks, feat_len in zip(rows, preds, outputs[3], feats_len):
+                    index = beg_idx + row
+                    timestamp, timestamp_raw = time_stamp_lfr6_onnx(
+                        peaks[: feat_len * 3], copy.copy(raw_tokens)
+                    )
+                    text_proc, timestamp_proc, _ = sentence_postprocess(raw_tokens, timestamp_raw)
+                    if self.plot_timestamp_to:
+                        self.plot_wave_timestamp(waveform_list[index], timestamp, self.plot_timestamp_to)
+                    asr_res[index] = {
+                        "preds": text_proc,
+                        "timestamp": timestamp_proc,
+                        "raw_tokens": raw_tokens,
+                    }
+        return [result if result is not None else empty_result() for result in asr_res]
 
     def plot_wave_timestamp(self, wav, text_timestamp, dest):
         # TODO: Plot the wav and timestamp results with matplotlib
@@ -201,8 +192,13 @@ class Paraformer:
     def extract_feat(self, waveform_list: List[np.ndarray]) -> Tuple[np.ndarray, np.ndarray]:
         feats, feats_len = [], []
         for waveform in waveform_list:
-            speech, _ = self.frontend.fbank(waveform)
-            feat, feat_len = self.frontend.lfr_cmvn(speech)
+            speech, speech_len = self.frontend.fbank(waveform)
+            if speech_len == 0:
+                # LFR repeats the first frame for left padding.
+                feat = np.empty((0, speech.shape[1] * self.frontend.lfr_m), dtype=speech.dtype)
+                feat_len = 0
+            else:
+                feat, feat_len = self.frontend.lfr_cmvn(speech)
             feats.append(feat)
             feats_len.append(feat_len)
 
@@ -350,57 +346,12 @@ class ContextualParaformer(Paraformer):
         _ind = np.arange(0, len(hotwords)).tolist()
         bias_embed = bias_embed[_ind, hotwords_length.tolist()]
         waveform_list = self.load_data(wav_content, self.frontend.opts.frame_opts.samp_freq)
-        waveform_nums = len(waveform_list)
-        asr_res = []
-        for beg_idx in range(0, waveform_nums, self.batch_size):
-            end_idx = min(waveform_nums, beg_idx + self.batch_size)
-            feats, feats_len = self.extract_feat(waveform_list[beg_idx:end_idx])
-            batch_bias_embed = np.expand_dims(bias_embed, axis=0)
-            batch_bias_embed = np.repeat(batch_bias_embed, feats.shape[0], axis=0)
-            try:
-                outputs = self.bb_infer(feats, feats_len, batch_bias_embed)
-                am_scores, valid_token_lens = outputs[0], outputs[1]
 
-                if len(outputs) == 4:
-                    # for BiCifParaformer Inference
-                    us_alphas, us_peaks = outputs[2], outputs[3]
-                else:
-                    us_alphas, us_peaks = None, None
+        def infer(feats, feats_len):
+            batch_bias_embed = np.repeat(bias_embed[None, ...], feats.shape[0], axis=0)
+            return self.bb_infer(feats, feats_len, batch_bias_embed)
 
-            except ONNXRuntimeError:
-                logging.warning("Paraformer inference failed for inputs [%d:%d]", beg_idx, end_idx)
-                asr_res.extend(self._empty_batch(self.ort_infer_bb, end_idx - beg_idx))
-            else:
-                preds = self.decode(am_scores, valid_token_lens)
-                if us_peaks is None:
-                    for pred in preds:
-                        if self.language == "en-bpe":
-                            pred = sentence_postprocess_sentencepiece(pred)
-                        else:
-                            pred = sentence_postprocess(pred)
-                        asr_res.append({"preds": pred})
-                else:
-                    for pred, us_peaks_, feat_len in zip(preds, us_peaks, feats_len):
-                        raw_tokens = pred
-                        timestamp, timestamp_raw = time_stamp_lfr6_onnx(
-                            us_peaks_[: feat_len * 3], copy.copy(raw_tokens)
-                        )
-                        text_proc, timestamp_proc, _ = sentence_postprocess(
-                            raw_tokens, timestamp_raw
-                        )
-                        # logging.warning(timestamp)
-                        if len(self.plot_timestamp_to):
-                            self.plot_wave_timestamp(
-                                waveform_list[0], timestamp, self.plot_timestamp_to
-                            )
-                        asr_res.append(
-                            {
-                                "preds": text_proc,
-                                "timestamp": timestamp_proc,
-                                "raw_tokens": raw_tokens,
-                            }
-                        )
-        return asr_res
+        return self._recognize(waveform_list, infer, lambda: self._empty_result(self.ort_infer_bb))
 
     def proc_hotword(self, hotwords):
         # Like the C++ runtime, skip empty hotwords and keep the first max_hotword_len
