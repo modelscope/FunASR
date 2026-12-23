@@ -57,6 +57,8 @@ on:
       - "funasr/models/e_paraformer/model.py"
       - "funasr/utils/postprocess_utils.py"
       - "tests/test_paraformer_sentencepiece_timestamps.py"
+      - "funasr/models/ct_transformer/**"
+      - "tests/test_ct_transformer_surface_spacing.py"
       - "funasr/models/ct_transformer_streaming/model.py"
       - "tests/test_ct_transformer_streaming_empty_input.py"
       - "tests/test_ct_transformer_streaming_punc_array.py"
@@ -142,6 +144,8 @@ on:
       - "funasr/models/e_paraformer/model.py"
       - "funasr/utils/postprocess_utils.py"
       - "tests/test_paraformer_sentencepiece_timestamps.py"
+      - "funasr/models/ct_transformer/**"
+      - "tests/test_ct_transformer_surface_spacing.py"
       - "funasr/models/ct_transformer_streaming/model.py"
       - "tests/test_ct_transformer_streaming_empty_input.py"
       - "tests/test_ct_transformer_streaming_punc_array.py"
@@ -252,6 +256,7 @@ jobs:
             tests/test_paraformer_sentencepiece_timestamps.py \
             tests/test_ct_transformer_streaming_empty_input.py \
             tests/test_ct_transformer_streaming_punc_array.py \
+            tests/test_ct_transformer_surface_spacing.py \
             tests/test_cli.py \
             tests/test_tokenize_text_field2slice.py \
             tests/test_compute_audio_cmvn.py \
