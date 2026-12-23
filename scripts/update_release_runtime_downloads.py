@@ -24,6 +24,7 @@ EXPECTED_RUNTIME_ASSET_NAMES = {
     "funasr-llamacpp-linux-x64-vulkan.tar.gz",
     "funasr-llamacpp-linux-x64.tar.gz",
     "funasr-llamacpp-macos-arm64.tar.gz",
+    "funasr-llamacpp-windows-arm64.zip",
     "funasr-llamacpp-windows-x64-avx2.zip",
     "funasr-llamacpp-windows-x64-cuda-blackwell.zip",
     "funasr-llamacpp-windows-x64-cuda.zip",
@@ -57,6 +58,8 @@ def platform_label(asset_name: str) -> str:
         return "Linux x64 portable"
     if "macos-arm64" in asset_name:
         return "macOS arm64"
+    if "windows-arm64" in asset_name:
+        return "Windows arm64"
     if "windows-x64-vulkan" in asset_name:
         return "Windows x64 Vulkan"
     if "windows-x64-cuda-blackwell" in asset_name:

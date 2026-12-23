@@ -56,6 +56,11 @@ def runtime_release_payload():
                 "digest": sha256_digest("macosarm64"),
             },
             {
+                "name": "funasr-llamacpp-windows-arm64.zip",
+                "url": "https://example.test/windows-arm64.zip",
+                "digest": sha256_digest("windowsarm64"),
+            },
+            {
                 "name": "funasr-llamacpp-windows-x64-avx2.zip",
                 "url": "https://example.test/windows-avx2.zip",
                 "digest": sha256_digest("windowsavx2"),
@@ -471,7 +476,7 @@ def test_runtime_download_section_lists_all_prebuilt_assets():
     assert "runtime-llamacpp-v0.1.9" in section
     assert "attached directly to this Python release" in section
     assert 'python -m pip install -U "funasr==1.3.26"' in section
-    assert section.count("| [funasr-llamacpp-") == 10
+    assert section.count("| [funasr-llamacpp-") == 11
     assert "| Windows x64 CUDA Blackwell (sm_120) |" in section
     assert "Windows x64 CUDA" in section
     assert "Windows x64 Vulkan" in section
