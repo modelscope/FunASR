@@ -8,15 +8,13 @@ from typing import List, Union, Tuple
 import numpy as np
 import json
 from ._export import load_auto_model
-from .utils.utils import ONNXRuntimeError, OrtInferSession, get_logger, read_yaml
+from .utils.utils import OrtInferSession, read_yaml
 from .utils.utils import (
     TokenIDConverter,
     split_to_mini_sentence,
     code_mix_split_words,
     code_mix_split_words_jieba,
 )
-
-logging = get_logger()
 
 
 class CT_Transformer:
@@ -115,13 +113,10 @@ class CT_Transformer:
                 "text": mini_sentence_id[None, :],
                 "text_lengths": np.array([len(mini_sentence_id)], dtype="int32"),
             }
-            try:
-                outputs = self.infer(data["text"], data["text_lengths"])
-                y = outputs[0]
-                punctuations = np.argmax(y, axis=-1)[0]
-                assert punctuations.size == len(mini_sentence)
-            except ONNXRuntimeError:
-                logging.warning("error")
+            outputs = self.infer(data["text"], data["text_lengths"])
+            y = outputs[0]
+            punctuations = np.argmax(y, axis=-1)[0]
+            assert punctuations.size == len(mini_sentence)
 
             # Search for the last Period/QuestionMark as cache
             if mini_sentence_i < len(mini_sentences) - 1:
@@ -231,15 +226,12 @@ class CT_Transformer_VadRealtime(CT_Transformer):
                 "vad_mask": vad_mask,
                 "sub_masks": vad_mask,
             }
-            try:
-                outputs = self.infer(
-                    data["input"], data["text_lengths"], data["vad_mask"], data["sub_masks"]
-                )
-                y = outputs[0]
-                punctuations = np.argmax(y, axis=-1)[0]
-                assert punctuations.size == len(mini_sentence)
-            except ONNXRuntimeError:
-                logging.warning("error")
+            outputs = self.infer(
+                data["input"], data["text_lengths"], data["vad_mask"], data["sub_masks"]
+            )
+            y = outputs[0]
+            punctuations = np.argmax(y, axis=-1)[0]
+            assert punctuations.size == len(mini_sentence)
 
             # Search for the last Period/QuestionMark as cache
             if mini_sentence_i < len(mini_sentences) - 1:
