@@ -54,6 +54,9 @@ def transcribe_file(config: ServerConfig, audio_path: str) -> str:
         check=True,
         capture_output=True,
         text=True,
+        # The binaries print UTF-8; without this, Windows decodes it with the local code page.
+        encoding="utf-8",
+        errors="replace",
         timeout=config.timeout,
     )
     return extract_transcript(completed.stdout)
