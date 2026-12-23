@@ -22,6 +22,7 @@ import funasr_onnx
 import numpy as np
 import soundfile as sf
 from funasr_onnx.paraformer_online_bin import Paraformer as ParaformerOnline
+from funasr_onnx.utils.utils import ONNXRuntimeError
 
 
 ENTRYPOINTS = (
@@ -97,6 +98,42 @@ class InstalledOnnxPackageTest(unittest.TestCase):
                     [[70, 470], [470, 945]], [[70, 670], [1450, 2925]],
                 ])
                 self.assertEqual(model([17, 50], *args), single)
+
+    def test_failed_batch_keeps_one_result_per_input(self):
+        for cls in (funasr_onnx.Paraformer, funasr_onnx.ContextualParaformer,
+                    funasr_onnx.SeacoParaformer):
+            for timestamp in (False, True):
+                with self.subTest(wrapper=cls.__name__, timestamp=timestamp):
+                    model = cls.__new__(cls)
+                    model.batch_size = 2
+                    model.language = 'zh'
+                    model.plot_timestamp_to = ''
+                    model.frontend = SimpleNamespace(opts=SimpleNamespace(
+                        frame_opts=SimpleNamespace(samp_freq=16000)))
+                    model.load_data = lambda wavs, fs: wavs
+                    model.extract_feat = lambda batch: (np.array(batch), np.full(len(batch), 17))
+                    model.vocab = {'a': 3}
+                    model.eb_infer = lambda words, lengths: [np.zeros((10, len(words), 4))]
+                    session = SimpleNamespace(get_output_names=lambda: range(4 if timestamp else 2))
+                    model.ort_infer = model.ort_infer_bb = session
+
+                    def infer(batch, lengths, *args):
+                        if batch[0] < 0:
+                            raise ONNXRuntimeError('failed batch')
+                        if timestamp:
+                            peaks = np.zeros((len(batch), 51))
+                            peaks[:, [5, 25, 45]] = 1
+                            return batch, lengths, None, peaks
+                        return batch, lengths
+
+                    model.infer = model.bb_infer = infer
+                    model.decode = lambda batch, lengths: [[str(x), '好'] for x in batch]
+                    args = () if cls is funasr_onnx.Paraformer else ('a',)
+                    expected = [model([x], *args)[0] for x in (1, 2, 3, 4)]
+                    empty = ({'preds': '', 'timestamp': [], 'raw_tokens': []}
+                             if timestamp else {'preds': ('', [])})
+                    result = model([1, 2, -1, -2, 3, 4, -3], *args)
+                    self.assertEqual(result, expected[:2] + [empty, empty] + expected[2:] + [empty])
 
     def test_terminal_abbreviation_preserves_text_and_timestamps(self):
         from funasr_onnx.utils.postprocess_utils import abbr_dispose
