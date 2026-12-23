@@ -20,6 +20,8 @@ Start in a new directory on x86-64 Linux with Bash, Git, Python 3.12 and FFmpeg.
 
 Use **one dedicated environment** throughout. Set `JEV_DEVICE` below to `cpu` for Tiny or `cuda:0` for the single-GPU path. The example installations fetch software, not weights. The CUDA wheels require glibc 2.28+ and a CUDA 12.8-compatible driver; for another driver use the [PyTorch instructions](https://pytorch.org/get-started/locally/).
 
+If your Python 3.12 virtual environment already has matching PyTorch and torchaudio builds, set `export JEV_DEVICE=cpu` or `export JEV_DEVICE=cuda:0` and skip the first block.
+
 ```bash
 set -eu
 export JEV_DEVICE=cpu  # or cuda:0
@@ -30,7 +32,7 @@ case "$JEV_DEVICE" in
   cuda:0) wheel_index=cu128 ;;
   *) echo "Choose cpu or cuda:0" >&2; exit 2 ;;
 esac
-python -m pip install --index-url "https://download.pytorch.org/whl/$wheel_index" torch==2.10.0 torchaudio==2.10.0
+python -m pip install --index-url "https://download.pytorch.org/whl/$wheel_index" torch torchaudio
 ```
 
 For GPU inference, keep the `CUDA_VISIBLE_DEVICES` value set by your scheduler or container.
@@ -51,7 +53,7 @@ ffmpeg -version
 git clone https://github.com/modelscope/FunASR.git
 git clone https://github.com/QwenAudio/Qwen-Audio-Jev.git
 export FUNASR_SOURCE="$PWD/FunASR" JEV_SOURCE="$PWD/Qwen-Audio-Jev"
-git -C "$JEV_SOURCE" switch --detach b29dc0dc1175e23081a33db5d705192eaaba24f3
+git -C "$JEV_SOURCE" switch --detach 951c24d9e3ee7ff4ab3aec2007a37af77a20f3f8
 torch_pin=$(python -c 'from importlib.metadata import version; print(version("torch"))')
 audio_pin=$(python -c 'from importlib.metadata import version; print(version("torchaudio"))')
 python -m pip install "torch==$torch_pin" "torchaudio==$audio_pin" \
@@ -68,7 +70,7 @@ python -c 'import os; from huggingface_hub import snapshot_download; snapshot_do
 
 ## Make and read the decision
 
-In the same shell, run the [official instrument question](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/b29dc0dc1175e23081a33db5d705192eaaba24f3/examples/choice.json) on the bundled `examples/audios/choice.wav`. Inference can run offline once the code, dependencies and complete checkpoint are present. No microphone, upload or hosted service is needed.
+In the same shell, run the [official instrument question](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/951c24d9e3ee7ff4ab3aec2007a37af77a20f3f8/examples/choice.json) on the bundled `examples/audios/choice.wav`. Inference can run offline once the code, dependencies and complete checkpoint are present. No microphone, upload or hosted service is needed.
 
 ```bash
 export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
@@ -83,7 +85,7 @@ The same Tiny snapshot returned `bass` on CPU with no visible GPU and on one NVI
 
 ## Run Choice, Noul and Score with one model load
 
-Try [speaker comparison](https://huggingface.co/spaces/FunAudioLLM/qwen-audio-jev?demo=tiny-speakers) or [speech quality scoring](https://huggingface.co/spaces/FunAudioLLM/qwen-audio-jev?demo=tiny-score) in your browser. To run both locally alongside the instrument question, use the Tiny CPU environment above. The [three requests](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/b29dc0dc1175e23081a33db5d705192eaaba24f3/examples/batch.jsonl) use four bundled WAV files.
+Try [speaker comparison](https://huggingface.co/spaces/FunAudioLLM/qwen-audio-jev?demo=tiny-speakers) or [speech quality scoring](https://huggingface.co/spaces/FunAudioLLM/qwen-audio-jev?demo=tiny-score) in your browser. To run both locally alongside the instrument question, use the Tiny CPU environment above. The [three requests](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/951c24d9e3ee7ff4ab3aec2007a37af77a20f3f8/examples/batch.jsonl) use four bundled WAV files.
 
 ```bash
 python - <<'PY'
@@ -113,13 +115,13 @@ With the pinned SDK, `batch_size=3` lets `infer_batch` process three requests in
 
 ## Application contract
 
-For a Choice request with descriptions, the two SDK revisions pinned in this guide accept a named object, for example `"criteria": {"zither": "plucked", "bass": null}`. Keep that order when serializing; a JSON encoder that sorts keys changes which candidate comes first. A list of names is not equivalent: the parser uses each name as its own description. The [newer Jev record-array format](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/c4ffe59b8062f13853d800922ea9d0415577a62b/docs/input-output.md) preserves order and descriptions across sorting encoders, and works with the native SDK above. Use the named object for compatibility with the older vLLM example below.
+For a Choice request with descriptions, the SDK used here accepts a named object, for example `"criteria": {"zither": "plucked", "bass": null}`. Keep that order when serializing; a JSON encoder that sorts keys changes which candidate comes first. A list of names is not equivalent: the parser uses each name as its own description. The [newer Jev record-array format](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/951c24d9e3ee7ff4ab3aec2007a37af77a20f3f8/docs/input-output.md) preserves order and descriptions across sorting encoders, and works with the native SDK above.
 
 For native CPU inference, pass `device="cpu"` to `AutoModel` and use the Tiny checkpoint. Older Jev runners accept only one GPU, so use the source revision in the setup above. Requesting an unavailable CUDA device does not opt into CPU inference. The output keys are the same on both devices; probability values need not be identical.
 
-- Construct `AutoModel(model="Qwen-Audio-Jev", jev_checkpoint=local_path, device="cuda:0", disable_update=True)`. Both variants use the same registry name. To use full Jev, point to its own [complete checkpoint](https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev/tree/b75807fcec42050ab711902df7d75e9ecf4c0f95). This path uses the official runner with Transformers 5.3.0, not a separate native Transformers PR.
+- Construct `AutoModel(model="Qwen-Audio-Jev", jev_checkpoint=local_path, device="cuda:0", disable_update=True)`. Both variants use the same registry name. To use full Jev, point to its own [complete checkpoint](https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev/tree/b75807fcec42050ab711902df7d75e9ecf4c0f95). This path uses the official runner with the Transformers range declared in the Jev requirements.
 - Call `generate(input=request, key="instrument-demo", jev_base_dir=...)` with a decision dictionary, not an audio URL. Resolve the example's relative audio paths against the official checkout's `examples/` directory. Accept only local audio the user authorized. Read `rows[0]["decision"]["answers"][question_id]`, not the ASR field `text`. A model answer is not authorization to act.
-- Use `choice` for named alternatives, `noul` for a binary judgment and `score` for an ordered rubric. See the [task-specific fixtures](https://github.com/QwenAudio/Qwen-Audio-Jev/tree/b29dc0dc1175e23081a33db5d705192eaaba24f3/examples); the outputs are not interchangeable confidence scores. Tiny alone supports step-by-step decisions on one file, every 160 ms. Set `pad_final_chunk=True` to accept an incomplete last step. This is not a microphone session.
+- Use `choice` for named alternatives, `noul` for a binary judgment and `score` for an ordered rubric. See the [task-specific fixtures](https://github.com/QwenAudio/Qwen-Audio-Jev/tree/951c24d9e3ee7ff4ab3aec2007a37af77a20f3f8/examples); the outputs are not interchangeable confidence scores. Tiny alone supports step-by-step decisions on one file, every 160 ms. Set `pad_final_chunk=True` to accept an incomplete last step. This is not a microphone session.
 - Bound concurrency and track each request separately in an application. The ASR WebSocket and transcription endpoint do not serve this contract.
 - To match decisions to jobs, call `generate(input=[request_a, request_b], key=["job-a", "job-b"], jev_base_dir=...)`. Each result carries the corresponding string in `row["key"]`, independently of its inner `question_id`. Supply one nonempty string per request; a length mismatch fails before the first worker runs. Omitting `key` generates identifiers; a single string labels every row alike, so don't use it to distinguish jobs.
 - Write `decision.json` to a new path **outside the checkpoint**. Its directory must already exist, be writable, and support hard links (a local Linux filesystem works). An existing output, including a dangling symlink, or a path inside the checkpoint is rejected before inference with exit 2. A write failure such as a full disk does not publish a partial decision; another process's output is never replaced.
@@ -136,8 +138,7 @@ the decision positions from the returned token hidden states and runs Jev’s
 Choice, Noul and Score heads.
 
 Start in a new directory on Linux with Git, Python 3.12, FFmpeg and one
-BF16-capable NVIDIA GPU. This environment pins the FunASR and Jev source revisions that
-include the split engine and its CLI. Keep the single-GPU allocation from
+BF16-capable NVIDIA GPU. Use a FunASR release with the split engine and its CLI. Keep the single-GPU allocation from
 your scheduler; do not replace its device index or UUID with host GPU 0.
 The default reference mode uses IEEE FP32 matmuls.
 
@@ -146,15 +147,15 @@ set -e
 python3.12 -m venv .venv-jev-vllm
 . .venv-jev-vllm/bin/activate
 git clone https://github.com/QwenAudio/Qwen-Audio-Jev.git Jev-vllm
-git -C Jev-vllm checkout --detach 6b076c1a3ed148116f1ee66ee387e3a197f70b2e
+git -C Jev-vllm checkout --detach 951c24d9e3ee7ff4ab3aec2007a37af77a20f3f8
 export JEV_SOURCE="$PWD/Jev-vllm"
 unset TORCH_ALLOW_TF32_CUBLAS_OVERRIDE
-python -m pip install "vllm==0.19.1" "torch==2.10.0" "torchaudio==2.10.0" \
-    "transformers==5.5.4" "openai-whisper==20250625"
-python -m pip install "funasr @ git+https://github.com/modelscope/FunASR.git@7f3736a451c719c06eb5c2d33ea3ad44dabf2ac9" -e "$JEV_SOURCE"
+python -m pip install vllm torch torchaudio transformers openai-whisper funasr -e "$JEV_SOURCE"
 python -m pip check
 python -c 'import torch; assert torch.cuda.device_count() == 1 and torch.cuda.is_bf16_supported(), "Expected one allocated BF16-capable GPU"'
 ```
+
+Only to reproduce the reference GPU stack in a separate environment, add `-c "$JEV_SOURCE/requirements/vllm-reference.txt"` to the install command above.
 
 Set `export JEV_CHECKPOINT=/absolute/path/to/jev-tiny` to the complete local
 Tiny snapshot described above. The first load copies the text-backbone weights
@@ -199,8 +200,7 @@ qwen-audio-jev --backend vllm --gpu-memory-utilization 0.30 --input "$JEV_SOURCE
 
 ### Receive live Jev-Tiny waveform packets
 
-In the environment above, install this FunASR checkout with
-`python -m pip install --no-deps -e /path/to/FunASR`. The file example pins an earlier engine.
+Use the default vLLM installation above. For a source checkout with live audio support, run `python -m pip install -e /path/to/FunASR` and `python -m pip check`.
 Pass an iterable that supplies mono float waveforms at 16 kHz as audio arrives.
 
 ```python

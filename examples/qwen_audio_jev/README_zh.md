@@ -20,6 +20,8 @@
 
 从安装到运行都使用**同一个专用虚拟环境**。下面把 `JEV_DEVICE` 设为 `cpu` 就运行 Tiny；改为 `cuda:0` 就走单卡路径。此处下载的是软件，不是模型权重。CUDA 安装示例需要 glibc 2.28 及以上和支持 CUDA 12.8 的驱动；其他驱动请在专用环境中按 [PyTorch 官方说明](https://pytorch.org/get-started/locally/)选择对应组合。
 
+如果已经在 Python 3.12 虚拟环境中安装了匹配的 PyTorch 和 torchaudio，只需设置 `export JEV_DEVICE=cpu` 或 `export JEV_DEVICE=cuda:0`，直接跳到下一个代码块。
+
 ```bash
 set -eu
 export JEV_DEVICE=cpu  # 用单卡时改为 cuda:0
@@ -30,7 +32,7 @@ case "$JEV_DEVICE" in
   cuda:0) wheel_index=cu128 ;;
   *) echo "Choose cpu or cuda:0" >&2; exit 2 ;;
 esac
-python -m pip install --index-url "https://download.pytorch.org/whl/$wheel_index" torch==2.10.0 torchaudio==2.10.0
+python -m pip install --index-url "https://download.pytorch.org/whl/$wheel_index" torch torchaudio
 ```
 
 使用 GPU 时，保留调度器或容器设置的 `CUDA_VISIBLE_DEVICES`。只分到一张卡时，进程内的 `cuda:0` 就是那张卡，即使它在宿主机上是 3 号。在自管机器上，请在启动 Python 前选好有权使用的卡。CPU 用户不需要设置卡号。
@@ -48,7 +50,7 @@ ffmpeg -version
 git clone https://github.com/modelscope/FunASR.git
 git clone https://github.com/QwenAudio/Qwen-Audio-Jev.git
 export FUNASR_SOURCE="$PWD/FunASR" JEV_SOURCE="$PWD/Qwen-Audio-Jev"
-git -C "$JEV_SOURCE" switch --detach b29dc0dc1175e23081a33db5d705192eaaba24f3
+git -C "$JEV_SOURCE" switch --detach 951c24d9e3ee7ff4ab3aec2007a37af77a20f3f8
 torch_pin=$(python -c 'from importlib.metadata import version; print(version("torch"))')
 audio_pin=$(python -c 'from importlib.metadata import version; print(version("torchaudio"))')
 python -m pip install "torch==$torch_pin" "torchaudio==$audio_pin" \
@@ -65,7 +67,7 @@ python -c 'import os; from huggingface_hub import snapshot_download; snapshot_do
 
 ## 生成第一份判断
 
-继续使用上面的终端。示例使用[官方问题](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/b29dc0dc1175e23081a33db5d705192eaaba24f3/examples/choice.json)以及同一仓库自带的 `examples/audios/choice.wav`，不用上传音频、打开麦克风或开通推理服务。依赖、源码和完整快照齐备后，这一步可以断网运行。
+继续使用上面的终端。示例使用[官方问题](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/951c24d9e3ee7ff4ab3aec2007a37af77a20f3f8/examples/choice.json)以及同一仓库自带的 `examples/audios/choice.wav`，不用上传音频、打开麦克风或开通推理服务。依赖、源码和完整快照齐备后，这一步可以断网运行。
 
 ```bash
 export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
@@ -80,7 +82,7 @@ python -c 'import json; r=json.load(open("decision.json")); print(r["decision"][
 
 ## 加载一次模型，依次运行 Choice、Noul 和 Score
 
-可以先在线试用[说话人比对](https://huggingface.co/spaces/FunAudioLLM/qwen-audio-jev?demo=tiny-speakers)或[语音质量评分](https://huggingface.co/spaces/FunAudioLLM/qwen-audio-jev?demo=tiny-score)。想在本地同时试这两项和乐器分类，请在上面的 Tiny CPU 环境里运行以下命令。[三条请求](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/b29dc0dc1175e23081a33db5d705192eaaba24f3/examples/batch.jsonl)共用到仓库自带的四个 WAV 文件。
+可以先在线试用[说话人比对](https://huggingface.co/spaces/FunAudioLLM/qwen-audio-jev?demo=tiny-speakers)或[语音质量评分](https://huggingface.co/spaces/FunAudioLLM/qwen-audio-jev?demo=tiny-score)。想在本地同时试这两项和乐器分类，请在上面的 Tiny CPU 环境里运行以下命令。[三条请求](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/951c24d9e3ee7ff4ab3aec2007a37af77a20f3f8/examples/batch.jsonl)共用到仓库自带的四个 WAV 文件。
 
 ```bash
 python - <<'PY'
@@ -110,13 +112,13 @@ PY
 
 ## 接到应用里
 
-Choice 题如果需要候选说明，本指南固定的两个 SDK 版本都接受名称到描述的对象，例如 `"criteria": {"zither": "plucked", "bass": null}`。序列化时请保留这个顺序；按键名排序会把 `bass` 移到第一项。纯名称数组并不等价：解析器会把名称本身当作描述。[新版 Jev 的记录数组写法](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/c4ffe59b8062f13853d800922ea9d0415577a62b/docs/input-output.md)可以同时保留顺序和描述，上面的原生 SDK 支持这种写法。若要兼容下面固定的旧版 vLLM 示例，请用名称到描述的对象。
+Choice 题如果需要候选说明，本指南使用的 SDK 接受名称到描述的对象，例如 `"criteria": {"zither": "plucked", "bass": null}`。序列化时请保留这个顺序；按键名排序会把 `bass` 移到第一项。纯名称数组并不等价：解析器会把名称本身当作描述。[新版 Jev 的记录数组写法](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/951c24d9e3ee7ff4ab3aec2007a37af77a20f3f8/docs/input-output.md)可以同时保留顺序和描述，上面的原生 SDK 支持这种写法。
 
 CPU 推理时向 `AutoModel` 显式传入 `device="cpu"` 并使用 Tiny 快照。旧版 Jev 推理程序只支持单卡，需使用上面固定的源码修订。请求了不可用的 CUDA 设备不会自动改跑 CPU。两种设备的结果字段相同，概率值不保证逐位一致。
 
-- SDK：`AutoModel(model="Qwen-Audio-Jev", jev_checkpoint=本地快照路径, device="cuda:0", disable_update=True)`。大小两个版本用同一注册名，差别在快照。本文使用官方推理程序及其固定的 Transformers 5.3.0，不依赖 Transformers 原生集成 PR。完整模型的对应[权重版本](https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev/tree/b75807fcec42050ab711902df7d75e9ecf4c0f95)须另行获准下载。
+- SDK：`AutoModel(model="Qwen-Audio-Jev", jev_checkpoint=本地快照路径, device="cuda:0", disable_update=True)`。大小两个版本用同一注册名，差别在快照。本文使用官方推理程序，Transformers 版本范围由 Jev 依赖文件声明。完整模型的对应[权重版本](https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev/tree/b75807fcec42050ab711902df7d75e9ecf4c0f95)须另行获准下载。
 - `generate(input=request, key="instrument-demo", jev_base_dir=...)`：`request` 是字典而非音频 URL；示例中的 `audio` 是相对路径列表，基准是官方仓库的 `examples/`。只接受应用已获准读取的本地文件。用 `question_id` 取 `rows[0]["decision"]["answers"][question_id]`，不要读 ASR 的 `text`，也不要把模型答案当成操作授权。
-- 多选用 `choice`，二元判断用 `noul`，有序量表用 `score`；各自的[请求示例](https://github.com/QwenAudio/Qwen-Audio-Jev/tree/b29dc0dc1175e23081a33db5d705192eaaba24f3/examples)定义选项和输出，不共用一个“置信度阈值”。仅 Tiny 支持文件上的逐步判断：每步 160 毫秒，末段不足一步须显式选择补齐。这不是实时麦克风服务。
+- 多选用 `choice`，二元判断用 `noul`，有序量表用 `score`；各自的[请求示例](https://github.com/QwenAudio/Qwen-Audio-Jev/tree/951c24d9e3ee7ff4ab3aec2007a37af77a20f3f8/examples)定义选项和输出，不共用一个“置信度阈值”。仅 Tiny 支持文件上的逐步判断：每步 160 毫秒，末段不足一步须显式选择补齐。这不是实时麦克风服务。
 - 生产应用应限制并发，并按请求保存成功或失败。不要把 Jev 配到语音转写 WebSocket 或 `/audio/transcriptions`。
 - 要把结果对应到业务任务，调用 `generate(input=[request_a, request_b], key=["job-a", "job-b"], jev_base_dir=...)`。每行的 `row["key"]` 对应同位置的业务编号，与内部的 `question_id` 无关。每条请求传一个非空字符串；数量不符会在启动第一个 worker 前报错。不传 `key` 会自动生成编号；只传一个字符串会让各行共用该编号，不适合区分任务。
 - 把 `decision.json` 写到**权重目录之外**的新路径。父目录须已存在、可写并支持硬链接（一般的 Linux 本地文件系统即可）。如果输出已存在、是悬空符号链接，或位于权重目录内，脚本会在推理前以状态码 2 退出。磁盘写满等写入错误不会留下一份只有半截的判断结果，也不会覆盖其他进程已写好的文件。
@@ -128,22 +130,22 @@ CPU 推理时向 `AutoModel` 显式传入 `device="cpu"` 并使用 Tiny 快照�
 
 `AutoModelVLLM` 从完整的 Jev 或 Jev-Tiny 快照加载模型。FunASR 运行音频编码器与适配层，把音频和文本嵌入交给 vLLM 的 Qwen3.5 文本骨干，再取出决策位置的隐藏状态，计算 Choice、Noul 和 Score。
 
-在 Linux 上准备 Git、Python 3.12、FFmpeg 和一张支持 BF16 的 NVIDIA GPU，再进入新目录。以下命令创建独立环境，固定包含该引擎和 CLI 的两个仓库版本。保留调度器分配的单卡可见范围，不要把卡号或 UUID 改成宿主机的 0 号卡。默认参考精度使用 IEEE FP32 矩阵乘法。
+在 Linux 上准备 Git、Python 3.12、FFmpeg 和一张支持 BF16 的 NVIDIA GPU，再进入新目录。以下命令创建独立环境。请使用包含该引擎和 CLI 的 FunASR 版本。保留调度器分配的单卡可见范围，不要把卡号或 UUID 改成宿主机的 0 号卡。默认参考精度使用 IEEE FP32 矩阵乘法。
 
 ```bash
 set -e
 python3.12 -m venv .venv-jev-vllm
 . .venv-jev-vllm/bin/activate
 git clone https://github.com/QwenAudio/Qwen-Audio-Jev.git Jev-vllm
-git -C Jev-vllm checkout --detach 6b076c1a3ed148116f1ee66ee387e3a197f70b2e
+git -C Jev-vllm checkout --detach 951c24d9e3ee7ff4ab3aec2007a37af77a20f3f8
 export JEV_SOURCE="$PWD/Jev-vllm"
 unset TORCH_ALLOW_TF32_CUBLAS_OVERRIDE
-python -m pip install "vllm==0.19.1" "torch==2.10.0" "torchaudio==2.10.0" \
-    "transformers==5.5.4" "openai-whisper==20250625"
-python -m pip install "funasr @ git+https://github.com/modelscope/FunASR.git@7f3736a451c719c06eb5c2d33ea3ad44dabf2ac9" -e "$JEV_SOURCE"
+python -m pip install vllm torch torchaudio transformers openai-whisper funasr -e "$JEV_SOURCE"
 python -m pip check
 python -c 'import torch; assert torch.cuda.device_count() == 1 and torch.cuda.is_bf16_supported(), "Expected one allocated BF16-capable GPU"'
 ```
+
+仅在单独环境复现参考 GPU 配置时，才在上面的 `pip install` 后加上 `-c "$JEV_SOURCE/requirements/vllm-reference.txt"`。
 
 运行 `export JEV_CHECKPOINT=/绝对路径/jev-tiny`，将路径替换为上文准备好的完整 Tiny 快照。首次加载会逐分片提取文本权重。请在快照之外为缓存预留 Tiny 约 1.4 GiB 或完整版约 63.6 GiB，另加分词器和配置文件。默认缓存位于 `$XDG_CACHE_HOME/funasr/jev-backbone`，未设置 `XDG_CACHE_HOME` 时位于 `~/.cache/funasr/jev-backbone`。可通过构造参数 `backbone_cache_dir` 指定目录。
 
@@ -181,7 +183,7 @@ qwen-audio-jev --backend vllm --gpu-memory-utilization 0.30 --input "$JEV_SOURCE
 
 ### 实时送入 Jev-Tiny 波形
 
-在上述环境中运行 `python -m pip install --no-deps -e /path/to/FunASR`，安装包含本功能的 FunASR 源码。前面的整文件示例固定使用较早的引擎版本。音频到达时，通过迭代器提供 16 kHz 单声道浮点波形。
+沿用上述默认 vLLM 环境。如需使用支持实时音频的 FunASR 源码，运行 `python -m pip install -e /path/to/FunASR` 和 `python -m pip check`。音频到达时，通过迭代器提供 16 kHz 单声道浮点波形。
 
 ```python
 import os
