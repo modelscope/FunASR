@@ -160,21 +160,19 @@ class SenseVoiceSmall:
         assert len(textnorm_list) == 1 or len(textnorm_list) == waveform_nums, \
             "length of parsed textnorm list should be 1 or equal to the number of waveforms"
         
-        asr_res = []
+        asr_res = [""] * waveform_nums
         for beg_idx in range(0, waveform_nums, self.batch_size):
             end_idx = min(waveform_nums, beg_idx + self.batch_size)
             feats, feats_len = self.extract_feat(waveform_list[beg_idx:end_idx])
-            _language_list = (
-                language_list if len(language_list) == 1 else language_list[beg_idx:end_idx]
-            )
-            _textnorm_list = (
-                textnorm_list if len(textnorm_list) == 1 else textnorm_list[beg_idx:end_idx]
-            )
-            B = feats.shape[0]
-            if len(_language_list) == 1 and B != 1:
-                _language_list = _language_list * B
-            if len(_textnorm_list) == 1 and B != 1:
-                _textnorm_list = _textnorm_list * B
+            # Keep sub-frame clips in the result without passing them to the model.
+            rows = np.flatnonzero(feats_len)
+            if not len(rows):
+                continue
+            if len(rows) != len(feats_len):
+                feats, feats_len = feats[rows], feats_len[rows]
+            indices = beg_idx + rows
+            _language_list = [language_list[0 if len(language_list) == 1 else i] for i in indices]
+            _textnorm_list = [textnorm_list[0 if len(textnorm_list) == 1 else i] for i in indices]
             
             ctc_logits, encoder_out_lens = self.ort_infer(
                 torch.Tensor(feats).to(self.device),
@@ -182,7 +180,7 @@ class SenseVoiceSmall:
                 torch.tensor(_language_list).to(self.device),
                 torch.tensor(_textnorm_list).to(self.device),
             )
-            for b in range(feats.shape[0]):
+            for b, index in enumerate(indices):
                 # back to torch.Tensor
                 if isinstance(ctc_logits, np.ndarray):
                     ctc_logits = torch.from_numpy(ctc_logits).float()
@@ -194,7 +192,7 @@ class SenseVoiceSmall:
                 mask = yseq != self.blank_id
                 token_int = yseq[mask].tolist()
 
-                asr_res.append(self.tokenizer.decode(token_int))
+                asr_res[index] = self.tokenizer.decode(token_int)
 
         return asr_res
 
@@ -217,8 +215,12 @@ class SenseVoiceSmall:
     def extract_feat(self, waveform_list: List[np.ndarray]) -> Tuple[np.ndarray, np.ndarray]:
         feats, feats_len = [], []
         for waveform in waveform_list:
-            speech, _ = self.frontend.fbank(waveform)
-            feat, feat_len = self.frontend.lfr_cmvn(speech)
+            speech, speech_len = self.frontend.fbank(waveform)
+            if speech_len == 0:
+                feat = np.empty((0, speech.shape[1] * self.frontend.lfr_m), dtype=speech.dtype)
+                feat_len = 0
+            else:
+                feat, feat_len = self.frontend.lfr_cmvn(speech)
             feats.append(feat)
             feats_len.append(feat_len)
 
