@@ -6,6 +6,8 @@
 데스크톱 녹음, 로컬 자막 파이프라인은 지원 모델, 옵션, 반환 필드가 모두 같지 않습니다.
 프로세스 안에서 직접 추론하려면 [Python SDK(영문)](python_api.md)를 사용하세요.
 
+Python으로 음성 에이전트를 개발한다면 HTTP 서버를 시작하지 않고 [Pipecat으로 로컬 전사](#pipecat)를 실행할 수 있습니다.
+
 ## HTTP 서버
 
 **터미널 1 · HTTP 서버 설치.** 빈 디렉터리에서 POSIX 셸을 엽니다. PyPI 패키지에 `funasr-server`가 포함되어 있습니다.
@@ -187,6 +189,60 @@ HTTP 응답 객체가 아닙니다. 최상위 전사 텍스트에서 리치 태�
 `FUNASR_DEVICE`의 기본값은 `cpu`, `FUNASR_MODEL`의 기본값은 `iic/SenseVoiceSmall`입니다.
 [MCP 소스와 컨테이너 설정](../examples/mcp_server/README.md)에서 클라이언트 설정과 마운트 방법을 확인하세요.
 어시스턴트와 서버가 접근할 수 있는 파일을 제한해야 합니다. 로컬 도구 자체가 파일 시스템 권한 경계는 아닙니다.
+
+## Pipecat
+
+[Pipecat](https://docs.pipecat.ai/api-reference/server/services/stt/funasr)에서 같은 Python 프로세스의
+[SenseVoiceSmall](https://github.com/QwenAudio/SenseVoice)을 호출해 발화 단위로 전사합니다.
+이 CPU 예제에는 마이크와 HTTP 서버가 필요하지 않습니다. Python 3.11 이상을 사용하세요.
+처음 실행하면 Hugging Face에서 영어 녹음을 포함해 약 944 MB의 파일을 다운로드합니다.
+
+```bash
+python -m pip install "pipecat-ai[funasr]" torchaudio soundfile huggingface_hub
+python -m pip check
+```
+
+다음 코드를 `transcribe.py`로 저장하고 `python transcribe.py`를 실행하세요.
+
+```python
+import asyncio
+from pathlib import Path
+
+import soundfile as sf
+from huggingface_hub import snapshot_download
+from pipecat.audio.utils import create_file_resampler
+from pipecat.frames.frames import ErrorFrame, TranscriptionFrame
+from pipecat.services.funasr.stt import FunASRSTTService
+
+
+async def main():
+    folder = snapshot_download("FunAudioLLM/SenseVoiceSmall")
+    with sf.SoundFile(Path(folder) / "example/en.mp3") as clip:
+        if clip.channels != 1:
+            raise ValueError("Use a mono recording")
+        audio = clip.read(dtype="int16")
+        rate = clip.samplerate
+
+    pcm = await create_file_resampler().resample(audio.tobytes(), rate, 16000)
+    settings = FunASRSTTService.Settings(model=folder, language="en")
+    stt = FunASRSTTService(device="cpu", settings=settings)
+    async for frame in stt.run_stt(pcm):
+        if isinstance(frame, ErrorFrame):
+            raise RuntimeError(frame.error)
+        if isinstance(frame, TranscriptionFrame):
+            print(frame.text)
+
+
+asyncio.run(main())
+```
+
+전사 결과 끝에 “pieces of gold”가 있는지 확인하세요. 짧은 녹음을 직접 시험하려면
+`Path(folder) / "example/en.mp3"`를 모노 오디오 경로로 바꾸고 `language`에 언어 코드 또는 `"auto"`를 지정하세요.
+
+**오디오 형식.** `run_stt`를 직접 호출할 때는 16 kHz 모노 PCM16 원시 바이트를 전달합니다.
+예제에서는 48 kHz MP3를 디코딩한 뒤 한 번만 리샘플링합니다. 실시간 파이프라인에서는 오디오 프레임과
+파이프라인 입력의 샘플링 주파수를 맞추고 서비스의 `sample_rate`는 생략하세요.
+Pipecat이 음성 활동 감지로 발화를 구분한 뒤 각 구간을 리샘플링합니다.
 
 ## 데스크톱 음성 입력
 

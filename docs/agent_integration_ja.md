@@ -7,6 +7,8 @@
 オプション、出力フィールドが異なります。プロセス内で直接推論する場合は
 [Python SDK（英語）](python_api.md)を参照してください。
 
+Python で音声エージェントを開発する場合は、HTTP サーバーを起動せずに [Pipecat でローカル実行](#pipecat)できます。
+
 ## HTTP サーバー
 
 **端末 1 · HTTP サーバーのインストール。** 空のディレクトリで POSIX シェルを開きます。
@@ -191,6 +193,60 @@ HTTP の応答オブジェクトではありません。トップレベルの転
 `FUNASR_DEVICE` のデフォルトは `cpu`、`FUNASR_MODEL` は `iic/SenseVoiceSmall` です。
 [MCP のソースとコンテナ設定](../examples/mcp_server/README.md)でクライアント設定とマウント方法を確認してください。
 アシスタントとサーバーがアクセスできるファイルを制限してください。ローカルツール自体はファイルシステムの権限境界ではありません。
+
+## Pipecat
+
+[Pipecat](https://docs.pipecat.ai/api-reference/server/services/stt/funasr) から同じ Python プロセスで
+[SenseVoiceSmall](https://github.com/QwenAudio/SenseVoice) を呼び出し、発話単位で文字起こしします。
+この CPU の例ではマイクも HTTP サーバーも不要です。Python 3.11 以降を使用してください。
+初回は英語の録音を含む約 944 MB のファイルを Hugging Face からダウンロードします。
+
+```bash
+python -m pip install "pipecat-ai[funasr]" torchaudio soundfile huggingface_hub
+python -m pip check
+```
+
+次のコードを `transcribe.py` に保存し、`python transcribe.py` を実行します。
+
+```python
+import asyncio
+from pathlib import Path
+
+import soundfile as sf
+from huggingface_hub import snapshot_download
+from pipecat.audio.utils import create_file_resampler
+from pipecat.frames.frames import ErrorFrame, TranscriptionFrame
+from pipecat.services.funasr.stt import FunASRSTTService
+
+
+async def main():
+    folder = snapshot_download("FunAudioLLM/SenseVoiceSmall")
+    with sf.SoundFile(Path(folder) / "example/en.mp3") as clip:
+        if clip.channels != 1:
+            raise ValueError("Use a mono recording")
+        audio = clip.read(dtype="int16")
+        rate = clip.samplerate
+
+    pcm = await create_file_resampler().resample(audio.tobytes(), rate, 16000)
+    settings = FunASRSTTService.Settings(model=folder, language="en")
+    stt = FunASRSTTService(device="cpu", settings=settings)
+    async for frame in stt.run_stt(pcm):
+        if isinstance(frame, ErrorFrame):
+            raise RuntimeError(frame.error)
+        if isinstance(frame, TranscriptionFrame):
+            print(frame.text)
+
+
+asyncio.run(main())
+```
+
+末尾に「pieces of gold」が含まれることを確認してください。手元の短い録音を使うには
+`Path(folder) / "example/en.mp3"` をモノラル音声のパスに置き換え、`language` に言語コードか `"auto"` を指定します。
+
+**音声形式。** `run_stt` を直接呼ぶ場合は 16 kHz モノラル PCM16 の生バイト列を渡します。
+この例では 48 kHz の MP3 をデコードして一度だけリサンプリングします。ライブ音声では
+フレームのサンプリング周波数をパイプライン入力に合わせ、サービスの `sample_rate` は省略してください。
+Pipecat が音声区間検出で発話を切り出し、区間ごとにリサンプリングします。
 
 ## デスクトップ音声入力
 

@@ -288,7 +288,7 @@ def test_search_starting_pages_have_examples_in_both_languages(output):
                 assert query and query == query.strip().lower() and query not in starts
                 starts[query] = row['url']
         assert starts['funasr'] == prefix + '/docs/quickstart.html'
-        for client in ('open webui', 'openwebui', 'chatbox', 'airi', 'hermes agent'):
+        for client in ('open webui', 'openwebui', 'chatbox', 'airi', 'hermes agent', 'pipecat', 'funasrsttservice'):
             assert starts[client] == prefix + '/docs/agent-integration.html'
         for term in ('ascend', 'ascend npu', '昇腾', '昇腾 npu', 'torch_npu'):
             assert starts[term] == prefix + '/docs/installation.html'
@@ -378,13 +378,17 @@ def test_github_pages_hubs_have_task_navigation_and_search_handoff():
     ('zh', '', '_zh', '/en/docs/agent-integration.html'),
     ('en', 'en/', '', '/docs/agent-integration.html'),
 ])
-def test_agent_guide_has_shared_sources_discovery_and_six_sections(output, language, prefix, suffix, peer):
+def test_agent_guide_has_shared_sources_discovery_and_seven_sections(output, language, prefix, suffix, peer):
     route = '/' + prefix + 'docs/agent-integration.html'
     path = output / route.lstrip('/')
     assert path.is_file(), route
     page = BeautifulSoup(path.read_text(), 'html.parser')
     article = page.select_one('.docs-article')
-    assert len(article.select('h2')) == 6
+    assert len(article.select('h2')) == 7
+    assert article.select_one('a[href="#pipecat"]')
+    assert article.select_one('h2#pipecat').get_text(strip=True) == 'Pipecat'
+    ecosystem = BeautifulSoup((output / prefix / 'ecosystem.html').read_text(), 'html.parser')
+    assert ecosystem.select_one(f'a[href="{route}#pipecat"]')
     voice = article.find('h3', string=lambda value: value and 'Chatbox' in value)
     assert voice is not None
     setup = voice.find_next_sibling('ol')
@@ -452,6 +456,21 @@ def test_agent_http_quickstart_uses_one_sample_in_all_four_languages():
         assert 'file=@sample.wav' in request and 'model=sensevoice' in request
         assert 'with open("sample.wav", "rb")' in blocks[-1]
     assert all(blocks == recipes[0] for blocks in recipes[1:])
+
+
+def test_pipecat_examples_match_in_all_four_languages():
+    docs = SITE_ROOT.parents[1] / 'docs'
+    recipes = []
+    for suffix in ('', '_zh', '_ja', '_ko'):
+        path = docs / f'agent_integration{suffix}.md'
+        section = path.read_text().split('## Pipecat\n', 1)[1].split('\n## ', 1)[0]
+        install, example = re.findall(r'^```\w+\n(.*?)^```', section, re.M | re.S)
+        assert '"pipecat-ai[funasr]"' in install
+        assert 'create_file_resampler().resample(audio.tobytes(), rate, 16000)' in example
+        assert 'stt.run_stt(pcm)' in example
+        compile(example, str(path), 'exec')
+        recipes.append((install, example))
+    assert all(recipe == recipes[0] for recipe in recipes[1:])
 
 
 def test_agent_recipes_are_bilingual_and_use_existing_script_options():

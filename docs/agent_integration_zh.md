@@ -8,6 +8,8 @@
 这些路径的模型、选项和输出字段并不完全相同。直接在进程内推理请使用
 [Python SDK](python_api_zh.md)。
 
+在 Python 里开发语音助手时，可以[直接用 Pipecat 做本地转写](#pipecat)，无需启动 HTTP 服务。
+
 ## HTTP 服务
 
 **终端 1 · 安装 HTTP 服务。** 在空目录中打开 POSIX shell。PyPI 包自带 `funasr-server`。
@@ -174,6 +176,58 @@ MCP 客户端通过 stdio 启动此脚本，它不是 HTTP 监听服务。
 `FUNASR_DEVICE` 默认为 `cpu`，`FUNASR_MODEL` 默认为 `iic/SenseVoiceSmall`。
 [MCP 源码与容器说明](../examples/mcp_server/README.md) 提供客户端配置和文件挂载方法。
 控制助手及服务端可访问的文件；本地工具本身不是文件系统权限隔离机制。
+
+## Pipecat
+
+通过 [Pipecat](https://docs.pipecat.ai/api-reference/server/services/stt/funasr) 在同一个 Python 进程中调用
+[SenseVoiceSmall](https://github.com/QwenAudio/SenseVoice) 转写整段语音。这个 CPU 示例无需麦克风或 HTTP 服务。
+请使用 Python 3.11 或更新版本。首次运行会从 Hugging Face 下载约 944 MB 的模型和英文样例等文件。
+
+```bash
+python -m pip install "pipecat-ai[funasr]" torchaudio soundfile huggingface_hub
+python -m pip check
+```
+
+将以下代码保存为 `transcribe.py`，运行 `python transcribe.py`。
+
+```python
+import asyncio
+from pathlib import Path
+
+import soundfile as sf
+from huggingface_hub import snapshot_download
+from pipecat.audio.utils import create_file_resampler
+from pipecat.frames.frames import ErrorFrame, TranscriptionFrame
+from pipecat.services.funasr.stt import FunASRSTTService
+
+
+async def main():
+    folder = snapshot_download("FunAudioLLM/SenseVoiceSmall")
+    with sf.SoundFile(Path(folder) / "example/en.mp3") as clip:
+        if clip.channels != 1:
+            raise ValueError("Use a mono recording")
+        audio = clip.read(dtype="int16")
+        rate = clip.samplerate
+
+    pcm = await create_file_resampler().resample(audio.tobytes(), rate, 16000)
+    settings = FunASRSTTService.Settings(model=folder, language="en")
+    stt = FunASRSTTService(device="cpu", settings=settings)
+    async for frame in stt.run_stt(pcm):
+        if isinstance(frame, ErrorFrame):
+            raise RuntimeError(frame.error)
+        if isinstance(frame, TranscriptionFrame):
+            print(frame.text)
+
+
+asyncio.run(main())
+```
+
+转写结果末尾应包含 “pieces of gold”。换成自己的短录音时，把
+`Path(folder) / "example/en.mp3"` 替换为单声道音频路径，并把 `language` 改成对应语种代码或 `"auto"`。
+
+**音频格式。** 直接调用 `run_stt` 时传入 16 kHz 单声道 PCM16 原始字节。
+示例先解码 48 kHz MP3，再重采样一次。接入实时管线时，音频帧采样率应与管线输入采样率一致，
+无需指定服务的 `sample_rate`。Pipecat 根据语音活动检测结果切分语句，再将各段重采样后送入模型。
 
 ## 桌面语音输入
 

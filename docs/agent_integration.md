@@ -9,6 +9,8 @@ file-transcription request, a local MCP tool, desktop recording, or a local
 subtitle pipeline. These paths do not share every model, option, or result field.
 For direct in-process inference, use the [Python SDK](python_api.md).
 
+Building a voice agent in Python? [Run Pipecat locally](#pipecat) without starting the HTTP server.
+
 ## HTTP server
 
 **Terminal 1 · Install the HTTP server.** Start in an empty directory in a POSIX shell.
@@ -192,6 +194,62 @@ defaults to `cpu`, and `FUNASR_MODEL` defaults to `iic/SenseVoiceSmall`.
 See the [MCP source and container setup](../examples/mcp_server/README.md) for
 client configuration and filesystem mounts. Control which files the assistant
 and server can access; a local tool is not a filesystem authorization boundary.
+
+## Pipecat
+
+Use [Pipecat](https://docs.pipecat.ai/api-reference/server/services/stt/funasr) to transcribe a complete utterance with
+[SenseVoiceSmall](https://github.com/QwenAudio/SenseVoice) in the same Python process. This CPU example
+needs neither a microphone nor an HTTP server. Use a Python 3.11 or newer environment.
+The first run downloads about 944 MB from Hugging Face, including an English recording.
+
+```bash
+python -m pip install "pipecat-ai[funasr]" torchaudio soundfile huggingface_hub
+python -m pip check
+```
+
+Save the following as `transcribe.py` and run `python transcribe.py`.
+
+```python
+import asyncio
+from pathlib import Path
+
+import soundfile as sf
+from huggingface_hub import snapshot_download
+from pipecat.audio.utils import create_file_resampler
+from pipecat.frames.frames import ErrorFrame, TranscriptionFrame
+from pipecat.services.funasr.stt import FunASRSTTService
+
+
+async def main():
+    folder = snapshot_download("FunAudioLLM/SenseVoiceSmall")
+    with sf.SoundFile(Path(folder) / "example/en.mp3") as clip:
+        if clip.channels != 1:
+            raise ValueError("Use a mono recording")
+        audio = clip.read(dtype="int16")
+        rate = clip.samplerate
+
+    pcm = await create_file_resampler().resample(audio.tobytes(), rate, 16000)
+    settings = FunASRSTTService.Settings(model=folder, language="en")
+    stt = FunASRSTTService(device="cpu", settings=settings)
+    async for frame in stt.run_stt(pcm):
+        if isinstance(frame, ErrorFrame):
+            raise RuntimeError(frame.error)
+        if isinstance(frame, TranscriptionFrame):
+            print(frame.text)
+
+
+asyncio.run(main())
+```
+
+Look for “pieces of gold” at the end of the transcript. For your own short
+recording, replace `Path(folder) / "example/en.mp3"` with a mono file path and set
+`language` to the matching code or `"auto"`.
+
+**Audio format.** Direct calls to `run_stt` take raw 16 kHz mono PCM16 bytes.
+The example decodes the 48 kHz MP3 and resamples it once. For live audio, send
+frames at the pipeline input rate and leave the service’s `sample_rate` unset.
+Pipecat uses voice activity detection to delimit utterances and resamples each
+segment for the model.
 
 ## Desktop voice input
 
