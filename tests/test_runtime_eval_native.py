@@ -329,6 +329,49 @@ def test_hotword_wrappers_decode_every_batch(
     assert model(paths, hotwords) == alone
 
 
+@pytest.mark.parametrize("wrapper", ["Paraformer", "ContextualParaformer", "SeacoParaformer"])
+def test_torch_empty_and_failed_rows_keep_their_positions(
+    native_fixture, hotword_fixture, monkeypatch, tmp_path, wrapper
+):
+    monkeypatch.syspath_prepend(str(ROOT / "runtime/python/libtorch"))
+    module = importlib.import_module("funasr_torch.paraformer_bin")
+    if wrapper == "Paraformer":
+        directory, paths, _ = native_fixture
+        args = ()
+        target = "ort_infer"
+    else:
+        directory, paths = hotword_fixture
+        args = ("魔搭",)
+        target = "ort_infer_bb"
+    model = getattr(module, wrapper)(str(directory), batch_size=2)
+    first, last = map(str, paths[:2])
+    expected = [model(path, *args)[0] for path in (first, last)]
+    short = str(tmp_path / "short.wav")
+    with wave.open(short, "wb") as output:
+        output.setparams((1, 2, 16000, 0, "NONE", ""))
+        output.writeframes(bytes(399 * 2))
+
+    calls = []
+    acoustic = getattr(model, target)
+
+    def infer(feats, lengths, *extra):
+        calls.append(lengths.tolist())
+        if len(calls) == 2:
+            raise RuntimeError("one failed batch")
+        return acoustic(feats, lengths, *extra)
+
+    monkeypatch.setattr(model, target, infer)
+    empty = {"preds": ("", [])}
+    assert model([short, first, first, last, last], *args) == [
+        empty, expected[0], empty, empty, expected[1]
+    ]
+    assert [len(batch) for batch in calls] == [1, 2, 1]
+    assert all(length > 0 for batch in calls for length in batch)
+    calls.clear()
+    assert model([short, short], *args) == [empty, empty]
+    assert not calls
+
+
 @pytest.fixture(scope="module")
 def timestamp_fixture(hotword_fixture, tmp_path_factory):
     np = pytest.importorskip("numpy")
@@ -405,6 +448,29 @@ def test_onnx_subframe_rows_keep_their_positions(
     calls.clear()
     assert model([short, short], *args) == [empty, empty]
     assert not calls
+
+
+def test_torch_subframe_with_timestamps(timestamp_fixture, tmp_path, monkeypatch):
+    torch = pytest.importorskip("torch")
+    source, paths = timestamp_fixture
+    directory = tmp_path / "bicif"
+    shutil.copytree(source, directory)
+    config = directory / "config.yaml"
+    config.write_text(json.dumps({**json.loads(config.read_text()), "model": "BiCifParaformer"}))
+    monkeypatch.syspath_prepend(str(ROOT / "runtime/python/libtorch"))
+    module = importlib.import_module("funasr_torch.paraformer_bin")
+    model = module.Paraformer(str(directory), batch_size=2)
+    model.ort_infer = lambda feats, lengths: tuple(
+        torch.from_numpy(output) for output in timestamp_outputs(feats, lengths)
+    )
+    short = str(tmp_path / "subframe.wav")
+    with wave.open(short, "wb") as output:
+        output.setparams((1, 2, 16000, 0, "NONE", ""))
+        output.writeframes(bytes(399 * 2))
+    empty = {"preds": "", "raw_tokens": [], "timestamp": []}
+    assert model([short, short]) == [empty, empty]
+    expected = [model(path)[0] for path in paths]
+    assert model([short, paths[0], short, paths[1]]) == [empty, expected[0], empty, expected[1]]
 
 
 def timestamp_outputs(feats, feats_len):
