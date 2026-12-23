@@ -109,7 +109,7 @@ model = AutoModel(
 print(model.generate(input=str(audio)))
 ```
 
-源码限制：ModelScope 辅助函数会将 `model_revision` 传给下载器，但本工作区的 Hugging Face 辅助函数调用 `snapshot_download(model)`，没有转发 revision。因此这里不能依赖 `AutoModel(..., hub="hf", model_revision=...)` 锁定版本；应通过 hub 客户端取得固定快照，再传入本地目录。参见[下载实现](../../funasr/download/download_model_from_hub.py)。
+当前源码的[通用下载器](../../funasr/download/download_model_from_hub.py)会将 `model_revision` 传给 ModelScope 和 Hugging Face。若已安装版本只调用 `snapshot_download(model)`，指定版本也会被忽略。跨版本复现时，先用 Hugging Face 客户端指定完整提交哈希下载快照，再按上例传入本地目录。
 
 ## 5. 信任与许可
 

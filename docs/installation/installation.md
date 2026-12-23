@@ -109,7 +109,7 @@ model = AutoModel(
 print(model.generate(input=str(audio)))
 ```
 
-Source caveat: the ModelScope helper passes `model_revision` to its downloader, but this checkout's Hugging Face helper calls `snapshot_download(model)` without forwarding the revision. Do not rely on `AutoModel(..., hub="hf", model_revision=...)` for pinning here; acquire a pinned snapshot with the hub client and pass its local directory. See the [download implementation](../../funasr/download/download_model_from_hub.py).
+The [generic loaders in this source tree](../../funasr/download/download_model_from_hub.py) forward `model_revision` to ModelScope and Hugging Face. Older builds that only call `snapshot_download(model)` ignore the requested Hugging Face revision. For reproducibility across releases, download a snapshot by full commit SHA with the Hub client and pass its local directory as above.
 
 ## 5. Trust and licensing
 

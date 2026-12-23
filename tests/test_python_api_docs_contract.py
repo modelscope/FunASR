@@ -186,17 +186,18 @@ class PythonApiDocsContract(unittest.TestCase):
             for key, value in defaults.items():
                 self.assertIn((key, repr(value)), gets, f"{path}: {key}")
 
-    def test_hf_revision_caveat_matches_download_helper(self):
+    def test_hf_revision_options_match_download_helper(self):
         tree = source_tree("funasr/download/download_model_from_hub.py")
         helper = next(node for node in tree.body if isinstance(node, ast.FunctionDef)
                       and node.name == "get_or_download_model_dir_hf")
         calls = [node for node in ast.walk(helper) if isinstance(node, ast.Call)
                  and isinstance(node.func, ast.Name) and node.func.id == "snapshot_download"]
-        self.assertEqual(len(calls), 1)
-        self.assertEqual(calls[0].keywords, [])
+        self.assertCountEqual(
+            [[kw.arg for kw in call.keywords] for call in calls], [[], ["revision"]]
+        )
         for path in DOCS:
             text = path.read_text(encoding="utf-8")
-            for marker in ("snapshot_download(model)", "model_revision", "disable_update",
+            for marker in ("snapshot_download(model)", "snapshot_download(model, revision=model_revision)", "disable_update",
                            "check_latest", "trust_remote_code", "OpenMOSS", "MIT",
                            "funasr-server", "AutoModelVLLM", "llama.cpp", "CLIENTS.md"):
                 self.assertIn(marker, text)

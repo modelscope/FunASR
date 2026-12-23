@@ -92,6 +92,26 @@ class TestSubmodelDevice(unittest.TestCase):
             kwargs[f"{role}_kwargs"] = configs[role]
         return AutoModel(**kwargs)
 
+    def test_submodel_revisions_are_independent(self):
+        model = AutoModel(
+            model="device-test-asr",
+            model_conf={},
+            model_revision="asr-tag",
+            hub="hf",
+            device="cpu",
+            disable_update=True,
+            vad_model="device-test-vad",
+            vad_kwargs={"model_conf": {}},
+            punc_model="device-test-punc",
+            punc_kwargs={"model_conf": {}, "model_revision": "nested"},
+            punc_model_revision="punc-tag",
+            spk_model="device-test-spk",
+            spk_kwargs={"model_conf": {}, "model_revision": "speaker-tag"},
+        )
+        self.assertIsNone(model.vad_kwargs.get("model_revision"))
+        self.assertEqual(model.punc_kwargs["model_revision"], "punc-tag")
+        self.assertEqual(model.spk_kwargs["model_revision"], "speaker-tag")
+
     def test_explicit_devices_and_caller_configs_survive_two_calls(self):
         configs = {
             role: {"model_conf": {"nested": [1]}, "device": "cpu", f"{role}_only": "kept"}
