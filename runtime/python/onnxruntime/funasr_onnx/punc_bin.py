@@ -215,7 +215,6 @@ class CT_Transformer_VadRealtime(CT_Transformer):
         sentence_punc_list = []
         sentence_words_list = []
         cache_pop_trigger_limit = 200
-        skip_num = 0
         for mini_sentence_i in range(len(mini_sentences)):
             mini_sentence = mini_sentences[mini_sentence_i]
             mini_sentence_id = mini_sentences_id[mini_sentence_i]
@@ -283,14 +282,13 @@ class CT_Transformer_VadRealtime(CT_Transformer):
                     and len(sentence_words_list[i - 1][-1].encode()) == 1
                 ):
                     sentence_words_list[i] = " " + sentence_words_list[i]
-            if skip_num < len(cache):
-                skip_num += 1
-            else:
+            if i >= len(cache):
                 words_with_punc.append(sentence_words_list[i])
-            if skip_num >= len(cache):
                 sentence_punc_list_out.append(sentence_punc_list[i])
-                if sentence_punc_list[i] != "_":
-                    words_with_punc.append(sentence_punc_list[i])
+            # The last cached word can acquire punctuation in the text, but
+            # only newly emitted words contribute entries to the returned list.
+            if i >= len(cache) - 1 and sentence_punc_list[i] != "_":
+                words_with_punc.append(sentence_punc_list[i])
         sentence_out = "".join(words_with_punc)
 
         sentenceEnd = -1
