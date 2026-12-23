@@ -61,3 +61,13 @@ def test_unprepared_venv_stops_before_fetching_source(guide, tmp_path):
         assert "No module named 'torch'" in run.stderr
     else:
         assert "Python 3.12" in run.stderr
+
+
+@pytest.mark.parametrize("guide", ["README.md", "README_zh.md", "finetune/README.md", "finetune/README_zh.md"])
+def test_install_commands_allow_existing_packages(guide):
+    text = (EXAMPLE / guide).read_text(encoding="utf-8").replace("\\\n", " ")
+    commands = re.findall(r"python -m pip install [^\n`]+", text)
+    assert commands
+    for command in commands:
+        # A shell variable may preserve an installed accelerator wheel.
+        assert not re.search(r"==\s*\d|git\+[^ ]+@[a-f0-9]{40}", command), command

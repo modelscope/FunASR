@@ -30,7 +30,7 @@ cd FunASR
 ```bash
 git clone https://github.com/QwenAudio/Qwen-Audio-Jev.git ../Qwen-Audio-Jev
 export JEV_SOURCE="$(cd ../Qwen-Audio-Jev && pwd)"
-git -C "$JEV_SOURCE" switch --detach 7d5243230a4606effd69b42549402f3c1af38d80
+git -C "$JEV_SOURCE" switch --detach 951c24d9e3ee7ff4ab3aec2007a37af77a20f3f8
 ```
 
 选择一种数据准备方式。可以生成下面的测试音，也可以直接用 CSV 里的六段录音、多题 ChatML 标注、Fun-ASR-Nano 索引或 Hugging Face 数据集。每组命令都会设置 `WORK` 和训练参数。
@@ -55,7 +55,7 @@ python "$RECIPE/train.py" "${args[@]}" --validate-only
 
 ### 用 CSV 里的六段录音训练
 
-在 FunASR 根目录运行下面的命令。Jev 仓库已包含录音，无需下载数据集或模型权重就能校验。[训练表](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/7d5243230a4606effd69b42549402f3c1af38d80/finetune/commands-train.csv)和[验证表](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/7d5243230a4606effd69b42549402f3c1af38d80/finetune/commands-validation.csv)各有三位说话人，两个集合没有重复的说话人。每个集合都包含 `down`、`go`、`up` 各一段。
+在 FunASR 根目录运行下面的命令。Jev 仓库已包含录音，无需下载数据集或模型权重就能校验。[训练表](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/951c24d9e3ee7ff4ab3aec2007a37af77a20f3f8/finetune/commands-train.csv)和[验证表](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/951c24d9e3ee7ff4ab3aec2007a37af77a20f3f8/finetune/commands-validation.csv)各有三位说话人，两个集合没有重复的说话人。每个集合都包含 `down`、`go`、`up` 各一段。
 
 ```bash
 export RECIPE="$PWD/examples/qwen_audio_jev/finetune"
@@ -71,7 +71,7 @@ args=(--jev-source "$JEV_SOURCE" --train "$WORK/data/train.jsonl"
 python "$RECIPE/train.py" "${args[@]}" --validate-only
 ```
 
-看到 `VALID` 和 `choice` 后，在同一终端跳到“安装训练依赖并获取 Tiny 权重”。换成[自己的 CSV](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/7d5243230a4606effd69b42549402f3c1af38d80/finetune/README.md#import-csv-data) 时，保留 `id,audio_0,target` 列，音频相对路径从 CSV 所在目录算起。
+看到 `VALID` 和 `choice` 后，在同一终端跳到“安装训练依赖并获取 Tiny 权重”。换成[自己的 CSV](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/951c24d9e3ee7ff4ab3aec2007a37af77a20f3f8/finetune/README.md#import-csv-data) 时，保留 `id,audio_0,target` 列，音频相对路径从 CSV 所在目录算起。
 
 这三段验证录音只覆盖 12 个候选类别中的 3 个。实测原版和微调后都答对了三段，另外 9 类的 F1 计为零，因此宏平均 F1 为 0.25。这个例子只用来检查训练流程，无法判断微调是否提升了准确率。
 
@@ -79,7 +79,7 @@ python "$RECIPE/train.py" "${args[@]}" --validate-only
 
 如果用旧版导入过多题数据，请从原始标注重新生成训练和验证清单。旧版可能只保留第一道题，改任务名也无法选中后面的题目。
 
-例如，同一段录音既标了“说了哪个词”，又标了“说了几个词”。训练词数评分时，两个分区的 `questions` 和 `answers` 都用 `words` 作为题目编号。Score 的三个等级为 `["none", "one", "two or more"]` 时，一个词的目标值为 `1`。消息和音频字段见[完整 ChatML 示例](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/7d5243230a4606effd69b42549402f3c1af38d80/finetune/README.md#select-a-question-from-labelled-chatml)。
+例如，同一段录音既标了“说了哪个词”，又标了“说了几个词”。训练词数评分时，两个分区的 `questions` 和 `answers` 都用 `words` 作为题目编号。Score 的三个等级为 `["none", "one", "two or more"]` 时，一个词的目标值为 `1`。消息和音频字段见[完整 ChatML 示例](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/951c24d9e3ee7ff4ab3aec2007a37af77a20f3f8/finetune/README.md#select-a-question-from-labelled-chatml)。
 
 把两份标注放在 FunASR 根目录下的 `annotations/train.jsonl` 和 `annotations/validation.jsonl`。音频路径相对各自的标注文件解析。同一说话人、同一段录音上的所有问题都要放在同一个分区。安装 FFmpeg 后，把下面的 `words` 换成你的题目编号。`--task` 用于命名数据集中的任务。
 
@@ -131,7 +131,7 @@ python "$RECIPE/train.py" "${args[@]}" --validate-only
 ```bash
 export RECIPE="$PWD/examples/qwen_audio_jev/finetune"
 export WORK="$PWD/runs/jev-parquet"
-python -m pip install pyarrow==24.0.0
+python -m pip install pyarrow
 prep=(--jev-source "$JEV_SOURCE" --id-column id --target-column label --request request.json)
 python "$RECIPE/prepare_parquet.py" "${prep[@]}" --parquet data/train-*.parquet \
     --split train --output "$WORK/data/train.jsonl"
@@ -149,16 +149,17 @@ Choice 会读取各分片的 Hugging Face `ClassLabel` 元数据，将编号还�
 
 ### 安装训练依赖并获取 Tiny 权重
 
-Jev 训练优先使用 `PATH` 中的 FFmpeg。若环境中没有 FFmpeg 可执行文件，可运行 `python -m pip install imageio-ffmpeg==0.6.0` 安装可选解码器。请安装版本匹配的 PyTorch 和 torchaudio。Tiny 的决策头可以在 CPU 上以 FP32 训练。在新的 Linux CPU 环境中可先安装以下两个包。
+Jev 训练优先使用 `PATH` 中的 FFmpeg。若环境中没有 FFmpeg 可执行文件，可运行 `python -m pip install imageio-ffmpeg` 安装可选解码器。请安装版本匹配的 PyTorch 和 torchaudio。Tiny 的决策头可以在 CPU 上以 FP32 训练。已有匹配版本时可跳过安装。在新的 Linux CPU 环境中可先安装以下两个包。
 
 ```bash
-python -m pip install torch==2.10.0 torchaudio==2.10.0 --index-url https://download.pytorch.org/whl/cpu
+python -m pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu
 ```
 
 GPU 训练默认使用一张支持原生 BF16 的 CUDA 显卡，请为该环境安装匹配的 CUDA 版 PyTorch 和 torchaudio。两种环境都从 FunASR 根目录安装剩余依赖。
 
 ```bash
 python -m pip install -e '.[train]' -r "$JEV_SOURCE/requirements/hf.txt" openai-whisper
+python -m pip check
 ```
 
 下载包含权重、分词器和前端文件的[官方 Tiny 快照](https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny/tree/63057b786f90c0faf5a98ffaa285e05c9bb76a5d)。Hub 会复用本地缓存。如果已备好该版本的完整快照，可将 `JEV_CHECKPOINT` 设为其绝对路径并跳过下载命令。
@@ -177,7 +178,7 @@ python "$RECIPE/train.py" "${args[@]}" --validate-only
 
 ## 训练、续训和导出
 
-在 CPU 上微调 Tiny 时，在同一终端选定设备。下文的训练、续训和评测命令都会读取这个变量。GPU 用户使用默认设备，在多卡主机上设置 `CUDA_VISIBLE_DEVICES=0` 选定一张卡即可。
+在 CPU 上微调 Tiny 时，在同一终端选定设备。下文的训练、续训和评测命令都会读取这个变量。GPU 用户使用默认设备，保留调度器分配的单卡可见范围。
 
 ```bash
 # Tiny CPU
