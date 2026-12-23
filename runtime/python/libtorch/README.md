@@ -22,6 +22,11 @@ An explicit `textnorm` takes priority. When both options are omitted the wrapper
 uses `woitn`. To mix settings within one batch, use the source wrapper and provide
 one tag per recording in input order or a single tag for the entire batch.
 
+The source wrapper returns an empty string at the original position of a
+recording with no complete feature frames. With 25 ms frames at 16 kHz this
+means fewer than 400 samples. Include that recording when supplying per-file
+language and text normalization tags.
+
 ## Version 0.1.7
 
 This standalone Torch runtime release includes the already-merged fixes for
