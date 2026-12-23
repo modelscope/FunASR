@@ -36,7 +36,7 @@ def native_fixture(tmp_path_factory):
             self.register_buffer("bias", torch.tensor([0.0, 0.0, 0.0, 5.0, 0.0]))
 
         def forward(self, speech, lengths):
-            return speech[:, :2] @ self.weight + self.bias, torch.full_like(lengths, 2)
+            return speech[:, :2] @ self.weight + self.bias, lengths.clamp(max=2)
 
     model = AcousticFixture().eval()
     speech = torch.zeros(2, 10, 4)
@@ -255,6 +255,59 @@ def hotword_fixture(tmp_path_factory):
             output.writeframes(signal.tobytes())
         paths.append(str(path))
     return directory, paths
+
+
+@pytest.mark.parametrize("backend", ["onnx", "torch"])
+@pytest.mark.parametrize("wrapper", ["Paraformer", "ContextualParaformer", "SeacoParaformer"])
+@pytest.mark.usefixtures("native_fixture")
+def test_decode_ignores_token_padding(monkeypatch, backend, wrapper):
+    np = pytest.importorskip("numpy")
+    location = "libtorch" if backend == "torch" else "onnxruntime"
+    monkeypatch.syspath_prepend(str(ROOT / "runtime/python" / location))
+    module = importlib.import_module("funasr_" + backend + ".paraformer_bin")
+    cls = getattr(module, wrapper)
+    model = cls.__new__(cls)
+    model.converter = module.TokenIDConverter(["<blank>", "<s>", "</s>", "你", "好", "pad"])
+    # Token 5 is a nonblank logit in the padded tail. Removing blanks or EOS
+    # must never pull it into a shorter row.
+    scores = np.eye(6, dtype=np.float32)[[[5, 5, 5, 5], [3, 0, 2, 5], [3, 4, 3, 4]]]
+    lengths = np.array([0, 3, 4], dtype=np.int32)
+    if backend == "torch":
+        torch = pytest.importorskip("torch")
+        scores, lengths = torch.from_numpy(scores), torch.from_numpy(lengths)
+    for bias in (0, 1):
+        model.pred_bias = bias
+        expected = [[], ["你"], ["你", "好", "你", "好"][:4 - bias]]
+        assert model.decode(scores, lengths) == expected
+
+
+@pytest.mark.parametrize("backend", ["onnx", "torch"])
+@pytest.mark.parametrize("wrapper", ["Paraformer", "ContextualParaformer", "SeacoParaformer"])
+def test_one_frame_token_count_in_a_mixed_batch(
+    native_fixture, hotword_fixture, monkeypatch, tmp_path, backend, wrapper
+):
+    if wrapper == "Paraformer":
+        directory, paths, _ = native_fixture
+        paths = [str(path) for path in paths]
+        args = ()
+        expected = ["fixture", "fixture fixture"]
+    else:
+        directory, paths = hotword_fixture
+        args = ("魔搭 你好",)
+        expected = ["", "你" * 4]
+    location = "libtorch" if backend == "torch" else "onnxruntime"
+    monkeypatch.syspath_prepend(str(ROOT / "runtime/python" / location))
+    module = importlib.import_module("funasr_" + backend + ".paraformer_bin")
+    model = getattr(module, wrapper)(str(directory), batch_size=2, intra_op_num_threads=1)
+    # One frame yields one token in the base fixture and zero in the hotword fixture.
+    short = str(tmp_path / "one-frame.wav")
+    with wave.open(short, "wb") as output:
+        output.setparams((1, 2, 16000, 0, "NONE", ""))
+        output.writeframes(bytes(400 * 2))
+    separate = [model(path, *args)[0] for path in (short, paths[0])]
+    assert [row["preds"][0] for row in separate] == expected
+    assert model([short, paths[0]], *args) == separate
+    assert model([paths[0], short], *args) == separate[::-1]
 
 
 @pytest.mark.parametrize("backend", ["torch", "onnx"])

@@ -12,7 +12,7 @@ from .utils.utils import pad_list
 from .utils.frontend import WavFrontend
 from .utils.timestamp_utils import time_stamp_lfr6_onnx
 from .utils.postprocess_utils import sentence_postprocess
-from .utils.utils import CharTokenizer, Hypothesis, TokenIDConverter, get_logger, read_yaml
+from .utils.utils import CharTokenizer, TokenIDConverter, get_logger, read_yaml
 
 logging = get_logger()
 
@@ -220,29 +220,16 @@ class Paraformer:
         ]
 
     def decode_one(self, am_score: np.ndarray, valid_token_num: int) -> List[str]:
-        yseq = am_score.argmax(axis=-1)
-        score = am_score.max(axis=-1)
-        score = np.sum(score, axis=-1)
+        # Clip each row before filtering special symbols. Otherwise padding
+        # can replace a removed blank or survive a negative length slice.
+        count = int(valid_token_num)
+        if count <= self.pred_bias:
+            return []
+        ids = am_score[:count].argmax(axis=-1).tolist()
+        token_ids = [idx for idx in ids if idx not in (0, 2)]
+        return self.converter.ids2tokens(token_ids[: count - self.pred_bias])
 
-        # pad with mask tokens to ensure compatibility with sos/eos tokens
-        # asr_model.sos:1  asr_model.eos:2
-        yseq = np.array([1] + yseq.tolist() + [2])
-        hyp = Hypothesis(yseq=yseq, score=score)
 
-        # remove sos/eos and get results
-        last_pos = -1
-        token_int = hyp.yseq[1:last_pos].tolist()
-
-        # remove blank symbol id, which is assumed to be 0
-        token_int = list(filter(lambda x: x not in (0, 2), token_int))
-
-        # Change integer-ids to tokens
-        token = self.converter.ids2tokens(token_int)
-        token = token[: valid_token_num - self.pred_bias]
-        # texts = sentence_postprocess(token)
-        return token
-
-    
 class ContextualParaformer(Paraformer):
     """
     Author: Speech Lab of DAMO Academy, Alibaba Group
@@ -400,35 +387,6 @@ class ContextualParaformer(Paraformer):
     def eb_infer(self, hotwords):
         outputs = self.ort_infer_eb(hotwords.long())
         return outputs
-
-    def decode(self, am_scores: np.ndarray, token_nums: int) -> List[str]:
-        return [
-            self.decode_one(am_score, token_num)
-            for am_score, token_num in zip(am_scores, token_nums)
-        ]
-
-    def decode_one(self, am_score: np.ndarray, valid_token_num: int) -> List[str]:
-        yseq = am_score.argmax(axis=-1)
-        score = am_score.max(axis=-1)
-        score = np.sum(score, axis=-1)
-
-        # pad with mask tokens to ensure compatibility with sos/eos tokens
-        # asr_model.sos:1  asr_model.eos:2
-        yseq = np.array([1] + yseq.tolist() + [2])
-        hyp = Hypothesis(yseq=yseq, score=score)
-
-        # remove sos/eos and get results
-        last_pos = -1
-        token_int = hyp.yseq[1:last_pos].tolist()
-
-        # remove blank symbol id, which is assumed to be 0
-        token_int = list(filter(lambda x: x not in (0, 2), token_int))
-
-        # Change integer-ids to tokens
-        token = self.converter.ids2tokens(token_int)
-        token = token[: valid_token_num - self.pred_bias]
-        # texts = sentence_postprocess(token)
-        return token
 
 
 class SeacoParaformer(ContextualParaformer):
