@@ -140,6 +140,7 @@
 file-transcription request, a local MCP tool, desktop recording, or a local
 subtitle pipeline. These paths do not share every model, option, or result field.
 For direct in-process inference, use the <a href="https://www.funasr.com/en/docs/python-api.html">Python SDK</a>.</p>
+<p>Building a voice agent in Python? <a href="#pipecat">Run Pipecat locally</a> without starting the HTTP server.</p>
 <span data-legacy-doc-anchor="http-server" id="server"></span><h2 id="http-server">HTTP server</h2>
 <p><strong>Terminal 1 · Install the HTTP server.</strong> Start in an empty directory in a POSIX shell.
 The PyPI package includes <code>funasr-server</code>. If PyTorch and torchaudio already work together in your
@@ -283,9 +284,56 @@ defaults to <code>cpu</code>, and <code>FUNASR_MODEL</code> defaults to <code>ii
 See the <a href="https://github.com/modelscope/FunASR/blob/main/examples/mcp_server/README.md">MCP source and container setup</a> for
 client configuration and filesystem mounts. Control which files the assistant
 and server can access; a local tool is not a filesystem authorization boundary.</p>
+<h2 id="pipecat">Pipecat</h2>
+<p>Use <a href="https://docs.pipecat.ai/api-reference/server/services/stt/funasr">Pipecat</a> to transcribe a complete utterance with
+<a href="https://github.com/QwenAudio/SenseVoice">SenseVoiceSmall</a> in the same Python process. This CPU example
+needs neither a microphone nor an HTTP server. Use a Python 3.11 or newer environment.
+The first run downloads about 944 MB from Hugging Face, including an English recording.</p>
+<pre id="code-10"><code class="language-bash">python -m pip install "pipecat-ai[funasr]" torchaudio soundfile huggingface_hub
+python -m pip check
+</code></pre>
+<p>Save the following as <code>transcribe.py</code> and run <code>python transcribe.py</code>.</p>
+<pre id="code-11"><code class="language-python">import asyncio
+from pathlib import Path
+
+import soundfile as sf
+from huggingface_hub import snapshot_download
+from pipecat.audio.utils import create_file_resampler
+from pipecat.frames.frames import ErrorFrame, TranscriptionFrame
+from pipecat.services.funasr.stt import FunASRSTTService
+
+
+async def main():
+    folder = snapshot_download("FunAudioLLM/SenseVoiceSmall")
+    with sf.SoundFile(Path(folder) / "example/en.mp3") as clip:
+        if clip.channels != 1:
+            raise ValueError("Use a mono recording")
+        audio = clip.read(dtype="int16")
+        rate = clip.samplerate
+
+    pcm = await create_file_resampler().resample(audio.tobytes(), rate, 16000)
+    settings = FunASRSTTService.Settings(model=folder, language="en")
+    stt = FunASRSTTService(device="cpu", settings=settings)
+    async for frame in stt.run_stt(pcm):
+        if isinstance(frame, ErrorFrame):
+            raise RuntimeError(frame.error)
+        if isinstance(frame, TranscriptionFrame):
+            print(frame.text)
+
+
+asyncio.run(main())
+</code></pre>
+<p>Look for “pieces of gold” at the end of the transcript. For your own short
+recording, replace <code>Path(folder) / "example/en.mp3"</code> with a mono file path and set
+<code>language</code> to the matching code or <code>"auto"</code>.</p>
+<p><strong>Audio format.</strong> Direct calls to <code>run_stt</code> take raw 16 kHz mono PCM16 bytes.
+The example decodes the 48 kHz MP3 and resamples it once. For live audio, send
+frames at the pipeline input rate and leave the service’s <code>sample_rate</code> unset.
+Pipecat uses voice activity detection to delimit utterances and resamples each
+segment for the model.</p>
 <span data-legacy-doc-anchor="desktop-voice-input" id="voice"></span><h2 id="desktop-voice-input">Desktop voice input</h2>
 <p>With the HTTP server already running, use a second terminal in the prepared checkout:</p>
-<pre id="code-10"><code class="language-bash">python -m pip install sounddevice numpy pyperclip openai pynput
+<pre id="code-12"><code class="language-bash">python -m pip install sounddevice numpy pyperclip openai pynput
 python examples/voice_input/funasr_input.py --server http://127.0.0.1:8000/v1 --model sensevoice
 </code></pre>
 <p>The script toggles recording, uploads WAV audio to the HTTP service, and copies
@@ -370,7 +418,7 @@ the server receives <code>POST /v1/audio/transcriptions</code>.</p>
 <a href="https://github.com/QwenAudio/SenseVoice">SenseVoice</a>. For a browser client, stop the
 earlier server and restart it with the exact origin of your trusted AIRI page.
 Replace <code>http://localhost:5173</code> with its scheme, host and port, without a path or trailing slash.</p>
-<pre id="code-11"><code class="language-bash">funasr-server --host 127.0.0.1 --port 8000 --device cpu --model sensevoice \
+<pre id="code-13"><code class="language-bash">funasr-server --host 127.0.0.1 --port 8000 --device cpu --model sensevoice \
   --cors-origin http://localhost:5173
 </code></pre>
 <ol>
@@ -389,7 +437,7 @@ If curl works but the browser fails, compare the page origin with <code>--cors-o
 <p>For recorded clips, run Hermes Agent and the CPU server above on the same machine.
 First check that the curl example returns text. Merge these fields into the active
 Hermes profile's <code>config.yaml</code>. Keep other settings under <code>stt</code> and <code>voice</code>.</p>
-<pre id="code-12"><code class="language-yaml">stt:
+<pre id="code-14"><code class="language-yaml">stt:
   enabled: true
   provider: openai
   streaming: false
@@ -414,7 +462,7 @@ Local transcription only covers the audio step. Hermes may send the resulting te
 <span data-legacy-doc-anchor="subtitle-generation" id="subtitle"></span><h2 id="subtitle-generation">Subtitle generation</h2>
 <p>This is a local <code>AutoModel</code> pipeline, not an HTTP or MCP client. From the prepared
 checkout, with local input files and a suitable inference environment:</p>
-<pre id="code-13"><code class="language-bash">python examples/subtitle/generate_subtitle.py video.mp4
+<pre id="code-15"><code class="language-bash">python examples/subtitle/generate_subtitle.py video.mp4
 python examples/subtitle/generate_subtitle.py meeting.wav --spk
 python examples/subtitle/generate_subtitle.py podcast.mp3 --format vtt
 python examples/subtitle/generate_subtitle.py audio.wav --device cpu
@@ -445,6 +493,7 @@ the <a href="https://www.funasr.com/en/docs/speaker-emotion.html">speaker guide<
 <li><a href="#sdk-and-curl">SDK and curl</a></li>
 <li><a href="#workflow-integrations">Workflow integrations</a></li>
 <li><a href="#mcp-server">MCP server</a></li>
+<li><a href="#pipecat">Pipecat</a></li>
 <li><a href="#desktop-voice-input">Desktop voice input</a><ul>
 <li><a href="#open-webui">Open WebUI</a></li>
 <li><a href="#chatbox-1250">Chatbox 1.25.0</a></li>

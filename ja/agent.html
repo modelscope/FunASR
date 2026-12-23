@@ -35,6 +35,7 @@
 ローカル MCP ツール、デスクトップ録音、ローカル字幕生成では、利用できるモデル、
 オプション、出力フィールドが異なります。プロセス内で直接推論する場合は
 <a href="https://www.funasr.com/en/docs/python-api.html">Python SDK（英語）</a>を参照してください。</p>
+<p>Python で音声エージェントを開発する場合は、HTTP サーバーを起動せずに <a href="#pipecat">Pipecat でローカル実行</a>できます。</p>
 <span data-legacy-doc-anchor="http-サーバー" id="server"></span><h2 id="http-サーバー">HTTP サーバー</h2>
 <p><strong>端末 1 · HTTP サーバーのインストール。</strong> 空のディレクトリで POSIX シェルを開きます。
 PyPI パッケージには <code>funasr-server</code> が含まれています。PyTorch と torchaudio がすでに動作する環境では
@@ -179,9 +180,54 @@ HTTP の応答オブジェクトではありません。トップレベルの転
 <code>FUNASR_DEVICE</code> のデフォルトは <code>cpu</code>、<code>FUNASR_MODEL</code> は <code>iic/SenseVoiceSmall</code> です。
 <a href="https://github.com/modelscope/FunASR/blob/main/examples/mcp_server/README.md">MCP のソースとコンテナ設定</a>でクライアント設定とマウント方法を確認してください。
 アシスタントとサーバーがアクセスできるファイルを制限してください。ローカルツール自体はファイルシステムの権限境界ではありません。</p>
+<h2 id="pipecat">Pipecat</h2>
+<p><a href="https://docs.pipecat.ai/api-reference/server/services/stt/funasr">Pipecat</a> から同じ Python プロセスで
+<a href="https://github.com/QwenAudio/SenseVoice">SenseVoiceSmall</a> を呼び出し、発話単位で文字起こしします。
+この CPU の例ではマイクも HTTP サーバーも不要です。Python 3.11 以降を使用してください。
+初回は英語の録音を含む約 944 MB のファイルを Hugging Face からダウンロードします。</p>
+<pre id="code-10"><code class="language-bash">python -m pip install "pipecat-ai[funasr]" torchaudio soundfile huggingface_hub
+python -m pip check
+</code></pre>
+<p>次のコードを <code>transcribe.py</code> に保存し、<code>python transcribe.py</code> を実行します。</p>
+<pre id="code-11"><code class="language-python">import asyncio
+from pathlib import Path
+
+import soundfile as sf
+from huggingface_hub import snapshot_download
+from pipecat.audio.utils import create_file_resampler
+from pipecat.frames.frames import ErrorFrame, TranscriptionFrame
+from pipecat.services.funasr.stt import FunASRSTTService
+
+
+async def main():
+    folder = snapshot_download("FunAudioLLM/SenseVoiceSmall")
+    with sf.SoundFile(Path(folder) / "example/en.mp3") as clip:
+        if clip.channels != 1:
+            raise ValueError("Use a mono recording")
+        audio = clip.read(dtype="int16")
+        rate = clip.samplerate
+
+    pcm = await create_file_resampler().resample(audio.tobytes(), rate, 16000)
+    settings = FunASRSTTService.Settings(model=folder, language="en")
+    stt = FunASRSTTService(device="cpu", settings=settings)
+    async for frame in stt.run_stt(pcm):
+        if isinstance(frame, ErrorFrame):
+            raise RuntimeError(frame.error)
+        if isinstance(frame, TranscriptionFrame):
+            print(frame.text)
+
+
+asyncio.run(main())
+</code></pre>
+<p>末尾に「pieces of gold」が含まれることを確認してください。手元の短い録音を使うには
+<code>Path(folder) / "example/en.mp3"</code> をモノラル音声のパスに置き換え、<code>language</code> に言語コードか <code>"auto"</code> を指定します。</p>
+<p><strong>音声形式。</strong> <code>run_stt</code> を直接呼ぶ場合は 16 kHz モノラル PCM16 の生バイト列を渡します。
+この例では 48 kHz の MP3 をデコードして一度だけリサンプリングします。ライブ音声では
+フレームのサンプリング周波数をパイプライン入力に合わせ、サービスの <code>sample_rate</code> は省略してください。
+Pipecat が音声区間検出で発話を切り出し、区間ごとにリサンプリングします。</p>
 <span data-legacy-doc-anchor="デスクトップ音声入力" id="voice"></span><h2 id="デスクトップ音声入力">デスクトップ音声入力</h2>
 <p>HTTP サーバーを起動したまま、準備済みチェックアウトで別のターミナルを開きます。</p>
-<pre id="code-10"><code class="language-bash">python -m pip install sounddevice numpy pyperclip openai pynput
+<pre id="code-12"><code class="language-bash">python -m pip install sounddevice numpy pyperclip openai pynput
 python examples/voice_input/funasr_input.py --server http://127.0.0.1:8000/v1 --model sensevoice
 </code></pre>
 <p>スクリプトは録音を開始・停止し、WAV を HTTP サービスにアップロードして、転写テキストをコピーします。
@@ -195,7 +241,7 @@ Linux の自動貼り付けには <code>xdotool</code> を使います。クリ�
 <span data-legacy-doc-anchor="字幕生成" id="subtitle"></span><h2 id="字幕生成">字幕生成</h2>
 <p>これはローカルの <code>AutoModel</code> パイプラインであり、HTTP や MCP のクライアントではありません。
 準備済みチェックアウトで、ローカルの入力ファイルと適切な推論環境を使います。</p>
-<pre id="code-11"><code class="language-bash">python examples/subtitle/generate_subtitle.py video.mp4
+<pre id="code-13"><code class="language-bash">python examples/subtitle/generate_subtitle.py video.mp4
 python examples/subtitle/generate_subtitle.py meeting.wav --spk
 python examples/subtitle/generate_subtitle.py podcast.mp3 --format vtt
 python examples/subtitle/generate_subtitle.py audio.wav --device cpu
@@ -226,6 +272,7 @@ GPU 容量は環境ごとに検証が必要です。
 </ul>
 </li>
 <li><a href="#mcp-サーバー">MCP サーバー</a></li>
+<li><a href="#pipecat">Pipecat</a></li>
 <li><a href="#デスクトップ音声入力">デスクトップ音声入力</a></li>
 <li><a href="#字幕生成">字幕生成</a></li>
 </ul>

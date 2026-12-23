@@ -34,6 +34,7 @@
 <p>애플리케이션에 필요한 인터페이스를 선택하세요. HTTP 파일 전사, 로컬 MCP 도구,
 데스크톱 녹음, 로컬 자막 파이프라인은 지원 모델, 옵션, 반환 필드가 모두 같지 않습니다.
 프로세스 안에서 직접 추론하려면 <a href="https://www.funasr.com/en/docs/python-api.html">Python SDK(영문)</a>를 사용하세요.</p>
+<p>Python으로 음성 에이전트를 개발한다면 HTTP 서버를 시작하지 않고 <a href="#pipecat">Pipecat으로 로컬 전사</a>를 실행할 수 있습니다.</p>
 <span data-legacy-doc-anchor="http-서버" id="server"></span><h2 id="http-서버">HTTP 서버</h2>
 <p><strong>터미널 1 · HTTP 서버 설치.</strong> 빈 디렉터리에서 POSIX 셸을 엽니다. PyPI 패키지에 <code>funasr-server</code>가 포함되어 있습니다.
 이미 PyTorch와 torchaudio가 함께 작동하는 환경이라면 <code>pip install funasr</code> 줄부터 시작하세요.
@@ -175,9 +176,54 @@ HTTP 응답 객체가 아닙니다. 최상위 전사 텍스트에서 리치 태�
 <code>FUNASR_DEVICE</code>의 기본값은 <code>cpu</code>, <code>FUNASR_MODEL</code>의 기본값은 <code>iic/SenseVoiceSmall</code>입니다.
 <a href="https://github.com/modelscope/FunASR/blob/main/examples/mcp_server/README.md">MCP 소스와 컨테이너 설정</a>에서 클라이언트 설정과 마운트 방법을 확인하세요.
 어시스턴트와 서버가 접근할 수 있는 파일을 제한해야 합니다. 로컬 도구 자체가 파일 시스템 권한 경계는 아닙니다.</p>
+<h2 id="pipecat">Pipecat</h2>
+<p><a href="https://docs.pipecat.ai/api-reference/server/services/stt/funasr">Pipecat</a>에서 같은 Python 프로세스의
+<a href="https://github.com/QwenAudio/SenseVoice">SenseVoiceSmall</a>을 호출해 발화 단위로 전사합니다.
+이 CPU 예제에는 마이크와 HTTP 서버가 필요하지 않습니다. Python 3.11 이상을 사용하세요.
+처음 실행하면 Hugging Face에서 영어 녹음을 포함해 약 944 MB의 파일을 다운로드합니다.</p>
+<pre id="code-10"><code class="language-bash">python -m pip install "pipecat-ai[funasr]" torchaudio soundfile huggingface_hub
+python -m pip check
+</code></pre>
+<p>다음 코드를 <code>transcribe.py</code>로 저장하고 <code>python transcribe.py</code>를 실행하세요.</p>
+<pre id="code-11"><code class="language-python">import asyncio
+from pathlib import Path
+
+import soundfile as sf
+from huggingface_hub import snapshot_download
+from pipecat.audio.utils import create_file_resampler
+from pipecat.frames.frames import ErrorFrame, TranscriptionFrame
+from pipecat.services.funasr.stt import FunASRSTTService
+
+
+async def main():
+    folder = snapshot_download("FunAudioLLM/SenseVoiceSmall")
+    with sf.SoundFile(Path(folder) / "example/en.mp3") as clip:
+        if clip.channels != 1:
+            raise ValueError("Use a mono recording")
+        audio = clip.read(dtype="int16")
+        rate = clip.samplerate
+
+    pcm = await create_file_resampler().resample(audio.tobytes(), rate, 16000)
+    settings = FunASRSTTService.Settings(model=folder, language="en")
+    stt = FunASRSTTService(device="cpu", settings=settings)
+    async for frame in stt.run_stt(pcm):
+        if isinstance(frame, ErrorFrame):
+            raise RuntimeError(frame.error)
+        if isinstance(frame, TranscriptionFrame):
+            print(frame.text)
+
+
+asyncio.run(main())
+</code></pre>
+<p>전사 결과 끝에 “pieces of gold”가 있는지 확인하세요. 짧은 녹음을 직접 시험하려면
+<code>Path(folder) / "example/en.mp3"</code>를 모노 오디오 경로로 바꾸고 <code>language</code>에 언어 코드 또는 <code>"auto"</code>를 지정하세요.</p>
+<p><strong>오디오 형식.</strong> <code>run_stt</code>를 직접 호출할 때는 16 kHz 모노 PCM16 원시 바이트를 전달합니다.
+예제에서는 48 kHz MP3를 디코딩한 뒤 한 번만 리샘플링합니다. 실시간 파이프라인에서는 오디오 프레임과
+파이프라인 입력의 샘플링 주파수를 맞추고 서비스의 <code>sample_rate</code>는 생략하세요.
+Pipecat이 음성 활동 감지로 발화를 구분한 뒤 각 구간을 리샘플링합니다.</p>
 <span data-legacy-doc-anchor="데스크톱-음성-입력" id="voice"></span><h2 id="데스크톱-음성-입력">데스크톱 음성 입력</h2>
 <p>HTTP 서버를 실행한 상태에서 준비된 체크아웃의 다른 터미널을 사용합니다.</p>
-<pre id="code-10"><code class="language-bash">python -m pip install sounddevice numpy pyperclip openai pynput
+<pre id="code-12"><code class="language-bash">python -m pip install sounddevice numpy pyperclip openai pynput
 python examples/voice_input/funasr_input.py --server http://127.0.0.1:8000/v1 --model sensevoice
 </code></pre>
 <p>스크립트는 녹음을 시작하거나 중지하고, WAV를 HTTP 서비스에 업로드한 뒤 전사 텍스트를 복사합니다.
@@ -191,7 +237,7 @@ Linux의 자동 붙여넣기는 <code>xdotool</code>을 사용합니다. 클립�
 <span data-legacy-doc-anchor="자막-생성" id="subtitle"></span><h2 id="자막-생성">자막 생성</h2>
 <p>이것은 로컬 <code>AutoModel</code> 파이프라인이며 HTTP나 MCP 클라이언트가 아닙니다.
 준비된 체크아웃에서 로컬 입력 파일과 적절한 추론 환경을 사용합니다.</p>
-<pre id="code-11"><code class="language-bash">python examples/subtitle/generate_subtitle.py video.mp4
+<pre id="code-13"><code class="language-bash">python examples/subtitle/generate_subtitle.py video.mp4
 python examples/subtitle/generate_subtitle.py meeting.wav --spk
 python examples/subtitle/generate_subtitle.py podcast.mp3 --format vtt
 python examples/subtitle/generate_subtitle.py audio.wav --device cpu
@@ -219,6 +265,7 @@ python examples/subtitle/generate_subtitle.py audio.wav --device cpu
 <li><a href="#sdk와-curl">SDK와 curl</a></li>
 <li><a href="#워크플로-연동">워크플로 연동</a></li>
 <li><a href="#mcp-서버">MCP 서버</a></li>
+<li><a href="#pipecat">Pipecat</a></li>
 <li><a href="#데스크톱-음성-입력">데스크톱 음성 입력</a></li>
 <li><a href="#자막-생성">자막 생성</a></li>
 </ul>
