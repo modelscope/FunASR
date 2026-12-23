@@ -49,7 +49,7 @@ def distributions(tmp_path_factory):
 def test_wheel_contains_all_runtime_sources(distributions):
     wheel, _ = distributions
     expected = {
-        str(path.relative_to(RUNTIME)): path.read_bytes()
+        path.relative_to(RUNTIME).as_posix(): path.read_bytes()
         for path in (RUNTIME / "funasr_torch").rglob("*.py")
     }
     assert "funasr_torch/__init__.py" in expected
