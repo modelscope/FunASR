@@ -15,9 +15,28 @@ def normalize_zh(s):
 
 
 def edist(r, h):
-    """Levenshtein distance using one row of the distance matrix."""
+    """Unit-cost Levenshtein distance using one row for the shorter middle."""
+    if r == h:
+        return 0
+    if len(h) > len(r):
+        r, h = h, r
+
+    # Equal prefixes and suffixes need no edits. Do not let the two scans
+    # overlap when one transcript is entirely contained in the other.
+    start = 0
+    while start < len(h) and r[start] == h[start]:
+        start += 1
+    end_r, end_h = len(r), len(h)
+    while end_h > start and r[end_r - 1] == h[end_h - 1]:
+        end_r -= 1
+        end_h -= 1
+    if start == end_h:
+        return end_r - start
+
+    h = h[start:end_h]
     d = list(range(len(h) + 1))
-    for i, ref_char in enumerate(r, 1):
+    for i in range(1, end_r - start + 1):
+        ref_char = r[start + i - 1]
         prev = d[0]
         d[0] = i
         for j, hyp_char in enumerate(h, 1):
