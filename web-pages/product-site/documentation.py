@@ -105,7 +105,7 @@ def render_source(entry: dict, language: str, catalogue: dict, *, extra_routes: 
 SEARCH_STARTS = {
     '/docs/quickstart.html': ['funasr'],
     '/docs/agent-integration.html': [
-        'open webui', 'openwebui', 'chatbox', 'airi', 'hermes agent',
+        'open webui', 'openwebui', 'chatbox', 'airi', 'hermes agent', 'pipecat', 'funasrsttservice',
     ],
     '/docs/installation.html': ['ascend', 'ascend npu', '昇腾', '昇腾 npu', 'torch_npu'],
     '/docs/native-transformers.html': ['fun-asr-nano', 'fun-asr-nano transformers'],
