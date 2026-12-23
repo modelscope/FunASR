@@ -33,6 +33,25 @@ def test_valid_cmvn_preserves_statistics_and_normalized_features(frontend_class,
     np.testing.assert_array_equal(frontend.apply_cmvn(features), [[0.5, 0], [-0.5, 4]])
 
 
+@pytest.mark.parametrize("frames", [0, 1, 257])
+def test_cmvn_broadcasts_over_read_only_features(frontend_class, tmp_path, monkeypatch, frames):
+    path = tmp_path / "stats.mvn"
+    path.write_text(CMVN, encoding="utf-8")
+    frontend = frontend_class(cmvn_file=str(path))
+    features = np.arange(frames * 4, dtype=np.float32).reshape(frames, 4)[:, ::2]
+    features.flags.writeable = False
+    expected = (features + np.array([1.0, -2.0])) * np.array([0.5, 2.0])
+
+    def reject_tile(*args, **kwargs):
+        pytest.fail("CMVN should not tile the statistics for every frame")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(np, "tile", reject_tile)
+        result = frontend.apply_cmvn(features)
+    assert result.dtype == expected.dtype
+    np.testing.assert_array_equal(result, expected)
+
+
 @pytest.mark.parametrize("placement", ["leading", "trailing", "between_sections", "after_tags"])
 def test_cmvn_accepts_blank_lines(frontend_class, tmp_path, placement):
     blank = " \t\n\n"
