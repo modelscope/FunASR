@@ -129,6 +129,20 @@ def test_sensevoice_use_itn_selects_textnorm(
 
 
 @pytest.mark.parametrize("backend", ["onnx", "torch"])
+def test_sensevoice_reports_unknown_language(sensevoice_fixture, monkeypatch, backend, tmp_path):
+    directory, paths = sensevoice_fixture
+    location = "libtorch" if backend == "torch" else "onnxruntime"
+    monkeypatch.syspath_prepend(str(ROOT / "runtime/python" / location))
+    module = importlib.import_module("funasr_" + backend)
+    model = module.SenseVoiceSmall(str(directory), intra_op_num_threads=1)
+    tags = tmp_path / "language.txt"
+    tags.write_text("en\nunknown-tag\n", encoding="utf-8")
+    for language in ("unknown-tag", ["en", "unknown-tag"], str(tags)):
+        with pytest.raises(ValueError, match="unknown-tag"):
+            model(paths, language=language)
+
+
+@pytest.mark.parametrize("backend", ["onnx", "torch"])
 @pytest.mark.parametrize("batch_size", [1, 2, 3])
 @pytest.mark.parametrize(
     "language_kind, textnorm_kind",
