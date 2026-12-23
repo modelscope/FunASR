@@ -159,8 +159,15 @@ class LearningDocsContract(unittest.TestCase):
         self.assertTrue(read("funasr/version.txt").strip())
         loader = ast.parse(read("funasr/download/download_model_from_hub.py"))
         helper = next(node for node in loader.body if isinstance(node, ast.FunctionDef) and node.name == "get_or_download_model_dir_hf")
-        download = next(node for node in ast.walk(helper) if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "snapshot_download")
-        self.assertFalse(download.keywords, "HF revision caveat needs review after helper changes")
+        revisions = [
+            kw.value for node in ast.walk(helper)
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+            and node.func.id == "snapshot_download"
+            for kw in node.keywords if kw.arg == "revision"
+        ]
+        self.assertEqual(len(revisions), 1)
+        self.assertIsInstance(revisions[0], ast.Name)
+        self.assertEqual(revisions[0].id, "model_revision")
         for path in PAIRS[0]:
             text = read(path)
             for marker in ("PyPI", "python -m pip install -e .", "sys.executable", "funasr.__file__", "pip check", "disable_update=True", "trust_remote_code=False", "snapshot_download(model)", "model_revision", "MIT"):

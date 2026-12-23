@@ -153,7 +153,7 @@ def download_from_hf(**kwargs):
     model_or_path = kwargs.get("model")
     if model_or_path in name_maps_hf:
         model_or_path = name_maps_hf[model_or_path]
-    model_revision = kwargs.get("model_revision", "master")
+    model_revision = kwargs.get("model_revision")
     if not os.path.exists(model_or_path) and "model_path" not in kwargs:
         try:
             model_or_path = get_or_download_model_dir_hf(
@@ -163,6 +163,8 @@ def download_from_hf(**kwargs):
                 check_latest=kwargs.get("check_latest", True),
             )
         except Exception as e:
+            if model_revision is not None:
+                raise
             print(f"Download: {model_or_path} failed!: {e}")
 
     kwargs["model_path"] = model_or_path if "model_path" not in kwargs else kwargs["model_path"]
@@ -322,10 +324,11 @@ def get_or_download_model_dir_hf(
 
     Args:
         model (str): model id or path to local model directory.
-        model_revision  (str, optional): model version number.
+        model_revision (str, optional): Branch, tag or commit SHA. Omit to use the Hub default.
         :param is_training:
     """
     from huggingface_hub import snapshot_download
 
-    model_cache_dir = snapshot_download(model)
-    return model_cache_dir
+    if model_revision is None:
+        return snapshot_download(model)
+    return snapshot_download(model, revision=model_revision)

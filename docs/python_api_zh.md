@@ -18,13 +18,13 @@
 |---|---|---|
 | `model` | 必填 | 模型平台别名、完整模型 ID 或完整本地模型目录。别名依赖平台，不是版本锁定。 |
 | `hub` | `"ms"` | `"ms"`/`"modelscope"` 或 `"hf"`/`"huggingface"`。特殊的 `"openai"` 分支用于 Whisper 加载，不代表 HTTP API 兼容性。 |
-| `model_revision` | 平台加载器中为 `"master"` | ModelScope 会向下载器转发此版本。通用 Hugging Face 下载助手当前会忽略它，详见复现说明。 |
+| `model_revision` | ModelScope 默认 `"master"`，Hugging Face 使用平台默认版本 | 通用下载器支持指定版本。复现时使用完整提交哈希，旧版兼容性见下文。 |
 | `device` | `"cuda"` | 例如 `"cuda:0"` 或 `"cpu"`。除 Jev 外，经检查不可用的加速后端会回退到 CPU；显式 `ngpu=0` 也会如此，并设置 `batch_size=1`。 |
 | `ngpu` | `1` | 设为零选择 CPU。它不是多 GPU 服务或模型分片配置。 |
 | `ncpu` | `4` | 正整数 CPU 线程数；非法值使用回退值，小于 1 的值限制为 1。修改进程级 PyTorch 线程数。 |
 | `vad_model`, `punc_model`, `spk_model` | `None` | 可选组件，在构建时加载。正确名称是 `vad_model`，拼错为 `vda_model` 会被拒绝。 |
 | `vad_kwargs`, `punc_kwargs`, `spk_kwargs` | `{}` | 子组件配置字典。设备、平台和 CPU 线程数在子字典未指定时继承；设备继承主模型回退后实际选定的设备。填充默认值前会复制调用方字典。 |
-| `vad_model_revision`, `punc_model_revision`, `spk_model_revision` | 各自为 `"master"` | 分别指定子组件版本，不继承 ASR 版本。这些顶层参数会覆盖子字典中的 `model_revision`。 |
+| `vad_model_revision`, `punc_model_revision`, `spk_model_revision` | 各自平台的默认版本 | 子模型各自选版本。顶层参数优先于子字典的 `model_revision`，不会继承 ASR 版本。 |
 | `spk_mode` | `"punc_segment"` | 使用 `"punc_segment"` 或 `"vad_segment"`。校验还接受历史值 `"default"`，但后续句子构造分支未实现它，请勿选择。 |
 | `max_num_spks` | `15` | 构建时配置的自动说话人数正整数上限，对谱聚类和 UMAP/HDBSCAN 均生效。显式指定的 `preset_spk_num` 优先。 |
 | `disable_update` | `False` | 仅禁用 FunASR 包版本检查，不会禁用模型下载。 |
@@ -287,7 +287,7 @@ for start in range(0, len(speech), stride):
 ## 版本复现与离线使用
 
 1. SDK 版本/commit、依赖版本与模型文件必须分别锁定。记录 ASR 及每个辅助模型的平台、完整模型 ID、解析后的上游版本、配置和权重哈希。别名或持续变化的 `master` 不是可复现的版本锁定。
-2. 通用 ModelScope 加载器会向快照下载器转发 `model_revision`。通用 Hugging Face 助手虽然接收该参数，当前实际调用却是 **`snapshot_download(model)`**，没有传入 `revision`、`local_files_only` 或 `check_latest`。不能宣称 `hub="hf", model_revision=...` 能锁定这条路径。有些适配器使用自己的加载逻辑，也要检查实际选用的适配器。
+2. 当前源码的通用下载器会将 `model_revision` 传给 ModelScope 和 Hugging Face。使用 `hub="hf"` 时，省略版本会调用 `snapshot_download(model)`，显式指定分支、标签或完整提交哈希则调用 `snapshot_download(model, revision=model_revision)`。显式写入 `"master"` 会请求名为 master 的分支。旧版可能忽略版本参数。跨版本复现时可预先下载固定快照并传入本地目录。使用独立加载逻辑的适配器请另查其说明。
 3. 离线运行前，应在联网环境准备并验证完整本地快照，包括 tokenizer/前端文件、配置、权重、嵌套编码器/LLM 以及可选对齐器。为所有组件传入已存在的本地目录。本地路径绕过通用平台下载解析，但嵌套模型代码仍可能联网或缺少依赖，必须在实际网络限制下验证。
 4. `disable_update=True` 只跳过包更新检查。`check_latest=False` 不保证离线，这些通用下载助手也没有统一的 `local_files_only` 开关。URL 音频和 URL 热词仍需联网；已有缓存的模型别名也可能触发平台请求。 本版源码支持在后端进程中设置 `FUNASR_MODELSCOPE_LOCAL_ONLY=1`，让通用 ModelScope 加载器按模型 ID 或别名只读取缓存。请按实际使用的版本和缓存目录提前下载主模型及所有辅助模型，并配合 `disable_update=True` 使用。此设置不改变 Hugging Face、自定义适配器、远程代码和 URL 输入的行为。参见 [LocalAI 示例](localai_zh.md)中的双模型准备步骤和 1.4.29 适用方案。
 5. 除非审查过的模型代码确实需要，否则保持 `trust_remote_code=False`。ModelScope 通用加载器在信任开启时可以导入 `remote_code`，默认值为 `"model"`；两个通用平台加载器都可能在信任开启时安装模型的 `requirements.txt`，但代码导入行为并不相同。本地快照不等于安全代码。

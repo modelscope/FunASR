@@ -602,7 +602,8 @@ class AutoModel:
         if vad_model is not None:
             logging.info("Building VAD model.")
             vad_kwargs["model"] = vad_model
-            vad_kwargs["model_revision"] = kwargs.get("vad_model_revision", "master")
+            if "vad_model_revision" in kwargs:
+                vad_kwargs["model_revision"] = kwargs["vad_model_revision"]
             vad_kwargs.setdefault("device", kwargs["device"])
             vad_kwargs.setdefault("ncpu", kwargs.get("ncpu", 4))
             if "hub" in kwargs:
@@ -615,7 +616,8 @@ class AutoModel:
         if punc_model is not None:
             logging.info("Building punc model.")
             punc_kwargs["model"] = punc_model
-            punc_kwargs["model_revision"] = kwargs.get("punc_model_revision", "master")
+            if "punc_model_revision" in kwargs:
+                punc_kwargs["model_revision"] = kwargs["punc_model_revision"]
             punc_kwargs.setdefault("device", kwargs["device"])
             punc_kwargs.setdefault("ncpu", kwargs.get("ncpu", 4))
             if "hub" in kwargs:
@@ -639,7 +641,8 @@ class AutoModel:
                 ) from _speaker_import_error
             logging.info("Building SPK model.")
             spk_kwargs["model"] = spk_model
-            spk_kwargs["model_revision"] = kwargs.get("spk_model_revision", "master")
+            if "spk_model_revision" in kwargs:
+                spk_kwargs["model_revision"] = kwargs["spk_model_revision"]
             spk_kwargs.setdefault("device", kwargs["device"])
             spk_kwargs.setdefault("ncpu", kwargs.get("ncpu", 4))
             if "hub" in kwargs:
