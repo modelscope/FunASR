@@ -1,3 +1,4 @@
+import builtins
 import importlib.util
 import subprocess
 import sys
@@ -206,6 +207,32 @@ def test_compute_wer_ignores_blank_lines(tmp_path, relative_path, blank_in):
     output = report.read_text(encoding="utf-8")
     assert "%WER 0.0 [ 0 / 1, 0 ins, 0 del, 0 sub ]" in output
     assert "Scored 2 sentences, 0 not present in hyp." in output
+
+
+# cp936 cannot decode these lines. cp1252 can, but it reads byte 0xA0 in 校 and 习 as a
+# space, which used to change the score without an error.
+@pytest.mark.parametrize("relative_path", [None, *DUPLICATE_WER_HELPERS])
+@pytest.mark.parametrize("code_page", ["cp936", "cp1252"])
+def test_compute_wer_uses_utf8_on_windows(tmp_path, monkeypatch, relative_path, code_page):
+    scorer = compute_wer if relative_path is None else _load_helper(relative_path).compute_wer
+    (tmp_path / "ref").write_text("utt1 我 想 去 学 校\n", encoding="utf-8")
+    (tmp_path / "hyp").write_text("utt1 我 想 去 学 习\n", encoding="utf-8")
+    report = tmp_path / "out.wer"
+    real_open = builtins.open
+
+    def windows_open(file, mode="r", *args, **kwargs):
+        # Simulate Windows: text mode without an explicit encoding uses the code page.
+        if "b" not in mode and kwargs.get("encoding") is None and len(args) < 2:
+            kwargs["encoding"] = code_page
+        return real_open(file, mode, *args, **kwargs)
+
+    monkeypatch.setattr(builtins, "open", windows_open)
+
+    scorer(str(tmp_path / "ref"), str(tmp_path / "hyp"), str(report))
+
+    output = report.read_text(encoding="utf-8")
+    assert "%WER 20.0 [ 1 / 5, 0 ins, 0 del, 1 sub ]" in output
+    assert "校" in output and "习" in output
 
 
 @pytest.mark.parametrize(

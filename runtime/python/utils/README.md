@@ -75,7 +75,8 @@ tail -n 3 "$work/words.report"
 One substitution across seven reference words gives **14.29% WER**.
 The scorer splits on whitespace, lowercases words and keeps punctuation.
 Replace the first two input paths with your reference file and
-`transcripts/text`. Use the same text normalization on both sides.
+`transcripts/text`, both saved as UTF-8. Use the same text normalization on
+both sides.
 
 ### Character error rate
 
