@@ -76,6 +76,7 @@ class Paraformer:
         self.tokenizer = CharTokenizer()
         self.frontend = WavFrontend(cmvn_file=cmvn_file, **config["frontend_conf"])
         self.device = torch.device("cpu" if int(device_id) == -1 else f"cuda:{int(device_id)}")
+        self.has_timestamps = config.get("model") == "BiCifParaformer"
         self.ort_infer = torch.jit.load(model_file, map_location=self.device).eval()
         self.batch_size = batch_size
         self.device_id = device_id
@@ -91,56 +92,53 @@ class Paraformer:
 
     def __call__(self, wav_content: Union[str, np.ndarray, List[str]], **kwargs) -> List:
         waveform_list = self.load_data(wav_content, self.frontend.opts.frame_opts.samp_freq)
-        waveform_nums = len(waveform_list)
-        asr_res = []
-        for beg_idx in range(0, waveform_nums, self.batch_size):
 
-            end_idx = min(waveform_nums, beg_idx + self.batch_size)
-            feats, feats_len = self.extract_feat(waveform_list[beg_idx:end_idx])
+        def infer(feats, lengths):
+            return self.ort_infer(feats.to(self.device), lengths.to(self.device))
+
+        return self._recognize(waveform_list, infer)
+
+    def _recognize(self, waveform_list, infer):
+        # Use the configured layout if no batch produces acoustic outputs.
+        with_timestamps = getattr(self, "has_timestamps", False)
+        results = [None] * len(waveform_list)
+        for start in range(0, len(waveform_list), self.batch_size):
+            end = min(len(waveform_list), start + self.batch_size)
+            feats, lengths = self.extract_feat(waveform_list[start:end])
+            rows = lengths.nonzero(as_tuple=True)[0]
+            if not len(rows):
+                continue
+            if len(rows) != len(lengths):
+                feats, lengths = feats[rows], lengths[rows]
             try:
                 with torch.no_grad():
-                    outputs = self.ort_infer(
-                        feats.to(self.device), feats_len.to(self.device)
-                    )
-                    outputs = tuple(output.cpu() for output in outputs)
-                    am_scores, valid_token_lens = outputs[0], outputs[1]
-                if len(outputs) == 4:
-                    # for BiCifParaformer Inference
-                    us_alphas, us_peaks = outputs[2], outputs[3]
+                    outputs = tuple(output.cpu() for output in infer(feats, lengths))
+            except Exception:
+                logging.warning("Paraformer inference failed for inputs [%d:%d]", start, end)
+                continue
+
+            with_timestamps = len(outputs) == 4
+            predictions = self.decode(outputs[0], outputs[1])
+            for i, (row, tokens) in enumerate(zip(rows.tolist(), predictions)):
+                index = start + row
+                if not with_timestamps:
+                    results[index] = {"preds": sentence_postprocess(tokens)}
+                    continue
+
+                peaks = outputs[3][i, : lengths[i] * 3]
+                timestamp, raw_timestamp = time_stamp_lfr6_onnx(peaks, copy.copy(tokens))
+                text, times, _ = sentence_postprocess(tokens, raw_timestamp)
+                if self.plot_timestamp_to:
+                    self.plot_wave_timestamp(waveform_list[index], timestamp, self.plot_timestamp_to)
+                results[index] = {"preds": text, "timestamp": times, "raw_tokens": tokens}
+
+        for index, result in enumerate(results):
+            if result is None:
+                if with_timestamps:
+                    results[index] = {"preds": "", "timestamp": [], "raw_tokens": []}
                 else:
-                    us_alphas, us_peaks = None, None
-            except:
-                # logging.warning(traceback.format_exc())
-                logging.warning("input wav is silence or noise")
-                preds = [""]
-            else:
-                preds = self.decode(am_scores, valid_token_lens)
-                if us_peaks is None:
-                    for pred in preds:
-                        pred = sentence_postprocess(pred)
-                        asr_res.append({"preds": pred})
-                else:
-                    for pred, us_peaks_, feat_len in zip(preds, us_peaks, feats_len):
-                        raw_tokens = pred
-                        timestamp, timestamp_raw = time_stamp_lfr6_onnx(
-                            us_peaks_[: feat_len * 3], copy.copy(raw_tokens)
-                        )
-                        text_proc, timestamp_proc, _ = sentence_postprocess(
-                            raw_tokens, timestamp_raw
-                        )
-                        # logging.warning(timestamp)
-                        if len(self.plot_timestamp_to):
-                            self.plot_wave_timestamp(
-                                waveform_list[0], timestamp, self.plot_timestamp_to
-                            )
-                        asr_res.append(
-                            {
-                                "preds": text_proc,
-                                "timestamp": timestamp_proc,
-                                "raw_tokens": raw_tokens,
-                            }
-                        )
-        return asr_res
+                    results[index] = {"preds": sentence_postprocess([])}
+        return results
 
     def plot_wave_timestamp(self, wav, text_timestamp, dest):
         # TODO: Plot the wav and timestamp results with matplotlib
@@ -188,8 +186,13 @@ class Paraformer:
     def extract_feat(self, waveform_list: List[np.ndarray]) -> Tuple[np.ndarray, np.ndarray]:
         feats, feats_len = [], []
         for waveform in waveform_list:
-            speech, _ = self.frontend.fbank(waveform)
-            feat, feat_len = self.frontend.lfr_cmvn(speech)
+            speech, speech_len = self.frontend.fbank(waveform)
+            if speech_len == 0:
+                # Padding the LFR window requires at least one frame.
+                feat = np.empty((0, speech.shape[1] * self.frontend.lfr_m), dtype=speech.dtype)
+                feat_len = 0
+            else:
+                feat, feat_len = self.frontend.lfr_cmvn(speech)
             feats.append(feat)
             feats_len.append(feat_len)
 
@@ -324,32 +327,14 @@ class ContextualParaformer(Paraformer):
         _ind = np.arange(0, len(hotwords)).tolist()
         bias_embed = bias_embed[_ind, hotwords_length.tolist()]
         waveform_list = self.load_data(wav_content, self.frontend.opts.frame_opts.samp_freq)
-        waveform_nums = len(waveform_list)
-        asr_res = []
-        for beg_idx in range(0, waveform_nums, self.batch_size):
-            end_idx = min(waveform_nums, beg_idx + self.batch_size)
-            feats, feats_len = self.extract_feat(waveform_list[beg_idx:end_idx])
+
+        def infer(feats, lengths):
             batch_bias_embed = torch.unsqueeze(bias_embed, 0).repeat(feats.shape[0], 1, 1)
-            try:
-                with torch.no_grad():
-                    if int(self.device_id) == -1:
-                        outputs = self.bb_infer(feats, feats_len, batch_bias_embed)
-                        am_scores, valid_token_lens = outputs[0], outputs[1]
-                    else:
-                        outputs = self.bb_infer(
-                            feats.cuda(), feats_len.cuda(), batch_bias_embed.cuda()
-                        )
-                        am_scores, valid_token_lens = outputs[0].cpu(), outputs[1].cpu()
-            except:
-                # logging.warning(traceback.format_exc())
-                logging.warning("input wav is silence or noise")
-                preds = [""]
-            else:
-                preds = self.decode(am_scores, valid_token_lens)
-                for pred in preds:
-                    pred = sentence_postprocess(pred)
-                    asr_res.append({"preds": pred})
-        return asr_res
+            if int(self.device_id) != -1:
+                feats, lengths, batch_bias_embed = feats.cuda(), lengths.cuda(), batch_bias_embed.cuda()
+            return self.bb_infer(feats, lengths, batch_bias_embed)[:2]
+
+        return self._recognize(waveform_list, infer)
 
     def proc_hotword(self, hotwords):
         # Like the C++ runtime, skip empty hotwords and keep the first max_hotword_len
