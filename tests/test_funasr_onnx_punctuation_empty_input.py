@@ -124,6 +124,21 @@ class OnnxPunctuationEmptyInputTest(unittest.TestCase):
                         for actual_arg, expected_arg in zip(actual.args, expected.args):
                             np.testing.assert_array_equal(actual_arg, expected_arg)
 
+    def test_streaming_punctuation_only_describes_new_words(self):
+        model = make_model(CT_Transformer_VadRealtime)
+        params = {"cache": []}
+        model("你好", params)
+        self.assertEqual(params["cache"], ["你", "好"])
+
+        # The cached 好 gains a comma. The final question mark is held back.
+        labels = ["_", "，", "。", "？"]
+        logits = np.eye(len(PUNC_LIST), dtype=np.float32)[[PUNC_LIST.index(p) for p in labels]]
+        model.infer.side_effect = [[logits[None, ...]]]
+        text, punctuation, cache = model("世界", params)
+        self.assertEqual(text, "，世。界")
+        self.assertEqual(punctuation, ["。", "_"])
+        self.assertEqual(cache, ["界"])
+
     def test_streaming_requires_cache_key_even_for_empty_text(self):
         model = make_model(CT_Transformer_VadRealtime)
         with self.assertRaises(AssertionError):
