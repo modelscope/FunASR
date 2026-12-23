@@ -423,7 +423,11 @@ class Trainer:
 
             my_context = nullcontext
             if self.use_ddp or self.use_fsdp:
-                my_context = model.no_sync if batch_idx % accum_grad != 0 else my_context
+                # Skip the all-reduce on every microbatch except the last of each
+                # accumulation window, so the optimizer steps on synchronized gradients.
+                my_context = (
+                    model.no_sync if (batch_idx + 1) % accum_grad != 0 else my_context
+                )
             with my_context():
                 time2 = time.perf_counter()
                 with maybe_autocast(self.amp_enabled, dtype=self.amp_dtype):
