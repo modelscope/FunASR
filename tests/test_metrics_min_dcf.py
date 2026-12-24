@@ -23,6 +23,23 @@ def test_min_dcf_cannot_separate_identical_scores(tmp_path, order):
     assert _load_helper().compute_min_dcf(str(scores), str(trials)) == (1.0, 0.5)
 
 
+@pytest.mark.parametrize("p_target,c_miss,c_fa", [(0.8, 1, 1), (0.1, 20, 1)])
+def test_min_dcf_can_accept_all_trials(p_target, c_miss, c_fa):
+    metrics = _load_helper()
+    scores = [0.1, 0.9]
+    rates = metrics.ComputeErrorRates(scores, [1, 0])
+    cost, threshold = metrics.ComputeMinDcf(*rates, p_target, c_miss, c_fa)
+
+    assert cost == pytest.approx(1.0)
+    assert threshold < min(scores)
+
+
+def test_min_dcf_keeps_observed_threshold_on_equal_cost():
+    metrics = _load_helper()
+    rates = metrics.ComputeErrorRates([0.5, 0.5], [1, 0])
+    assert metrics.ComputeMinDcf(*rates, 0.5, 1, 1) == (1.0, 0.5)
+
+
 def test_error_rates_at_tied_thresholds_match_direct_decisions():
     scores = [0.7, 0.3, 0.9, 0.7, 0.7, 0.1]
     labels = [0, 1, 1, 0, 1, 0]
