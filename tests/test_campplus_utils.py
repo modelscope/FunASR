@@ -124,7 +124,10 @@ def test_postprocess_assigns_noise_chunks_to_the_closest_speaker(as_tensor):
         return_spk_center=True,
     )
 
-    assert [[start, end, int(spk)] for start, end, spk in timeline] == [[0, 4, 0], [4, 8, 1]]
+    assert [[start, end, int(spk)] for start, end, spk in timeline] == [
+        [0, 4, 0],
+        [4, 8, 1],
+    ]
     assert len(centers) == 2
     np.testing.assert_array_equal(labels, original_labels)
 
