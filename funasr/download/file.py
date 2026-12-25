@@ -2,13 +2,34 @@
 
 import contextlib
 import os
+import re
 import tempfile
 from abc import ABCMeta, abstractmethod
 from pathlib import Path
 from typing import Generator, Union
 
 import requests
-from urllib.parse import urlparse
+from urllib.parse import parse_qsl, unquote, urlparse
+
+
+def _file_name_from_url(url):
+    """Name the local copy of a URL after the remote file, not after its query string.
+
+    The signature of a private link can be too long for a file name, and Windows does
+    not allow the "?" in front of it.
+    """
+    name = os.path.basename(url)
+    if not name or re.search("[?&=#]", name):  # the URL ends in a slash or a query string
+        parts = urlparse(url)
+        name = os.path.basename(parts.path.rstrip("/"))
+        if not os.path.splitext(name)[1]:
+            # The query can name the file: .../repo?Revision=master&FilePath=example%2Fa.wav
+            for _, value in parse_qsl(parts.query):
+                if re.search(r"\.[A-Za-z]\w{1,4}$", value):
+                    name = os.path.basename(value)
+    if len(name) > 255:  # a Chinese title is a third as long without percent-encoding
+        name = os.path.basename(unquote(name))
+    return name or "download"
 
 
 def download_from_url(url):
@@ -26,7 +47,7 @@ def download_from_url(url):
         work_dir = tempfile.TemporaryDirectory().name
         if not os.path.exists(work_dir):
             os.makedirs(work_dir)
-        file_path = os.path.join(work_dir, os.path.basename(url))
+        file_path = os.path.join(work_dir, _file_name_from_url(url))
         with open(file_path, "wb") as fb:
             fb.write(data)
     assert file_path is not None, f"failed to download: {url}"
