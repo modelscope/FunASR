@@ -111,6 +111,8 @@
 <summary>应用与生态</summary>
 <nav aria-label="应用与生态">
 <a aria-current="page" href="agent.html">Agent 集成</a>
+<a href="home-assistant.html">Home Assistant 语音控制</a>
+<a href="buzz.html">用 Buzz 生成视频字幕</a>
 <a href="https://www.funasr.com/docs/use-cases.html">应用场景与示例</a>
 <a href="https://www.funasr.com/docs/community.html">社区集成</a>
 <a href="https://www.funasr.com/docs/repositories.html">四仓职责与贡献入口</a>
@@ -140,6 +142,7 @@
 这些路径的模型、选项和输出字段并不完全相同。直接在进程内推理请使用
 <a href="https://www.funasr.com/docs/python-api.html">Python SDK</a>。</p>
 <p>在 Python 里开发语音助手时，可以<a href="#pipecat">直接用 Pipecat 做本地转写</a>，无需启动 HTTP 服务。</p>
+<p><a href="home-assistant.html">用 SenseVoice 给 Home Assistant Assist 做本地语音识别</a>，可选 Whisper 应用或 Linux CPU 服务。</p>
 <span data-legacy-doc-anchor="http-服务" id="server"></span><h2 id="http-服务">HTTP 服务</h2>
 <p><strong>终端 1 · 安装 HTTP 服务。</strong> 在空目录中打开 POSIX shell。PyPI 包自带 <code>funasr-server</code>。
 如果当前环境已经有能配合使用的 PyTorch 和 torchaudio，直接从 <code>pip install funasr</code> 所在行开始。
@@ -419,6 +422,7 @@ voice:
 语言选项留空时，已设置的环境变量 <code>HERMES_LOCAL_STT_LANGUAGE</code> 仍会生效。
 这套配置只让语音转写在本机运行。Hermes 仍可能把转写文字发送给配置的语言模型。</p>
 <span data-legacy-doc-anchor="字幕生成" id="subtitle"></span><h2 id="字幕生成">字幕生成</h2>
+<p><a href="buzz.html">用 Buzz 导入视频，导出 SRT 或 VTT</a>。连接本机 CPU 服务后，关闭 <strong>Word-level timings</strong>。</p>
 <p>这是本地 <code>AutoModel</code> 流水线，不是 HTTP 或 MCP 客户端。
 在已准备好的仓库中，使用本地输入文件及适合的推理环境：</p>
 <pre id="code-15"><code class="language-bash">python examples/subtitle/generate_subtitle.py video.mp4
@@ -438,7 +442,7 @@ VAD 和标点模型；这套固定流水线不是任意模型的通用配方。<
 仍需针对环境验证。输出语义见<a href="https://github.com/modelscope/FunASR/blob/main/examples/subtitle/README.md#options">字幕选项</a>
 及<a href="https://www.funasr.com/docs/speaker-emotion.html">说话人指南</a>。</p></article>
 <nav aria-label="相邻文档" class="docs-next">
-<a href="https://www.funasr.com/docs/realtime-benchmark.html">← 实时 WebSocket 压测</a><a href="https://www.funasr.com/docs/use-cases.html">应用场景与示例 →</a> </nav>
+<a href="https://www.funasr.com/docs/realtime-benchmark.html">← 实时 WebSocket 压测</a><a href="home-assistant.html">Home Assistant 语音控制 →</a> </nav>
 </div>
 <aside class="docs-toc"><strong>本页目录</strong><div class="toc">
 <ul>

@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<title>Home Assistant 语音控制 - FunASR</title>
+<meta content="Home Assistant 语音控制" name="description"/>
+<meta content="#ffffff" name="theme-color"/>
+<link href="https://www.funasr.com/docs/home-assistant.html" rel="canonical"/>
+<link href="https://www.funasr.com/en/docs/home-assistant.html" hreflang="en" rel="alternate"/>
+<link href="https://www.funasr.com/docs/home-assistant.html" hreflang="zh-CN" rel="alternate"/>
+<meta content="website" property="og:type"/>
+<meta content="Home Assistant 语音控制 - FunASR" property="og:title"/>
+<meta content="Home Assistant 语音控制" property="og:description"/>
+<meta content="https://www.funasr.com/docs/home-assistant.html" property="og:url"/>
+<link href="../assets/css/site.1106fbb8d155.css" rel="stylesheet"/>
+<link href="../assets/css/experience.1a3287a5d190.css" rel="stylesheet"/>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "applicationCategory": "DeveloperApplication", "codeRepository": "https://github.com/modelscope/FunASR", "dateModified": "2026-09-01", "license": "https://github.com/modelscope/FunASR/blob/main/LICENSE", "name": "FunASR", "operatingSystem": "Linux, macOS, Windows", "url": "https://www.funasr.com/docs/home-assistant.html"}</script></head>
+<body data-copy-icon="../assets/lucide/copy.ea80e566c7a1.svg" data-language="zh" data-route="/docs/home-assistant.html">
+<a class="skip-link" href="#main">跳到主要内容</a>
+<header class="site-header">
+<a aria-label="FunASR 首页" class="brand" href="https://www.funasr.com/">
+<span aria-hidden="true" class="brand-mark">F</span>
+<span>FunASR</span>
+</a>
+<button aria-controls="primary-navigation" aria-expanded="false" class="icon-button menu-button" data-menu-toggle="" title="打开目录" type="button">
+<img alt="" src="../assets/lucide/menu.90a31b3ab1cf.svg"/>
+</button>
+<nav aria-label="主目录" class="primary-navigation" data-primary-nav="" id="primary-navigation">
+<a href="https://www.funasr.com/">产品</a>
+<a href="https://www.funasr.com/deploy/">部署</a>
+<a href="https://www.funasr.com/models.html">模型</a>
+<a href="https://www.funasr.com/benchmarks.html">性能</a>
+<a href="https://www.funasr.com/ecosystem.html">生态</a>
+<a href="https://www.funasr.com/blog/">博客</a>
+<a href="https://www.funasr.com/docs/">文档</a>
+<a href="https://www.funasr.com/donors.html">功德榜</a>
+</nav>
+<div class="header-actions">
+<a class="icon-link" href="../home-assistant.html" title="English">
+<img alt="" src="../assets/lucide/languages.ae9048feb2c7.svg"/>
+<span>EN</span>
+</a>
+<a aria-label="GitHub" class="icon-button" href="https://www.funasr.com/go/github" title="GitHub">
+<img alt="" src="../assets/lucide/github.793554449a30.svg"/>
+</a>
+</div>
+</header>
+<main id="main">
+<div class="docs-layout">
+<aside class="docs-sidebar">
+<a class="docs-home" href="https://www.funasr.com/docs/">文档中心</a>
+<details class="docs-navigation" open="">
+<summary class="docs-navigation-toggle">浏览目录</summary>
+<details open="">
+<summary>开始使用</summary>
+<nav aria-label="开始使用">
+<a href="native-transformers.html">Transformers 快速开始</a>
+<a href="https://www.funasr.com/docs/installation.html">安装与环境验证</a>
+<a href="tutorial.html">第一次转写</a>
+<a href="https://www.funasr.com/docs/python-api.html">Python SDK: AutoModel</a>
+<a href="model-selection.html">选择第一个模型</a>
+<a href="https://www.funasr.com/docs/command-line.html">命令行转写</a>
+<a href="https://www.funasr.com/docs/migration.html">从 Whisper 与云 API 迁移</a>
+</nav>
+</details>
+<details open="">
+<summary>模型与能力</summary>
+<nav aria-label="模型与能力">
+<a href="qwen-audio-jev.html">Qwen-Audio-Jev 音频决策与 vLLM 推理</a>
+<a href="moss-transcribe-diarize.html">MOSS 转写与说话人分离</a>
+<a href="https://www.funasr.com/docs/model-zoo.html">Model Zoo</a>
+<a href="https://www.funasr.com/docs/streaming-vad.html">流式语音活动检测</a>
+<a href="https://www.funasr.com/docs/keyword-spotting.html">关键词检测</a>
+<a href="https://www.funasr.com/docs/speaker-emotion.html">说话人与情感标签</a>
+</nav>
+</details>
+<details open="">
+<summary>训练与扩展</summary>
+<nav aria-label="训练与扩展">
+<a href="training.html">微调与评测</a>
+<a href="qwen-audio-jev-finetuning.html">用标注音频微调 Qwen-Audio-Jev</a>
+<a href="model-registration.html">自定义模型注册</a>
+</nav>
+</details>
+<details open="">
+<summary>部署与接口</summary>
+<nav aria-label="部署与接口">
+<a href="https://www.funasr.com/docs/docker.html">容器环境与镜像选择</a>
+<a href="https://www.funasr.com/docs/runtime-guide.html">服务部署入口</a>
+<a href="https://www.funasr.com/docs/http-server.html">Python HTTP 服务</a>
+<a href="https://www.funasr.com/docs/kubernetes.html">Kubernetes 部署</a>
+<a href="deployment-matrix.html">运行时与部署矩阵</a>
+<a href="vllm.html">vLLM split-engine 推理</a>
+<a href="https://www.funasr.com/docs/official-native-vllm.html">官方原生 vLLM 功能验证（2026-09-07）</a>
+<a href="https://www.funasr.com/docs/native-vllm.html">社区原生 vLLM 历史记录（2026-08-13）</a>
+<a href="https://www.funasr.com/deploy/qwen-audio-jev.html">部署 Qwen-Audio-Jev 音频决策 <span aria-hidden="true">→</span></a> </nav>
+</details>
+<details open="">
+<summary>评测与运维</summary>
+<nav aria-label="评测与运维">
+<a href="https://www.funasr.com/docs/troubleshooting.html">安装与推理故障排查</a>
+<a href="https://www.funasr.com/docs/security.html">服务安全边界</a>
+<a href="https://www.funasr.com/docs/benchmark-method.html">可复现性能评测</a>
+<a href="benchmark.html">历史 ASR 评测</a>
+<a href="https://www.funasr.com/docs/realtime-benchmark.html">实时 WebSocket 压测</a>
+</nav>
+</details>
+<details open="">
+<summary>应用与生态</summary>
+<nav aria-label="应用与生态">
+<a href="agent.html">Agent 集成</a>
+<a aria-current="page" href="home-assistant.html">Home Assistant 语音控制</a>
+<a href="buzz.html">用 Buzz 生成视频字幕</a>
+<a href="https://www.funasr.com/docs/use-cases.html">应用场景与示例</a>
+<a href="https://www.funasr.com/docs/community.html">社区集成</a>
+<a href="https://www.funasr.com/docs/repositories.html">四仓职责与贡献入口</a>
+<a href="https://www.funasr.com/docs/javascript.html">JavaScript 客户端</a>
+<a href="https://www.funasr.com/docs/gradio.html">Gradio 浏览器客户端</a>
+<a href="workflows.html">工作流集成</a>
+</nav>
+</details>
+<details open="">
+<summary>协议与参考</summary>
+<nav aria-label="协议与参考">
+<a href="https://www.funasr.com/docs/service-api.html">HTTP API 契约</a>
+<a href="https://www.funasr.com/docs/websocket-protocol.html">C++ WebSocket 协议</a>
+<a href="https://www.funasr.com/docs/onnx-output.html">ONNX 二进制输出契约</a>
+</nav>
+</details>
+<a href="https://www.funasr.com/deploy/">部署手册 →</a>
+</details>
+</aside>
+<div class="docs-body">
+<nav aria-label="面包屑" class="breadcrumbs"><a href="https://www.funasr.com/">FunASR</a><span>/</span><a href="https://www.funasr.com/docs/">文档</a><span>/</span><span>Home Assistant 语音控制</span></nav>
+<header class="docs-title"><h1>Home Assistant 语音控制</h1><a class="source-link" data-source-link="" href="https://github.com/modelscope/FunASR/blob/main/docs/home_assistant_zh.md">查看 / 编辑源文档 ↗</a></header>
+<article class="docs-article"><p><a href="../home-assistant.html">English</a> | <a href="home-assistant.html">简体中文</a></p>
+<div class="source-title-anchor" id="在-home-assistant-assist-中使用本地语音识别"></div>
+<p>通过 <a href="https://github.com/OHF-Voice/wyoming-faster-whisper">Wyoming Faster Whisper</a> 的 FunASR 后端接入 <a href="https://github.com/QwenAudio/SenseVoice">SenseVoiceSmall</a>。下面两种方式<strong>任选一种</strong>，都只负责把语音转成文字。唤醒词、对话代理和语音合成可以沿用原有设置。</p>
+<h2 id="home-assistant-os">Home Assistant OS</h2>
+<ol>
+<li>在<strong>设置 → 应用 → 安装应用</strong>中安装 <strong>Whisper</strong>。如果 <code>stt_library</code> 里没有 <code>funasr</code>，请更新应用或使用下方 Linux 方案。</li>
+<li>在<strong>配置</strong>中只调整以下 <a href="https://github.com/home-assistant/app-whisper/blob/main/whisper/DOCS.md">Whisper 选项</a>。示例使用普通话。粤语改为 <code>yue</code>，英语用 <code>en</code>，日语用 <code>ja</code>，韩语用 <code>ko</code>。</li>
+</ol>
+<pre id="code-0"><code class="language-yaml">stt_library: funasr
+model: auto
+language: zh
+local_files_only: false
+</code></pre>
+<ol start="3">
+<li>保存后启动或重启应用。首次运行需等待模型下载完成。在<strong>设置 → 设备与服务</strong>中配置自动发现的 <strong>Wyoming Protocol</strong> 服务。</li>
+<li>跳到<a href="#assist">在 Assist 中选择服务</a>。</li>
+</ol>
+<h2 id="linux-cpu-服务">Linux CPU 服务</h2>
+<p>在具备 Python 3.12 的 Linux 主机上创建独立环境。先安装 CPU 版 PyTorch。<a href="https://github.com/OHF-Voice/wyoming-faster-whisper/blob/main/pyproject.toml">FunASR 可选依赖</a>会安装音频特征提取库，PyTorch 需要单独安装。</p>
+<pre id="code-1"><code class="language-bash">python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+python -m pip install 'wyoming-faster-whisper[funasr]'
+python -c "from wyoming_faster_whisper.funasr_handler import FunASRTranscriber"
+
+python -m wyoming_faster_whisper \
+  --uri tcp://127.0.0.1:10300 \
+  --data-dir "$HOME/.cache/wyoming-sensevoice" \
+  --stt-library funasr --model auto --language auto --device cpu --debug
+</code></pre>
+<ul>
+<li>保持终端运行，确认日志里出现 <code>Selected stt-library 'funasr'</code> 和 <code>Ready</code>。该后端在 <code>--model auto</code> 下会选择 <a href="https://huggingface.co/FunAudioLLM/SenseVoiceSmall">FunAudioLLM/SenseVoiceSmall</a>。首次启动需要能下载模型，缓存完整后可加 <code>--local-files-only</code> 离线复用。</li>
+<li>已有完整的本地模型目录时，可将 <code>--model auto</code> 替换为 <code>--model /path/to/SenseVoiceSmall --local-files-only</code>。请在路径中保留大小写一致的 <code>SenseVoice</code>，以便<a href="https://github.com/OHF-Voice/wyoming-faster-whisper/blob/main/wyoming_faster_whisper/funasr_handler.py">适配器</a>向模型传递指定的语言。自定义路径可能让服务列出更多语言，请从上面的五种语言中选择。</li>
+<li>上面的命令只监听本机回环地址。如果 Home Assistant 在另一台主机或独立容器网络中运行，请把 <code>127.0.0.1</code> 换成它能访问的服务端内网地址。只允许 Home Assistant 访问 TCP 端口 <code>10300</code>。该接口没有认证和加密，去掉 <code>--debug</code> 后日志仍可能包含转写文本。</li>
+<li>在<strong>设置 → 设备与服务 → 添加集成</strong>中选择 <a href="https://www.home-assistant.io/integrations/wyoming/">Wyoming Protocol</a>，填写服务器主机名或 IP 地址以及端口 <code>10300</code>。</li>
+</ul>
+<p><a id="assist"></a></p>
+<h2 id="在-assist-中选择服务">在 Assist 中选择服务</h2>
+<p>在<strong>设置 → 语音助手</strong>中编辑或添加助手。在<strong>语音转文字</strong>中选择刚接入的 Wyoming 服务及识别语言。启用 FunASR 后，服务名称仍可能显示为 <code>faster-whisper</code>。适配器把 <code>zh-CN</code> 和 <code>zh-TW</code> 映射为普通话，把 <code>zh-HK</code> 映射为粤语。</p>
+<p>保存后打开 Assist，用所选语言问一句“现在几点了？”，先核对识别文本。建议保留语音检测。测试中直接向识别服务发送两秒全静音音频时，曾收到 <code>我。</code> 这一转写结果。</p>
+<details>
+<summary>可选检查：在接入 Assist 前用 WAV 文件验证 Linux 服务</summary>
+
+将 [6 秒普通话样音](https://github.com/QwenAudio/SenseVoice/blob/main/runtime/llama.cpp/tests/sample.wav)保存为 `clip.wav`，放到包含 `.venv` 的目录。在该目录打开第二个终端，运行下面的代码。如果服务已经改为监听内网地址，请同步修改连接地址。
+
+
+<pre id="code-2"><code class="language-bash">. .venv/bin/activate
+python - &lt;&lt;'PY'
+import asyncio
+import wave
+from wyoming.asr import Transcribe, Transcript
+from wyoming.audio import AudioChunk, AudioStart, AudioStop
+from wyoming.client import AsyncTcpClient
+
+async def main():
+    async with AsyncTcpClient("127.0.0.1", 10300) as client:
+        with wave.open("clip.wav", "rb") as wav:
+            assert wav.getparams()[:3] == (1, 2, 16000), "Use mono 16-bit PCM at 16 kHz"
+            await client.write_event(Transcribe(language="zh-CN").event())
+            await client.write_event(AudioStart(rate=16000, width=2, channels=1).event())
+            while data := wav.readframes(512):
+                chunk = AudioChunk(rate=16000, width=2, channels=1, audio=data)
+                await client.write_event(chunk.event())
+            await client.write_event(AudioStop().event())
+        while event := await client.read_event():
+            if Transcript.is_type(event.type):
+                print(Transcript.from_event(event).text)
+                return
+            if event.type == "error":
+                raise RuntimeError(event.data)
+        raise RuntimeError("Disconnected before transcript")
+
+asyncio.run(asyncio.wait_for(main(), 60))
+PY
+</code></pre>
+
+
+这段样音的实测输出为 `我想问我在滨海新区有房。`。也可换成自己的短录音，使用 16 kHz、16 位 PCM 单声道 WAV，并相应修改 `language`。
+
+</details>
+<p><strong>验证范围</strong>　在 Linux x86-64 CPU 上，Wyoming 客户端将 SenseVoice 的五语示例分别发送到使用本地 SenseVoiceSmall 模型的服务，五段均返回文本。实测覆盖协议通信和语音转写。Home Assistant OS 步骤依据<a href="https://www.home-assistant.io/voice_control/voice_remote_local_assistant/">官方接入指南</a>及应用配置整理，未实测界面和麦克风。</p></article>
+<nav aria-label="相邻文档" class="docs-next">
+<a href="agent.html">← Agent 集成</a><a href="buzz.html">用 Buzz 生成视频字幕 →</a> </nav>
+</div>
+<aside class="docs-toc"><strong>本页目录</strong><div class="toc">
+<ul>
+<li><a href="#在-home-assistant-assist-中使用本地语音识别">在 Home Assistant Assist 中使用本地语音识别</a><ul>
+<li><a href="#home-assistant-os">Home Assistant OS</a></li>
+<li><a href="#linux-cpu-服务">Linux CPU 服务</a></li>
+<li><a href="#在-assist-中选择服务">在 Assist 中选择服务</a></li>
+</ul>
+</li>
+</ul>
+</div>
+</aside></div>
+</main>
+<footer class="site-footer">
+<div>
+<strong>FunASR</strong>
+<p>面向生产部署的开源语音基础设施。</p>
+</div>
+<nav aria-label="官方仓库" class="footer-repositories" data-footer-repositories="">
+<strong>官方仓库</strong>
+<div class="footer-links">
+<a href="https://www.funasr.com/go/fun-asr">Fun-ASR</a>
+<a href="https://www.funasr.com/go/sensevoice">SenseVoice</a>
+<a href="https://www.funasr.com/go/funclip">FunClip</a>
+</div>
+</nav>
+<div class="footer-links">
+<a href="https://www.funasr.com/deploy/">部署</a>
+<a href="https://www.funasr.com/docs/">文档</a>
+<a href="https://www.funasr.com/go/releases">发布</a>
+<a href="https://www.funasr.com/donors.html">功德榜</a>
+</div>
+</footer>
+<script defer="" src="../assets/js/site.d446f5fbcfe2.js"></script>
+<script defer="" src="../assets/js/experience.8ecc4033ecb0.js"></script>
+</body>
+</html>

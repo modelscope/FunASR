@@ -111,6 +111,8 @@
 <summary>Applications &amp; ecosystem</summary>
 <nav aria-label="Applications &amp; ecosystem">
 <a aria-current="page" href="agent.html">Agent integration</a>
+<a href="home-assistant.html">Home Assistant voice control</a>
+<a href="buzz.html">Video subtitles with Buzz</a>
 <a href="https://www.funasr.com/en/docs/use-cases.html">Use cases &amp; examples</a>
 <a href="https://www.funasr.com/en/docs/community.html">Community integrations</a>
 <a href="https://www.funasr.com/en/docs/repositories.html">Repositories &amp; contribution paths</a>
@@ -141,6 +143,7 @@ file-transcription request, a local MCP tool, desktop recording, or a local
 subtitle pipeline. These paths do not share every model, option, or result field.
 For direct in-process inference, use the <a href="https://www.funasr.com/en/docs/python-api.html">Python SDK</a>.</p>
 <p>Building a voice agent in Python? <a href="#pipecat">Run Pipecat locally</a> without starting the HTTP server.</p>
+<p><a href="home-assistant.html">Use SenseVoice for Home Assistant Assist</a> with the Whisper app or a Linux CPU server.</p>
 <span data-legacy-doc-anchor="http-server" id="server"></span><h2 id="http-server">HTTP server</h2>
 <p><strong>Terminal 1 · Install the HTTP server.</strong> Start in an empty directory in a POSIX shell.
 The PyPI package includes <code>funasr-server</code>. If PyTorch and torchaudio already work together in your
@@ -460,6 +463,7 @@ Keep <a href="https://github.com/NousResearch/hermes-agent/blob/53720f7b72ac521d
 An empty language setting still inherits <code>HERMES_LOCAL_STT_LANGUAGE</code> if set.
 Local transcription only covers the audio step. Hermes may send the resulting text to its configured language model.</p>
 <span data-legacy-doc-anchor="subtitle-generation" id="subtitle"></span><h2 id="subtitle-generation">Subtitle generation</h2>
+<p><a href="buzz.html">Import a video in Buzz and export SRT or VTT</a> with the local CPU server. Leave <strong>Word-level timings</strong> off.</p>
 <p>This is a local <code>AutoModel</code> pipeline, not an HTTP or MCP client. From the prepared
 checkout, with local input files and a suitable inference environment:</p>
 <pre id="code-15"><code class="language-bash">python examples/subtitle/generate_subtitle.py video.mp4
@@ -484,7 +488,7 @@ model/dependency loading and GPU capacity still require environment-specific
 validation. See <a href="https://github.com/modelscope/FunASR/blob/main/examples/subtitle/README.md#options">subtitle options</a> and
 the <a href="https://www.funasr.com/en/docs/speaker-emotion.html">speaker guide</a> for output interpretation.</p></article>
 <nav aria-label="Adjacent documents" class="docs-next">
-<a href="https://www.funasr.com/en/docs/realtime-benchmark.html">← Realtime WebSocket benchmarking</a><a href="https://www.funasr.com/en/docs/use-cases.html">Use cases &amp; examples →</a> </nav>
+<a href="https://www.funasr.com/en/docs/realtime-benchmark.html">← Realtime WebSocket benchmarking</a><a href="home-assistant.html">Home Assistant voice control →</a> </nav>
 </div>
 <aside class="docs-toc"><strong>On this page</strong><div class="toc">
 <ul>

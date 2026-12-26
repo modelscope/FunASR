@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<title>Video subtitles with Buzz - FunASR</title>
+<meta content="Video subtitles with Buzz" name="description"/>
+<meta content="#ffffff" name="theme-color"/>
+<link href="https://www.funasr.com/en/docs/buzz.html" rel="canonical"/>
+<link href="https://www.funasr.com/docs/buzz.html" hreflang="zh-CN" rel="alternate"/>
+<link href="https://www.funasr.com/en/docs/buzz.html" hreflang="en" rel="alternate"/>
+<meta content="website" property="og:type"/>
+<meta content="Video subtitles with Buzz - FunASR" property="og:title"/>
+<meta content="Video subtitles with Buzz" property="og:description"/>
+<meta content="https://www.funasr.com/en/docs/buzz.html" property="og:url"/>
+<link href="assets/css/site.1106fbb8d155.css" rel="stylesheet"/>
+<link href="assets/css/experience.1a3287a5d190.css" rel="stylesheet"/>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "applicationCategory": "DeveloperApplication", "codeRepository": "https://github.com/modelscope/FunASR", "dateModified": "2026-09-01", "license": "https://github.com/modelscope/FunASR/blob/main/LICENSE", "name": "FunASR", "operatingSystem": "Linux, macOS, Windows", "url": "https://www.funasr.com/en/docs/buzz.html"}</script></head>
+<body data-copy-icon="assets/lucide/copy.ea80e566c7a1.svg" data-language="en" data-route="/en/docs/buzz.html">
+<a class="skip-link" href="#main">Skip to main content</a>
+<header class="site-header">
+<a aria-label="FunASR home" class="brand" href="https://www.funasr.com/en/">
+<span aria-hidden="true" class="brand-mark">F</span>
+<span>FunASR</span>
+</a>
+<button aria-controls="primary-navigation" aria-expanded="false" class="icon-button menu-button" data-menu-toggle="" title="Open navigation" type="button">
+<img alt="" src="assets/lucide/menu.90a31b3ab1cf.svg"/>
+</button>
+<nav aria-label="Primary navigation" class="primary-navigation" data-primary-nav="" id="primary-navigation">
+<a href="https://www.funasr.com/en/">Product</a>
+<a href="https://www.funasr.com/en/deploy/">Deploy</a>
+<a href="https://www.funasr.com/en/models.html">Models</a>
+<a href="https://www.funasr.com/en/benchmarks.html">Benchmarks</a>
+<a href="https://www.funasr.com/en/ecosystem.html">Ecosystem</a>
+<a href="https://www.funasr.com/en/blog/">Blog</a>
+<a href="https://www.funasr.com/en/docs/">Docs</a>
+<a href="https://www.funasr.com/en/donors.html">Donors</a>
+</nav>
+<div class="header-actions">
+<a class="icon-link" href="zh/buzz.html" title="简体中文">
+<img alt="" src="assets/lucide/languages.ae9048feb2c7.svg"/>
+<span>中文</span>
+</a>
+<a aria-label="GitHub" class="icon-button" href="https://www.funasr.com/go/github" title="GitHub">
+<img alt="" src="assets/lucide/github.793554449a30.svg"/>
+</a>
+</div>
+</header>
+<main id="main">
+<div class="docs-layout">
+<aside class="docs-sidebar">
+<a class="docs-home" href="https://www.funasr.com/en/docs/">Documentation</a>
+<details class="docs-navigation" open="">
+<summary class="docs-navigation-toggle">Browse topics</summary>
+<details open="">
+<summary>Get started</summary>
+<nav aria-label="Get started">
+<a href="native-transformers.html">Transformers quickstart</a>
+<a href="https://www.funasr.com/en/docs/installation.html">Installation &amp; environment checks</a>
+<a href="tutorial.html">Your first transcription</a>
+<a href="https://www.funasr.com/en/docs/python-api.html">Python SDK: AutoModel</a>
+<a href="model-selection.html">Choose your first model</a>
+<a href="https://www.funasr.com/en/docs/command-line.html">Command-line transcription</a>
+<a href="https://www.funasr.com/en/docs/migration.html">Migrate from Whisper &amp; cloud APIs</a>
+</nav>
+</details>
+<details open="">
+<summary>Models &amp; capabilities</summary>
+<nav aria-label="Models &amp; capabilities">
+<a href="qwen-audio-jev.html">Qwen-Audio-Jev audio decisions and vLLM inference</a>
+<a href="moss-transcribe-diarize.html">MOSS transcription &amp; diarization</a>
+<a href="https://www.funasr.com/en/docs/model-zoo.html">Model Zoo</a>
+<a href="https://www.funasr.com/en/docs/streaming-vad.html">Streaming voice activity detection</a>
+<a href="https://www.funasr.com/en/docs/keyword-spotting.html">Keyword spotting</a>
+<a href="https://www.funasr.com/en/docs/speaker-emotion.html">Speakers and emotion tags</a>
+</nav>
+</details>
+<details open="">
+<summary>Train &amp; extend</summary>
+<nav aria-label="Train &amp; extend">
+<a href="training.html">Fine-tuning &amp; evaluation</a>
+<a href="qwen-audio-jev-finetuning.html">Fine-tune Qwen-Audio-Jev on labeled audio</a>
+<a href="model-registration.html">Custom model registration</a>
+</nav>
+</details>
+<details open="">
+<summary>Deploy &amp; integrate</summary>
+<nav aria-label="Deploy &amp; integrate">
+<a href="https://www.funasr.com/en/docs/docker.html">Containers &amp; image selection</a>
+<a href="https://www.funasr.com/en/docs/runtime-guide.html">Serving entry points</a>
+<a href="https://www.funasr.com/en/docs/http-server.html">Python HTTP service</a>
+<a href="https://www.funasr.com/en/docs/kubernetes.html">Kubernetes deployment</a>
+<a href="deployment-matrix.html">Runtime &amp; deployment matrix</a>
+<a href="vllm.html">vLLM split-engine inference</a>
+<a href="https://www.funasr.com/en/docs/official-native-vllm.html">Official native vLLM functional validation (2026-09-07)</a>
+<a href="https://www.funasr.com/en/docs/native-vllm.html">Historical community native vLLM record (2026-08-13)</a>
+<a href="https://www.funasr.com/en/deploy/qwen-audio-jev.html">Deploy Qwen-Audio-Jev for audio decisions <span aria-hidden="true">→</span></a> </nav>
+</details>
+<details open="">
+<summary>Evaluate &amp; operate</summary>
+<nav aria-label="Evaluate &amp; operate">
+<a href="https://www.funasr.com/en/docs/troubleshooting.html">Troubleshooting</a>
+<a href="https://www.funasr.com/en/docs/security.html">Service security boundaries</a>
+<a href="https://www.funasr.com/en/docs/benchmark-method.html">Reproducible performance tests</a>
+<a href="benchmark.html">Historical ASR benchmark</a>
+<a href="https://www.funasr.com/en/docs/realtime-benchmark.html">Realtime WebSocket benchmarking</a>
+</nav>
+</details>
+<details open="">
+<summary>Applications &amp; ecosystem</summary>
+<nav aria-label="Applications &amp; ecosystem">
+<a href="agent.html">Agent integration</a>
+<a href="home-assistant.html">Home Assistant voice control</a>
+<a aria-current="page" href="buzz.html">Video subtitles with Buzz</a>
+<a href="https://www.funasr.com/en/docs/use-cases.html">Use cases &amp; examples</a>
+<a href="https://www.funasr.com/en/docs/community.html">Community integrations</a>
+<a href="https://www.funasr.com/en/docs/repositories.html">Repositories &amp; contribution paths</a>
+<a href="https://www.funasr.com/en/docs/javascript.html">JavaScript clients</a>
+<a href="https://www.funasr.com/en/docs/gradio.html">Gradio browser client</a>
+<a href="workflows.html">Workflow integrations</a>
+</nav>
+</details>
+<details open="">
+<summary>Protocols &amp; reference</summary>
+<nav aria-label="Protocols &amp; reference">
+<a href="https://www.funasr.com/en/docs/service-api.html">HTTP API contract</a>
+<a href="https://www.funasr.com/en/docs/websocket-protocol.html">C++ WebSocket protocol</a>
+<a href="https://www.funasr.com/en/docs/onnx-output.html">ONNX binary output contract</a>
+</nav>
+</details>
+<a href="https://www.funasr.com/en/deploy/">Deployment guides →</a>
+</details>
+</aside>
+<div class="docs-body">
+<nav aria-label="Breadcrumbs" class="breadcrumbs"><a href="https://www.funasr.com/en/">FunASR</a><span>/</span><a href="https://www.funasr.com/en/docs/">Docs</a><span>/</span><span>Video subtitles with Buzz</span></nav>
+<header class="docs-title"><h1>Video subtitles with Buzz</h1><a class="source-link" data-source-link="" href="https://github.com/modelscope/FunASR/blob/main/docs/buzz.md">View / edit source ↗</a></header>
+<article class="docs-article"><p><a href="buzz.html">English</a> | <a href="zh/buzz.html">简体中文</a></p>
+<div class="source-title-anchor" id="make-local-video-subtitles-with-buzz-and-funasr"></div>
+<p>Import an MP4 in <a href="https://github.com/chidiwilliams/buzz#installation">Buzz</a> and export an SRT file. Buzz extracts the audio and sends it to SenseVoice on the same computer. Start with a short clip and review the text and timing before publishing.</p>
+<h2 id="start-the-cpu-server">Start the CPU server</h2>
+<p>Install <a href="https://ffmpeg.org/download.html">FFmpeg</a> with <code>ffprobe</code>. In a separate Python environment with compatible PyTorch and torchaudio builds, run the following commands. See the <a href="agent.html#http-server">HTTP setup</a> to create an environment.</p>
+<pre id="code-0"><code class="language-bash">python -m pip install funasr fastapi uvicorn python-multipart
+funasr-server --host 127.0.0.1 --device cpu --model sensevoice --port 8000
+</code></pre>
+<p>The first run downloads SenseVoice and the voice activity detector. Keep the terminal open. Visit <a href="http://127.0.0.1:8000/health">the health check</a> and look for <code>sensevoice</code> in <code>models_loaded</code>.</p>
+<h2 id="connect-buzz">Connect Buzz</h2>
+<p>Open <strong>Preferences → General</strong> (under <strong>Help</strong> on Linux). These settings apply across Buzz. If you use a hosted provider, restore its settings after this session.</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Local value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>OpenAI base url</td>
+<td><code>http://127.0.0.1:8000/v1</code></td>
+</tr>
+<tr>
+<td>OpenAI API model</td>
+<td><code>sensevoice</code></td>
+</tr>
+<tr>
+<td>OpenAI API key</td>
+<td><code>local</code></td>
+</tr>
+</tbody>
+</table>
+<p>Check the base URL before importing. Buzz appends <code>/audio/transcriptions</code>. The local server ignores the placeholder key. Keep it bound to <code>127.0.0.1</code> and leave cloud credentials out of this setup.</p>
+<h2 id="export-the-first-subtitles">Export the first subtitles</h2>
+<ol>
+<li>Choose <strong>File → Import File…</strong> and open your video.</li>
+<li>Set <strong>Model</strong> to <strong>OpenAI Whisper API</strong>, <strong>Task</strong> to <strong>Transcribe</strong> and <strong>Language</strong> to <strong>Detect Language</strong>. If the form asks for an API key, enter <code>local</code>.</li>
+<li><strong>Leave Word-level timings unchecked.</strong> Select <strong>SRT</strong> under <strong>Export</strong> and click <strong>Run</strong>. You can also select <strong>VTT</strong> and <strong>TXT</strong>.</li>
+<li>Look beside the video for the exported files. Play back the subtitles and check the cue boundaries. When SenseVoice returns text without timestamps, the server estimates timing from the clip duration and text length. A cue can span a pause.</li>
+</ol>
+<p><strong>Empty SRT despite a successful request?</strong> Disable <strong>Word-level timings</strong> and run again. This SenseVoice path returns segments without individual word times. The <a href="https://github.com/chidiwilliams/buzz/blob/v1.4.5/buzz/transcriber/openai_whisper_api_file_transcriber.py#L193-L285">Buzz 1.4.5 file importer</a> can skip all segments when that box is checked.</p>
+<p><strong>Verification.</strong> On Linux, we ran the Buzz 1.4.5 file transcription worker and exporter against FunASR 1.4.30 on CPU. Two MP4 files (5.6 and 14.3 seconds) produced SRT, VTT and TXT. With word timings enabled, the longer clip produced an empty SRT. This check covered file processing and export, without launching the full desktop app.</p></article>
+<nav aria-label="Adjacent documents" class="docs-next">
+<a href="home-assistant.html">← Home Assistant voice control</a><a href="https://www.funasr.com/en/docs/use-cases.html">Use cases &amp; examples →</a> </nav>
+</div>
+<aside class="docs-toc"><strong>On this page</strong><div class="toc">
+<ul>
+<li><a href="#make-local-video-subtitles-with-buzz-and-funasr">Make local video subtitles with Buzz and FunASR</a><ul>
+<li><a href="#start-the-cpu-server">Start the CPU server</a></li>
+<li><a href="#connect-buzz">Connect Buzz</a></li>
+<li><a href="#export-the-first-subtitles">Export the first subtitles</a></li>
+</ul>
+</li>
+</ul>
+</div>
+</aside></div>
+</main>
+<footer class="site-footer">
+<div>
+<strong>FunASR</strong>
+<p>Open speech infrastructure for production deployment.</p>
+</div>
+<nav aria-label="Official repositories" class="footer-repositories" data-footer-repositories="">
+<strong>Official repositories</strong>
+<div class="footer-links">
+<a href="https://www.funasr.com/go/fun-asr">Fun-ASR</a>
+<a href="https://www.funasr.com/go/sensevoice">SenseVoice</a>
+<a href="https://www.funasr.com/go/funclip">FunClip</a>
+</div>
+</nav>
+<div class="footer-links">
+<a href="https://www.funasr.com/en/deploy/">Deploy</a>
+<a href="https://www.funasr.com/en/docs/">Docs</a>
+<a href="https://www.funasr.com/go/releases">Releases</a>
+<a href="https://www.funasr.com/en/donors.html">Donors</a>
+</div>
+</footer>
+<script defer="" src="assets/js/site.d446f5fbcfe2.js"></script>
+<script defer="" src="assets/js/experience.8ecc4033ecb0.js"></script>
+</body>
+</html>

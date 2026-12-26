@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<title>Home Assistant voice control - FunASR</title>
+<meta content="Home Assistant voice control" name="description"/>
+<meta content="#ffffff" name="theme-color"/>
+<link href="https://www.funasr.com/en/docs/home-assistant.html" rel="canonical"/>
+<link href="https://www.funasr.com/docs/home-assistant.html" hreflang="zh-CN" rel="alternate"/>
+<link href="https://www.funasr.com/en/docs/home-assistant.html" hreflang="en" rel="alternate"/>
+<meta content="website" property="og:type"/>
+<meta content="Home Assistant voice control - FunASR" property="og:title"/>
+<meta content="Home Assistant voice control" property="og:description"/>
+<meta content="https://www.funasr.com/en/docs/home-assistant.html" property="og:url"/>
+<link href="assets/css/site.1106fbb8d155.css" rel="stylesheet"/>
+<link href="assets/css/experience.1a3287a5d190.css" rel="stylesheet"/>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "applicationCategory": "DeveloperApplication", "codeRepository": "https://github.com/modelscope/FunASR", "dateModified": "2026-09-01", "license": "https://github.com/modelscope/FunASR/blob/main/LICENSE", "name": "FunASR", "operatingSystem": "Linux, macOS, Windows", "url": "https://www.funasr.com/en/docs/home-assistant.html"}</script></head>
+<body data-copy-icon="assets/lucide/copy.ea80e566c7a1.svg" data-language="en" data-route="/en/docs/home-assistant.html">
+<a class="skip-link" href="#main">Skip to main content</a>
+<header class="site-header">
+<a aria-label="FunASR home" class="brand" href="https://www.funasr.com/en/">
+<span aria-hidden="true" class="brand-mark">F</span>
+<span>FunASR</span>
+</a>
+<button aria-controls="primary-navigation" aria-expanded="false" class="icon-button menu-button" data-menu-toggle="" title="Open navigation" type="button">
+<img alt="" src="assets/lucide/menu.90a31b3ab1cf.svg"/>
+</button>
+<nav aria-label="Primary navigation" class="primary-navigation" data-primary-nav="" id="primary-navigation">
+<a href="https://www.funasr.com/en/">Product</a>
+<a href="https://www.funasr.com/en/deploy/">Deploy</a>
+<a href="https://www.funasr.com/en/models.html">Models</a>
+<a href="https://www.funasr.com/en/benchmarks.html">Benchmarks</a>
+<a href="https://www.funasr.com/en/ecosystem.html">Ecosystem</a>
+<a href="https://www.funasr.com/en/blog/">Blog</a>
+<a href="https://www.funasr.com/en/docs/">Docs</a>
+<a href="https://www.funasr.com/en/donors.html">Donors</a>
+</nav>
+<div class="header-actions">
+<a class="icon-link" href="zh/home-assistant.html" title="简体中文">
+<img alt="" src="assets/lucide/languages.ae9048feb2c7.svg"/>
+<span>中文</span>
+</a>
+<a aria-label="GitHub" class="icon-button" href="https://www.funasr.com/go/github" title="GitHub">
+<img alt="" src="assets/lucide/github.793554449a30.svg"/>
+</a>
+</div>
+</header>
+<main id="main">
+<div class="docs-layout">
+<aside class="docs-sidebar">
+<a class="docs-home" href="https://www.funasr.com/en/docs/">Documentation</a>
+<details class="docs-navigation" open="">
+<summary class="docs-navigation-toggle">Browse topics</summary>
+<details open="">
+<summary>Get started</summary>
+<nav aria-label="Get started">
+<a href="native-transformers.html">Transformers quickstart</a>
+<a href="https://www.funasr.com/en/docs/installation.html">Installation &amp; environment checks</a>
+<a href="tutorial.html">Your first transcription</a>
+<a href="https://www.funasr.com/en/docs/python-api.html">Python SDK: AutoModel</a>
+<a href="model-selection.html">Choose your first model</a>
+<a href="https://www.funasr.com/en/docs/command-line.html">Command-line transcription</a>
+<a href="https://www.funasr.com/en/docs/migration.html">Migrate from Whisper &amp; cloud APIs</a>
+</nav>
+</details>
+<details open="">
+<summary>Models &amp; capabilities</summary>
+<nav aria-label="Models &amp; capabilities">
+<a href="qwen-audio-jev.html">Qwen-Audio-Jev audio decisions and vLLM inference</a>
+<a href="moss-transcribe-diarize.html">MOSS transcription &amp; diarization</a>
+<a href="https://www.funasr.com/en/docs/model-zoo.html">Model Zoo</a>
+<a href="https://www.funasr.com/en/docs/streaming-vad.html">Streaming voice activity detection</a>
+<a href="https://www.funasr.com/en/docs/keyword-spotting.html">Keyword spotting</a>
+<a href="https://www.funasr.com/en/docs/speaker-emotion.html">Speakers and emotion tags</a>
+</nav>
+</details>
+<details open="">
+<summary>Train &amp; extend</summary>
+<nav aria-label="Train &amp; extend">
+<a href="training.html">Fine-tuning &amp; evaluation</a>
+<a href="qwen-audio-jev-finetuning.html">Fine-tune Qwen-Audio-Jev on labeled audio</a>
+<a href="model-registration.html">Custom model registration</a>
+</nav>
+</details>
+<details open="">
+<summary>Deploy &amp; integrate</summary>
+<nav aria-label="Deploy &amp; integrate">
+<a href="https://www.funasr.com/en/docs/docker.html">Containers &amp; image selection</a>
+<a href="https://www.funasr.com/en/docs/runtime-guide.html">Serving entry points</a>
+<a href="https://www.funasr.com/en/docs/http-server.html">Python HTTP service</a>
+<a href="https://www.funasr.com/en/docs/kubernetes.html">Kubernetes deployment</a>
+<a href="deployment-matrix.html">Runtime &amp; deployment matrix</a>
+<a href="vllm.html">vLLM split-engine inference</a>
+<a href="https://www.funasr.com/en/docs/official-native-vllm.html">Official native vLLM functional validation (2026-09-07)</a>
+<a href="https://www.funasr.com/en/docs/native-vllm.html">Historical community native vLLM record (2026-08-13)</a>
+<a href="https://www.funasr.com/en/deploy/qwen-audio-jev.html">Deploy Qwen-Audio-Jev for audio decisions <span aria-hidden="true">→</span></a> </nav>
+</details>
+<details open="">
+<summary>Evaluate &amp; operate</summary>
+<nav aria-label="Evaluate &amp; operate">
+<a href="https://www.funasr.com/en/docs/troubleshooting.html">Troubleshooting</a>
+<a href="https://www.funasr.com/en/docs/security.html">Service security boundaries</a>
+<a href="https://www.funasr.com/en/docs/benchmark-method.html">Reproducible performance tests</a>
+<a href="benchmark.html">Historical ASR benchmark</a>
+<a href="https://www.funasr.com/en/docs/realtime-benchmark.html">Realtime WebSocket benchmarking</a>
+</nav>
+</details>
+<details open="">
+<summary>Applications &amp; ecosystem</summary>
+<nav aria-label="Applications &amp; ecosystem">
+<a href="agent.html">Agent integration</a>
+<a aria-current="page" href="home-assistant.html">Home Assistant voice control</a>
+<a href="buzz.html">Video subtitles with Buzz</a>
+<a href="https://www.funasr.com/en/docs/use-cases.html">Use cases &amp; examples</a>
+<a href="https://www.funasr.com/en/docs/community.html">Community integrations</a>
+<a href="https://www.funasr.com/en/docs/repositories.html">Repositories &amp; contribution paths</a>
+<a href="https://www.funasr.com/en/docs/javascript.html">JavaScript clients</a>
+<a href="https://www.funasr.com/en/docs/gradio.html">Gradio browser client</a>
+<a href="workflows.html">Workflow integrations</a>
+</nav>
+</details>
+<details open="">
+<summary>Protocols &amp; reference</summary>
+<nav aria-label="Protocols &amp; reference">
+<a href="https://www.funasr.com/en/docs/service-api.html">HTTP API contract</a>
+<a href="https://www.funasr.com/en/docs/websocket-protocol.html">C++ WebSocket protocol</a>
+<a href="https://www.funasr.com/en/docs/onnx-output.html">ONNX binary output contract</a>
+</nav>
+</details>
+<a href="https://www.funasr.com/en/deploy/">Deployment guides →</a>
+</details>
+</aside>
+<div class="docs-body">
+<nav aria-label="Breadcrumbs" class="breadcrumbs"><a href="https://www.funasr.com/en/">FunASR</a><span>/</span><a href="https://www.funasr.com/en/docs/">Docs</a><span>/</span><span>Home Assistant voice control</span></nav>
+<header class="docs-title"><h1>Home Assistant voice control</h1><a class="source-link" data-source-link="" href="https://github.com/modelscope/FunASR/blob/main/docs/home_assistant.md">View / edit source ↗</a></header>
+<article class="docs-article"><p><a href="home-assistant.html">English</a> | <a href="zh/home-assistant.html">简体中文</a></p>
+<div class="source-title-anchor" id="local-speech-recognition-for-home-assistant-assist"></div>
+<p>Use <a href="https://github.com/QwenAudio/SenseVoice">SenseVoiceSmall</a> with the FunASR backend in <a href="https://github.com/OHF-Voice/wyoming-faster-whisper">Wyoming Faster Whisper</a>. Choose <strong>one</strong> route below. Both provide speech-to-text for Assist. Keep your existing wake word, conversation agent and text-to-speech settings.</p>
+<h2 id="home-assistant-os">Home Assistant OS</h2>
+<ol>
+<li>Open <strong>Settings → Apps → Install app</strong> and install <strong>Whisper</strong>. If the app does not offer <code>funasr</code> under <code>stt_library</code>, update it or use the Linux route.</li>
+<li>In <strong>Configuration</strong>, change just these <a href="https://github.com/home-assistant/app-whisper/blob/main/whisper/DOCS.md">Whisper settings</a>. This example uses Mandarin. Use <code>yue</code> for Cantonese, <code>en</code> for English, <code>ja</code> for Japanese or <code>ko</code> for Korean.</li>
+</ol>
+<pre id="code-0"><code class="language-yaml">stt_library: funasr
+model: auto
+language: zh
+local_files_only: false
+</code></pre>
+<ol start="3">
+<li>Save and start or restart the app. Let it download the model on first use. Under <strong>Settings → Devices &amp; services</strong>, configure the discovered <strong>Wyoming Protocol</strong> service.</li>
+<li>Go to <a href="#assist">Select the service in Assist</a>.</li>
+</ol>
+<h2 id="linux-cpu-server">Linux CPU server</h2>
+<p>Use a separate environment on a Linux host with Python 3.12. Install CPU PyTorch first. The <a href="https://github.com/OHF-Voice/wyoming-faster-whisper/blob/main/pyproject.toml">FunASR extra</a> supplies the feature extractor but leaves PyTorch to you.</p>
+<pre id="code-1"><code class="language-bash">python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+python -m pip install 'wyoming-faster-whisper[funasr]'
+python -c "from wyoming_faster_whisper.funasr_handler import FunASRTranscriber"
+
+python -m wyoming_faster_whisper \
+  --uri tcp://127.0.0.1:10300 \
+  --data-dir "$HOME/.cache/wyoming-sensevoice" \
+  --stt-library funasr --model auto --language auto --device cpu --debug
+</code></pre>
+<ul>
+<li>Keep the terminal open. Check for <code>Selected stt-library 'funasr'</code> and <code>Ready</code>. With this backend, <code>--model auto</code> selects <a href="https://huggingface.co/FunAudioLLM/SenseVoiceSmall">FunAudioLLM/SenseVoiceSmall</a>. The first run needs access to the model. Once cached, add <code>--local-files-only</code> to reuse it offline.</li>
+<li>Already have a complete local snapshot? Replace <code>--model auto</code> with <code>--model /path/to/SenseVoiceSmall --local-files-only</code>. Keep <code>SenseVoice</code> in the path so the <a href="https://github.com/OHF-Voice/wyoming-faster-whisper/blob/main/wyoming_faster_whisper/funasr_handler.py">handler</a> forwards the requested language. A custom path can advertise extra languages. Use the five listed above.</li>
+<li>The command listens on loopback. For Home Assistant on a different host or in a separate network namespace, replace <code>127.0.0.1</code> with the server's reachable private address. Restrict TCP port <code>10300</code> to Home Assistant. This endpoint has no authentication or encryption. Logs can contain transcripts even after you remove <code>--debug</code>.</li>
+<li>In <strong>Settings → Devices &amp; services → Add integration</strong>, select <a href="https://www.home-assistant.io/integrations/wyoming/">Wyoming Protocol</a>. Enter the server hostname or IP address and port <code>10300</code>.</li>
+</ul>
+<p><a id="assist"></a></p>
+<h2 id="select-the-service-in-assist">Select the service in Assist</h2>
+<p>In <strong>Settings → Voice assistants</strong>, edit or add an assistant. Under <strong>Speech-to-text</strong>, select the Wyoming service and the language you speak. It can appear as <code>faster-whisper</code> even with FunASR active. The adapter maps <code>zh-CN</code> and <code>zh-TW</code> to Mandarin and <code>zh-HK</code> to Cantonese.</p>
+<p>Save, open Assist and ask a question such as “What time is it?” in that language. Check the recognized text first. Keep speech detection enabled. Sending two seconds of digital silence directly to the recognizer once produced <code>我。</code> in testing.</p>
+<details>
+<summary>Optional Linux check with a WAV file before connecting Assist</summary>
+
+Save the [six-second Mandarin sample](https://github.com/QwenAudio/SenseVoice/blob/main/runtime/llama.cpp/tests/sample.wav) as `clip.wav` in the directory containing `.venv`. In a second terminal there, run this against the loopback server. Change the address if you bound it to a LAN interface.
+
+
+<pre id="code-2"><code class="language-bash">. .venv/bin/activate
+python - &lt;&lt;'PY'
+import asyncio
+import wave
+from wyoming.asr import Transcribe, Transcript
+from wyoming.audio import AudioChunk, AudioStart, AudioStop
+from wyoming.client import AsyncTcpClient
+
+async def main():
+    async with AsyncTcpClient("127.0.0.1", 10300) as client:
+        with wave.open("clip.wav", "rb") as wav:
+            assert wav.getparams()[:3] == (1, 2, 16000), "Use mono 16-bit PCM at 16 kHz"
+            await client.write_event(Transcribe(language="zh-CN").event())
+            await client.write_event(AudioStart(rate=16000, width=2, channels=1).event())
+            while data := wav.readframes(512):
+                chunk = AudioChunk(rate=16000, width=2, channels=1, audio=data)
+                await client.write_event(chunk.event())
+            await client.write_event(AudioStop().event())
+        while event := await client.read_event():
+            if Transcript.is_type(event.type):
+                print(Transcript.from_event(event).text)
+                return
+            if event.type == "error":
+                raise RuntimeError(event.data)
+        raise RuntimeError("Disconnected before transcript")
+
+asyncio.run(asyncio.wait_for(main(), 60))
+PY
+</code></pre>
+
+
+The sample returned `我想问我在滨海新区有房。`. For your own short clip, use mono 16-bit PCM at 16 kHz and change `language` to match.
+
+</details>
+<p><strong>Test scope.</strong> On Linux x86-64 CPU, a Wyoming client sent the five SenseVoice example clips to a local server using a cached SenseVoiceSmall snapshot. Each returned text. This checks the protocol and transcription path. The Home Assistant OS steps follow the <a href="https://www.home-assistant.io/voice_control/voice_remote_local_assistant/">official setup guide</a> and app configuration. The UI and microphone were outside this test.</p></article>
+<nav aria-label="Adjacent documents" class="docs-next">
+<a href="agent.html">← Agent integration</a><a href="buzz.html">Video subtitles with Buzz →</a> </nav>
+</div>
+<aside class="docs-toc"><strong>On this page</strong><div class="toc">
+<ul>
+<li><a href="#local-speech-recognition-for-home-assistant-assist">Local speech recognition for Home Assistant Assist</a><ul>
+<li><a href="#home-assistant-os">Home Assistant OS</a></li>
+<li><a href="#linux-cpu-server">Linux CPU server</a></li>
+<li><a href="#select-the-service-in-assist">Select the service in Assist</a></li>
+</ul>
+</li>
+</ul>
+</div>
+</aside></div>
+</main>
+<footer class="site-footer">
+<div>
+<strong>FunASR</strong>
+<p>Open speech infrastructure for production deployment.</p>
+</div>
+<nav aria-label="Official repositories" class="footer-repositories" data-footer-repositories="">
+<strong>Official repositories</strong>
+<div class="footer-links">
+<a href="https://www.funasr.com/go/fun-asr">Fun-ASR</a>
+<a href="https://www.funasr.com/go/sensevoice">SenseVoice</a>
+<a href="https://www.funasr.com/go/funclip">FunClip</a>
+</div>
+</nav>
+<div class="footer-links">
+<a href="https://www.funasr.com/en/deploy/">Deploy</a>
+<a href="https://www.funasr.com/en/docs/">Docs</a>
+<a href="https://www.funasr.com/go/releases">Releases</a>
+<a href="https://www.funasr.com/en/donors.html">Donors</a>
+</div>
+</footer>
+<script defer="" src="assets/js/site.d446f5fbcfe2.js"></script>
+<script defer="" src="assets/js/experience.8ecc4033ecb0.js"></script>
+</body>
+</html>
