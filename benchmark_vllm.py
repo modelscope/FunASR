@@ -169,7 +169,8 @@ if __name__ == '__main__':
         files = files[:args.max_files]
         refs = refs[:args.max_files]
 
-    total_audio = sum(sf.info(f).duration for f in files)
+    audio_info = [sf.info(f) for f in files]
+    total_audio = sum(info.duration for info in audio_info)
     print(f"{'='*60}")
     print(f"FunASR vLLM Benchmark")
     print(f"{'='*60}")
@@ -185,7 +186,8 @@ if __name__ == '__main__':
     seg_files = []
     for i, (fi, audio) in enumerate(all_segments):
         path = f"/tmp/benchmark_vllm_segs/{i:04d}.wav"
-        sf.write(path, audio, 16000)
+        # VAD slices the original samples without resampling them.
+        sf.write(path, audio, audio_info[fi].samplerate)
         seg_files.append(path)
 
     # PyTorch
