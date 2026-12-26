@@ -170,6 +170,8 @@ Passing `max_num_spks` inside `spk_kwargs` or `spk_kwargs["cb_kwargs"]` raises `
 
 For `sentence_timestamp=True` without speakers, the current wrapper can return VAD-aligned sentence records when both punctuation and token timestamps are absent, or when punctuation/timestamp lengths fail alignment. Other combinations can return an empty `sentence_info`, including timestamps present but no punctuation result. This flag does not create a forced aligner.
 
+If the number of punctuation IDs still differs from the number of token timestamps after alignment, `punc_segment` assigns a speaker to each VAD segment containing text. The top-level `text` keeps its punctuation. Each `sentence_info` entry uses the ASR text for that segment, timed from its first to last token or by the VAD interval when no token times are available.
+
 ### Why does a short conversation have only one speaker label?
 
 If you know two people spoke, save the example as `speakers.py` and supply `--speakers 2`. Replace all five paths with local files and directories. Omit the option to estimate the count automatically.
