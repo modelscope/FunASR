@@ -28200,7 +28200,7 @@ Then run Python (api_key is a placeholder, not authentication):
 
         iterator_stop = torch.tensor(0).to(self.device)
 
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/train_utils/trainer.py#L379" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.validate_epoch(model=None, dataloader_val=None, epoch=None, writer=None, **kwargs)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/train_utils/trainer.py#L583" rel="noopener noreferrer" target="_blank">L583</a><div class="mdoc"><p>Defines the validation process for a single epoch.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/train_utils/trainer.py#L379" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.validate_epoch(model=None, dataloader_val=None, epoch=None, writer=None, **kwargs)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/train_utils/trainer.py#L587" rel="noopener noreferrer" target="_blank">L587</a><div class="mdoc"><p>Defines the validation process for a single epoch.</p>
 <p>Should be implemented with the actual model validation steps.</p>
 <h4>Args:</h4>
 <ul>
@@ -28236,7 +28236,7 @@ Then run Python (api_key is a placeholder, not authentication):
             for batch_idx, batch in enumerate(dataloader_val):
                 if self.use_ddp or self.use_fsdp:
                     dist.all_reduce(iterator_stop, dist.ReduceOp.SUM)
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/train_utils/trainer.py#L583" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.log(epoch=0, batch_idx=0, step_in_epoch=0, batch_num_epoch=-1, lr=0.0, loss=0.0, speed_stats=None, stats=None, writer=None, tag="train", data_split_i=0, data_split_num=1, log_step=None, **kwargs)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/train_utils/trainer.py#L683" rel="noopener noreferrer" target="_blank">L683</a><div class="mdoc"><p>Log.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/train_utils/trainer.py#L587" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.log(epoch=0, batch_idx=0, step_in_epoch=0, batch_num_epoch=-1, lr=0.0, loss=0.0, speed_stats=None, stats=None, writer=None, tag="train", data_split_i=0, data_split_num=1, log_step=None, **kwargs)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/train_utils/trainer.py#L687" rel="noopener noreferrer" target="_blank">L687</a><div class="mdoc"><p>Log.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>epoch</code> — TODO.</li>
@@ -28284,7 +28284,7 @@ Then run Python (api_key is a placeholder, not authentication):
                 speed_stats: TODO.
                 stats: TODO.
                 writer: TODO.
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/train_utils/trainer.py#L683" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.close(writer=None)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/train_utils/trainer.py#L776" rel="noopener noreferrer" target="_blank">L776</a><div class="mdoc"><p>Close.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/train_utils/trainer.py#L687" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.close(writer=None)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/train_utils/trainer.py#L780" rel="noopener noreferrer" target="_blank">L780</a><div class="mdoc"><p>Close.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>writer</code> — TODO.</li>
@@ -28416,7 +28416,7 @@ Then run Python (api_key is a placeholder, not authentication):
         iterator_stop = torch.tensor(0).to(self.device)
 
 </code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/train_utils/trainer.py#L379" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e588" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>Trainer.validate_epoch(model=None, dataloader_val=None, epoch=None, writer=None, **kwargs)</code></h2><div class="dmod">funasr.train_utils.trainer.Trainer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/train_utils/trainer.py#L583" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Defines the validation process for a single epoch.</p>
+<div class="api-detail" id="e588" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>Trainer.validate_epoch(model=None, dataloader_val=None, epoch=None, writer=None, **kwargs)</code></h2><div class="dmod">funasr.train_utils.trainer.Trainer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/train_utils/trainer.py#L587" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Defines the validation process for a single epoch.</p>
 <p>Should be implemented with the actual model validation steps.</p>
 <h4>Args:</h4>
 <ul>
@@ -28452,8 +28452,8 @@ Then run Python (api_key is a placeholder, not authentication):
             for batch_idx, batch in enumerate(dataloader_val):
                 if self.use_ddp or self.use_fsdp:
                     dist.all_reduce(iterator_stop, dist.ReduceOp.SUM)
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/train_utils/trainer.py#L583" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e589" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>Trainer.log(epoch=0, batch_idx=0, step_in_epoch=0, batch_num_epoch=-1, lr=0.0, loss=0.0, speed_stats=None, stats=None, writer=None, tag="train", data_split_i=0, data_split_num=1, log_step=None, **kwargs)</code></h2><div class="dmod">funasr.train_utils.trainer.Trainer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/train_utils/trainer.py#L683" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Log.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/train_utils/trainer.py#L587" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
+<div class="api-detail" id="e589" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>Trainer.log(epoch=0, batch_idx=0, step_in_epoch=0, batch_num_epoch=-1, lr=0.0, loss=0.0, speed_stats=None, stats=None, writer=None, tag="train", data_split_i=0, data_split_num=1, log_step=None, **kwargs)</code></h2><div class="dmod">funasr.train_utils.trainer.Trainer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/train_utils/trainer.py#L687" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Log.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>epoch</code> — TODO.</li>
@@ -28501,8 +28501,8 @@ Then run Python (api_key is a placeholder, not authentication):
                 speed_stats: TODO.
                 stats: TODO.
                 writer: TODO.
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/train_utils/trainer.py#L683" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e590" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>Trainer.close(writer=None)</code></h2><div class="dmod">funasr.train_utils.trainer.Trainer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/train_utils/trainer.py#L776" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Close.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/train_utils/trainer.py#L687" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
+<div class="api-detail" id="e590" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>Trainer.close(writer=None)</code></h2><div class="dmod">funasr.train_utils.trainer.Trainer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/train_utils/trainer.py#L780" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Close.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>writer</code> — TODO.</li>
