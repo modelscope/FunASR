@@ -287,16 +287,71 @@ defaults to <code>cpu</code>, and <code>FUNASR_MODEL</code> defaults to <code>ii
 See the <a href="https://github.com/modelscope/FunASR/blob/main/examples/mcp_server/README.md">MCP source and container setup</a> for
 client configuration and filesystem mounts. Control which files the assistant
 and server can access; a local tool is not a filesystem authorization boundary.</p>
+<h2 id="openclaw">OpenClaw</h2>
+<p>Transcribe <strong>recorded voice notes</strong> on the Gateway host. This uses OpenClaw's
+<a href="https://github.com/openclaw/openclaw/blob/v2026.12.21/docs/nodes/audio.md">built-in audio handling</a>.
+No plugin or speech API key is needed. <a href="https://github.com/modelscope/FunASR/blob/main/integrations/openclaw/README.md#compatibility">Live calls</a> are experimental.</p>
+<p><strong>Try a short recording first.</strong> On the Gateway host, <a href="#http-server">install FunASR</a>
+and <a href="https://ffmpeg.org/download.html">FFmpeg</a>. For occasional notes, skip the server.
+Run the command as the Gateway user to download the models and check the transcript.</p>
+<pre id="code-10"><code class="language-bash">funasr "voice note.ogg" -m sensevoice --device cpu -f text
+</code></pre>
+<p>Merge the following into the active OpenClaw config. Keep other media entries.
+Put this entry first among those with the audio capability. If the service cannot
+find <code>funasr</code>, set <code>command</code> to the absolute executable path in your environment.</p>
+<pre id="code-11"><code class="language-json">{
+  "tools": {
+    "media": {
+      "audio": { "enabled": true },
+      "models": [
+        {
+          "type": "cli",
+          "command": "funasr",
+          "args": ["{{AttachmentPath}}", "-m", "sensevoice", "--device", "cpu", "-f", "text"],
+          "timeoutSeconds": 240,
+          "capabilities": ["audio"]
+        }
+      ]
+    }
+  }
+}
+</code></pre>
+<p>Run <code>openclaw config validate</code>, reload the Gateway and send a short note in a
+private chat. Ask it to repeat the words. Keep <code>{{AttachmentPath}}</code> as one
+argument. If another transcriber runs, check <strong><code>tools.media.models</code></strong> and
+<strong><code>capabilities</code></strong>. Nesting the list under <code>audio</code> triggered auto-detection in our test.</p>
+<p><strong>For frequent notes</strong>, keep the <a href="#http-server">CPU server</a> running on the same
+host and in the same network namespace as the Gateway. Replace the single
+<code>funasr</code> object inside <code>models</code> with this one. It uses curl to request plain text
+and reuses the loaded model. Keep the server on loopback.</p>
+<pre id="code-12"><code class="language-json">{
+  "type": "cli",
+  "command": "curl",
+  "args": [
+    "-q", "-fsS", "--noproxy", "127.0.0.1",
+    "-F", "file=@\"{{AttachmentPath}}\"",
+    "-F", "model=sensevoice", "-F", "response_format=text",
+    "http://127.0.0.1:8000/v1/audio/transcriptions"
+  ],
+  "timeoutSeconds": 240,
+  "capabilities": ["audio"]
+}
+</code></pre>
+<p><strong>Scope.</strong> Both configurations passed validation with OpenClaw 2026.12.21.
+Its media runtime transcribed a Mandarin Ogg/Opus file and an English WAV on
+Linux CPU. We tested local files without connecting a messaging account.
+Other configured providers may receive audio on fallback. Transcripts can go
+to the agent's language model.</p>
 <h2 id="pipecat">Pipecat</h2>
 <p>Use <a href="https://docs.pipecat.ai/api-reference/server/services/stt/funasr">Pipecat</a> to transcribe a complete utterance with
 <a href="https://github.com/QwenAudio/SenseVoice">SenseVoiceSmall</a> in the same Python process. This CPU example
 needs neither a microphone nor an HTTP server. Use a Python 3.11 or newer environment.
 The first run downloads about 944 MB from Hugging Face, including an English recording.</p>
-<pre id="code-10"><code class="language-bash">python -m pip install "pipecat-ai[funasr]" torchaudio soundfile huggingface_hub
+<pre id="code-13"><code class="language-bash">python -m pip install "pipecat-ai[funasr]" torchaudio soundfile huggingface_hub
 python -m pip check
 </code></pre>
 <p>Save the following as <code>transcribe.py</code> and run <code>python transcribe.py</code>.</p>
-<pre id="code-11"><code class="language-python">import asyncio
+<pre id="code-14"><code class="language-python">import asyncio
 from pathlib import Path
 
 import soundfile as sf
@@ -336,7 +391,7 @@ Pipecat uses voice activity detection to delimit utterances and resamples each
 segment for the model.</p>
 <span data-legacy-doc-anchor="desktop-voice-input" id="voice"></span><h2 id="desktop-voice-input">Desktop voice input</h2>
 <p>With the HTTP server already running, use a second terminal in the prepared checkout:</p>
-<pre id="code-12"><code class="language-bash">python -m pip install sounddevice numpy pyperclip openai pynput
+<pre id="code-15"><code class="language-bash">python -m pip install sounddevice numpy pyperclip openai pynput
 python examples/voice_input/funasr_input.py --server http://127.0.0.1:8000/v1 --model sensevoice
 </code></pre>
 <p>The script toggles recording, uploads WAV audio to the HTTP service, and copies
@@ -421,7 +476,7 @@ the server receives <code>POST /v1/audio/transcriptions</code>.</p>
 <a href="https://github.com/QwenAudio/SenseVoice">SenseVoice</a>. For a browser client, stop the
 earlier server and restart it with the exact origin of your trusted AIRI page.
 Replace <code>http://localhost:5173</code> with its scheme, host and port, without a path or trailing slash.</p>
-<pre id="code-13"><code class="language-bash">funasr-server --host 127.0.0.1 --port 8000 --device cpu --model sensevoice \
+<pre id="code-16"><code class="language-bash">funasr-server --host 127.0.0.1 --port 8000 --device cpu --model sensevoice \
   --cors-origin http://localhost:5173
 </code></pre>
 <ol>
@@ -440,7 +495,7 @@ If curl works but the browser fails, compare the page origin with <code>--cors-o
 <p>For recorded clips, run Hermes Agent and the CPU server above on the same machine.
 First check that the curl example returns text. Merge these fields into the active
 Hermes profile's <code>config.yaml</code>. Keep other settings under <code>stt</code> and <code>voice</code>.</p>
-<pre id="code-14"><code class="language-yaml">stt:
+<pre id="code-17"><code class="language-yaml">stt:
   enabled: true
   provider: openai
   streaming: false
@@ -466,7 +521,7 @@ Local transcription only covers the audio step. Hermes may send the resulting te
 <p><a href="buzz.html">Import a video in Buzz and export SRT or VTT</a> with the local CPU server. Leave <strong>Word-level timings</strong> off.</p>
 <p>This is a local <code>AutoModel</code> pipeline, not an HTTP or MCP client. From the prepared
 checkout, with local input files and a suitable inference environment:</p>
-<pre id="code-15"><code class="language-bash">python examples/subtitle/generate_subtitle.py video.mp4
+<pre id="code-18"><code class="language-bash">python examples/subtitle/generate_subtitle.py video.mp4
 python examples/subtitle/generate_subtitle.py meeting.wav --spk
 python examples/subtitle/generate_subtitle.py podcast.mp3 --format vtt
 python examples/subtitle/generate_subtitle.py audio.wav --device cpu
@@ -497,6 +552,7 @@ the <a href="https://www.funasr.com/en/docs/speaker-emotion.html">speaker guide<
 <li><a href="#sdk-and-curl">SDK and curl</a></li>
 <li><a href="#workflow-integrations">Workflow integrations</a></li>
 <li><a href="#mcp-server">MCP server</a></li>
+<li><a href="#openclaw">OpenClaw</a></li>
 <li><a href="#pipecat">Pipecat</a></li>
 <li><a href="#desktop-voice-input">Desktop voice input</a><ul>
 <li><a href="#open-webui">Open WebUI</a></li>

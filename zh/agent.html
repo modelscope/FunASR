@@ -269,15 +269,54 @@ MCP 客户端通过 stdio 启动此脚本，它不是 HTTP 监听服务。
 <code>FUNASR_DEVICE</code> 默认为 <code>cpu</code>，<code>FUNASR_MODEL</code> 默认为 <code>iic/SenseVoiceSmall</code>。
 <a href="https://github.com/modelscope/FunASR/blob/main/examples/mcp_server/README.md">MCP 源码与容器说明</a> 提供客户端配置和文件挂载方法。
 控制助手及服务端可访问的文件；本地工具本身不是文件系统权限隔离机制。</p>
+<h2 id="openclaw">OpenClaw</h2>
+<p>在 Gateway 所在机器上转写<strong>收到的语音消息</strong>。使用 OpenClaw <a href="https://github.com/openclaw/openclaw/blob/v2026.12.21/docs/nodes/audio.md">自带的音频处理功能</a>，无需插件或语音服务密钥。<a href="https://github.com/modelscope/FunASR/blob/main/integrations/openclaw/README.md#compatibility">实时通话插件</a>仍处于实验阶段。</p>
+<p><strong>先试一段录音。</strong> 在 Gateway 所在的环境中<a href="#http-服务">安装 FunASR</a> 和 <a href="https://ffmpeg.org/download.html">FFmpeg</a>。偶尔收语音可以跳过启动服务的步骤。用运行 Gateway 的账号执行以下命令，完成模型下载，检查输出是否只有转写文本。</p>
+<pre id="code-10"><code class="language-bash">funasr "voice note.ogg" -m sensevoice --device cpu -f text
+</code></pre>
+<p>把下面的配置合并到当前使用的 OpenClaw 配置文件。保留已有的其他媒体配置，把这项排在其他音频模型之前。如果服务找不到 <code>funasr</code>，将 <code>command</code> 改为环境中可执行文件的绝对路径。</p>
+<pre id="code-11"><code class="language-json">{
+  "tools": {
+    "media": {
+      "audio": { "enabled": true },
+      "models": [
+        {
+          "type": "cli",
+          "command": "funasr",
+          "args": ["{{AttachmentPath}}", "-m", "sensevoice", "--device", "cpu", "-f", "text"],
+          "timeoutSeconds": 240,
+          "capabilities": ["audio"]
+        }
+      ]
+    }
+  }
+}
+</code></pre>
+<p>运行 <code>openclaw config validate</code>，重新加载 Gateway，在私聊中发一条短语音，让它复述内容。把 <code>{{AttachmentPath}}</code> 保留为一个参数。如果实际调用了别的转写程序，检查 <strong><code>tools.media.models</code></strong> 和 <strong><code>capabilities</code></strong>。实测把列表放在 <code>audio</code> 下面会触发自动选择。</p>
+<p><strong>经常收语音</strong>时，按上文启动<a href="#http-服务">本机 CPU 服务</a>，保持服务运行并确保和 Gateway 在同一个网络命名空间。仅用下面的对象替换 <code>models</code> 数组里的 <code>funasr</code> 项。curl 向本机服务请求纯文本，模型只需加载一次。保留回环地址。</p>
+<pre id="code-12"><code class="language-json">{
+  "type": "cli",
+  "command": "curl",
+  "args": [
+    "-q", "-fsS", "--noproxy", "127.0.0.1",
+    "-F", "file=@\"{{AttachmentPath}}\"",
+    "-F", "model=sensevoice", "-F", "response_format=text",
+    "http://127.0.0.1:8000/v1/audio/transcriptions"
+  ],
+  "timeoutSeconds": 240,
+  "capabilities": ["audio"]
+}
+</code></pre>
+<p><strong>验证范围。</strong> 两种配置均通过 OpenClaw 2026.12.21 校验。其音频处理模块在 Linux CPU 上转写了普通话 Ogg/Opus 和英语 WAV 文件。测试直接使用本地文件，未连接聊天账号。配置其他候选服务时，失败回退可能向它们发送音频。转写文本也可能传给助手使用的语言模型。</p>
 <h2 id="pipecat">Pipecat</h2>
 <p>通过 <a href="https://docs.pipecat.ai/api-reference/server/services/stt/funasr">Pipecat</a> 在同一个 Python 进程中调用
 <a href="https://github.com/QwenAudio/SenseVoice">SenseVoiceSmall</a> 转写整段语音。这个 CPU 示例无需麦克风或 HTTP 服务。
 请使用 Python 3.11 或更新版本。首次运行会从 Hugging Face 下载约 944 MB 的模型和英文样例等文件。</p>
-<pre id="code-10"><code class="language-bash">python -m pip install "pipecat-ai[funasr]" torchaudio soundfile huggingface_hub
+<pre id="code-13"><code class="language-bash">python -m pip install "pipecat-ai[funasr]" torchaudio soundfile huggingface_hub
 python -m pip check
 </code></pre>
 <p>将以下代码保存为 <code>transcribe.py</code>，运行 <code>python transcribe.py</code>。</p>
-<pre id="code-11"><code class="language-python">import asyncio
+<pre id="code-14"><code class="language-python">import asyncio
 from pathlib import Path
 
 import soundfile as sf
@@ -314,7 +353,7 @@ asyncio.run(main())
 无需指定服务的 <code>sample_rate</code>。Pipecat 根据语音活动检测结果切分语句，再将各段重采样后送入模型。</p>
 <span data-legacy-doc-anchor="桌面语音输入" id="voice"></span><h2 id="桌面语音输入">桌面语音输入</h2>
 <p>保持 HTTP 服务运行，在已准备好的仓库内打开另一个终端：</p>
-<pre id="code-12"><code class="language-bash">python -m pip install sounddevice numpy pyperclip openai pynput
+<pre id="code-15"><code class="language-bash">python -m pip install sounddevice numpy pyperclip openai pynput
 python examples/voice_input/funasr_input.py --server http://127.0.0.1:8000/v1 --model sensevoice
 </code></pre>
 <p>脚本切换录音状态，将 WAV 上传至 HTTP 服务，再复制转写结果供粘贴。
@@ -384,7 +423,7 @@ python examples/voice_input/funasr_input.py --server http://127.0.0.1:8000/v1 --
 <h3 id="airi-接入本地-sensevoice">AIRI 接入本地 SenseVoice</h3>
 <p>在运行 <a href="https://github.com/QwenAudio/SenseVoice">SenseVoice</a> 的电脑上使用 AIRI 的 <strong>OpenAI Compatible</strong> 转写服务。
 使用浏览器时，先停止前面的服务，再按下面的命令重启。把 <code>http://localhost:5173</code> 换成可信的 AIRI 页面实际使用的协议、主机和端口，不带路径和末尾斜杠。</p>
-<pre id="code-13"><code class="language-bash">funasr-server --host 127.0.0.1 --port 8000 --device cpu --model sensevoice \
+<pre id="code-16"><code class="language-bash">funasr-server --host 127.0.0.1 --port 8000 --device cpu --model sensevoice \
   --cors-origin http://localhost:5173
 </code></pre>
 <ol>
@@ -400,7 +439,7 @@ python examples/voice_input/funasr_input.py --server http://127.0.0.1:8000/v1 --
 <h3 id="hermes-agent-使用本地-sensevoice">Hermes Agent 使用本地 SenseVoice</h3>
 <p>在同一台电脑上运行 Hermes Agent 和前面的 CPU 服务。先用上面的 curl 示例确认能返回文字，
 再将下面的字段合并到当前 Hermes 配置目录的 <code>config.yaml</code> 中，保留 <code>stt</code> 和 <code>voice</code> 下的其他设置。</p>
-<pre id="code-14"><code class="language-yaml">stt:
+<pre id="code-17"><code class="language-yaml">stt:
   enabled: true
   provider: openai
   streaming: false
@@ -425,7 +464,7 @@ voice:
 <p><a href="buzz.html">用 Buzz 导入视频，导出 SRT 或 VTT</a>。连接本机 CPU 服务后，关闭 <strong>Word-level timings</strong>。</p>
 <p>这是本地 <code>AutoModel</code> 流水线，不是 HTTP 或 MCP 客户端。
 在已准备好的仓库中，使用本地输入文件及适合的推理环境：</p>
-<pre id="code-15"><code class="language-bash">python examples/subtitle/generate_subtitle.py video.mp4
+<pre id="code-18"><code class="language-bash">python examples/subtitle/generate_subtitle.py video.mp4
 python examples/subtitle/generate_subtitle.py meeting.wav --spk
 python examples/subtitle/generate_subtitle.py podcast.mp3 --format vtt
 python examples/subtitle/generate_subtitle.py audio.wav --device cpu
@@ -451,6 +490,7 @@ VAD 和标点模型；这套固定流水线不是任意模型的通用配方。<
 <li><a href="#sdk-与-curl">SDK 与 curl</a></li>
 <li><a href="#工作流集成">工作流集成</a></li>
 <li><a href="#mcp-服务">MCP 服务</a></li>
+<li><a href="#openclaw">OpenClaw</a></li>
 <li><a href="#pipecat">Pipecat</a></li>
 <li><a href="#桌面语音输入">桌面语音输入</a><ul>
 <li><a href="#open-webui">Open WebUI</a></li>
