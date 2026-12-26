@@ -30590,6 +30590,7 @@ Then run Python (api_key is a placeholder, not authentication):
     cpu_cores = os.cpu_count() or 1
     print(f"convert wav.scp text to jsonl, ncpu: {cpu_cores}")
     if rank == 0:
+        data_type_list = list(data_type_list)
         json_dict = {}
         for data_type, data_file in zip(data_type_list, path):
             json_dict[data_type] = {}
@@ -30597,9 +30598,8 @@ Then run Python (api_key is a placeholder, not authentication):
 
                 data_file_lists = f.readlines()
                 lines_for_each_th = (len(data_file_lists) - 1) // cpu_cores + 1
-                task_num = cpu_cores if len(data_file_lists) &gt; cpu_cores else 1
 </code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/datasets/audio_datasets/sensevoice2jsonl.py#L15" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e639" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>contains_punctuation(s)</code></h2><div class="dmod">funasr.datasets.sensevoice2jsonl · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/datasets/audio_datasets/sensevoice2jsonl.py#L131" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Contains punctuation.</p>
+<div class="api-detail" id="e639" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>contains_punctuation(s)</code></h2><div class="dmod">funasr.datasets.sensevoice2jsonl · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/datasets/audio_datasets/sensevoice2jsonl.py#L132" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Contains punctuation.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>s</code> — TODO.</li>
@@ -30616,7 +30616,7 @@ Then run Python (api_key is a placeholder, not authentication):
     )
     return any(char in punctuations for char in s)
 </code></pre></details></div>
-<div class="api-detail" id="e640" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>parse_context_length(data_list: list, data_type: str, id=0)</code></h2><div class="dmod">funasr.datasets.sensevoice2jsonl · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/datasets/audio_datasets/sensevoice2jsonl.py#L143" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Parse context length.</p>
+<div class="api-detail" id="e640" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>parse_context_length(data_list: list, data_type: str, id=0)</code></h2><div class="dmod">funasr.datasets.sensevoice2jsonl · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/datasets/audio_datasets/sensevoice2jsonl.py#L144" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Parse context length.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>data_list</code> — TODO.</li>
@@ -30653,8 +30653,8 @@ Then run Python (api_key is a placeholder, not authentication):
             if punc:
                 with_or_wo_itn = "&lt;|withitn|&gt;"
             else:
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/datasets/audio_datasets/sensevoice2jsonl.py#L143" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e641" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>main_hydra(cfg: DictConfig)</code></h2><div class="dmod">funasr.datasets.sensevoice2jsonl · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/datasets/audio_datasets/sensevoice2jsonl.py#L181" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Main hydra.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/datasets/audio_datasets/sensevoice2jsonl.py#L144" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
+<div class="api-detail" id="e641" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>main_hydra(cfg: DictConfig)</code></h2><div class="dmod">funasr.datasets.sensevoice2jsonl · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/datasets/audio_datasets/sensevoice2jsonl.py#L182" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Main hydra.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>cfg</code> — Configuration overrides.</li>
