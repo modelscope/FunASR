@@ -75,6 +75,8 @@ def ts_prediction_lfr6_standard(
             )  # total offset
         else:
             fire_place = np.empty(0, dtype=np.float64)
+    # force_time_shift moves fires earlier; a fire in the first frames must not start before the audio.
+    fire_place = np.maximum(fire_place, 0.0)
     num_frames = peaks.shape[0]
     # CIF fires at most once per frame, so a heavy last frame can still owe fires;
     # spread them over the rest of the segment so every token keeps a timestamp.

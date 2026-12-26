@@ -237,3 +237,15 @@ def test_ts_prediction_caps_excess_cif_fires():
     _, timestamp = ts_prediction_lfr6_standard(alphas, peaks, ["a"] * 10000)
 
     assert len(timestamp) == 10000
+
+
+def test_ts_prediction_does_not_start_before_the_audio():
+    # Speech from the first frame: the fire at frame 0 is shifted before the audio starts.
+    alphas = torch.full((30,), 0.1)
+    peaks = torch.zeros(30)
+    peaks[[0, 10, 20]] = 1.0
+
+    res_txt, timestamp = ts_prediction_lfr6_standard(alphas, peaks, ["a", "b"])
+
+    assert timestamp == [[0, 170], [170, 485]]
+    assert res_txt.startswith("a 0.000 ")
