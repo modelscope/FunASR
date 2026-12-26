@@ -11,6 +11,8 @@ For direct in-process inference, use the [Python SDK](python_api.md).
 
 Building a voice agent in Python? [Run Pipecat locally](#pipecat) without starting the HTTP server.
 
+[Use SenseVoice for Home Assistant Assist](home_assistant.md) with the Whisper app or a Linux CPU server.
+
 ## HTTP server
 
 **Terminal 1 · Install the HTTP server.** Start in an empty directory in a POSIX shell.
@@ -380,6 +382,8 @@ An empty language setting still inherits `HERMES_LOCAL_STT_LANGUAGE` if set.
 Local transcription only covers the audio step. Hermes may send the resulting text to its configured language model.
 
 ## Subtitle generation
+
+[Import a video in Buzz and export SRT or VTT](buzz.md) with the local CPU server. Leave **Word-level timings** off.
 
 This is a local `AutoModel` pipeline, not an HTTP or MCP client. From the prepared
 checkout, with local input files and a suitable inference environment:

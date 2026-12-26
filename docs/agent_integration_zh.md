@@ -10,6 +10,8 @@
 
 在 Python 里开发语音助手时，可以[直接用 Pipecat 做本地转写](#pipecat)，无需启动 HTTP 服务。
 
+[用 SenseVoice 给 Home Assistant Assist 做本地语音识别](home_assistant_zh.md)，可选 Whisper 应用或 Linux CPU 服务。
+
 ## HTTP 服务
 
 **终端 1 · 安装 HTTP 服务。** 在空目录中打开 POSIX shell。PyPI 包自带 `funasr-server`。
@@ -339,6 +341,8 @@ voice:
 这套配置只让语音转写在本机运行。Hermes 仍可能把转写文字发送给配置的语言模型。
 
 ## 字幕生成
+
+[用 Buzz 导入视频，导出 SRT 或 VTT](buzz_zh.md)。连接本机 CPU 服务后，关闭 **Word-level timings**。
 
 这是本地 `AutoModel` 流水线，不是 HTTP 或 MCP 客户端。
 在已准备好的仓库中，使用本地输入文件及适合的推理环境：

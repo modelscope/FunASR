@@ -112,6 +112,8 @@ def render_source(
 SEARCH_STARTS = {
     '/docs/quickstart.html': ['funasr'],
     '/docs/workflows.html': ['n8n', 'n8n form', 'n8n 转写', 'dify'],
+    '/docs/home-assistant.html': ['home assistant', 'wyoming', 'home assistant assist'],
+    '/docs/buzz.html': ['buzz', 'buzz subtitles', 'buzz 字幕'],
     '/docs/agent-integration.html': [
         'open webui', 'openwebui', 'chatbox', 'airi', 'hermes agent', 'pipecat', 'funasrsttservice',
     ],

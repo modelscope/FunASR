@@ -321,6 +321,8 @@ def test_search_starting_pages_have_examples_in_both_languages(output):
             for query in row['start_for']:
                 assert query and query == query.strip().lower() and query not in starts
                 starts[query] = row['url']
+        assert starts['home assistant'] == starts['wyoming'] == prefix + '/docs/home-assistant.html'
+        assert starts['buzz'] == starts['buzz 字幕'] == prefix + '/docs/buzz.html'
         assert starts['funasr'] == prefix + '/docs/quickstart.html'
         for client in ('open webui', 'openwebui', 'chatbox', 'airi', 'hermes agent', 'pipecat', 'funasrsttservice'):
             assert starts[client] == prefix + '/docs/agent-integration.html'
@@ -670,3 +672,20 @@ def test_jev_mixed_batch_links_the_fixture_to_the_cpu_example(output, language, 
     entry, = [row for row in search if row['url'] == route]
     assert 'mapped_score' in entry['text']
     assert {'jev batch', 'jev 批量推理', 'jev mapped_score', 'jev same_speaker'} <= set(entry['start_for'])
+
+
+@pytest.mark.parametrize(('prefix', 'mirror'), [('en/', ''), ('', 'zh/')])
+def test_local_speech_recipes_link_from_the_guides_and_mirror(output, tmp_path, prefix, mirror):
+    from export_docs import export_documentation
+
+    aliases = {'agent-integration': 'agent.html', 'home-assistant': 'home-assistant.html',
+               'buzz': 'buzz.html'}
+    export_documentation(output, tmp_path, aliases=aliases)
+    agent = BeautifulSoup((tmp_path / mirror / 'agent.html').read_text(), 'html.parser')
+    for slug, field in [('home-assistant', 'stt_library: funasr'), ('buzz', 'Word-level timings')]:
+        filename = slug + '.html'
+        assert agent.select_one(f'a[href="{filename}"]')
+        for name in ('agent-integration', 'community'):
+            page = BeautifulSoup((output / prefix / 'docs' / (name + '.html')).read_text(), 'html.parser')
+            assert page.select_one(f'a[href="/{prefix}docs/{filename}"]')
+        assert field in (tmp_path / mirror / filename).read_text()
