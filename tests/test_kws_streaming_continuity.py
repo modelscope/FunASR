@@ -2,6 +2,7 @@
 
 import tempfile
 import unittest
+from contextlib import ExitStack
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -204,7 +205,7 @@ class KwsStreamingContinuityTest(unittest.TestCase):
                 self.assertEqual(model.ctc.frames, [])
 
     def test_final_output_once_and_second_utterance_starts_clean(self):
-        with tempfile.TemporaryDirectory() as directory:
+        with tempfile.TemporaryDirectory() as directory, ExitStack() as writers:
             model, wrapper, _ = self.setup_model(detected=False)
             cache = {}
             for key in ("first", "second"):
@@ -227,6 +228,8 @@ class KwsStreamingContinuityTest(unittest.TestCase):
                     is_final=True,
                     output_dir=directory,
                 )
+                if key == "first":
+                    writers.callback(model.writer.close)
                 self.assertEqual(result, [{"key": key, "text": "rejected"}])
                 self.assertIsNone(cache["encoder"]["encoder_out"])
             self.assertEqual(

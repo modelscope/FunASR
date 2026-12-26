@@ -87,3 +87,35 @@ def test_no_new_frame_flushes_only_an_active_stream(samples):
     # The reset cache contains only initial padding, with no overlap to decode.
     empty = model.generate(input=torch.zeros(samples), cache=cache, is_final=True, key="new")
     assert empty == [{"key": "new", "text": ""}]
+
+
+@pytest.mark.parametrize("samples", [400, 800, 959, 960, 1280])
+def test_short_digital_silence_does_not_start_a_decoder(samples):
+    model = _auto_model()
+    cache = {}
+    result = model.generate(input=torch.zeros(samples), cache=cache, is_final=True, key="quiet")
+
+    assert result == [{"key": "quiet", "text": ""}]
+    assert not model.model.features
+    assert not cache["encoder_started"]
+
+
+@pytest.mark.parametrize("prefix", [200, 9600])
+def test_zero_tail_keeps_buffered_audio_and_active_speech(prefix):
+    model = _auto_model()
+    cache = {}
+    model.generate(input=torch.ones(prefix), cache=cache, is_final=False)
+    result = model.generate(input=torch.zeros(400), cache=cache, is_final=True)
+
+    assert result[0]["text"] == "final"
+    assert len(model.model.features) == (1 if prefix == 200 else 2)
+
+
+def test_quiet_nonzero_input_still_reaches_the_frontend():
+    model = _auto_model()
+    audio = torch.zeros(800)
+    audio[100] = 1 / 32768
+    result = model.generate(input=audio, cache={}, is_final=True)
+
+    assert result[0]["text"] == "final"
+    assert len(model.model.features) == 1
