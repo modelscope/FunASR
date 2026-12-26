@@ -12,7 +12,9 @@ main {max-width:1120px;margin:auto;padding:56px 32px}
 .eyebrow {font-size:12px;color:#087a5b;margin:0 0 12px}
 h1 {font-size:56px;line-height:1.1;font-weight:600;margin:0}
 .lead {font-size:22px;color:#52645b;margin:20px 0 32px}
-form {max-width:680px;margin-bottom:48px}
+form {max-width:680px}
+.guides {margin:16px 0 36px;row-gap:8px;color:#087a5b}
+.guides a {text-decoration:underline;text-underline-offset:4px}
 label {display:block;font-size:13px;margin-bottom:8px}
 .search {display:flex;border:1px solid #becdc5;border-radius:4px;overflow:hidden}
 input {min-width:0;flex:1;border:0;padding:14px;font:inherit;background:transparent}
@@ -30,4 +32,4 @@ h2 {font-size:22px;font-weight:600;margin:8px 0 16px}
 footer {border-top:1px solid #dce3df;font-size:13px;color:#52645b;flex-wrap:wrap}
 .skip {position:absolute;top:-100px;left:20px;padding:12px;background:white;z-index:10}
 .skip:focus {top:8px}
-@media(max-width:600px) {header,footer {padding:20px}header {align-items:flex-start;flex-wrap:wrap}nav {gap:16px}main {padding:36px 20px}h1 {font-size:42px}.lead {font-size:19px}.chapters {grid-template-columns:1fr;gap:32px}h2 {font-size:20px}button {padding:0 14px}}
+@media(max-width:600px) {header,footer {padding:20px}header {align-items:flex-start;flex-wrap:wrap}nav {gap:16px}.guides {flex-direction:column}main {padding:36px 20px}h1 {font-size:42px}.lead {font-size:19px}.chapters {grid-template-columns:1fr;gap:32px}h2 {font-size:20px}button {padding:0 14px}}
