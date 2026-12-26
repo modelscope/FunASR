@@ -405,13 +405,17 @@ def test_section_based_quickstarts_are_searchable(output):
     ('', 'zh/', '?lang=zh'),
 ])
 def test_browser_transcription_from_home_demos_and_get_started(output, product, pages, query):
-    url = 'https://huggingface.co/spaces/FunAudioLLM/SenseVoice-Web' + query
+    url = 'https://funaudiollm-sensevoice-web.static.hf.space/' + query
+    project = 'https://huggingface.co/spaces/FunAudioLLM/SenseVoice-Web' + query
     home = BeautifulSoup((output / product / 'index.html').read_text(), 'html.parser')
     models = BeautifulSoup((output / product / 'models.html').read_text(), 'html.parser')
     hub_path = SITE_ROOT.parents[1] / 'gh-pages-output' / pages / 'index.html'
     hub = BeautifulSoup(hub_path.read_text(), 'html.parser')
     assert home.select_one(f'.hero a[href="{url}"]')
-    assert hub.select_one(f'.chapters section:first-child a[href="{url}"]')
+    action = hub.select_one(f'.chapters section:first-child a[href="{url}"]')
+    assert action and '256 MB' in action.get_text()
+    assert hub.select_one(f'.reference a[href="{project}"]')
+    assert models.select_one(f'#try-online a[href="{project}"]')
     note = models.select_one(f'#try-online p:has(a[href="{url}"])')
     assert note is not None
     assert ('stays on your device' if product else '不会上传') in note.get_text()
