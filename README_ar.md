@@ -170,7 +170,7 @@ results = model.generate(["audio1.wav", "audio2.wav"], language="auto")
 >
 > **الاستخدام مع وكلاء الذكاء الاصطناعي:** [MCP Server](examples/mcp_server/) لـ Claude/Cursor · [OpenAI API](examples/openai_api/) لـ LangChain/Dify/AutoGen
 >
-> **الاستخدام مع وكلاء الصوت:** [إضافة OpenClaw للزمن الحقيقي](integrations/openclaw/#compatibility) (تجريبية؛ تتطلب رقعة لم تُدمج بعد في SDK الأصلي (upstream)) · [تحويل الكلام إلى كلام من Hugging Face مع SenseVoice](./docs/community_projects.md#speech-to-speech) (مدمج في نسخة المصدر؛ وغير موجود في v1.0.0)
+> **الاستخدام مع وكلاء الصوت:** [رسائل OpenClaw الصوتية](./docs/agent_integration.md#openclaw) · [إضافة OpenClaw للزمن الحقيقي](integrations/openclaw/#compatibility) (تجريبية؛ تتطلب رقعة لم تُدمج بعد في SDK الأصلي (upstream)) · [تحويل الكلام إلى كلام من Hugging Face مع SenseVoice](./docs/community_projects.md#speech-to-speech) (مدمج في نسخة المصدر؛ وغير موجود في v1.0.0)
 
 ### لماذا FunASR؟
 

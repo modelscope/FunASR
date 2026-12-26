@@ -197,6 +197,74 @@ See the [MCP source and container setup](../examples/mcp_server/README.md) for
 client configuration and filesystem mounts. Control which files the assistant
 and server can access; a local tool is not a filesystem authorization boundary.
 
+## OpenClaw
+
+Transcribe **recorded voice notes** on the Gateway host. This uses OpenClaw's
+[built-in audio handling](https://github.com/openclaw/openclaw/blob/v2026.12.21/docs/nodes/audio.md).
+No plugin or speech API key is needed. [Live calls](../integrations/openclaw/README.md#compatibility) are experimental.
+
+**Try a short recording first.** On the Gateway host, [install FunASR](#http-server)
+and [FFmpeg](https://ffmpeg.org/download.html). For occasional notes, skip the server.
+Run the command as the Gateway user to download the models and check the transcript.
+
+```bash
+funasr "voice note.ogg" -m sensevoice --device cpu -f text
+```
+
+Merge the following into the active OpenClaw config. Keep other media entries.
+Put this entry first among those with the audio capability. If the service cannot
+find `funasr`, set `command` to the absolute executable path in your environment.
+
+```json
+{
+  "tools": {
+    "media": {
+      "audio": { "enabled": true },
+      "models": [
+        {
+          "type": "cli",
+          "command": "funasr",
+          "args": ["{{AttachmentPath}}", "-m", "sensevoice", "--device", "cpu", "-f", "text"],
+          "timeoutSeconds": 240,
+          "capabilities": ["audio"]
+        }
+      ]
+    }
+  }
+}
+```
+
+Run `openclaw config validate`, reload the Gateway and send a short note in a
+private chat. Ask it to repeat the words. Keep `{{AttachmentPath}}` as one
+argument. If another transcriber runs, check **`tools.media.models`** and
+**`capabilities`**. Nesting the list under `audio` triggered auto-detection in our test.
+
+**For frequent notes**, keep the [CPU server](#http-server) running on the same
+host and in the same network namespace as the Gateway. Replace the single
+`funasr` object inside `models` with this one. It uses curl to request plain text
+and reuses the loaded model. Keep the server on loopback.
+
+```json
+{
+  "type": "cli",
+  "command": "curl",
+  "args": [
+    "-q", "-fsS", "--noproxy", "127.0.0.1",
+    "-F", "file=@\"{{AttachmentPath}}\"",
+    "-F", "model=sensevoice", "-F", "response_format=text",
+    "http://127.0.0.1:8000/v1/audio/transcriptions"
+  ],
+  "timeoutSeconds": 240,
+  "capabilities": ["audio"]
+}
+```
+
+**Scope.** Both configurations passed validation with OpenClaw 2026.12.21.
+Its media runtime transcribed a Mandarin Ogg/Opus file and an English WAV on
+Linux CPU. We tested local files without connecting a messaging account.
+Other configured providers may receive audio on fallback. Transcripts can go
+to the agent's language model.
+
 ## Pipecat
 
 Use [Pipecat](https://docs.pipecat.ai/api-reference/server/services/stt/funasr) to transcribe a complete utterance with
