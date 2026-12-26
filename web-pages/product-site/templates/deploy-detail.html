@@ -193,6 +193,7 @@
   <p>{{ '在 JSON 中查找' if zh else 'In the JSON output, look for' }} <code>answers.instrument_family.choice</code>{{ '，这段录音的结果应为' if zh else '. For this clip the expected label is' }} <strong lang="en">bass</strong>{{ '。这是单条样例检查，不能用来估计准确率。' if zh else '. This checks one clip and does not measure accuracy.' }}</p>
   <div class="detail-actions">
     <a class="text-link" href="{{ guide }}#{{ '接到应用里' if zh else 'application-contract' }}">{{ '接入 FunASR AutoModel' if zh else 'Integrate with FunASR AutoModel' }} &rarr;</a>
+    <a class="text-link" href="{{ guide }}#jev-http">{{ '用上游 vLLM 部署 HTTP 服务' if zh else 'Serve complete clips with upstream vLLM' }} &rarr;</a>
     <a class="text-link" href="{{ guide }}#jev-live">{{ '单卡运行 Tiny，每 160 毫秒判断一次' if zh else 'Stream Tiny on one GPU in 160 ms steps' }} &rarr;</a>
     <a class="text-link" href="{{ '/docs/qwen-audio-jev-finetuning.html' if zh else '/en/docs/qwen-audio-jev-finetuning.html' }}">{{ '用自己的录音微调' if zh else 'Fine-tune on your audio' }} &rarr;</a>
   </div>
