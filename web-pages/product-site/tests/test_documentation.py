@@ -424,6 +424,9 @@ def test_github_pages_hubs_have_task_navigation_and_search_handoff():
     for relative, destination in (('index.html', '/en/docs/'), ('zh/index.html', '/docs/')):
         soup = BeautifulSoup((root / 'gh-pages-output' / relative).read_text(), 'html.parser')
         assert len(soup.select('.chapters section')) == 4
+        for href in ('agent.html#openclaw', 'buzz.html', 'home-assistant.html'):
+            assert soup.select_one(f'main nav a[href="{href}"]')
+        assert soup.select_one('.reference a[href="agent.html"]')
         assert soup.select_one('form[role="search"]')['action'] == 'https://www.funasr.com' + destination
         assert soup.select_one('a[href$="moss-transcribe-diarize.html"]')
         assert soup.select_one('a[href$="api.html"]')
