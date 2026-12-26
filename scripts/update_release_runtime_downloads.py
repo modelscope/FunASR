@@ -24,6 +24,7 @@ EXPECTED_RUNTIME_ASSET_NAMES = {
     "funasr-llamacpp-linux-x64-vulkan.tar.gz",
     "funasr-llamacpp-linux-x64.tar.gz",
     "funasr-llamacpp-macos-arm64.tar.gz",
+    "funasr-llamacpp-windows-arm64.zip",
     "funasr-llamacpp-windows-x64-avx2.zip",
     "funasr-llamacpp-windows-x64-cuda-blackwell.zip",
     "funasr-llamacpp-windows-x64-cuda.zip",
@@ -57,6 +58,8 @@ def platform_label(asset_name: str) -> str:
         return "Linux x64 portable"
     if "macos-arm64" in asset_name:
         return "macOS arm64"
+    if "windows-arm64" in asset_name:
+        return "Windows arm64"
     if "windows-x64-vulkan" in asset_name:
         return "Windows x64 Vulkan"
     if "windows-x64-cuda-blackwell" in asset_name:
@@ -134,9 +137,13 @@ def runtime_assets(release: dict[str, Any]) -> list[dict[str, Any]]:
         asset for asset in assets if asset["name"].startswith("funasr-llamacpp-")
     ]
     actual_names = {asset["name"] for asset in selected}
-    if actual_names != EXPECTED_RUNTIME_ASSET_NAMES:
-        missing = sorted(EXPECTED_RUNTIME_ASSET_NAMES - actual_names)
-        unexpected = sorted(actual_names - EXPECTED_RUNTIME_ASSET_NAMES)
+    expected = EXPECTED_RUNTIME_ASSET_NAMES
+    # The current Python release still points to this immutable, ten-asset tag.
+    if release["tagName"] == "runtime-llamacpp-v0.2.6":
+        expected = expected - {"funasr-llamacpp-windows-arm64.zip"}
+    if actual_names != expected:
+        missing = sorted(expected - actual_names)
+        unexpected = sorted(actual_names - expected)
         raise RuntimeError(
             f"{release['tagName']} does not contain the exact runtime asset matrix; "
             f"missing={missing}, unexpected={unexpected}"

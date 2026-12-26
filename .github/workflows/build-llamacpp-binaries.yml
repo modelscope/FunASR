@@ -173,6 +173,12 @@ jobs:
               -DGGML_FMA=OFF
               -DGGML_F16C=OFF
               -DGGML_BMI2=OFF
+          - os: windows-11-arm
+            name: windows-arm64
+            cmake_flags: >-
+              -DGGML_NATIVE=OFF
+              -DGGML_OPENMP=OFF
+              -T ClangCL
     runs-on: ${{ matrix.os }}
     timeout-minutes: ${{ matrix.timeout_minutes || 30 }}
     defaults:
