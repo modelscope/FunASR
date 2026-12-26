@@ -37,7 +37,7 @@
 
 ## 1. 安装与环境
 
-使用 Jev 或 Jev-Tiny 时，请按 [Jev 环境与批量推理示例](../examples/qwen_audio_jev/README_zh.md#jev-vllm)安装音频判断所需的 FunASR worker 插件和 Jev SDK。下文的安装命令用于 Nano 语音转写示例。
+处理完整录音可以[用上游 vLLM 部署 Jev HTTP 服务](../examples/qwen_audio_jev/README_zh.md#jev-http)。使用 Python 批处理或 Tiny 流式判断时，请按 [Jev 环境与批量推理示例](../examples/qwen_audio_jev/README_zh.md#jev-vllm) 安装 FunASR worker 插件和 Jev SDK。下文的安装命令用于 Nano 语音转写示例。
 
 本指南的 SDK、离线与 WebSocket 服务使用 **FunASR 拆分引擎**；不要把它的环境与下文原生 `vllm serve` 的验证环境混用。先选定 vLLM 版本和对应的 GPU wheel，再在独立虚拟环境中安装。`nvidia-smi` 的 CUDA 数字是驱动支持的上限，不是已安装的 CUDA runtime，也不能仅凭“12.x / 13.x”判断 wheel 是否兼容。
 

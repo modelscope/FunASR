@@ -34,7 +34,7 @@
 
 ## 1. Installation & Environment
 
-For Jev and Jev-Tiny, use the [Jev environment and batch example](../examples/qwen_audio_jev/README.md#jev-vllm). It installs the FunASR worker plugin and Jev SDK for audio decisions. The setup below runs the Nano transcription examples.
+For Jev and Jev-Tiny, [serve complete recordings over HTTP with upstream vLLM](../examples/qwen_audio_jev/README.md#jev-http) or follow the [Jev environment and batch example](../examples/qwen_audio_jev/README.md#jev-vllm) for Python batches and Tiny streaming with the FunASR worker plugin and Jev SDK. The setup below runs the Nano transcription examples.
 
 The SDK, offline service, and WebSocket service in this guide use the **FunASR split engine**. Keep its environment separate from the native `vllm serve` validation described below. Choose a vLLM release and GPU wheel before installing into a dedicated virtual environment. The CUDA number in `nvidia-smi` is the driver's supported upper bound, not the installed CUDA runtime; a broad label such as "12.x" or "13.x" is not sufficient to establish wheel compatibility.
 
