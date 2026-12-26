@@ -1,5 +1,6 @@
 from types import SimpleNamespace
 
+import pytest
 import torch
 
 from funasr.models.fun_asr_nano import model as nano_model
@@ -13,14 +14,17 @@ class _FakeLLM:
     def to(self, _dtype):
         return self
 
-    def generate(self, **_kwargs):
+    def generate(self, **kwargs):
         self.calls += 1
-        return torch.tensor([[10 + self.calls]], dtype=torch.long)
+        return torch.full((len(kwargs["inputs_embeds"]), 1), 10 + self.calls)
 
 
 class _FakeTokenizer:
+    def encode(self, text):
+        return [1]
+
     def batch_decode(self, generated_ids, **_kwargs):
-        return [f"text-{int(generated_ids[0, -1])}"]
+        return [f"text-{int(row[-1])}" for row in generated_ids]
 
 
 class _FakeCTCDecoder:
@@ -102,3 +106,57 @@ def test_ctc_decoder_multi_segment_input_uses_single_segment_fallback(monkeypatc
     assert [result["text"] for result in results] == ["text-11", "text-12"]
     assert all("timestamps" in result for result in results)
     assert meta["batch_data_time"] == 2.0
+
+
+@pytest.mark.parametrize("ctc", [True, False])
+def test_hotwords_do_not_fill_a_silent_channel_or_drop_quiet_audio(monkeypatch, ctc):
+    instance = object.__new__(nano_model.FunASRNano)
+    torch.nn.Module.__init__(instance)
+    instance.ctc_decoder = _FakeCTCDecoder() if ctc else None
+    instance.ctc = _FakeCTC()
+    instance.ctc_tokenizer = _FakeCTCTokenizer()
+    instance.blank_id = 0
+    instance.llm = _FakeLLM()
+    instance.llm.model = SimpleNamespace(get_input_embeddings=lambda: torch.nn.Embedding(2, 4))
+    instance.use_low_frame_rate = False
+    instance.encode = instance.audio_adaptor = lambda speech, lengths: (speech, lengths)
+    monkeypatch.setattr(
+        nano_model, "extract_fbank", lambda *a, **kw: (torch.zeros(1, 2, 4), torch.tensor([2]))
+    )
+    monkeypatch.setattr(
+        nano_model,
+        "forced_align",
+        lambda *a: [{"token": 1, "start_time": 0.0, "end_time": 1.0}],
+    )
+    options = dict(
+        tokenizer=_FakeTokenizer(),
+        frontend=SimpleNamespace(fs=16000, frame_shift=10, lfr_n=6),
+        device="cpu",
+        hotwords=["滨海新区"],
+    )
+    zero = torch.zeros(16000)
+    quiet = zero.clone()
+    quiet[-1] = 1e-9
+    keys = ["silent-left", "quiet", "silent-right"]
+    rows, _ = instance.inference([zero, quiet, zero], key=keys, **options)
+    assert [row["key"] for row in rows] == keys
+    assert [row["text"] for row in rows] == ["", "text-11", ""]
+    for row in (rows[0], rows[2]):
+        assert row["text_tn"] == ""
+        if ctc:
+            assert row["ctc_text"] == ""
+            assert row["timestamps"] == row["ctc_timestamps"] == []
+        else:
+            assert "timestamps" not in row
+    if ctc:
+        assert rows[1]["timestamps"] and rows[1]["ctc_timestamps"]
+    rows, _ = instance.inference([zero, zero], key=["a", "b"], **options)
+    assert [row["text"] for row in rows] == ["", ""]
+    assert instance.llm.calls == 1
+
+    rows, _ = instance.inference([zero], key=["continuation"], prev_text="prefix ", **options)
+    assert rows[0]["text"] == "prefix text-12"
+
+    monkeypatch.setattr(nano_model, "load_audio_text_image_video", lambda *a, **kw: [quiet])
+    rows, _ = instance.inference(["sample.wav"], key=["list"], **options)
+    assert rows[0]["text"] == "text-13"
