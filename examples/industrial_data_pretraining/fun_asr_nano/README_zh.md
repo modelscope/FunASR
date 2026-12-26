@@ -52,13 +52,12 @@ Fun-ASR 是通义实验室推出的端到端语音识别大模型，是基于数
 
 # 环境安装 🐍
 
-```shell
-git clone https://github.com/QwenAudio/Fun-ASR.git
-cd Fun-ASR
-pip install -r requirements.txt
-```
+以下推理示例使用 FunASR 内置的 Nano 模型。
 
-`finetune.sh` 会设置 `llm_conf.sdpa_backends`，该选项依赖 `torch.nn.attention`，因此使用它进行微调需要 PyTorch 2.3 或更高版本。
+```shell
+python -m pip install torch torchaudio
+python -m pip install -U funasr
+```
 
 <a name="用法教程"></a>
 
@@ -87,10 +86,8 @@ def main():
     model_dir = "FunAudioLLM/Fun-ASR-Nano-2512"
     model = AutoModel(
         model=model_dir,
-        trust_remote_code=True,
-        remote_code="./model.py",
-        device="cuda:0",
-        hub="ms"
+        device="cpu",
+        hub="ms",
     )
 
     wav_path = f"{model.model_path}/example/zh.mp3"
@@ -112,34 +109,44 @@ def main():
 
     model = AutoModel(
         model=model_dir,
-        trust_remote_code=True,
         vad_model="fsmn-vad",
         vad_kwargs={"max_single_segment_time": 30000},
-        remote_code="./model.py",
-        device="cuda:0",
+        device="cpu",
     )
-    res = model.generate(input=[wav_path], cache={}, batch_size=1)
-    text = res[0]["text"]
-    print(text)
+    result = model.generate(
+        input=[wav_path],
+        cache={},
+        batch_size=1,
+        hotwords=["开放时间"],
+        merge_vad=False,
+        sentence_timestamp="vad",
+    )[0]
+    print(result["text"])
+    for segment in result.get("sentence_info", []):
+        print(f"{segment['start']}–{segment['end']} ms  {segment['text']}")
 
 
 if __name__ == "__main__":
     main()
 ```
 
+示例热词“开放时间”取自这段样音。转写自己的录音时，可以替换热词或省略 `hotwords`。
+
+如果开启 `merge_vad=True` 后漏掉停顿后的语音，可用 `merge_vad=False` 逐段识别。`sentence_timestamp="vad"` 会在 `sentence_info` 中返回各片段的起止时间（毫秒）。如果 VAD 只检测到一个片段，关闭合并不会进一步切分。
+
 ### 直接推理
 
 ```python
-from model import FunASRNano
+from funasr import AutoModel
 
 
 def main():
     model_dir = "FunAudioLLM/Fun-ASR-Nano-2512"
-    m, kwargs = FunASRNano.from_pretrained(model=model_dir, device="cuda:0")
+    m, kwargs = AutoModel.build_model(model=model_dir, device="cpu")
     m.eval()
 
     wav_path = f"{kwargs['model_path']}/example/zh.mp3"
-    res = m.inference(data_in=[wav_path], **kwargs)
+    res = m.inference(data_in=[wav_path], hotwords=["开放时间"], **kwargs)
     text = res[0][0]["text"]
     print(text)
 
@@ -151,13 +158,19 @@ if __name__ == "__main__":
 <details><summary> 参数说明（点击展开）</summary>
 
 - `model_dir`：模型名称，或本地磁盘中的模型路径。
-- `trust_remote_code`：是否信任远程代码，用于加载自定义模型实现。
-- `remote_code`：指定模型具体代码的位置（例如，当前目录下的 `model.py`），支持绝对路径与相对路径。
 - `device`：指定使用的设备，如 "cuda:0" 或 "cpu"。
 
 </details>
 
 # 微调
+
+```shell
+git clone https://github.com/QwenAudio/Fun-ASR.git
+cd Fun-ASR
+pip install -r requirements.txt
+```
+
+`finetune.sh` 会设置 `llm_conf.sdpa_backends`，该选项依赖 `torch.nn.attention`，因此使用它进行微调需要 PyTorch 2.3 或更高版本。
 
 详情请参考 [docs/finetune_zh.md](docs/finetune_zh.md)
 
