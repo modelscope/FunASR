@@ -28,7 +28,7 @@ describe("package contract", () => {
   it("declares the provider ownership and host API floor", () => {
     expect(manifest.id).toBe("funasr");
     expect(manifest.contracts?.realtimeTranscriptionProviders).toEqual(["funasr"]);
-    expect(packageJson.openclaw?.compat?.pluginApi).toBe(">=2026.7.2");
-    expect(packageJson.openclaw?.build?.openclawVersion).toBe("2026.7.2");
+    expect(packageJson.openclaw?.compat?.pluginApi).toBe(">=2026.12.21");
+    expect(packageJson.openclaw?.build?.openclawVersion).toBe("2026.12.21");
   });
 });

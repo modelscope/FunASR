@@ -1,11 +1,10 @@
 // FunASR provider adapts OpenClaw telephony audio to the official WebSocket API.
+import { createFunAsrSocket, type FunAsrTransport } from "./funasr-socket.js";
 import {
-  createRealtimeTranscriptionWebSocketSession,
   type RealtimeTranscriptionProviderConfig,
   type RealtimeTranscriptionProviderPlugin,
   type RealtimeTranscriptionSession,
   type RealtimeTranscriptionSessionCreateRequest,
-  type RealtimeTranscriptionWebSocketTransport,
 } from "openclaw/plugin-sdk/realtime-transcription";
 import { mulawToPcm, resamplePcm } from "openclaw/plugin-sdk/realtime-voice";
 import { normalizeResolvedSecretInputString } from "openclaw/plugin-sdk/secret-input";
@@ -45,11 +44,6 @@ const FUNASR_INPUT_SAMPLE_RATE = 8_000;
 const FUNASR_OUTPUT_SAMPLE_RATE = 16_000;
 const FUNASR_PCM_FRAME_BYTES = 1_920;
 const FUNASR_DEFAULT_MODE: FunAsrMode = "2pass";
-const FUNASR_CONNECT_TIMEOUT_MS = 10_000;
-const FUNASR_CLOSE_TIMEOUT_MS = 5_000;
-const FUNASR_MAX_RECONNECT_ATTEMPTS = 3;
-const FUNASR_RECONNECT_DELAY_MS = 1_000;
-const FUNASR_MAX_QUEUED_BYTES = 2 * 1024 * 1024;
 const FUNASR_MAX_RETAINED_TRANSCRIPT_BYTES = 256 * 1024;
 
 function readNestedFunAsrConfig(rawConfig: RealtimeTranscriptionProviderConfig) {
@@ -131,14 +125,12 @@ function createFunAsrRealtimeTranscriptionSession(
   config: FunAsrRealtimeTranscriptionSessionConfig,
 ): RealtimeTranscriptionSession {
   let currentPartial = "";
-  let finalizeRequested = false;
-  let openedOnce = false;
   let pendingPcm = Buffer.alloc(0);
   let speechStarted = false;
 
   const queuePcm = (
     pcm: Buffer,
-    transport: RealtimeTranscriptionWebSocketTransport,
+    transport: FunAsrTransport,
   ) => {
     const combined = pendingPcm.length > 0 ? Buffer.concat([pendingPcm, pcm]) : pcm;
     let offset = 0;
@@ -149,7 +141,7 @@ function createFunAsrRealtimeTranscriptionSession(
     pendingPcm = Buffer.from(combined.subarray(offset));
   };
 
-  const flushPendingPcm = (transport: RealtimeTranscriptionWebSocketTransport) => {
+  const flushPendingPcm = (transport: FunAsrTransport) => {
     if (pendingPcm.length > 0) {
       transport.sendBinary(pendingPcm);
       pendingPcm = Buffer.alloc(0);
@@ -168,7 +160,7 @@ function createFunAsrRealtimeTranscriptionSession(
     }
   };
 
-  const failRetainedTranscript = (transport: RealtimeTranscriptionWebSocketTransport) => {
+  const failRetainedTranscript = (transport: FunAsrTransport) => {
     clearTurn();
     config.onError?.(
       new Error(
@@ -180,7 +172,7 @@ function createFunAsrRealtimeTranscriptionSession(
 
   const appendPartial = (
     text: string,
-    transport: RealtimeTranscriptionWebSocketTransport,
+    transport: FunAsrTransport,
   ): string | undefined => {
     const next = currentPartial + text;
     if (Buffer.byteLength(next, "utf8") > FUNASR_MAX_RETAINED_TRANSCRIPT_BYTES) {
@@ -193,7 +185,7 @@ function createFunAsrRealtimeTranscriptionSession(
 
   const emitFinal = (
     text: string,
-    transport: RealtimeTranscriptionWebSocketTransport,
+    transport: FunAsrTransport,
   ) => {
     const normalized = text.trim();
     if (Buffer.byteLength(normalized, "utf8") > FUNASR_MAX_RETAINED_TRANSCRIPT_BYTES) {
@@ -204,20 +196,20 @@ function createFunAsrRealtimeTranscriptionSession(
     if (normalized) {
       config.onTranscript?.(normalized);
     }
-    if (finalizeRequested) {
-      transport.closeNow();
-    }
   };
 
   const handleEvent = (
     event: FunAsrRealtimeTranscriptionEvent,
-    transport: RealtimeTranscriptionWebSocketTransport,
+    transport: FunAsrTransport,
   ) => {
     if (event.is_end) {
       if (event.is_final === false || event.error !== undefined) {
         config.onError?.(
           new Error(`FunASR server failed to finalize input: ${readErrorDetail(event.error)}`),
         );
+      } else if (config.mode === "online" && currentPartial) {
+        // Online decoding can end with a bare acknowledgement after the last delta.
+        emitFinal(currentPartial, transport);
       }
       transport.closeNow();
       return;
@@ -255,31 +247,18 @@ function createFunAsrRealtimeTranscriptionSession(
     }
   };
 
-  return createRealtimeTranscriptionWebSocketSession<FunAsrRealtimeTranscriptionEvent>({
-    providerId: "funasr",
+  return createFunAsrSocket<FunAsrRealtimeTranscriptionEvent>({
     callbacks: config,
     url: config.baseUrl,
-    protocols: ["binary"],
-    headers: config.apiKey ? { Authorization: `Bearer ${config.apiKey}` } : undefined,
-    readyOnOpen: true,
-    connectTimeoutMs: FUNASR_CONNECT_TIMEOUT_MS,
-    closeTimeoutMs: FUNASR_CLOSE_TIMEOUT_MS,
-    maxReconnectAttempts: FUNASR_MAX_RECONNECT_ATTEMPTS,
-    reconnectDelayMs: FUNASR_RECONNECT_DELAY_MS,
-    maxQueuedBytes: FUNASR_MAX_QUEUED_BYTES,
-    connectTimeoutMessage: "FunASR realtime transcription connection timeout",
-    connectClosedBeforeReadyMessage:
-      "FunASR realtime transcription connection closed before ready",
-    reconnectLimitMessage: "FunASR realtime transcription reconnect limit reached",
-    onOpen: (transport) => {
-      if (openedOnce && currentPartial.trim()) {
+    apiKey: config.apiKey,
+    onOpen: (transport, reconnecting) => {
+      if (reconnecting && currentPartial.trim()) {
         config.onError?.(
           new Error("FunASR connection interrupted; the current partial transcript was discarded"),
         );
       }
-      openedOnce = true;
-      finalizeRequested = false;
-      pendingPcm = Buffer.alloc(0);
+      // No bytes in this short tail have been placed on the wire yet.
+      if (!reconnecting) pendingPcm = Buffer.alloc(0);
       clearTurn();
       transport.sendJson({
         mode: config.mode,
@@ -303,10 +282,6 @@ function createFunAsrRealtimeTranscriptionSession(
       );
     },
     onClose: (transport) => {
-      if (finalizeRequested) {
-        return;
-      }
-      finalizeRequested = true;
       flushPendingPcm(transport);
       transport.sendJson({ is_speaking: false, is_end: true });
     },
