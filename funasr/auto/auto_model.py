@@ -821,12 +821,17 @@ class AutoModel:
         if init_param is not None:
             if os.path.exists(init_param):
                 logging.info(f"Loading pretrained params from {init_param}")
+                # The original 8 kHz FSMN VAD checkpoint stores bare encoder keys.
+                # Preserve explicit mappings and the normal prefixed checkpoint path.
+                default_scope = []
+                if kwargs["model"] == "FsmnVADStreaming" and model_conf.get("sample_rate") == 8000:
+                    default_scope = ["None", "encoder."]
                 load_pretrained_model(
                     model=model,
                     path=init_param,
                     ignore_init_mismatch=kwargs.get("ignore_init_mismatch", True),
                     oss_bucket=kwargs.get("oss_bucket", None),
-                    scope_map=kwargs.get("scope_map", []),
+                    scope_map=kwargs.get("scope_map", default_scope),
                     excludes=kwargs.get("excludes", None),
                 )
             else:
