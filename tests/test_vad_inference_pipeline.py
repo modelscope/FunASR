@@ -8,6 +8,8 @@ logger = get_logger()
 
 
 class TestFSMNInferencePipelines(unittest.TestCase):
+    """Reference boundaries use each checkpoint's fixed silence thresholds."""
+
     def test_funasr_path(self):
         import funasr
         import os
@@ -20,10 +22,12 @@ class TestFSMNInferencePipelines(unittest.TestCase):
             model="damo/speech_fsmn_vad_zh-cn-8k-common",
         )
         rec_result = inference_pipeline(
-            audio_in="https://isv-data.oss-cn-hangzhou.aliyuncs.com/ics/MaaS/ASR/test_audio/vad_example_8k.wav"
+            input="https://isv-data.oss-cn-hangzhou.aliyuncs.com/ics/MaaS/ASR/test_audio/vad_example_8k.wav",
+            dynamic_silence=False,
         )
         logger.info("vad inference result: {0}".format(rec_result))
-        assert rec_result["text"] == [
+        assert len(rec_result) == 1
+        assert rec_result[0]["value"] == [
             [0, 1960],
             [2870, 6730],
             [7960, 10180],
@@ -62,10 +66,12 @@ class TestFSMNInferencePipelines(unittest.TestCase):
             model="damo/speech_fsmn_vad_zh-cn-16k-common-pytorch",
         )
         rec_result = inference_pipeline(
-            audio_in="https://isv-data.oss-cn-hangzhou.aliyuncs.com/ics/MaaS/ASR/test_audio/vad_example.wav"
+            input="https://isv-data.oss-cn-hangzhou.aliyuncs.com/ics/MaaS/ASR/test_audio/vad_example.wav",
+            dynamic_silence=False,
         )
         logger.info("vad inference result: {0}".format(rec_result))
-        assert rec_result["text"] == [
+        assert len(rec_result) == 1
+        assert rec_result[0]["value"] == [
             [70, 2340],
             [2620, 6200],
             [6480, 23670],
