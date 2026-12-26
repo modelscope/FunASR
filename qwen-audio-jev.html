@@ -297,6 +297,12 @@ above. To run the Choice example with the same engine from the official CLI, use
 </code></pre>
 <p><a id="jev-live"></a></p>
 <h3 id="receive-live-jev-tiny-waveform-packets">Receive live Jev-Tiny waveform packets</h3>
+<p><strong>When should a voice assistant reply?</strong> The example below checks for speech every 160 ms.
+A speaker can pause mid-sentence. <a href="https://qwenaudio.github.io/qwen-audio-jev/turn-completion/?lang=en">Listen to two clips with 512 ms of silence added to each</a>
+and decide who has finished speaking.</p>
+<p>In the <a href="https://funaudiollm-qwen-audio-jev.hf.space/?demo=turn-completion">Jev-Tiny demo on Hugging Face</a>, choosing a file or recording uploads
+your audio (0.1–30 seconds). Select <strong>Check turn</strong> to see the probability that the speaker
+has finished by the end of the clip. For private audio, <a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/examples/tasks/turn_completion/README.md#try-your-own-wav-on-cpu">run the check locally on CPU</a>.</p>
 <p>Use the default vLLM installation above. For a source checkout with live audio support, run <code>python -m pip install -e /path/to/FunASR</code> and <code>python -m pip check</code>.
 Pass an iterable that supplies mono float waveforms at 16 kHz as audio arrives.</p>
 <pre id="code-8"><code class="language-python">import os
