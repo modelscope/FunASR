@@ -126,6 +126,66 @@ python -m pip install -e ./
 
 ## Inference with runtime
 
+### AMD GPUs on Linux (experimental)
+
+The Python wrappers that use `OrtInferSession` accept `device_id="hip:0"`.
+The default `-1` still selects CPU and numeric GPU IDs still request CUDA.
+Only the HIP path loads a native plugin. Use a trusted library.
+
+For the FP32 check below, use Linux x86-64, Python 3.12, ROCm 10.2.0 and
+[ROCm hip-ep built from source](https://github.com/ROCm/hip-ep/blob/26601bbe6274506e81887f3ee7eed9c803903473/docs/quick_start_linux.md)
+at `26601bbe`. The plugin, its GPU kernel library for your architecture and
+hipBLASLt must be loadable in the same environment. The process needs
+access to `/dev/kfd` and the selected GPU's render node. The example uses
+a Radeon PRO W7900D and a local export. It needs no server or network
+connection at inference time.
+
+Run from the repository root. Set the absolute library path and select
+exactly one visible GPU before starting Python. The selected GPU is
+device 0 inside the process.
+
+```bash
+python -m pip install ./runtime/python/onnxruntime 'onnxruntime==1.31.0' 'setuptools<81'
+export FUNASR_HIP_EP=/opt/hip-ep/lib/libhipgpu.so
+export HIP_VISIBLE_DEVICES=0
+```
+
+Supply a local FP32 SenseVoiceSmall directory containing `model.onnx`,
+`config.yaml`, `am.mvn` and `chn_jpn_yue_eng_ko_spectok.bpe.model`, and two
+different mono 16 kHz WAV files. This prints one tagged string per input
+in order and checks the same batches on CPU.
+
+```bash
+python - /path/to/export short.wav long.wav <<'PY'
+import sys
+from pathlib import Path
+from funasr_onnx import SenseVoiceSmall
+
+directory, short, long = sys.argv[1:]
+assert (Path(directory) / "model.onnx").is_file()
+options = dict(batch_size=2, quantize=False, intra_op_num_threads=2)
+cpu = SenseVoiceSmall(directory, device_id="-1", **options)
+hip = SenseVoiceSmall(directory, device_id="hip:0", **options)
+for paths in ([short], [long], [short, long], [long, short]):
+    result = hip(paths, language="auto", textnorm="withitn")
+    print(result)
+    assert len(result) == len(paths)
+    assert result == cpu(paths, language="auto", textnorm="withitn")
+PY
+```
+
+HIP requires the entire ONNX graph to be assigned to
+`AMDGPUExecutionProvider`. Setup or execution errors propagate to the
+caller. Audio features and decoding still run on the host. One inference
+call may run at a time per HIP session. Session creation can take over a
+minute for SenseVoiceSmall.
+
+Coverage depends on the export and plugin build. The checks cover FP32
+SenseVoiceSmall and streaming FSMN-VAD. Dynamic batches can give incorrect
+results with hip-ep v0.5.5. Offline Paraformer and dynamic INT8 SenseVoiceSmall
+failed on the tested source build. Graph assignment alone does not establish
+transcript accuracy. Compare the outputs with CPU on your own recordings.
+
 ### Speech Recognition
 
 #### Paraformer
