@@ -9,6 +9,7 @@ on:
       - "funasr/models/sanm_kws_streaming/**"
       - "funasr/frontends/wav_frontend.py"
       - "funasr/models/fsmn_vad_streaming/model.py"
+      - "funasr/models/paraformer_streaming/model.py"
       - "funasr/auto/auto_model.py"
       - "funasr/models/paraformer/cif_predictor.py"
       - "funasr/models/bicif_paraformer/cif_predictor.py"
@@ -22,6 +23,7 @@ on:
       - "tests/test_kws_streaming_continuity.py"
       - "tests/test_kws_utils.py"
       - "tests/test_wav_frontend_no_lfr.py"
+      - "tests/test_paraformer_streaming_empty_final_chunk.py"
       - "tests/test_fsmn_vad_streaming_buffers.py"
       - "tests/test_dynamic_streaming_vad.py"
       - "tests/test_fsmn_vad_dynamic_silence.py"
@@ -35,6 +37,7 @@ on:
       - "funasr/models/sanm_kws_streaming/**"
       - "funasr/frontends/wav_frontend.py"
       - "funasr/models/fsmn_vad_streaming/model.py"
+      - "funasr/models/paraformer_streaming/model.py"
       - "funasr/auto/auto_model.py"
       - "funasr/models/paraformer/cif_predictor.py"
       - "funasr/models/bicif_paraformer/cif_predictor.py"
@@ -48,6 +51,7 @@ on:
       - "tests/test_kws_streaming_continuity.py"
       - "tests/test_kws_utils.py"
       - "tests/test_wav_frontend_no_lfr.py"
+      - "tests/test_paraformer_streaming_empty_final_chunk.py"
       - "tests/test_fsmn_vad_streaming_buffers.py"
       - "tests/test_dynamic_streaming_vad.py"
       - "tests/test_fsmn_vad_dynamic_silence.py"
@@ -84,6 +88,7 @@ jobs:
             tests/test_kws_utils.py \
             tests/test_compute_det_ctc_make_pair.py \
             tests/test_wav_frontend_no_lfr.py \
+            tests/test_paraformer_streaming_empty_final_chunk.py \
             tests/test_fsmn_vad_streaming_buffers.py \
             tests/test_dynamic_streaming_vad.py \
             tests/test_fsmn_vad_dynamic_silence.py

@@ -713,6 +713,16 @@ class ParaformerStreaming(Paraformer):
         for i in range(n):
             kwargs["is_final"] = _is_final and i == n - 1
             audio_sample_i = audio_sample[i * chunk_stride_samples : (i + 1) * chunk_stride_samples]
+            # A short recording of digital silence can decode to a filler word.
+            # Never discard a silent tail after speech has entered the frontend.
+            if (
+                kwargs["is_final"]
+                and not cache["encoder_started"]
+                and not cache["frontend"]
+                and not torch.any(audio_sample_i)
+            ):
+                meta_data["batch_data_time"] = 0.0
+                continue
             # A final packet shorter than one LFR stride can still complete a frame.
             speech = None
             if audio_sample_i.numel():
