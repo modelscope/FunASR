@@ -15,15 +15,17 @@ def _compute_eer(label, pred, positive_label=1):
     """
 
     # all fpr, tpr, fnr, fnr, threshold are lists (in the format of np.array)
-    fpr, tpr, threshold = roc_curve(label, pred, pos_label=positive_label)
+    # A collinear ROC point can still be the only threshold where FPR equals FNR.
+    fpr, tpr, threshold = roc_curve(label, pred, pos_label=positive_label, drop_intermediate=False)
     fnr = 1 - tpr
 
     # the threshold of fnr == fpr
-    eer_threshold = threshold[np.nanargmin(np.absolute((fnr - fpr)))]
+    index = np.nanargmin(np.abs(fnr - fpr))
+    eer_threshold = threshold[index]
 
     # theoretically eer from fpr and eer from fnr should be identical but they can be slightly differ in reality
-    eer_1 = fpr[np.nanargmin(np.absolute((fnr - fpr)))]
-    eer_2 = fnr[np.nanargmin(np.absolute((fnr - fpr)))]
+    eer_1 = fpr[index]
+    eer_2 = fnr[index]
 
     # return the mean of eer from fpr and from fnr
     eer = (eer_1 + eer_2) / 2
