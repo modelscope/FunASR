@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<title>工作流集成 - FunASR</title>
+<meta content="工作流集成" name="description"/>
+<meta content="#ffffff" name="theme-color"/>
+<link href="https://www.funasr.com/docs/workflows.html" rel="canonical"/>
+<link href="https://www.funasr.com/en/docs/workflows.html" hreflang="en" rel="alternate"/>
+<link href="https://www.funasr.com/docs/workflows.html" hreflang="zh-CN" rel="alternate"/>
+<meta content="website" property="og:type"/>
+<meta content="工作流集成 - FunASR" property="og:title"/>
+<meta content="工作流集成" property="og:description"/>
+<meta content="https://www.funasr.com/docs/workflows.html" property="og:url"/>
+<link href="../assets/css/site.1106fbb8d155.css" rel="stylesheet"/>
+<link href="../assets/css/experience.1a3287a5d190.css" rel="stylesheet"/>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "applicationCategory": "DeveloperApplication", "codeRepository": "https://github.com/modelscope/FunASR", "dateModified": "2026-09-01", "license": "https://github.com/modelscope/FunASR/blob/main/LICENSE", "name": "FunASR", "operatingSystem": "Linux, macOS, Windows", "url": "https://www.funasr.com/docs/workflows.html"}</script></head>
+<body data-copy-icon="../assets/lucide/copy.ea80e566c7a1.svg" data-language="zh" data-route="/docs/workflows.html">
+<a class="skip-link" href="#main">跳到主要内容</a>
+<header class="site-header">
+<a aria-label="FunASR 首页" class="brand" href="https://www.funasr.com/">
+<span aria-hidden="true" class="brand-mark">F</span>
+<span>FunASR</span>
+</a>
+<button aria-controls="primary-navigation" aria-expanded="false" class="icon-button menu-button" data-menu-toggle="" title="打开目录" type="button">
+<img alt="" src="../assets/lucide/menu.90a31b3ab1cf.svg"/>
+</button>
+<nav aria-label="主目录" class="primary-navigation" data-primary-nav="" id="primary-navigation">
+<a href="https://www.funasr.com/">产品</a>
+<a href="https://www.funasr.com/deploy/">部署</a>
+<a href="https://www.funasr.com/models.html">模型</a>
+<a href="https://www.funasr.com/benchmarks.html">性能</a>
+<a href="https://www.funasr.com/ecosystem.html">生态</a>
+<a href="https://www.funasr.com/blog/">博客</a>
+<a href="https://www.funasr.com/docs/">文档</a>
+<a href="https://www.funasr.com/donors.html">功德榜</a>
+</nav>
+<div class="header-actions">
+<a class="icon-link" href="../workflows.html" title="English">
+<img alt="" src="../assets/lucide/languages.ae9048feb2c7.svg"/>
+<span>EN</span>
+</a>
+<a aria-label="GitHub" class="icon-button" href="https://www.funasr.com/go/github" title="GitHub">
+<img alt="" src="../assets/lucide/github.793554449a30.svg"/>
+</a>
+</div>
+</header>
+<main id="main">
+<div class="docs-layout">
+<aside class="docs-sidebar">
+<a class="docs-home" href="https://www.funasr.com/docs/">文档中心</a>
+<details class="docs-navigation" open="">
+<summary class="docs-navigation-toggle">浏览目录</summary>
+<details open="">
+<summary>开始使用</summary>
+<nav aria-label="开始使用">
+<a href="native-transformers.html">Transformers 快速开始</a>
+<a href="https://www.funasr.com/docs/installation.html">安装与环境验证</a>
+<a href="tutorial.html">第一次转写</a>
+<a href="https://www.funasr.com/docs/python-api.html">Python SDK: AutoModel</a>
+<a href="model-selection.html">选择第一个模型</a>
+<a href="https://www.funasr.com/docs/command-line.html">命令行转写</a>
+<a href="https://www.funasr.com/docs/migration.html">从 Whisper 与云 API 迁移</a>
+</nav>
+</details>
+<details open="">
+<summary>模型与能力</summary>
+<nav aria-label="模型与能力">
+<a href="qwen-audio-jev.html">Qwen-Audio-Jev 音频决策与 vLLM 推理</a>
+<a href="moss-transcribe-diarize.html">MOSS 转写与说话人分离</a>
+<a href="https://www.funasr.com/docs/model-zoo.html">Model Zoo</a>
+<a href="https://www.funasr.com/docs/streaming-vad.html">流式语音活动检测</a>
+<a href="https://www.funasr.com/docs/keyword-spotting.html">关键词检测</a>
+<a href="https://www.funasr.com/docs/speaker-emotion.html">说话人与情感标签</a>
+</nav>
+</details>
+<details open="">
+<summary>训练与扩展</summary>
+<nav aria-label="训练与扩展">
+<a href="training.html">微调与评测</a>
+<a href="qwen-audio-jev-finetuning.html">用标注音频微调 Qwen-Audio-Jev</a>
+<a href="model-registration.html">自定义模型注册</a>
+</nav>
+</details>
+<details open="">
+<summary>部署与接口</summary>
+<nav aria-label="部署与接口">
+<a href="https://www.funasr.com/docs/docker.html">容器环境与镜像选择</a>
+<a href="https://www.funasr.com/docs/runtime-guide.html">服务部署入口</a>
+<a href="https://www.funasr.com/docs/http-server.html">Python HTTP 服务</a>
+<a href="https://www.funasr.com/docs/kubernetes.html">Kubernetes 部署</a>
+<a href="deployment-matrix.html">运行时与部署矩阵</a>
+<a href="vllm.html">vLLM split-engine 推理</a>
+<a href="https://www.funasr.com/docs/official-native-vllm.html">官方原生 vLLM 功能验证（2026-09-07）</a>
+<a href="https://www.funasr.com/docs/native-vllm.html">社区原生 vLLM 历史记录（2026-08-13）</a>
+<a href="https://www.funasr.com/deploy/qwen-audio-jev.html">部署 Qwen-Audio-Jev 音频决策 <span aria-hidden="true">→</span></a> </nav>
+</details>
+<details open="">
+<summary>评测与运维</summary>
+<nav aria-label="评测与运维">
+<a href="https://www.funasr.com/docs/troubleshooting.html">安装与推理故障排查</a>
+<a href="https://www.funasr.com/docs/security.html">服务安全边界</a>
+<a href="https://www.funasr.com/docs/benchmark-method.html">可复现性能评测</a>
+<a href="benchmark.html">历史 ASR 评测</a>
+<a href="https://www.funasr.com/docs/realtime-benchmark.html">实时 WebSocket 压测</a>
+</nav>
+</details>
+<details open="">
+<summary>应用与生态</summary>
+<nav aria-label="应用与生态">
+<a href="agent.html">Agent 集成</a>
+<a href="https://www.funasr.com/docs/use-cases.html">应用场景与示例</a>
+<a href="https://www.funasr.com/docs/community.html">社区集成</a>
+<a href="https://www.funasr.com/docs/repositories.html">四仓职责与贡献入口</a>
+<a href="https://www.funasr.com/docs/javascript.html">JavaScript 客户端</a>
+<a href="https://www.funasr.com/docs/gradio.html">Gradio 浏览器客户端</a>
+<a aria-current="page" href="workflows.html">工作流集成</a>
+</nav>
+</details>
+<details open="">
+<summary>协议与参考</summary>
+<nav aria-label="协议与参考">
+<a href="https://www.funasr.com/docs/service-api.html">HTTP API 契约</a>
+<a href="https://www.funasr.com/docs/websocket-protocol.html">C++ WebSocket 协议</a>
+<a href="https://www.funasr.com/docs/onnx-output.html">ONNX 二进制输出契约</a>
+</nav>
+</details>
+<a href="https://www.funasr.com/deploy/">部署手册 →</a>
+</details>
+</aside>
+<div class="docs-body">
+<nav aria-label="面包屑" class="breadcrumbs"><a href="https://www.funasr.com/">FunASR</a><span>/</span><a href="https://www.funasr.com/docs/">文档</a><span>/</span><span>工作流集成</span></nav>
+<header class="docs-title"><h1>工作流集成</h1><a class="source-link" data-source-link="" href="https://github.com/modelscope/FunASR/blob/main/examples/openai_api/WORKFLOWS_zh.md">查看 / 编辑源文档 ↗</a></header>
+<article class="docs-article"><div class="source-title-anchor" id="funasr-openai-兼容-api-低代码工作流配方"></div>
+<p><a href="../workflows.html">English</a></p>
+<p>只想上传录音、下载文字？<a href="workflows.html#n8n-http-request-节点">跳到 n8n 转写表单</a>，用 CPU 和发布版 FunASR 就能试，无需克隆仓库。</p>
+<p>当你希望让 Dify、n8n、HTTP 节点、webhook worker 或其他低代码工作流引擎调用私有 FunASR 语音 API 时，可以从这份配方开始。这些是 multipart HTTP 接入示例，不是对所有工作流产品或版本的兼容保证。</p>
+<p>示例服务<strong>没有内置鉴权或上传大小限制</strong>。客户端 URL 中的 <code>localhost</code> 不会限制服务端监听地址。本地检查只绑定 loopback；共享前按<a href="https://www.funasr.com/docs/security.html">安全与网关指南</a>配置 TLS、网关鉴权、上传/时限/速率限制、health/model/schema 私有访问和音频/转写保留策略。占位 API key 不会让服务具备鉴权。</p>
+<h2 id="服务预检">服务预检</h2>
+<p>先按<a href="https://www.funasr.com/docs/http-server.html#快速开始">示例 README</a>准备 checkout 和环境。其中固定的源码 revision 不是依赖/模型锁定，也不代表已验证全新安装。以下命令从该 checkout 根目录开始，假定 <code>.venv</code> 已准备好。如果服务已经运行，跳过启动直接检查，不要在同一端口启动第二个进程。</p>
+<pre id="code-0"><code class="language-bash">cd examples/openai_api
+source ../../.venv/bin/activate
+python server.py --host 127.0.0.1 --model sensevoice --device cpu --port 8000
+</code></pre>
+<p>准备好 CUDA 依赖后，可将 CPU 命令替换为 <code>python server.py --host 127.0.0.1 --model sensevoice --device cuda --port 8000</code>。另一个实现即打包的 <code>funasr-server</code> 路线见 <a href="agent.html">Agent 集成指南</a>，其启动默认值、别名和响应字段与本示例不同。</p>
+<p>在同一主机的第二个终端进入同一 checkout 的 <code>examples/openai_api</code> 目录，激活同一环境。等待模型加载后检查本地服务：</p>
+<pre id="code-1"><code class="language-bash">source ../../.venv/bin/activate
+export FUNASR_BASE_URL="http://127.0.0.1:8000"
+curl -fsS "$FUNASR_BASE_URL/health"
+curl -fsS "$FUNASR_BASE_URL/v1/models"
+curl -fsS "$FUNASR_BASE_URL/openapi.json"
+</code></pre>
+<p>健康与 schema 检查不验证声学正确性。下方转写命令的 <code>meeting.wav</code> 应替换为已有本地音频；README 的公开中文 smoke 样例不是多语言准确率基准。</p>
+<p>如果工作流引擎运行在 Docker 中，<code>localhost</code> 通常指的是工作流容器自身；主机 loopback 服务不会自动对容器可达。请明确配置私有网关/容器网络，再将 <code>FUNASR_BASE_URL</code> 和 worker 的 <code>FUNASR_URL</code> 替换为工作流运行时能访问的地址。需要网关鉴权时使用真实凭据；下方本地 curl/Python 示例没有添加鉴权 header。不要为解决连通性而把未鉴权端口直接暴露到公网。</p>
+<h2 id="postman-smoke-test">Postman smoke test</h2>
+<p>在配置低代码工具前，可以先导入 <a href="https://github.com/modelscope/FunASR/blob/main/examples/openai_api/POSTMAN_zh.md">Postman collection</a>，从图形界面跑通 health、模型列表和转写请求；需要按 schema 导入时可使用 <a href="https://www.funasr.com/docs/service-api.html">OpenAPI spec</a>。设置 <code>FUNASR_BASE_URL</code>，在 multipart <code>file</code> 字段选择本地音频文件，第一次测试建议保持 <code>MODEL_ALIAS=sensevoice</code>。</p>
+<p>处理离线多人会议时，先按 <a href="moss-transcribe-diarize.html">MOSS 部署指南</a>准备独立的第三方 MOSS 服务，包括 GPU 和文件时长边界。再将 <code>MODEL_ALIAS</code> 改为 <code>moss-transcribe-diarize</code>，保留 <code>response_format=verbose_json</code> 以保留可用的原生匿名说话人 segments。不要添加外部 VAD 或 <code>spk=true</code>；录音内标签不是已验证身份，也不是跨录音稳定编号。只修改客户端别名不会完成服务环境准备。</p>
+<h2 id="multipart-http-请求">Multipart HTTP 请求</h2>
+<p>所有工作流引擎最终都需要发出下面这种请求：</p>
+<ul>
+<li><strong>Method:</strong> <code>POST</code></li>
+<li><strong>URL:</strong> <code>http://&lt;funasr-host&gt;:8000/v1/audio/transcriptions</code></li>
+<li><strong>Body type:</strong> <code>multipart/form-data</code></li>
+<li><strong>File field:</strong> <code>file</code></li>
+<li><strong>Text field:</strong> <code>model=sensevoice</code></li>
+<li><strong>Text field:</strong> <code>response_format=verbose_json</code></li>
+<li><strong>Timeout:</strong> 根据最长音频时长设置，例如长录音可先设为 300 秒。</li>
+</ul>
+<p>等价 curl 命令：</p>
+<pre id="code-2"><code class="language-bash">curl -fsS "$FUNASR_BASE_URL/v1/audio/transcriptions" \
+  -F file=@meeting.wav \
+  -F model=sensevoice \
+  -F response_format=verbose_json
+</code></pre>
+<p>将 <code>text</code> 映射为转写文本。<code>response_format=verbose_json</code> 只选择格式，不开启说话人分离，也不强制生成时间戳。消费其他字段前，先看<a href="https://github.com/modelscope/FunASR/blob/main/examples/openai_api/CLIENTS.md#response-formats">客户端响应契约</a>：</p>
+<ul>
+<li><strong>示例 <code>server.py</code>：</strong> <code>segments</code> 只来自模型返回的 <code>sentence_info</code>，否则为 <code>segments=[]</code>。<code>duration</code> 是 <code>generate()</code> 调用周围的耗时秒数，不含初次模型加载，不是录音时长。<code>model</code> 是解析后的请求别名；<code>language</code> 回显提交的提示或 <code>auto</code>，不是检测出的语言。</li>
+<li><strong>打包 <code>funasr-server</code>：</strong> <code>duration</code> 是音频时长秒数，fallback 无法读取音频元数据时可能为 0。它可能返回按文本生成的粗粒度片段，不是强制对齐。verbose 响应有 <code>task</code> 和片段 <code>id</code>/<code>words</code>，但没有顶层 <code>model</code>；语言可使用后端检测结果。对非原生说话人模型，<code>spk=true</code> 请求独立说话人流程，仍依赖其模型和环境。示例服务没有 <code>spk</code> 表单字段。</li>
+</ul>
+<p>片段 <code>start</code>/<code>end</code> 单位为秒，不是 SDK 的毫秒坐标。<code>speaker</code> 字段可能缺失、为 null、数字或字符串；标签不标识真实身份。非空片段或 <code>verbose_json</code> 都不保证准确字幕对齐。HTTP 展示文本会剥离 SenseVoice 富标签，不等于 SDK 原始标签结果，也不是独立的情绪/事件响应。SDK 字段/选项如 <code>timestamp</code>、<code>timestamps</code>、<code>ctc_timestamps</code>、<code>use_itn</code>、hotwords 和原始数组不是额外表单字段；原始 SDK 时间戳不会自动转成 HTTP segments。</p>
+<p>以下是没有 <code>sentence_info</code> 的示例服务响应；<code>0.42</code> 是处理耗时，不是音频时长：</p>
+<pre id="code-3"><code class="language-json">{"text": "recognized speech", "segments": [], "language": "auto", "duration": 0.42, "model": "sensevoice"}
+</code></pre>
+<p>以下是 3.2 秒文件对应的打包服务响应示意，含粗粒度 fallback 片段，未开启说话人选项。这些示例说明 schema，不是新模型测量：</p>
+<pre id="code-4"><code class="language-json">{
+  "task": "transcribe",
+  "language": "en",
+  "duration": 3.2,
+  "text": "recognized speech",
+  "segments": [
+    {"id": 0, "start": 0.0, "end": 3.2, "text": "recognized speech", "words": []}
+  ]
+}
+</code></pre>
+<h2 id="dify-自定义工具或-http-节点">Dify 自定义工具或 HTTP 节点</h2>
+<p>当 Dify 应用接收上传音频文件，或收到内部音频存储 URL 时，可以使用下面两种模式。</p>
+<h3 id="直接上传文件">直接上传文件</h3>
+<p>在 HTTP request 节点或自定义工具中配置：</p>
+<ul>
+<li>Method: <code>POST</code></li>
+<li>URL: <code>http://&lt;funasr-host&gt;:8000/v1/audio/transcriptions</code></li>
+<li>Body: <code>multipart/form-data</code></li>
+<li>File part: <code>file</code>，绑定到上传音频变量</li>
+<li>Text parts: <code>model=sensevoice</code>、<code>response_format=verbose_json</code></li>
+<li>Output variable: 把 <code>text</code> 映射为转写文本；使用时间戳或说话人标签前检查 <code>segments</code> 是否可用及其来源</li>
+</ul>
+<h3 id="音频-url-转写">音频 URL 转写</h3>
+<p>有些工作流工具只能传文件 URL，而不能直接传 multipart 二进制。multipart <code>file</code> 字段中的 URL 字符串不是音频上传。优先直接上传二进制，或传受控存储对象 ID 并由经过审查的存储客户端解析。</p>
+<p>下面的 sketch 仅用于运维人员批准的可信存储 URL。目标 allowlist、私网访问策略、重定向校验、下载字节上限与鉴权均<strong>未实现</strong>。<code>requests.get</code> 会跟随重定向并将整个响应缓存在内存中；其 timeout 不是字节限制，也不是完整的端到端截止时限。不要把用户提供的 URL 传给这个 helper。接受这些 URL 前，必须使用经过审查的下载边界执行全部控制，包括阻止非预期私网/元数据目标并检查每次重定向。位于可信内网并不能防止 SSRF。</p>
+<p>对于这个可信输入示意：</p>
+<ol>
+<li>运维人员向 worker 提供已批准的音频 URL 和元数据。</li>
+<li>worker 从可信存储下载音频。</li>
+<li>worker 使用 multipart 请求调用 FunASR。</li>
+<li>worker 返回服务 JSON，由下游检查可选字段。日志不得暴露签名 URL、凭据或私有转写。</li>
+</ol>
+<p>在同一已激活的客户端环境安装独立 HTTP 依赖：</p>
+<pre id="code-5"><code class="language-bash">python -m pip install requests
+</code></pre>
+<p>按已准备的服务设置 <code>FUNASR_URL</code>；默认值用于同主机 worker。工作流可导入以下函数定义，但它们不创建 HTTP 监听器，也不实现入站鉴权/上传限制。</p>
+<pre id="code-6"><code class="language-python">import requests
+
+FUNASR_URL = "http://127.0.0.1:8000/v1/audio/transcriptions"
+
+def transcribe_from_url(audio_url: str) -&gt; dict:
+    audio_response = requests.get(audio_url, timeout=120)
+    audio_response.raise_for_status()
+    files = {"file": ("audio.wav", audio_response.content, "audio/wav")}
+    data = {"model": "sensevoice", "response_format": "verbose_json"}
+    response = requests.post(FUNASR_URL, files=files, data=data, timeout=300)
+    response.raise_for_status()
+    return response.json()
+</code></pre>
+<p>请把此示意限制在已批准输入内；仅校验主机名不是完整的安全下载策略。</p>
+<h2 id="n8n-http-request-节点">n8n HTTP Request 节点</h2>
+<p><strong><a download="n8n-transcribe.json" href="../assets/workflows/n8n-transcribe.85a827aa75a5.json">下载 n8n 音频转写表单</a></strong> 和 <a download="speech-sample.wav" href="../assets/audio/speech-sample.a1bd32dc7849.wav">5.5 秒普通话样音</a>。在 GitHub 文件页请选 <strong>Download raw file</strong>。模板使用四个内置节点，不含凭据，默认停用。</p>
+<ol>
+<li><strong>启动服务。</strong> 按<a href="agent.html#http-服务">发布版 HTTP 服务</a>安装并启动 CPU 版 SenseVoice，保持终端运行。已启动上面的 SenseVoice 示例服务也可以直接用。两种方式任选其一。</li>
+<li><strong>导入 JSON。</strong> 在私有自托管 n8n 中新建工作流，从文件导入。检查 <strong>Transcribe with FunASR</strong> 的地址。默认的 <code>127.0.0.1:8000</code> 要求服务和 n8n 共用网络命名空间。使用 Docker 时改为工作节点能访问的受保护内网地址。</li>
+<li><strong>检查设置。</strong> 导入时可能保留实例默认值。在工作流设置中关闭手动、成功和失败执行的数据保存。如果有 <strong>Execution Logic</strong> 选项，选择 <strong>v1</strong>。保存后再核对一次。</li>
+<li><strong>测试下载。</strong> 选择 <strong>Execute Workflow</strong>，打开测试表单，上传样音。下载的 UTF-8 文件 <code>transcript.txt</code> 应含“欢迎大家来体验达摩院推出的语音识别模型”。要接入其他应用，可直接在 <strong>Transcribe with FunASR</strong> 后读取 <code>{{$json.text}}</code>。</li>
+</ol>
+<p>表单没有登录验证。仅在私有测试环境使用非敏感音频。发布前请为表单和接口配置访问控制、限制上传大小，并核对<a href="https://www.funasr.com/docs/security.html">执行记录和数据保留设置</a>。</p>
+<p>推荐 HTTP Request 配置：</p>
+<ul>
+<li><strong>Method:</strong> <code>POST</code></li>
+<li><strong>URL:</strong> <code>http://&lt;funasr-host&gt;:8000/v1/audio/transcriptions</code></li>
+<li><strong>Send Body:</strong> enabled</li>
+<li><strong>Body Content Type:</strong> <code>Form-Data</code> / multipart</li>
+<li><strong>Binary file field:</strong> <code>file</code></li>
+<li><strong>Additional form fields:</strong> <code>model=sensevoice</code>、<code>response_format=verbose_json</code></li>
+<li><strong>Response Format:</strong> JSON</li>
+<li><strong>Timeout:</strong> 长录音场景需要调大。</li>
+</ul>
+<p>请求之后，使用 <code>{{$json.text}}</code> 作为转写文本。先检查 <code>{{$json.segments}}</code> 存在且适合任务，再传给后续节点；空片段或粗粒度片段不能作为已验证字幕时刻或说话人分离结果。节点标签和二进制属性配置随所安装的 n8n 版本变化；<code>file</code> 是发出的 multipart 字段名，不一定是传入二进制属性的名字。</p>
+<h3 id="n8n-openai-audio-节点">n8n OpenAI Audio 节点</h3>
+<p>对于发送 <code>model=whisper-1</code> 的 OpenAI Audio &gt; Transcribe 节点版本，FunASR 会把该兼容别名映射到服务启动时选择的模型，而不是选择 Whisper checkpoint。Base URL 使用可达服务地址并带 <code>/v1</code>。非空占位 key 仅适用于未保护的本地端点，访问鉴权网关时应提供真实凭据。请核验所安装节点版本的请求行为，不要假定所有版本相同。此配方用于纯文本转写；需要显式 <code>response_format</code> 或服务支持的说话人选项时使用 HTTP Request 节点，仍受上述响应边界限制。</p>
+<h2 id="webhook-worker-模式">Webhook worker 模式</h2>
+<p>当工作流引擎不能稳定发送 multipart 文件，或音频需要预处理时，可以使用这个函数。此 POSIX 临时文件示例使用同一个 <code>requests</code> 依赖，并关闭上传句柄。它接受已在内存中的 bytes，应在缓冲之前限制上传大小；它是函数，不是受保护的 webhook 服务。</p>
+<pre id="code-7"><code class="language-python">from pathlib import Path
+import tempfile
+import requests
+
+FUNASR_URL = "http://127.0.0.1:8000/v1/audio/transcriptions"
+
+def transcribe_bytes(filename: str, payload: bytes, content_type: str = "audio/wav") -&gt; dict:
+    with tempfile.NamedTemporaryFile(suffix=Path(filename).suffix or ".wav") as tmp:
+        tmp.write(payload)
+        tmp.flush()
+        with open(tmp.name, "rb") as audio:
+            response = requests.post(
+                FUNASR_URL,
+                files={"file": (filename, audio, content_type)},
+                data={"model": "sensevoice", "response_format": "verbose_json"},
+                timeout=300,
+            )
+    response.raise_for_status()
+    return response.json()
+</code></pre>
+<p>这里未实现音频转码、文件大小检查、请求 ID、入站/上游鉴权和重试策略。共享前在相应边界执行这些控制；重试可能重复执行昂贵的转写工作。</p>
+<h2 id="生产环境护栏">生产环境护栏</h2>
+<ul>
+<li>在跨团队共享 FunASR 服务前，先加好鉴权、TLS、上传大小限制和限流；代理和网关模式见 <a href="https://www.funasr.com/docs/security.html">安全与网关指南</a>。</li>
+<li>使用 <code>/health</code> 做工作流 readiness check，使用 <code>/v1/models</code> 校验模型别名。</li>
+<li>记录 request id、音频时长、模型别名、响应格式、设备、延迟和错误类型。</li>
+<li>按最长音频时长设置工作流超时；超长录音建议先切分，再交给低代码工具处理。</li>
+<li>私有音频放在可信存储中，避免把签名 URL、凭据或转写文本写入公开日志。</li>
+<li>上生产前，至少用一个公开 smoke 样例和一个真实业务样例完整跑通同一条工作流。</li>
+</ul>
+<h2 id="故障排查">故障排查</h2>
+<ul>
+<li><strong>工作流能访问 <code>/health</code>，但转写失败:</strong> 确认请求是 <code>multipart/form-data</code>，且二进制字段名是 <code>file</code>。</li>
+<li><strong>Dify 或 n8n 访问 <code>localhost</code> 失败:</strong> 换成工作流运行时可访问的主机名、Compose service name 或 Kubernetes service name。</li>
+<li><strong>响应中没有可用 <code>segments</code>:</strong> 检查格式和已部署 schema，再检查模型的 <code>sentence_info</code> 与说话人配置；仅设置 <code>verbose_json</code> 不能创建时间戳或标签。</li>
+<li><strong>请求超时:</strong> 调大 HTTP timeout，或先切分长录音。</li>
+<li><strong>第一次请求很慢:</strong> 使用 <code>--model sensevoice</code> 预加载模型，并用 <code>/health</code> 做 readiness check。</li>
+<li><strong>模型别名未知:</strong> 调用 <code>/v1/models</code>，使用返回列表中的别名。</li>
+</ul></article>
+<nav aria-label="相邻文档" class="docs-next">
+<a href="https://www.funasr.com/docs/gradio.html">← Gradio 浏览器客户端</a><a href="https://www.funasr.com/docs/service-api.html">HTTP API 契约 →</a> </nav>
+</div>
+<aside class="docs-toc"><strong>本页目录</strong><div class="toc">
+<ul>
+<li><a href="#funasr-openai-兼容-api-低代码工作流配方">FunASR OpenAI 兼容 API 低代码工作流配方</a><ul>
+<li><a href="#服务预检">服务预检</a></li>
+<li><a href="#postman-smoke-test">Postman smoke test</a></li>
+<li><a href="#multipart-http-请求">Multipart HTTP 请求</a></li>
+<li><a href="#dify-自定义工具或-http-节点">Dify 自定义工具或 HTTP 节点</a><ul>
+<li><a href="#直接上传文件">直接上传文件</a></li>
+<li><a href="#音频-url-转写">音频 URL 转写</a></li>
+</ul>
+</li>
+<li><a href="#n8n-http-request-节点">n8n HTTP Request 节点</a><ul>
+<li><a href="#n8n-openai-audio-节点">n8n OpenAI Audio 节点</a></li>
+</ul>
+</li>
+<li><a href="#webhook-worker-模式">Webhook worker 模式</a></li>
+<li><a href="#生产环境护栏">生产环境护栏</a></li>
+<li><a href="#故障排查">故障排查</a></li>
+</ul>
+</li>
+</ul>
+</div>
+</aside></div>
+</main>
+<footer class="site-footer">
+<div>
+<strong>FunASR</strong>
+<p>面向生产部署的开源语音基础设施。</p>
+</div>
+<nav aria-label="官方仓库" class="footer-repositories" data-footer-repositories="">
+<strong>官方仓库</strong>
+<div class="footer-links">
+<a href="https://www.funasr.com/go/fun-asr">Fun-ASR</a>
+<a href="https://www.funasr.com/go/sensevoice">SenseVoice</a>
+<a href="https://www.funasr.com/go/funclip">FunClip</a>
+</div>
+</nav>
+<div class="footer-links">
+<a href="https://www.funasr.com/deploy/">部署</a>
+<a href="https://www.funasr.com/docs/">文档</a>
+<a href="https://www.funasr.com/go/releases">发布</a>
+<a href="https://www.funasr.com/donors.html">功德榜</a>
+</div>
+</footer>
+<script defer="" src="../assets/js/site.d446f5fbcfe2.js"></script>
+<script defer="" src="../assets/js/experience.8ecc4033ecb0.js"></script>
+</body>
+</html>

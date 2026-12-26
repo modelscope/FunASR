@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<title>Workflow integrations - FunASR</title>
+<meta content="Workflow integrations" name="description"/>
+<meta content="#ffffff" name="theme-color"/>
+<link href="https://www.funasr.com/en/docs/workflows.html" rel="canonical"/>
+<link href="https://www.funasr.com/docs/workflows.html" hreflang="zh-CN" rel="alternate"/>
+<link href="https://www.funasr.com/en/docs/workflows.html" hreflang="en" rel="alternate"/>
+<meta content="website" property="og:type"/>
+<meta content="Workflow integrations - FunASR" property="og:title"/>
+<meta content="Workflow integrations" property="og:description"/>
+<meta content="https://www.funasr.com/en/docs/workflows.html" property="og:url"/>
+<link href="assets/css/site.1106fbb8d155.css" rel="stylesheet"/>
+<link href="assets/css/experience.1a3287a5d190.css" rel="stylesheet"/>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "applicationCategory": "DeveloperApplication", "codeRepository": "https://github.com/modelscope/FunASR", "dateModified": "2026-09-01", "license": "https://github.com/modelscope/FunASR/blob/main/LICENSE", "name": "FunASR", "operatingSystem": "Linux, macOS, Windows", "url": "https://www.funasr.com/en/docs/workflows.html"}</script></head>
+<body data-copy-icon="assets/lucide/copy.ea80e566c7a1.svg" data-language="en" data-route="/en/docs/workflows.html">
+<a class="skip-link" href="#main">Skip to main content</a>
+<header class="site-header">
+<a aria-label="FunASR home" class="brand" href="https://www.funasr.com/en/">
+<span aria-hidden="true" class="brand-mark">F</span>
+<span>FunASR</span>
+</a>
+<button aria-controls="primary-navigation" aria-expanded="false" class="icon-button menu-button" data-menu-toggle="" title="Open navigation" type="button">
+<img alt="" src="assets/lucide/menu.90a31b3ab1cf.svg"/>
+</button>
+<nav aria-label="Primary navigation" class="primary-navigation" data-primary-nav="" id="primary-navigation">
+<a href="https://www.funasr.com/en/">Product</a>
+<a href="https://www.funasr.com/en/deploy/">Deploy</a>
+<a href="https://www.funasr.com/en/models.html">Models</a>
+<a href="https://www.funasr.com/en/benchmarks.html">Benchmarks</a>
+<a href="https://www.funasr.com/en/ecosystem.html">Ecosystem</a>
+<a href="https://www.funasr.com/en/blog/">Blog</a>
+<a href="https://www.funasr.com/en/docs/">Docs</a>
+<a href="https://www.funasr.com/en/donors.html">Donors</a>
+</nav>
+<div class="header-actions">
+<a class="icon-link" href="zh/workflows.html" title="简体中文">
+<img alt="" src="assets/lucide/languages.ae9048feb2c7.svg"/>
+<span>中文</span>
+</a>
+<a aria-label="GitHub" class="icon-button" href="https://www.funasr.com/go/github" title="GitHub">
+<img alt="" src="assets/lucide/github.793554449a30.svg"/>
+</a>
+</div>
+</header>
+<main id="main">
+<div class="docs-layout">
+<aside class="docs-sidebar">
+<a class="docs-home" href="https://www.funasr.com/en/docs/">Documentation</a>
+<details class="docs-navigation" open="">
+<summary class="docs-navigation-toggle">Browse topics</summary>
+<details open="">
+<summary>Get started</summary>
+<nav aria-label="Get started">
+<a href="native-transformers.html">Transformers quickstart</a>
+<a href="https://www.funasr.com/en/docs/installation.html">Installation &amp; environment checks</a>
+<a href="tutorial.html">Your first transcription</a>
+<a href="https://www.funasr.com/en/docs/python-api.html">Python SDK: AutoModel</a>
+<a href="model-selection.html">Choose your first model</a>
+<a href="https://www.funasr.com/en/docs/command-line.html">Command-line transcription</a>
+<a href="https://www.funasr.com/en/docs/migration.html">Migrate from Whisper &amp; cloud APIs</a>
+</nav>
+</details>
+<details open="">
+<summary>Models &amp; capabilities</summary>
+<nav aria-label="Models &amp; capabilities">
+<a href="qwen-audio-jev.html">Qwen-Audio-Jev audio decisions and vLLM inference</a>
+<a href="moss-transcribe-diarize.html">MOSS transcription &amp; diarization</a>
+<a href="https://www.funasr.com/en/docs/model-zoo.html">Model Zoo</a>
+<a href="https://www.funasr.com/en/docs/streaming-vad.html">Streaming voice activity detection</a>
+<a href="https://www.funasr.com/en/docs/keyword-spotting.html">Keyword spotting</a>
+<a href="https://www.funasr.com/en/docs/speaker-emotion.html">Speakers and emotion tags</a>
+</nav>
+</details>
+<details open="">
+<summary>Train &amp; extend</summary>
+<nav aria-label="Train &amp; extend">
+<a href="training.html">Fine-tuning &amp; evaluation</a>
+<a href="qwen-audio-jev-finetuning.html">Fine-tune Qwen-Audio-Jev on labeled audio</a>
+<a href="model-registration.html">Custom model registration</a>
+</nav>
+</details>
+<details open="">
+<summary>Deploy &amp; integrate</summary>
+<nav aria-label="Deploy &amp; integrate">
+<a href="https://www.funasr.com/en/docs/docker.html">Containers &amp; image selection</a>
+<a href="https://www.funasr.com/en/docs/runtime-guide.html">Serving entry points</a>
+<a href="https://www.funasr.com/en/docs/http-server.html">Python HTTP service</a>
+<a href="https://www.funasr.com/en/docs/kubernetes.html">Kubernetes deployment</a>
+<a href="deployment-matrix.html">Runtime &amp; deployment matrix</a>
+<a href="vllm.html">vLLM split-engine inference</a>
+<a href="https://www.funasr.com/en/docs/official-native-vllm.html">Official native vLLM functional validation (2026-09-07)</a>
+<a href="https://www.funasr.com/en/docs/native-vllm.html">Historical community native vLLM record (2026-08-13)</a>
+<a href="https://www.funasr.com/en/deploy/qwen-audio-jev.html">Deploy Qwen-Audio-Jev for audio decisions <span aria-hidden="true">→</span></a> </nav>
+</details>
+<details open="">
+<summary>Evaluate &amp; operate</summary>
+<nav aria-label="Evaluate &amp; operate">
+<a href="https://www.funasr.com/en/docs/troubleshooting.html">Troubleshooting</a>
+<a href="https://www.funasr.com/en/docs/security.html">Service security boundaries</a>
+<a href="https://www.funasr.com/en/docs/benchmark-method.html">Reproducible performance tests</a>
+<a href="benchmark.html">Historical ASR benchmark</a>
+<a href="https://www.funasr.com/en/docs/realtime-benchmark.html">Realtime WebSocket benchmarking</a>
+</nav>
+</details>
+<details open="">
+<summary>Applications &amp; ecosystem</summary>
+<nav aria-label="Applications &amp; ecosystem">
+<a href="agent.html">Agent integration</a>
+<a href="https://www.funasr.com/en/docs/use-cases.html">Use cases &amp; examples</a>
+<a href="https://www.funasr.com/en/docs/community.html">Community integrations</a>
+<a href="https://www.funasr.com/en/docs/repositories.html">Repositories &amp; contribution paths</a>
+<a href="https://www.funasr.com/en/docs/javascript.html">JavaScript clients</a>
+<a href="https://www.funasr.com/en/docs/gradio.html">Gradio browser client</a>
+<a aria-current="page" href="workflows.html">Workflow integrations</a>
+</nav>
+</details>
+<details open="">
+<summary>Protocols &amp; reference</summary>
+<nav aria-label="Protocols &amp; reference">
+<a href="https://www.funasr.com/en/docs/service-api.html">HTTP API contract</a>
+<a href="https://www.funasr.com/en/docs/websocket-protocol.html">C++ WebSocket protocol</a>
+<a href="https://www.funasr.com/en/docs/onnx-output.html">ONNX binary output contract</a>
+</nav>
+</details>
+<a href="https://www.funasr.com/en/deploy/">Deployment guides →</a>
+</details>
+</aside>
+<div class="docs-body">
+<nav aria-label="Breadcrumbs" class="breadcrumbs"><a href="https://www.funasr.com/en/">FunASR</a><span>/</span><a href="https://www.funasr.com/en/docs/">Docs</a><span>/</span><span>Workflow integrations</span></nav>
+<header class="docs-title"><h1>Workflow integrations</h1><a class="source-link" data-source-link="" href="https://github.com/modelscope/FunASR/blob/main/examples/openai_api/WORKFLOWS.md">View / edit source ↗</a></header>
+<article class="docs-article"><div class="source-title-anchor" id="low-code-workflow-recipes-for-the-funasr-openai-compatible-api"></div>
+<p><a href="zh/workflows.html">中文</a></p>
+<p>Want to upload a recording and download the text? <a href="workflows.html#n8n-http-request-node">Start with the n8n form</a>. It runs with the published FunASR package on CPU, without a repository checkout.</p>
+<p>Use this guide when you want Dify, n8n, webhook workers, or another workflow engine to call a private FunASR speech API. These are multipart HTTP recipes, not a compatibility guarantee for every workflow product or version.</p>
+<p>The example server has <strong>no built-in authentication or upload limit</strong>. A client URL containing <code>localhost</code> does not restrict the server's listening address. Keep local checks on loopback; before sharing, configure TLS, gateway authentication, upload/time/rate limits, private health/model/schema access, and audio/transcript retention using the <a href="https://www.funasr.com/en/docs/security.html">security and gateway guide</a>. A placeholder API key does not authenticate the server.</p>
+<h2 id="server-preflight">Server preflight</h2>
+<p>First prepare the checkout and environment in the <a href="https://www.funasr.com/en/docs/http-server.html#quick-start">example README</a>. Its fixed source revision is not a dependency/model lock or proof of a clean installation. The commands below start in that checkout's root, with its <code>.venv</code> already prepared. If the server is already running, skip startup and proceed to the checks; do not start a second process on the same port.</p>
+<pre id="code-0"><code class="language-bash">cd examples/openai_api
+source ../../.venv/bin/activate
+python server.py --host 127.0.0.1 --model sensevoice --device cpu --port 8000
+</code></pre>
+<p>After preparing CUDA dependencies, replace the CPU command with <code>python server.py --host 127.0.0.1 --model sensevoice --device cuda --port 8000</code>. For the distinct packaged <code>funasr-server</code> route, use <a href="agent.html">Agent integration</a>; startup defaults, aliases and response fields differ from this example.</p>
+<p>In a second terminal on the same host, enter the same checkout's <code>examples/openai_api</code> directory and activate the same environment. Wait for model loading, then check the local service:</p>
+<pre id="code-1"><code class="language-bash">source ../../.venv/bin/activate
+export FUNASR_BASE_URL="http://127.0.0.1:8000"
+curl -fsS "$FUNASR_BASE_URL/health"
+curl -fsS "$FUNASR_BASE_URL/v1/models"
+curl -fsS "$FUNASR_BASE_URL/openapi.json"
+</code></pre>
+<p>Health and schema checks do not establish acoustic correctness. For transcription, use an existing local audio file as <code>meeting.wav</code> below; the README's public Chinese smoke sample is not a multilingual accuracy benchmark.</p>
+<p>If the workflow engine runs in Docker, <code>localhost</code> usually means the workflow container itself. A host-loopback server is not automatically reachable from that container. Deliberately configure a private gateway/container network, then replace <code>FUNASR_BASE_URL</code> and the worker's <code>FUNASR_URL</code> with the address reachable from the workflow runtime. Use real gateway credentials when required; the local curl/Python examples below do not add authentication headers. Do not solve connectivity by exposing an unauthenticated port publicly.</p>
+<h2 id="postman-smoke-test">Postman smoke test</h2>
+<p>Before configuring a low-code tool, you can import the <a href="https://github.com/modelscope/FunASR/blob/main/examples/openai_api/POSTMAN.md">Postman collection</a> and run health, model-list, and transcription requests from a GUI. For schema-driven imports, use the <a href="https://www.funasr.com/en/docs/service-api.html">OpenAPI spec</a>. Set <code>FUNASR_BASE_URL</code>, choose a local audio file for the multipart <code>file</code> field, and keep <code>MODEL_ALIAS=sensevoice</code> for the first test.</p>
+<p>For offline multi-speaker meetings, first prepare the isolated third-party MOSS service in the <a href="moss-transcribe-diarize.html">MOSS deployment guide</a>, including its GPU and file-duration limits. Then set <code>MODEL_ALIAS=moss-transcribe-diarize</code> and keep <code>response_format=verbose_json</code> to preserve available native anonymous speaker segments. Do not add external VAD or <code>spk=true</code>; recording-local labels are not verified identities or stable IDs across recordings. Changing a client alias alone does not prepare that service.</p>
+<h2 id="multipart-http-request">Multipart HTTP request</h2>
+<p>Every workflow engine eventually needs to send this request shape:</p>
+<ul>
+<li><strong>Method:</strong> <code>POST</code></li>
+<li><strong>URL:</strong> <code>http://&lt;funasr-host&gt;:8000/v1/audio/transcriptions</code></li>
+<li><strong>Body type:</strong> <code>multipart/form-data</code></li>
+<li><strong>File field:</strong> <code>file</code></li>
+<li><strong>Text field:</strong> <code>model=sensevoice</code></li>
+<li><strong>Text field:</strong> <code>response_format=verbose_json</code></li>
+<li><strong>Timeout:</strong> Set according to maximum audio duration, for example 300 seconds for long files.</li>
+</ul>
+<p>Equivalent curl command:</p>
+<pre id="code-2"><code class="language-bash">curl -fsS "$FUNASR_BASE_URL/v1/audio/transcriptions" \
+  -F file=@meeting.wav \
+  -F model=sensevoice \
+  -F response_format=verbose_json
+</code></pre>
+<p>Map <code>text</code> to the transcript. <code>response_format=verbose_json</code> selects a format: it does not enable diarization or force timestamps. Check the <a href="https://github.com/modelscope/FunASR/blob/main/examples/openai_api/CLIENTS.md#response-formats">client response contract</a> before consuming the other fields:</p>
+<ul>
+<li><strong>Example <code>server.py</code>:</strong> <code>segments</code> comes only from model-provided <code>sentence_info</code>, otherwise <code>segments=[]</code>. <code>duration</code> is elapsed seconds around <code>generate()</code>, excluding initial model loading, not recording length. <code>model</code> is the resolved request alias; <code>language</code> echoes the submitted hint or <code>auto</code>, not detected language.</li>
+<li><strong>Packaged <code>funasr-server</code>:</strong> <code>duration</code> is audio length in seconds, with 0 possible if fallback audio metadata cannot be read. It can return coarse text-based segments, not forced alignment. Its verbose response includes <code>task</code> and segment <code>id</code>/<code>words</code>, but no top-level <code>model</code>; language can use backend detection. For non-native diarization models, <code>spk=true</code> opts into a separate speaker pipeline, subject to its model/dependencies. The example has no <code>spk</code> form field.</li>
+</ul>
+<p>Segment <code>start</code>/<code>end</code> use seconds, not the SDK's millisecond coordinates. A <code>speaker</code> field can be absent, null, numeric or a string; labels do not identify a person. Neither nonempty segments nor <code>verbose_json</code> guarantees accurate subtitle alignment. HTTP display text strips SenseVoice rich tags; it is not the SDK raw-tag result or a dedicated emotion/event response. SDK fields/options such as <code>timestamp</code>, <code>timestamps</code>, <code>ctc_timestamps</code>, <code>use_itn</code>, hotwords and raw arrays are not additional form fields; raw SDK timestamps are not automatically converted into HTTP segments.</p>
+<p>Illustrative example-server response with no <code>sentence_info</code>; <code>0.42</code> is processing time, not audio duration:</p>
+<pre id="code-3"><code class="language-json">{"text": "recognized speech", "segments": [], "language": "auto", "duration": 0.42, "model": "sensevoice"}
+</code></pre>
+<p>Illustrative packaged-server response for a 3.2-second file and a coarse fallback segment, without speaker opt-in. These examples describe schemas, not new model measurements:</p>
+<pre id="code-4"><code class="language-json">{
+  "task": "transcribe",
+  "language": "en",
+  "duration": 3.2,
+  "text": "recognized speech",
+  "segments": [
+    {"id": 0, "start": 0.0, "end": 3.2, "text": "recognized speech", "words": []}
+  ]
+}
+</code></pre>
+<h2 id="dify-custom-tool-or-http-node">Dify custom tool or HTTP node</h2>
+<p>Use this pattern when a Dify application receives an uploaded audio file or a URL to internal audio storage.</p>
+<h3 id="direct-file-upload-path">Direct file upload path</h3>
+<p>Configure an HTTP request node or custom tool with:</p>
+<ul>
+<li>Method: <code>POST</code></li>
+<li>URL: <code>http://&lt;funasr-host&gt;:8000/v1/audio/transcriptions</code></li>
+<li>Body: <code>multipart/form-data</code></li>
+<li>File part: <code>file</code>, bound to the uploaded audio variable</li>
+<li>Text parts: <code>model=sensevoice</code>, <code>response_format=verbose_json</code></li>
+<li>Output variable: map <code>text</code> as the transcript; inspect <code>segments</code> availability and provenance before using timestamps or speaker labels</li>
+</ul>
+<h3 id="audio-url-path">Audio URL path</h3>
+<p>Some workflow tools pass a file URL rather than raw multipart bytes. A URL string in the multipart <code>file</code> field is not an audio upload. Prefer direct binary uploads or controlled storage object IDs resolved by a reviewed storage client.</p>
+<p>The following sketch is only for an operator-approved URL in trusted storage. Destination allowlists, private-network access policy, redirect validation, download byte limits and authentication are <strong>not implemented</strong>. <code>requests.get</code> follows redirects and buffers the entire response; its timeout is not a byte cap or a complete end-to-end deadline. Do not pass user-supplied URLs to this helper. Before accepting them, require a reviewed download boundary enforcing all those controls, including blocking unintended private/metadata destinations and checking each redirect. Being inside a trusted network is not an SSRF defense.</p>
+<p>For this trusted-input illustration:</p>
+<ol>
+<li>An operator supplies an approved audio URL and metadata to the worker.</li>
+<li>The worker downloads the file from trusted storage.</li>
+<li>The worker posts multipart data to FunASR.</li>
+<li>The worker returns the service JSON; downstream nodes check optional fields. Logs must not expose signed URLs, credentials or private transcripts.</li>
+</ol>
+<p>In the same activated client environment, install the separate HTTP dependency:</p>
+<pre id="code-5"><code class="language-bash">python -m pip install requests
+</code></pre>
+<p>Set <code>FUNASR_URL</code> for the prepared service; this default is for a worker on the same host. The function definitions can be imported by your worker, but do not create an HTTP listener or implement inbound authentication/upload limits.</p>
+<pre id="code-6"><code class="language-python">import requests
+
+FUNASR_URL = "http://127.0.0.1:8000/v1/audio/transcriptions"
+
+def transcribe_from_url(audio_url: str) -&gt; dict:
+    audio_response = requests.get(audio_url, timeout=120)
+    audio_response.raise_for_status()
+    files = {"file": ("audio.wav", audio_response.content, "audio/wav")}
+    data = {"model": "sensevoice", "response_format": "verbose_json"}
+    response = requests.post(FUNASR_URL, files=files, data=data, timeout=300)
+    response.raise_for_status()
+    return response.json()
+</code></pre>
+<p>Keep this illustration restricted to approved inputs; hostname validation alone is not a complete safe-download policy.</p>
+<h2 id="n8n-http-request-node">n8n HTTP Request node</h2>
+<p><strong><a download="n8n-transcribe.json" href="assets/workflows/n8n-transcribe.85a827aa75a5.json">Download the n8n audio form</a></strong> and the <a download="speech-sample.wav" href="assets/audio/speech-sample.a1bd32dc7849.wav">5.5-second Mandarin sample</a>. On GitHub file pages, choose <strong>Download raw file</strong>. The template uses four built-in nodes, contains no credentials and starts inactive.</p>
+<ol>
+<li><strong>Start SenseVoice.</strong> Follow the <a href="agent.html#http-server">packaged HTTP server instructions</a> for CPU and leave the terminal running. If the SenseVoice example above is already running, use it and skip this step.</li>
+<li><strong>Import the JSON.</strong> In a new workflow on a private, self-hosted n8n instance, import from file. Check the URL in <strong>Transcribe with FunASR</strong>. The default <code>127.0.0.1:8000</code> assumes n8n and the server share a network namespace. In Docker, use a protected private address reachable from the worker.</li>
+<li><strong>Check workflow settings.</strong> Importing can leave instance defaults in place. Disable saving manual, successful and failed executions. If <strong>Execution Logic</strong> is available, select <strong>v1</strong>. Save and verify the settings.</li>
+<li><strong>Test the download.</strong> Select <strong>Execute Workflow</strong>, open the test form and upload the sample. The UTF-8 file <code>transcript.txt</code> should contain “欢迎大家来体验达摩院推出的语音识别模型”. To send the text to another app, connect it directly after <strong>Transcribe with FunASR</strong> and read <code>{{$json.text}}</code>.</li>
+</ol>
+<p>The form has no login. Use non-sensitive audio on a private test instance. Before publishing a form, protect both endpoints, limit uploads and review <a href="https://www.funasr.com/en/docs/security.html">execution data and retention</a>.</p>
+<p>Recommended HTTP Request settings:</p>
+<ul>
+<li><strong>Method:</strong> <code>POST</code></li>
+<li><strong>URL:</strong> <code>http://&lt;funasr-host&gt;:8000/v1/audio/transcriptions</code></li>
+<li><strong>Send Body:</strong> enabled</li>
+<li><strong>Body Content Type:</strong> <code>Form-Data</code> / multipart</li>
+<li><strong>Binary file field:</strong> <code>file</code></li>
+<li><strong>Additional form fields:</strong> <code>model=sensevoice</code>, <code>response_format=verbose_json</code></li>
+<li><strong>Response Format:</strong> JSON</li>
+<li><strong>Timeout:</strong> Increase for long recordings.</li>
+</ul>
+<p>After the request, use <code>{{$json.text}}</code> as the transcript. Route <code>{{$json.segments}}</code> onward only after checking it exists and is useful for the task; empty or coarse segments must not be treated as verified subtitle timing or diarization. Node labels and binary-property configuration vary with the installed n8n version; <code>file</code> is the outgoing multipart field, not necessarily the name of the incoming binary property.</p>
+<h3 id="n8n-openai-audio-node">n8n OpenAI Audio node</h3>
+<p>For OpenAI Audio &gt; Transcribe node versions that send <code>model=whisper-1</code>, FunASR maps that compatibility alias to the model selected at server startup; it does not select a Whisper checkpoint. Set Base URL to your reachable service URL with <code>/v1</code>. A non-empty placeholder key is only for an unprotected local endpoint; supply real credentials for an authenticated gateway. Verify the installed node version's request behavior rather than assuming all versions match. Use this recipe for plain transcription; use the HTTP Request node for explicit <code>response_format</code> and any supported speaker opt-in, still subject to the response limits above.</p>
+<h2 id="webhook-worker-pattern">Webhook worker pattern</h2>
+<p>Use this when the workflow engine cannot send multipart files reliably or when audio needs pre-processing. This POSIX temporary-file example uses the same <code>requests</code> dependency and closes the upload handle. It accepts bytes already held in memory: apply upload limits before buffering them. It is a function, not a protected webhook server.</p>
+<pre id="code-7"><code class="language-python">from pathlib import Path
+import tempfile
+import requests
+
+FUNASR_URL = "http://127.0.0.1:8000/v1/audio/transcriptions"
+
+def transcribe_bytes(filename: str, payload: bytes, content_type: str = "audio/wav") -&gt; dict:
+    with tempfile.NamedTemporaryFile(suffix=Path(filename).suffix or ".wav") as tmp:
+        tmp.write(payload)
+        tmp.flush()
+        with open(tmp.name, "rb") as audio:
+            response = requests.post(
+                FUNASR_URL,
+                files={"file": (filename, audio, content_type)},
+                data={"model": "sensevoice", "response_format": "verbose_json"},
+                timeout=300,
+            )
+    response.raise_for_status()
+    return response.json()
+</code></pre>
+<p>Audio conversion, file-size checks, request IDs, inbound/upstream authentication and retry policy are not implemented here. Enforce them at the appropriate boundary before shared use; retries can repeat expensive transcription work.</p>
+<h2 id="production-guardrails">Production guardrails</h2>
+<ul>
+<li>Put authentication, TLS, upload-size limits, and rate limits in front of FunASR before sharing it across teams; use the <a href="https://www.funasr.com/en/docs/security.html">security and gateway guide</a> for proxy and gateway patterns.</li>
+<li>Use <code>/health</code> for workflow readiness checks and <code>/v1/models</code> to validate model aliases.</li>
+<li>Log request id, audio duration, model alias, response format, device, latency, and error type.</li>
+<li>Set workflow timeouts according to maximum audio duration; split very long recordings before sending them through low-code tools.</li>
+<li>Keep private audio in trusted storage and avoid putting signed URLs, credentials, or transcripts into public logs.</li>
+<li>Run the same workflow with at least one public smoke sample and one realistic private sample before production use.</li>
+</ul>
+<h2 id="troubleshooting">Troubleshooting</h2>
+<ul>
+<li><strong>Workflow can call <code>/health</code> but transcription fails:</strong> Confirm the request is <code>multipart/form-data</code> and the binary field is named <code>file</code>.</li>
+<li><strong><code>localhost</code> connection fails from Dify or n8n:</strong> Use the host, Compose service, or Kubernetes service reachable from the workflow runtime.</li>
+<li><strong>Response has no usable <code>segments</code>:</strong> Check the format and deployed schema, then the model's <code>sentence_info</code> and speaker configuration; <code>verbose_json</code> alone cannot create timestamps or labels.</li>
+<li><strong>Requests time out:</strong> Increase HTTP timeout or split long recordings.</li>
+<li><strong>First request is slow:</strong> Preload the model with <code>--model sensevoice</code> and use <code>/health</code> as a readiness check.</li>
+<li><strong>Unknown model alias:</strong> Call <code>/v1/models</code> and use one of the returned aliases.</li>
+</ul></article>
+<nav aria-label="Adjacent documents" class="docs-next">
+<a href="https://www.funasr.com/en/docs/gradio.html">← Gradio browser client</a><a href="https://www.funasr.com/en/docs/service-api.html">HTTP API contract →</a> </nav>
+</div>
+<aside class="docs-toc"><strong>On this page</strong><div class="toc">
+<ul>
+<li><a href="#low-code-workflow-recipes-for-the-funasr-openai-compatible-api">Low-code Workflow Recipes for the FunASR OpenAI-Compatible API</a><ul>
+<li><a href="#server-preflight">Server preflight</a></li>
+<li><a href="#postman-smoke-test">Postman smoke test</a></li>
+<li><a href="#multipart-http-request">Multipart HTTP request</a></li>
+<li><a href="#dify-custom-tool-or-http-node">Dify custom tool or HTTP node</a><ul>
+<li><a href="#direct-file-upload-path">Direct file upload path</a></li>
+<li><a href="#audio-url-path">Audio URL path</a></li>
+</ul>
+</li>
+<li><a href="#n8n-http-request-node">n8n HTTP Request node</a><ul>
+<li><a href="#n8n-openai-audio-node">n8n OpenAI Audio node</a></li>
+</ul>
+</li>
+<li><a href="#webhook-worker-pattern">Webhook worker pattern</a></li>
+<li><a href="#production-guardrails">Production guardrails</a></li>
+<li><a href="#troubleshooting">Troubleshooting</a></li>
+</ul>
+</li>
+</ul>
+</div>
+</aside></div>
+</main>
+<footer class="site-footer">
+<div>
+<strong>FunASR</strong>
+<p>Open speech infrastructure for production deployment.</p>
+</div>
+<nav aria-label="Official repositories" class="footer-repositories" data-footer-repositories="">
+<strong>Official repositories</strong>
+<div class="footer-links">
+<a href="https://www.funasr.com/go/fun-asr">Fun-ASR</a>
+<a href="https://www.funasr.com/go/sensevoice">SenseVoice</a>
+<a href="https://www.funasr.com/go/funclip">FunClip</a>
+</div>
+</nav>
+<div class="footer-links">
+<a href="https://www.funasr.com/en/deploy/">Deploy</a>
+<a href="https://www.funasr.com/en/docs/">Docs</a>
+<a href="https://www.funasr.com/go/releases">Releases</a>
+<a href="https://www.funasr.com/en/donors.html">Donors</a>
+</div>
+</footer>
+<script defer="" src="assets/js/site.d446f5fbcfe2.js"></script>
+<script defer="" src="assets/js/experience.8ecc4033ecb0.js"></script>
+</body>
+</html>
