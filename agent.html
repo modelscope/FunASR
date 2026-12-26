@@ -145,6 +145,7 @@ For direct in-process inference, use the <a href="https://www.funasr.com/en/docs
 <p>Already using Ollama? <a href="#open-webui">Dictate a message in Open WebUI</a>.</p>
 <p>Building a voice agent in Python? <a href="#pipecat">Run Pipecat locally</a> without starting the HTTP server.</p>
 <p><a href="home-assistant.html">Use SenseVoice for Home Assistant Assist</a> with the Whisper app or a Linux CPU server.</p>
+<p><a href="#videocaptioner">Add a selectable subtitle track to an MP4 with VideoCaptioner</a>.</p>
 <span data-legacy-doc-anchor="http-server" id="server"></span><h2 id="http-server">HTTP server</h2>
 <p><strong>Terminal 1 · Install the HTTP server.</strong> Start in an empty directory in a POSIX shell.
 The PyPI package includes <code>funasr-server</code>. If PyTorch and torchaudio already work together in your
@@ -528,7 +529,7 @@ An empty language setting still inherits <code>HERMES_LOCAL_STT_LANGUAGE</code> 
 Local transcription only covers the audio step. Hermes may send the resulting text to its configured language model.</p>
 <span data-legacy-doc-anchor="subtitle-generation" id="subtitle"></span><h2 id="subtitle-generation">Subtitle generation</h2>
 <p><a href="buzz.html">Import a video in Buzz and export SRT or VTT</a> with the local CPU server. Leave <strong>Word-level timings</strong> off.</p>
-<p>This is a local <code>AutoModel</code> pipeline, not an HTTP or MCP client. From the prepared
+<p>The subtitle script in this repository runs <code>AutoModel</code> locally. From the prepared
 checkout, with local input files and a suitable inference environment:</p>
 <pre id="code-19"><code class="language-bash">python examples/subtitle/generate_subtitle.py video.mp4
 python examples/subtitle/generate_subtitle.py meeting.wav --spk
@@ -550,7 +551,19 @@ result can fall back to a zero-duration <code>(0, 0)</code> interval, not a vali
 Input decoding,
 model/dependency loading and GPU capacity still require environment-specific
 validation. See <a href="https://github.com/modelscope/FunASR/blob/main/examples/subtitle/README.md#options">subtitle options</a> and
-the <a href="https://www.funasr.com/en/docs/speaker-emotion.html">speaker guide</a> for output interpretation.</p></article>
+the <a href="https://www.funasr.com/en/docs/speaker-emotion.html">speaker guide</a> for output interpretation.</p>
+<h3 id="videocaptioner">VideoCaptioner</h3>
+<p>Start <a href="#http-server">SenseVoice on CPU</a> on this computer. In a second terminal, use a separate Python 3.12 environment with <a href="https://ffmpeg.org/download.html">FFmpeg</a> and <code>ffprobe</code> on your PATH. The <a href="https://pypi.org/project/videocaptioner/">VideoCaptioner CLI</a> sends audio to the local server with these flags. Keep <code>local</code> as the placeholder key. No cloud account or repository checkout is needed.</p>
+<p>Start with a short <code>clip.mp4</code> with <strong>one audio track and no subtitles</strong>. Use fresh output names for both commands. Existing files are overwritten.</p>
+<pre id="code-20"><code class="language-bash">python -m pip install videocaptioner
+videocaptioner transcribe clip.mp4 --asr whisper-api \
+  --whisper-api-base http://127.0.0.1:8000/v1 --whisper-api-key local \
+  --whisper-model sensevoice -o clip.local.srt
+</code></pre>
+<p>Play the video with <code>clip.local.srt</code> and correct the text and timing. If SenseVoice returns only text, FunASR estimates cue times from the duration and text length. A cue can span a pause. Then embed the corrected SRT without running recognition again.</p>
+<pre id="code-21"><code class="language-bash">videocaptioner synthesize clip.mp4 -s clip.local.srt --subtitle-mode soft -o clip.subtitled.mp4
+</code></pre>
+<p>Open <code>clip.subtitled.mp4</code> in a player that supports MP4 subtitles and toggle the track in the subtitles menu. In a Linux test with VideoCaptioner 1.4.2, a 5.6-second clip produced a separate <code>mov_text</code> track. With two audio tracks, transcription used the first but the output kept only the second, marked as default.</p></article>
 <nav aria-label="Adjacent documents" class="docs-next">
 <a href="https://www.funasr.com/en/docs/realtime-benchmark.html">← Realtime WebSocket benchmarking</a><a href="home-assistant.html">Home Assistant voice control →</a> </nav>
 </div>
@@ -570,7 +583,10 @@ the <a href="https://www.funasr.com/en/docs/speaker-emotion.html">speaker guide<
 <li><a href="#hermes-agent-with-local-sensevoice">Hermes Agent with local SenseVoice</a></li>
 </ul>
 </li>
-<li><a href="#subtitle-generation">Subtitle generation</a></li>
+<li><a href="#subtitle-generation">Subtitle generation</a><ul>
+<li><a href="#videocaptioner">VideoCaptioner</a></li>
+</ul>
+</li>
 </ul>
 </li>
 </ul>
