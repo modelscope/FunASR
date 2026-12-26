@@ -1,51 +1,44 @@
-# FunASR + Dify Integration Guide
+# Transcribe speech in Dify with FunASR
 
-Use FunASR as a local speech-to-text backend for [Dify](https://github.com/langgenius/dify) via the OpenAI-compatible API.
+[中文](README_zh.md) · [Install the official Dify plugin](https://marketplace.dify.ai/plugin/langgenius/funasr) · [Download a 5.5-second Mandarin sample](../../web-pages/product-site/assets/audio/speech-sample.wav)
 
-## Why FunASR with Dify?
+Use Dify's **FunASR** speech-to-text provider to send a recording to your own recognizer and get text back. Start with SenseVoice on CPU. If you already run the server, skip to [Connect Dify](#connect-dify).
 
-- **Privacy**: All audio stays local, no cloud API calls
-- **Speed**: 170x realtime (vs ~1x for cloud APIs)
-- **Free**: No per-minute charges, no API keys needed
-- **Features**: Speaker diarization, emotion detection, 50+ languages
+## Start SenseVoice on CPU
 
-## Setup
-
-### 1. Start FunASR Server
+In a fresh Python environment, run the following commands. Skip the first line if your installed PyTorch and torchaudio already work together.
 
 ```bash
-pip install torch torchaudio
-pip install funasr vllm fastapi uvicorn python-multipart
-funasr-server --device cuda --port 8000
+python -m pip install torch torchaudio
+python -m pip install funasr fastapi uvicorn python-multipart
+funasr-server --host 127.0.0.1 --device cpu --model sensevoice --port 8000
 ```
 
-### 2. Configure in Dify
+The first run downloads SenseVoice and the voice activity detector. Leave this terminal open. The server listens only on this machine.
 
-In Dify Settings -> Model Provider:
+## Check the transcript
 
-1. Select **OpenAI-API-Compatible** provider
-2. Set:
-   - **API Base URL**: `http://your-server:8000/v1`
-   - **API Key**: `unused` (any value works)
-   - **Model Name**: `fun-asr-nano`
+Download the [sample WAV](../../web-pages/product-site/assets/audio/speech-sample.wav) using **Download raw file** on GitHub. In a second terminal, run this command from the download directory.
 
-### 3. Enable Speech-to-Text
+```bash
+curl -fsS http://127.0.0.1:8000/v1/audio/transcriptions \
+  -F file=@speech-sample.wav -F model=sensevoice
+```
 
-In your Dify app settings:
-1. Go to Features -> Speech to Text
-2. Enable it
-3. Select the OpenAI-compatible provider you configured
+Look for **欢迎大家来体验达摩院推出的语音识别模型** in the JSON `text` field. A successful health check alone doesn't test transcription.
 
-## Supported Models
+## Connect Dify
 
-| Model Name | Best For | Speed |
-|-----------|----------|-------|
-| `fun-asr-nano` | zh/en/ja + Chinese dialects/accents | 340x realtime (vLLM) |
-| `sensevoice` | Ultra-fast, 5 languages | 170x realtime |
-| `paraformer` | Chinese (classic, stable) | 120x realtime |
+1. Install [FunASR by langgenius](https://marketplace.dify.ai/plugin/langgenius/funasr) in your Dify workspace. In **Settings → Model Provider**, configure **FunASR**.
+2. Set **Server URL** to the base address the plugin can reach. Use `http://127.0.0.1:8000/v1` only when the plugin and server share the same network namespace. The plugin appends `/audio/transcriptions`.
+3. Leave **API Key** empty for this loopback test. If a gateway requires authentication, use its key. Select `sensevoice` as the speech-to-text model and enable speech input in your app.
+4. Use a short, non-sensitive recording and check the text in your app. The plugin's predefined models accept files up to 25 MB. Dify or your gateway may set a smaller limit.
 
-## Links
+**Using Docker?** Loopback inside a container points to that container. A separate server listening on a shared private network under the service name `funasr` can use `http://funasr:8000/v1`. The loopback command above cannot serve a separate container. Protect network access with [TLS, authentication and upload limits](../openai_api/SECURITY.md). Review how Dify and downstream tools store or forward transcripts.
 
-- [FunASR GitHub](https://github.com/modelscope/FunASR)
-- [Dify GitHub](https://github.com/langgenius/dify)
-- [FunASR Website](https://www.funasr.com)
+## Choose another route
+
+- **Another model.** Match the server and Dify preset. The packaged server also supports `paraformer` and `fun-asr-nano`. See the [server guide](../../docs/agent_integration.md#http-server) for model and device requirements. The `paraformer-en` preset needs the [example server](../openai_api/README.md#api-contract).
+- **File upload in a workflow.** To read JSON fields such as `segments`, use a [multipart HTTP node](../openai_api/WORKFLOWS.md#dify-custom-tool-or-http-node). The [speech-to-text provider](https://github.com/langgenius/dify-official-plugins/tree/main/models/funasr) returns transcript text. Available timing and speaker data depend on the model and request.
+
+[FunASR](https://github.com/modelscope/FunASR) · [Dify](https://github.com/langgenius/dify) · [FunASR website](https://www.funasr.com)
