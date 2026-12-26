@@ -200,6 +200,14 @@ qwen-audio-jev --backend vllm --gpu-memory-utilization 0.30 --input "$JEV_SOURCE
 
 ### Receive live Jev-Tiny waveform packets
 
+**When should a voice assistant reply?** The example below checks for speech every 160 ms.
+A speaker can pause mid-sentence. [Listen to two clips with 512 ms of silence added to each](https://qwenaudio.github.io/qwen-audio-jev/turn-completion/?lang=en)
+and decide who has finished speaking.
+
+In the [Jev-Tiny demo on Hugging Face](https://funaudiollm-qwen-audio-jev.hf.space/?demo=turn-completion), choosing a file or recording uploads
+your audio (0.1–30 seconds). Select **Check turn** to see the probability that the speaker
+has finished by the end of the clip. For private audio, [run the check locally on CPU](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/examples/tasks/turn_completion/README.md#try-your-own-wav-on-cpu).
+
 Use the default vLLM installation above. For a source checkout with live audio support, run `python -m pip install -e /path/to/FunASR` and `python -m pip check`.
 Pass an iterable that supplies mono float waveforms at 16 kHz as audio arrives.
 
