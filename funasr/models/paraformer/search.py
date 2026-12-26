@@ -216,13 +216,9 @@ class BeamSearchPara(torch.nn.Module):
             top_ids = weighted_scores.topk(self.beam_size)[1]
             return top_ids, top_ids
 
-        # mask pruned in pre-beam not to select in topk
-        tmp = weighted_scores[ids]
-        weighted_scores[:] = -float("inf")
-        weighted_scores[ids] = tmp
-        top_ids = weighted_scores.topk(self.beam_size)[1]
+        # Rank once so ties cannot pair a token with another candidate's CTC state.
         local_ids = weighted_scores[ids].topk(self.beam_size)[1]
-        return top_ids, local_ids
+        return ids[local_ids], local_ids
 
     @staticmethod
     def merge_scores(
