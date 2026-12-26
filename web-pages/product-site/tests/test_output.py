@@ -951,3 +951,27 @@ def test_gguf_quickstarts_are_self_contained(built_site, prefix):
         assert page.select_one(f'#{key}-srt').get_text().splitlines() == [
             f'{run} --srt > {key}.srt', f'cat {key}.srt'
         ]
+
+
+@pytest.mark.parametrize(('relative', 'setup'), [
+    ('index.html', '/docs/agent-integration.html#http-服务'),
+    ('en/index.html', '/en/docs/agent-integration.html#http-server'),
+])
+def test_home_transcribes_the_player_sample_locally(built_site, relative, setup):
+    soup = read_soup(built_site / relative)
+    assert soup.select_one('.audio-proof a[href="#transcribe-sample"]')
+    sample = soup.select_one('.audio-proof audio')['src']
+    section = soup.select_one('#transcribe-sample')
+    assert section.select_one(f'a[href="{setup}"]')
+    buttons = section.select('button[data-copy-target]')
+    start, request = [soup.select_one(b['data-copy-target']).get_text() for b in buttons]
+    assert shlex.split(start) == [
+        'funasr-server', '--host', '127.0.0.1', '--device', 'cpu',
+        '--model', 'sensevoice', '--port', '8000',
+    ]
+    for endpoint in ('/health', '/v1/models', '/v1/audio/transcriptions'):
+        assert f'http://127.0.0.1:8000{endpoint}' in request
+    assert f'https://www.funasr.com{sample} |' in request
+    assert 'file=@-;filename=sample.wav;type=audio/wav' in request
+    assert '-F model=sensevoice' in request
+    assert 'meeting.wav' not in request

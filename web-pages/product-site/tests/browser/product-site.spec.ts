@@ -54,6 +54,28 @@ for (const prefix of ['', '/en']) {
   }
 }
 
+for (const path of ['/', '/en/']) {
+  test(`homepage copies the public sample commands at ${path}`, async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.goto(path);
+    const matrix = page.locator('.matrix-disclosure');
+    const table = matrix.locator('.table-wrap');
+    await expect(table).toBeHidden();
+    await matrix.locator('summary').click();
+    await expect(table.getByRole('link').first()).toBeVisible();
+    await matrix.locator('summary').click();
+    await expect(table).toBeHidden();
+
+    await page.locator('.audio-proof a[href="#transcribe-sample"]').click();
+    await expect(page).toHaveURL(/#transcribe-sample$/);
+    for (const id of ['start-sensevoice', 'check-sensevoice']) {
+      const command = await page.locator(`#${id}`).innerText();
+      await page.locator(`[data-copy-target="#${id}"]`).click();
+      await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(command.trim());
+    }
+  });
+}
+
 for (const viewport of viewports) {
   test(`home layout is stable at ${viewport.name}`, async ({ page }, testInfo) => {
     await page.setViewportSize(viewport);

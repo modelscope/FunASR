@@ -3,7 +3,7 @@
 <section class="hero" data-section="hero">
   <img class="hero-image" src="{{ assets['images/speech-waveform.png'] }}" alt="{{ '公开中文语音样本的实际波形' if language == 'zh' else 'Waveform of the public Chinese speech sample' }}">
   <div class="hero-content">
-    <p class="eyebrow">OPEN SOURCE / SPEECH INTELLIGENCE</p>
+    <p class="eyebrow">{{ '开源语音工具箱 · 支持本地部署' if language == 'zh' else 'OPEN SOURCE · SELF-HOSTED SPEECH TOOLKIT' }}</p>
     <h1>FunASR</h1>
     <p class="hero-copy">
       {{ '让语音，成为可用的信息。' if language == 'zh' else 'Turn speech into useful information.' }}
@@ -23,7 +23,13 @@
         {{ '选择部署方案' if language == 'zh' else 'Choose a deployment' }}
       </a>
     </div>
-    <div class="audio-proof"><div><span class="sample-label">{{ '公开样本 · 中文' if language == 'zh' else 'PUBLIC SAMPLE · CHINESE' }}</span><p>欢迎大家来体验达摩院推出的语音识别模型。</p></div><audio controls preload="metadata" src="{{ assets['audio/speech-sample.wav'] }}" aria-label="{{ '播放公开中文样本' if language == 'zh' else 'Play public Chinese sample' }}"></audio></div>
+    <div class="audio-proof">
+      <div>
+        <span class="sample-label">{{ '中文样本' if language == 'zh' else 'Chinese sample' }} · <a href="#transcribe-sample"><u>{{ '在本机转写' if language == 'zh' else 'Transcribe locally' }}</u></a></span>
+        <p>欢迎大家来体验达摩院推出的语音识别模型。</p>
+      </div>
+      <audio controls preload="metadata" src="{{ assets['audio/speech-sample.wav'] }}" aria-label="{{ '播放公开中文样本' if language == 'zh' else 'Play public Chinese sample' }}"></audio>
+    </div>
   </div>
 </section>
 
@@ -164,25 +170,45 @@
   </details>
 </section>
 
-<section class="section api-section" data-section="api-contract">
+<section class="section api-section" id="transcribe-sample" data-section="api-contract">
   <div class="section-heading">
-    <p class="eyebrow">{{ '可验证接口' if language == 'zh' else 'Inspectable API contract' }}</p>
-    <h2>{{ '先验证服务，再接入客户端' if language == 'zh' else 'Verify the service before integrating a client' }}</h2>
-    <p>{{ '健康、模型身份和真实转写是三个独立检查。' if language == 'zh' else 'Health, model identity, and real transcription are three separate checks.' }}</p>
+    <p class="eyebrow">SenseVoice · CPU · HTTP API</p>
+    <h2>{{ '在本机转写这段录音' if language == 'zh' else 'Transcribe this sample locally' }}</h2>
+    {% if language == 'zh' %}
+    <p>先<a class="text-link" href="/docs/agent-integration.html#http-服务">安装服务依赖</a>，再在第一个终端启动服务。首次启动会下载模型。服务就绪后，在第二个终端运行检查命令。</p>
+    <p>命令会把首页的公开录音传给本机服务。对照返回的 <code>text</code> 和播放器旁的原文，标点可能略有不同。</p>
+    {% else %}
+    <p><a class="text-link" href="/en/docs/agent-integration.html#http-server">Install the server dependencies</a> and start the server in one terminal. The first run downloads the model. Once the server is ready, run the checks in a second terminal.</p>
+    <p>The commands send the public sample to your local server. Compare the returned <code>text</code> with the transcript by the player. Punctuation may vary.</p>
+    {% endif %}
+    <a class="text-link" href="/go/sensevoice">{{ '在 GitHub 上查看 SenseVoice' if language == 'zh' else 'View SenseVoice on GitHub' }} <img src="{{ assets['lucide/arrow-right.svg'] }}" alt=""></a>
   </div>
-  <div class="terminal" aria-label="{{ 'OpenAI 兼容 API 验证命令' if language == 'zh' else 'OpenAI-compatible API verification commands' }}">
-    <div class="terminal-bar"><span></span><span></span><span></span><strong>localhost:8000</strong></div>
-    <pre><code>curl -fsS http://localhost:8000/health
-# {"status":"ok"}
-
-curl -fsS http://localhost:8000/v1/models
-# {"data":[{"id":"sensevoice"}]}
-
-curl -fsS http://localhost:8000/v1/audio/transcriptions \
-  -F file=@meeting.wav -F model=sensevoice</code></pre>
-    <button class="icon-button copy-button" type="button" data-copy-target=".terminal pre" title="{{ '复制命令' if language == 'zh' else 'Copy commands' }}">
-      <img src="{{ assets['lucide/copy.svg'] }}" alt="">
-    </button>
+  <div class="docs-body">
+    <div class="command-group">
+      <h3>{{ '终端 1 · 启动服务' if language == 'zh' else 'Terminal 1 · Start the server' }}</h3>
+      <div class="command-block">
+        <pre><code id="start-sensevoice">funasr-server --host 127.0.0.1 --device cpu --model sensevoice --port 8000</code></pre>
+        <button class="icon-button command-copy" type="button" data-copy-target="#start-sensevoice" title="{{ '复制启动命令' if language == 'zh' else 'Copy server command' }}" aria-label="{{ '复制启动命令' if language == 'zh' else 'Copy server command' }}">
+          <img src="{{ assets['lucide/copy.svg'] }}" alt="">
+        </button>
+      </div>
+    </div>
+    <div class="command-group">
+      <h3>{{ '终端 2 · 检查服务和模型，转写录音' if language == 'zh' else 'Terminal 2 · Check the server and model, then transcribe' }}</h3>
+      <div class="command-block">
+        <pre><code id="check-sensevoice">curl -fsS http://127.0.0.1:8000/health
+echo
+curl -fsS http://127.0.0.1:8000/v1/models
+echo
+curl -fsS https://www.funasr.com{{ assets['audio/speech-sample.wav'] }} |
+  curl -fsS http://127.0.0.1:8000/v1/audio/transcriptions \
+    -F 'file=@-;filename=sample.wav;type=audio/wav' \
+    -F model=sensevoice</code></pre>
+        <button class="icon-button command-copy" type="button" data-copy-target="#check-sensevoice" title="{{ '复制检查和转写命令' if language == 'zh' else 'Copy checks and transcription command' }}" aria-label="{{ '复制检查和转写命令' if language == 'zh' else 'Copy checks and transcription command' }}">
+          <img src="{{ assets['lucide/copy.svg'] }}" alt="">
+        </button>
+      </div>
+    </div>
   </div>
 </section>
 
