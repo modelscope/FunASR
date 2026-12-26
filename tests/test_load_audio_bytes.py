@@ -90,6 +90,14 @@ def _free_format_mp3_bytes():
     return bytes(data)
 
 
+def _adts_bytes(frame_count=3, frame_length=16):
+    header = bytearray(b"\xff\xf1\x50\x80\x00\x1f\xfc")
+    header[3] |= (frame_length >> 11) & 0x03
+    header[4] = (frame_length >> 3) & 0xFF
+    header[5] = ((frame_length & 0x07) << 5) | 0x1F
+    return (bytes(header) + b"\x00" * (frame_length - 7)) * frame_count
+
+
 class TestLoadAudioBytes(unittest.TestCase):
     def test_decodes_wav_container_without_treating_header_as_pcm(self):
         samples = _sine_pcm(16000)
@@ -184,6 +192,42 @@ class TestLoadAudioBytes(unittest.TestCase):
         ):
             with self.assertRaisesRegex(RuntimeError, "complete supported audio file"):
                 LOAD_UTILS.load_bytes(_free_format_mp3_bytes())
+
+    def test_adts_aac_never_falls_back_to_raw_pcm(self):
+        with mock.patch.object(
+            LOAD_UTILS,
+            "load_audio_text_image_video",
+            side_effect=RuntimeError("decoder unavailable"),
+        ):
+            with self.assertRaisesRegex(RuntimeError, "complete supported audio file"):
+                LOAD_UTILS.load_bytes(_adts_bytes())
+
+    def test_preserves_raw_pcm_with_adts_sync_like_first_sample(self):
+        raw_pcm = _adts_bytes(frame_count=1) + b"\x39\x30\xc7\xcf"
+        samples = np.frombuffer(raw_pcm, dtype=np.int16)
+
+        actual = LOAD_UTILS.load_bytes(raw_pcm)
+
+        expected = samples.astype(np.float32) / 32768.0
+        np.testing.assert_array_equal(actual, expected)
+
+    @unittest.skipUnless(LOAD_UTILS.is_ffmpeg_installed(), "ffmpeg is required")
+    def test_decodes_adts_aac_consistently_with_file_path(self):
+        samples = _sine_pcm(16000, duration=0.25)
+        with tempfile.TemporaryDirectory() as tmpdir:
+            wav_path = Path(tmpdir) / "tone.wav"
+            aac_path = Path(tmpdir) / "tone.aac"
+            wav_path.write_bytes(_wav_bytes(samples, 16000))
+            subprocess.run(
+                ["ffmpeg", "-y", "-v", "error", "-i", str(wav_path), "-c:a", "aac", "-f", "adts", str(aac_path)],
+                check=True,
+            )
+            expected = LOAD_UTILS.load_audio_text_image_video(str(aac_path), fs=16000)
+            actual = LOAD_UTILS.load_bytes(aac_path.read_bytes())
+
+        if hasattr(expected, "detach"):
+            expected = expected.detach().cpu().numpy()
+        np.testing.assert_allclose(actual, expected, atol=1e-6, rtol=0)
 
     def test_decodes_no_id3_mp3_consistently_with_file_path(self):
         with tempfile.NamedTemporaryFile(suffix=".mp3") as mp3_file:
