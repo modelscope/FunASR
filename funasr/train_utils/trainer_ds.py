@@ -783,6 +783,9 @@ class Trainer:
             if (batch_idx + 1) % self.accum_grad == 0:
                 # Perform gradient clipping if it is set
                 if self.grad_clip > 0:
+                    if scaler:
+                        # Clip the real gradients, not the loss-scaled ones.
+                        scaler.unscale_(optim)
                     grad_norm = torch.nn.utils.clip_grad_norm_(
                         model.parameters(),
                         max_norm=self.grad_clip,
@@ -792,6 +795,9 @@ class Trainer:
                         logging.warning(
                             f"The grad norm is {grad_norm}. Skipping updating the model."
                         )
+                        if scaler:
+                            # Lower the loss scale after an overflow.
+                            scaler.update()
                         optim.zero_grad()  # Reset gradients
                         return
 
