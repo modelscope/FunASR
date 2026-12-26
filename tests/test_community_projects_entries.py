@@ -80,33 +80,35 @@ def test_recorded_voice_notes_use_the_audio_capability_and_plain_text():
             assert model["capabilities"] == ["audio"]
 
 
-def test_openclaw_readme_entrypoints_disclose_unmerged_sdk_requirement():
-    for suffix, marker in (("", "experimental; requires an unmerged upstream SDK patch"),
-                           ("_zh", "\u5b9e\u9a8c\u6027\uff1b\u4f9d\u8d56\u5c1a\u672a\u5408\u5e76\u7684\u4e0a\u6e38 SDK \u8865\u4e01")):
+def test_openclaw_entrypoints_identify_the_experimental_local_build():
+    for suffix, marker in (("", "experimental"), ("_zh", "实验性"), ("_ar", "تجريبية")):
         text = (ROOT / f"README{suffix}.md").read_text(encoding="utf-8")
         entry = next(line for line in text.splitlines() if "integrations/openclaw/" in line)
         assert "integrations/openclaw/#compatibility" in entry
         assert marker in entry
+        assert "SDK" not in entry.split("#compatibility)", 1)[1].split("·", 1)[0]
 
 
-def test_openclaw_compatibility_records_closed_unmerged_dependency():
+def test_openclaw_local_install_and_server_verification():
     text = (ROOT / "integrations/openclaw/README.md").read_text()
     compatibility = text.split("## Compatibility", 1)[1].split("\n## ", 1)[0]
     assert "2026-10-31" in compatibility
     assert "closed without merging" in compatibility
     assert "https://github.com/openclaw/openclaw/pull/118977" in compatibility
-    assert "not a supported stock-install compatibility floor" in compatibility
-    assert "npm and ClawHub" in compatibility
-    assert "accepted and released upstream SDK contract" in compatibility
-
-
-def test_openclaw_protocol_proof_is_not_released_host_acceptance():
-    text = (ROOT / "integrations/openclaw/README.md").read_text()
-    proof = text.split("## Verified behavior", 1)[1].split("\n## ", 1)[0]
-    assert "historical local protocol proof" in proof
-    assert "not validation of a released OpenClaw installation" in proof
-    assert "278 audio frames" in proof
-    assert "seven partial transcripts" in proof
+    assert "openclaw/plugin-sdk/websocket-runtime" in compatibility
+    assert "npm or ClawHub" in compatibility
+    assert "A live carrier call" in compatibility
+    assert "FUNASR_TEST_PORT=10095 npm test" in text
+    package = json.loads((ROOT / "integrations/openclaw/package.json").read_text())
+    assert package["openclaw"]["build"]["openclawVersion"] in compatibility
+    archive = f"{package['name']}-{package['version']}.tgz"
+    assert f"plugins install ./{archive} --force --accept-capabilities" in text
+    assert "plugins inspect funasr --runtime --json" in text
+    config = json.loads(text.split("```json\n", 1)[1].split("```", 1)[0])
+    streaming = config["plugins"]["entries"]["voice-call"]["config"]["streaming"]
+    assert streaming["enabled"] and streaming["provider"] == "funasr"
+    assert streaming["providers"]["funasr"]["baseUrl"] == "ws://127.0.0.1:10095"
+    assert "278 input packets" in text and "seven partial updates" in text
 
 
 def test_openclaw_growth_record_keeps_history_and_current_disposition_separate():

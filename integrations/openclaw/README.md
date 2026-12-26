@@ -1,90 +1,94 @@
 # FunASR for OpenClaw
 
-`openclaw-funasr` is an experimental adapter connecting OpenClaw Talk and Voice Call to a self-hosted
-[FunASR](https://github.com/modelscope/FunASR) WebSocket server. Audio stays on
-infrastructure you control.
-
-For recorded voice notes, start with the [built-in CLI route](../../docs/agent_integration.md#openclaw)
-([中文](../../docs/agent_integration_zh.md#openclaw)). It runs on a released Gateway without this adapter.
-
-## Capabilities
-
-- FunASR `online`, `offline`, and `2pass` recognition modes
-- OpenClaw's 8 kHz G.711 mu-law input converted to 16 kHz PCM
-- Official 60 ms FunASR audio frames and the required `binary` WebSocket subprotocol
-- Partial and final transcripts, hotwords, inverse text normalization, and optional Bearer auth
-- Bounded audio queues and transcript retention inherited from the OpenClaw session helper
+Use this experimental adapter to stream telephony audio from OpenClaw to a
+self-hosted FunASR WebSocket server. For **recorded voice messages**, use the
+[voice note setup](https://github.com/modelscope/FunASR/blob/main/docs/agent_integration.md#openclaw)
+([中文](https://github.com/modelscope/FunASR/blob/main/docs/agent_integration_zh.md#openclaw)).
+That path needs no realtime plugin.
 
 ## Compatibility
 
-On 2026-10-31, [openclaw/openclaw#118977](https://github.com/openclaw/openclaw/pull/118977)
-was closed without merging. This adapter still requires that experimental SDK
-patch; the declared `>=2026.7.2` range is not a supported stock-install compatibility floor.
-A separate check against the released OpenClaw 2026.12.21 SDK loaded the
-adapter and registered its provider. The loopback WebSocket test failed at the
-handshake. The server received no `Sec-WebSocket-Protocol` header when the
-adapter requested `binary`. Registration alone does not establish call support.
+Tested with the released OpenClaw 2026.12.21 package and Node 24.24 on Linux.
+The adapter uses the public `openclaw/plugin-sdk/websocket-runtime` client to
+negotiate the `binary` subprotocol required by FunASR. No host patch is needed.
+The original [SDK proposal](https://github.com/openclaw/openclaw/pull/118977)
+was closed without merging on 2026-10-31. Older adapters that relied on that
+proposal can fail with HTTP 400 even after successful plugin registration.
 
-The build, test, installation, and configuration instructions below apply only
-to a development checkout containing that patch. They are not a setup recipe
-for an unmodified OpenClaw release.
-
-Publishing to npm and ClawHub remains blocked pending an accepted and released upstream SDK contract.
-The exact compatible release and its behavior must be validated before publication;
-the historical local proof does not remove this requirement.
+Build from this repository. We have not published this build to npm or ClawHub.
+A live carrier call and the Talk UI have not been verified.
 
 ## Start FunASR
 
-Run the official FunASR WebSocket server from this repository. The server must
-be reachable from the OpenClaw Gateway and negotiate the `binary` subprotocol.
-See [runtime/python/websocket](../../runtime/python/websocket) for Docker,
-model, TLS, and client examples.
+Follow the [Python WebSocket server guide](https://github.com/modelscope/FunASR/tree/main/runtime/python/websocket)
+to set up the models. For a Gateway on the same machine, run this from the
+FunASR repository root and wait for the server to start.
 
-The default server endpoint is commonly `ws://127.0.0.1:10095`, but the plugin
-does not assume a URL. Set it explicitly in OpenClaw or through
-`FUNASR_WS_URL`.
+```bash
+python runtime/python/websocket/funasr_wss_server.py --host 127.0.0.1 --port 10095 --certfile ""
+```
+
+Keep this unencrypted test endpoint on loopback. For a remote server use a
+trusted `wss://` endpoint and forward the WebSocket subprotocol through the proxy.
 
 ## Build and test
+
+Use a Node version supported by your OpenClaw installation. From the repository root:
 
 ```bash
 cd integrations/openclaw
 npm ci
-OPENCLAW_ROOT=/absolute/path/to/openclaw npm test
-npm pack
+export OPENCLAW_ROOT="$(npm root -g)/openclaw"
+npm test
 ```
 
-`OPENCLAW_ROOT` must point to an OpenClaw checkout containing #118977. The test
-suite exercises the real shared WebSocket session helper, including protocol
-negotiation, audio conversion, 60 ms framing, finalization, reconnect handling,
-bounded transcript state, and package metadata.
+For a non-global install, set `OPENCLAW_ROOT` to the directory containing
+OpenClaw's `package.json`. Tests use the installed SDK or a development checkout.
 
-Install the packed artifact in that experimental checkout only:
+To check recognition without a phone account, install FFmpeg and run the
+following in the same shell. This sends the repository's short Mandarin
+recording to `127.0.0.1` only, without an API key. It exercises all three modes.
 
 ```bash
-openclaw plugins install npm-pack:/absolute/path/to/openclaw-funasr-0.1.0.tgz --force
+FUNASR_TEST_PORT=10095 npm test
+```
+
+## Install the local build
+
+Run `npm pack` in `integrations/openclaw`. Review the archive before installing.
+The command below approves this local source and its declared capabilities.
+It can replace an existing plugin with the same ID.
+
+```bash
+npm pack
+openclaw plugins install ./openclaw-funasr-0.1.0.tgz --force --accept-capabilities
 openclaw plugins inspect funasr --runtime --json
 ```
 
+Look for `status: "loaded"` and `funasr` in `realtimeTranscriptionProviderIds`.
+Reload the Gateway after changing its configuration.
+
 ## Configure OpenClaw
 
-FunASR provider options live under Voice Call's generic streaming provider map.
-The same provider map is currently used by Talk transcription sessions.
+For an existing [Voice Call streaming setup](https://docs.openclaw.ai/plugins/voice-call/realtime-and-streaming#streaming-transcription)
+using Twilio Media Streams, merge the following fields into your existing
+configuration. Keep the carrier settings and enable only one audio mode.
+The carrier still handles call audio even when recognition is local.
 
-```json5
+```json
 {
-  plugins: {
-    entries: {
+  "plugins": {
+    "entries": {
       "voice-call": {
-        config: {
-          streaming: {
-            enabled: true,
-            provider: "funasr",
-            providers: {
-              funasr: {
-                baseUrl: "ws://127.0.0.1:10095",
-                mode: "2pass",
-                hotwords: "OpenClaw,FunASR",
-                useItn: true
+        "config": {
+          "streaming": {
+            "enabled": true,
+            "provider": "funasr",
+            "providers": {
+              "funasr": {
+                "baseUrl": "ws://127.0.0.1:10095",
+                "mode": "2pass",
+                "useItn": true
               }
             }
           }
@@ -95,29 +99,22 @@ The same provider map is currently used by Talk transcription sessions.
 }
 ```
 
-Options:
-
 | Option | Default | Description |
 | --- | --- | --- |
-| `baseUrl` | `FUNASR_WS_URL` | `http`, `https`, `ws`, or `wss` endpoint |
-| `apiKey` | `FUNASR_API_KEY` | Optional Bearer token for a reverse proxy |
-| `mode` | `2pass` | `online`, `offline`, or `2pass` |
+| `baseUrl` | `FUNASR_WS_URL` | WebSocket endpoint. HTTP and HTTPS URLs are converted to WS and WSS. |
+| `apiKey` | `FUNASR_API_KEY` | Optional Bearer token for a reverse proxy. Keep it out of the URL. |
+| `mode` | `2pass` | `online` for quick updates, `offline` for completed segments, or `2pass` for both |
 | `hotwords` | empty | FunASR hotword string |
 | `useItn` | `true` | Enable inverse text normalization |
 
-Embedded credentials in `baseUrl` are rejected. Use `apiKey` or
-`FUNASR_API_KEY` instead.
-
 ## Verified behavior
 
-The following is historical local protocol proof with the required SDK patch,
-not validation of a released OpenClaw installation.
-
-The end-to-end proof used the official FunASR server, a public 5.55 second
-16 kHz sample converted to the same 8 kHz mu-law frames emitted by OpenClaw,
-and the plugin's production adapter. It streamed 278 audio frames, produced
-seven partial transcripts, returned the exact final transcript, and completed
-without client errors.
+The local check converted 8 kHz G.711 mu-law input into 16 kHz PCM, delivered
+60 ms frames, and flushed the final short frame before ending input. In
+`2pass` mode, 278 input packets produced seven partial updates and one final
+transcript. In `online` mode the server ended with a separate acknowledgement
+without text. The adapter committed the accumulated text once. In `offline`
+mode it delivered the completed transcript without interim updates.
 
 ## License
 

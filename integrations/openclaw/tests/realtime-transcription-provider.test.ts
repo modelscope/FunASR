@@ -25,11 +25,16 @@ function parseClientMessage(data: RawData): Record<string, unknown> {
 }
 
 async function createFunAsrServer(params: {
+  refuseProtocol?: boolean;
   onConnection?: (ws: WebSocket) => void;
   onRequest?: (url: URL, headers: Record<string, string | string[] | undefined>) => void;
 }) {
   const server = createServer();
-  const wss = new WebSocketServer({ noServer: true, maxPayload: 1024 * 1024 });
+  const wss = new WebSocketServer({
+    noServer: true,
+    maxPayload: 1024 * 1024,
+    handleProtocols: params.refuseProtocol ? () => false : undefined,
+  });
   const clients = new Set<WebSocket>();
 
   server.on("upgrade", (request, socket, head) => {
@@ -335,5 +340,204 @@ describe("buildFunAsrRealtimeTranscriptionProvider", () => {
         }),
       ),
     );
+  });
+
+  it("rejects a server that does not negotiate binary", async () => {
+    const onError = vi.fn();
+    const server = await createFunAsrServer({ refuseProtocol: true });
+    const session = buildFunAsrRealtimeTranscriptionProvider().createSession({
+      providerConfig: { baseUrl: server.baseUrl },
+      onError,
+    });
+    await expect(session.connect()).rejects.toThrow("binary");
+    expect(session.isConnected()).toBe(false);
+    expect(onError).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    { finalText: "", failure: false, expected: ["hello"] },
+    { finalText: " world", failure: false, expected: ["hello world"] },
+    { finalText: "", failure: true, expected: [] },
+  ])("ends an online stream once with $expected", async ({ finalText, failure, expected }) => {
+    const onTranscript = vi.fn();
+    const onClose = vi.fn();
+    const onError = vi.fn();
+    const server = await createFunAsrServer({
+      onConnection(ws) {
+        ws.on("message", (data, binary) => {
+          if (binary || !parseClientMessage(data).is_end) return;
+          ws.send(JSON.stringify({ mode: "online", text: "hello", is_final: false }));
+          if (finalText) {
+            ws.send(JSON.stringify({ mode: "online", text: finalText, is_final: true }));
+          }
+          ws.send(JSON.stringify({ mode: "online", is_end: true, is_final: !failure }));
+        });
+      },
+    });
+    const session = buildFunAsrRealtimeTranscriptionProvider().createSession({
+      providerConfig: { baseUrl: server.baseUrl, mode: "online" },
+      onTranscript,
+      onClose,
+      onError,
+    });
+    await session.connect();
+    session.close();
+    session.close();
+    await vi.waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    expect(onTranscript.mock.calls.map(([text]) => text)).toEqual(expected);
+    expect(onError).toHaveBeenCalledTimes(failure ? 1 : 0);
+  });
+
+  it("keeps all offline turns and a failed acknowledgement after close", async () => {
+    const onTranscript = vi.fn();
+    const onError = vi.fn();
+    const server = await createFunAsrServer({
+      onConnection(ws) {
+        ws.on("message", (data, binary) => {
+          if (binary || !parseClientMessage(data).is_end) return;
+          for (const text of ["one", "two"]) {
+            ws.send(JSON.stringify({ mode: "2pass-offline", text, is_final: true }));
+          }
+          ws.send(JSON.stringify({ is_final: false, is_end: true, error: "incomplete" }));
+        });
+      },
+    });
+    const session = buildFunAsrRealtimeTranscriptionProvider().createSession({
+      providerConfig: { baseUrl: server.baseUrl },
+      onTranscript,
+      onError,
+    });
+    await session.connect();
+    session.close();
+    await vi.waitFor(() => expect(onError).toHaveBeenCalledTimes(1));
+    expect(onTranscript.mock.calls.map(([text]) => text)).toEqual(["one", "two"]);
+    expect(onError.mock.calls[0][0].message).toContain("incomplete");
+  });
+
+  it("renegotiates binary and never joins speech across a dropped connection", async () => {
+    const protocols: string[] = [];
+    const frames: string[] = [];
+    const onPartial = vi.fn();
+    const onError = vi.fn();
+    const onTranscript = vi.fn();
+    let first: WebSocket;
+    const server = await createFunAsrServer({
+      onConnection(ws) {
+        protocols.push(ws.protocol);
+        const initial = protocols.length === 1;
+        if (initial) first = ws;
+        ws.on("message", (data, binary) => {
+          if (binary) {
+            frames.push("audio-" + rawDataToBuffer(data).length);
+            ws.send(JSON.stringify({ mode: "online", text: "new", is_final: true }));
+          } else if (parseClientMessage(data).is_speaking) {
+            frames.push("setup");
+            if (initial) ws.send(JSON.stringify({ mode: "online", text: "old" }));
+          } else {
+            ws.send(JSON.stringify({ mode: "online", is_final: true, is_end: true }));
+          }
+        });
+      },
+    });
+    const session = buildFunAsrRealtimeTranscriptionProvider().createSession({
+      providerConfig: { baseUrl: server.baseUrl, mode: "online" },
+      onPartial, onTranscript, onError,
+    });
+    await session.connect();
+    await vi.waitFor(() => expect(onPartial).toHaveBeenCalledWith("old"));
+    session.sendAudio(Buffer.alloc(320, 0xff));
+    first!.terminate();
+    await vi.waitFor(() => expect(session.isConnected()).toBe(false));
+    session.sendAudio(Buffer.alloc(160, 0xff));
+    await vi.waitFor(() => expect(onTranscript).toHaveBeenCalledWith("new"), { timeout: 4000 });
+    session.close();
+    expect(protocols).toEqual(["binary", "binary"]);
+    expect(frames).toEqual(["setup", "setup", "audio-1920"]);
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(onError.mock.calls[0][0].message).toContain("discarded");
+  });
+
+  it("stops before sending audio from a stale session", async () => {
+    const onError = vi.fn();
+    const onClose = vi.fn();
+    let current = true;
+    const server = await createFunAsrServer({});
+    const session = buildFunAsrRealtimeTranscriptionProvider().createSession({
+      providerConfig: { baseUrl: server.baseUrl },
+      assertCurrent() {
+        if (!current) throw new Error("expired");
+      },
+      onClose,
+      onError,
+    });
+    await session.connect();
+    current = false;
+    session.sendAudio(Buffer.alloc(480));
+    expect(session.isConnected()).toBe(false);
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("bounds audio queued during the handshake", async () => {
+    const onError = vi.fn();
+    const session = buildFunAsrRealtimeTranscriptionProvider().createSession({
+      providerConfig: { baseUrl: (await createFunAsrServer({})).baseUrl },
+      onError,
+    });
+    const connecting = session.connect();
+    session.sendAudio(Buffer.alloc(2 * 1024 * 1024 + 1));
+    await connecting;
+    expect(session.isConnected()).toBe(false);
+    expect(onError.mock.calls[0][0].message).toContain("queued audio");
+  });
+
+  it.each(["null", "[]", "not json", '{"mode":"online","text":"hello"}'])(
+    "contains malformed responses and exceptions from host callbacks (%s)",
+    async (payload) => {
+      const onError = vi.fn(() => { throw new Error("listener failed"); });
+      const onClose = vi.fn();
+      const server = await createFunAsrServer({
+        onConnection(ws) {
+          ws.once("message", () => ws.send(payload));
+        },
+      });
+      const session = buildFunAsrRealtimeTranscriptionProvider().createSession({
+        providerConfig: { baseUrl: server.baseUrl, mode: "online" },
+        onPartial: () => { throw new Error("partial listener failed"); },
+        onError,
+        onClose,
+      });
+      await session.connect();
+      await vi.waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+      expect(session.isConnected()).toBe(false);
+      expect(onError).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it("reports a missing final acknowledgement instead of silently losing speech", async () => {
+    const onTranscript = vi.fn();
+    const onError = vi.fn();
+    const onClose = vi.fn();
+    const server = await createFunAsrServer({
+      onConnection(ws) {
+        ws.on("message", (data, binary) => {
+          if (!binary && parseClientMessage(data).is_end) {
+            ws.send(JSON.stringify({ mode: "online", text: "unfinished" }));
+            ws.close(1000);
+          }
+        });
+      },
+    });
+    const session = buildFunAsrRealtimeTranscriptionProvider().createSession({
+      providerConfig: { baseUrl: server.baseUrl, mode: "online" },
+      onTranscript,
+      onError,
+      onClose,
+    });
+    await session.connect();
+    session.close();
+    await vi.waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    expect(onTranscript).not.toHaveBeenCalled();
+    expect(onError.mock.calls[0][0].message).toContain("before the final acknowledgement");
   });
 });
