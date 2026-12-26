@@ -74,7 +74,7 @@ def tokenize(
     field: Optional[str],
     delimiter: Optional[str],
     token_type: str,
-    space_symbol: str,
+    space_symbol: Optional[str],
     non_linguistic_symbols: Optional[str],
     bpemodel: Optional[str],
     log_level: str,
@@ -127,7 +127,8 @@ def tokenize(
         token_type=token_type,
         bpemodel=bpemodel,
         delimiter=delimiter,
-        space_symbol=space_symbol,
+        space_symbol="<space>" if space_symbol is None else space_symbol,
+        preserve_space=space_symbol is not None,
         non_linguistic_symbols=non_linguistic_symbols,
         remove_non_linguistic_symbols=remove_non_linguistic_symbols,
         g2p_type=g2p,
@@ -239,7 +240,10 @@ def get_parser() -> argparse.ArgumentParser:
         help="Token type",
     )
     parser.add_argument("--delimiter", "-d", default=None, help="The delimiter")
-    parser.add_argument("--space_symbol", default="<space>", help="The space symbol")
+    parser.add_argument(
+        "--space_symbol",
+        help="Space token for char (omitted by default) or phn (default: <space>).",
+    )
     parser.add_argument("--bpemodel", default=None, help="The bpemodel file path")
     parser.add_argument(
         "--non_linguistic_symbols",

@@ -18,6 +18,7 @@ class CharTokenizer(BaseTokenizer):
         remove_non_linguistic_symbols: bool = False,
         split_with_space: bool = False,
         seg_dict: str = None,
+        preserve_space: bool = False,
         **kwargs,
     ):
         """Initialize CharTokenizer.
@@ -28,10 +29,12 @@ class CharTokenizer(BaseTokenizer):
                 remove_non_linguistic_symbols: TODO.
                 split_with_space: TODO.
                 seg_dict: TODO.
+                preserve_space: Emit space_symbol for each space without a segmentation dictionary.
                 **kwargs: Additional keyword arguments.
             """
         super().__init__(**kwargs)
         self.space_symbol = space_symbol
+        self.preserve_space = preserve_space
         if non_linguistic_symbols is None:
             self.non_linguistic_symbols = set()
         elif isinstance(non_linguistic_symbols, (Path, str)):
@@ -84,10 +87,10 @@ class CharTokenizer(BaseTokenizer):
                 else:
                     t = line[0]
                     if t == " ":
-                        # t = "<space>"
-                        line = line[1:]
-                        continue
-                    tokens.append(t)
+                        if self.preserve_space:
+                            tokens.append(self.space_symbol)
+                    else:
+                        tokens.append(t)
                     line = line[1:]
         return tokens
 

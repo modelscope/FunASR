@@ -18,6 +18,7 @@ def build_tokenizer(
     space_symbol: str = "<space>",
     delimiter: str = None,
     g2p_type: str = None,
+    preserve_space: bool = False,
 ) -> AbsTokenizer:
     """A helper function to instantiate Tokenizer"""
     if token_type == "bpe":
@@ -44,6 +45,7 @@ def build_tokenizer(
         return CharTokenizer(
             non_linguistic_symbols=non_linguistic_symbols,
             space_symbol=space_symbol,
+            preserve_space=preserve_space,
             remove_non_linguistic_symbols=remove_non_linguistic_symbols,
         )
 
