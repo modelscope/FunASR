@@ -141,7 +141,13 @@ def transcribe_from_url(audio_url: str) -> dict:
 
 ## n8n HTTP Request 节点
 
-一个常见 n8n 流程是：触发器 -> 二进制音频数据 -> HTTP Request -> 转写结果消费节点。
+**[下载 n8n 音频转写表单](n8n-transcribe.json)**，上传一段短录音即可下载 `transcript.txt`。模板只用四个内置节点，导入后默认停用。
+
+1. 按上文启动本地 SenseVoice 示例。在 GitHub 打开 JSON 文件，选择 **Download raw file** 下载。
+2. 在私有自托管 n8n 中新建工作流，选择 **Import from File**。检查 **Transcribe with FunASR** 节点。默认地址要求 n8n 和服务共用同一网络命名空间。使用 Docker 时，改为工作节点可访问的内网地址。
+3. 选择 **Execute Workflow**，打开测试表单并上传一段短 WAV。最后一个节点返回 UTF-8 文本文件。要把转写结果交给其他应用，可直接接在 **Transcribe with FunASR** 之后，读取 `{{$json.text}}`。
+
+表单没有登录验证。请在私有测试环境中使用非敏感音频。发布前请为表单和接口配置访问控制、限制上传大小，并核对[执行记录和数据保留设置](SECURITY_zh.md)。模板不含凭据。
 
 推荐 HTTP Request 配置：
 

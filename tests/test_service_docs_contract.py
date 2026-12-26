@@ -332,6 +332,38 @@ class ServiceDocsContract(unittest.TestCase):
 
 
 class WorkflowDocsContract(unittest.TestCase):
+    def test_n8n_audio_form_passes_binary_audio_and_returns_only_the_transcript(self):
+        filename = "n8n-transcribe.json"
+        for doc in WORKFLOW_DOCS:
+            self.assertIn(f"]({filename})", doc.read_text(encoding="utf-8"))
+        flow = json.loads((EXAMPLE / filename).read_text(encoding="utf-8"))
+        self.assertFalse(flow["active"])
+        nodes = {node["type"].split(".")[-1]: node for node in flow["nodes"]}
+        route = [nodes[key] for key in ("formTrigger", "httpRequest", "convertToFile", "form")]
+        self.assertEqual(len(flow["nodes"]), len(route))
+        for source, target in zip(route, route[1:]):
+            link = flow["connections"][source["name"]]["main"]
+            self.assertEqual(link, [[{"node": target["name"], "type": "main", "index": 0}]])
+        for node in route:
+            self.assertNotIn("credentials", node)
+        upload, request, convert, download = (node["parameters"] for node in route)
+        (field,) = upload["formFields"]["values"]
+        self.assertEqual(field["fieldType"], "file")
+        self.assertFalse(field["multipleFiles"])
+        self.assertEqual(upload["responseMode"], "lastNode")
+        self.assertEqual(request["method"], "POST")
+        self.assertEqual(request["url"], "http://127.0.0.1:8000/v1/audio/transcriptions")
+        self.assertEqual(request["contentType"], "multipart-form-data")
+        fields = {p["name"]: p for p in request["bodyParameters"]["parameters"]}
+        self.assertEqual(fields["file"]["parameterType"], "formBinaryData")
+        self.assertEqual(fields["file"]["inputDataFieldName"], field["fieldName"])
+        self.assertEqual(fields["model"]["value"], "sensevoice")
+        self.assertEqual(fields["response_format"]["value"], "verbose_json")
+        self.assertEqual(convert["sourceProperty"], "text")
+        self.assertEqual(convert["options"]["fileName"], "transcript.txt")
+        self.assertEqual(download["respondWith"], "returnBinary")
+        self.assertEqual(download["inputDataFieldName"], convert["binaryPropertyName"])
+
     def test_workflow_explanatory_sections_use_complete_readable_lists(self):
         sections = [
             (("Multipart HTTP request", "Multipart HTTP 请求"),
