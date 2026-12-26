@@ -1,4 +1,5 @@
 from argparse import ArgumentParser
+from importlib import import_module
 
 from fun_text_processing.inverse_text_normalization.inverse_normalize import InverseNormalizer
 from fun_text_processing.text_normalization.data_loader_utils import (
@@ -13,6 +14,9 @@ from fun_text_processing.text_normalization.data_loader_utils import (
 Runs Evaluation on data in the format of : <semiotic class>\t<unnormalized text>\t<`self` if trivial class or normalized text>
 like the Google text normalization data https://www.kaggle.com/richardwilliamsproat/text-normalization-for-english-russian-and-polish
 """
+
+FILTER_LANGUAGES = ("en", "fil", "id", "ko")
+
 
 def parse_args():
     parser = ArgumentParser()
@@ -33,25 +37,34 @@ def parse_args():
         choices=known_types,
     )
     parser.add_argument(
-        "--filter", action="store_true", help="clean data for inverse normalization purposes"
+        "--filter",
+        action="store_true",
+        help="clean evaluation data for " + ", ".join(FILTER_LANGUAGES),
     )
-    return parser.parse_args()
+    args = parser.parse_args()
+    if args.filter and args.lang not in FILTER_LANGUAGES:
+        parser.error(
+            f"--filter is not supported for --lang {args.lang}. Omit --filter to score raw data."
+        )
+    return args
+
 
 if __name__ == "__main__":
     # Example usage:
     # python run_evaluate.py --input=<INPUT> --cat=<CATEGORY> --filter
     args = parse_args()
-    if args.lang == "en":
-        from fun_text_processing.inverse_text_normalization.en.clean_eval_data import filter_loaded_data
-
+    lang = "tl" if args.lang == "fil" else args.lang
     file_path = args.input
-    inverse_normalizer = InverseNormalizer(lang="tl" if args.lang == "fil" else args.lang)
+    inverse_normalizer = InverseNormalizer(lang=lang)
 
     print("Loading training data: " + file_path)
     training_data = load_files([file_path])
 
     if args.filter:
-        training_data = filter_loaded_data(training_data)
+        cleaner = import_module(
+            f"fun_text_processing.inverse_text_normalization.{lang}.clean_eval_data"
+        )
+        training_data = cleaner.filter_loaded_data(training_data)
 
     # Evaluate at sentence level if no specific category is provided
     if args.category is None:
@@ -96,7 +109,7 @@ if __name__ == "__main__":
     # Output table summarizing evaluation results if no specific category is provided
     if args.category is None:
         c1 = ["Class", "sent level"] + known_types
-        c2 = ["Num Tokens", len(sentences_normalized)] + [
+        c2 = ["Num Tokens", str(len(sentences_normalized))] + [
             str(token_count_per_type.get(known_type, 0)) for known_type in known_types
         ]
         c3 = ["Denormalization", str(sentences_accuracy)] + [
