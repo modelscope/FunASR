@@ -83,7 +83,7 @@ def _worker(rank, world_size, port, out_dir, accum_grad, num_batches):
 
 
 @pytest.mark.skipif(not dist.is_gloo_available(), reason="gloo backend is required")
-@pytest.mark.parametrize("accum_grad,num_batches", [(2, 4), (3, 6)])
+@pytest.mark.parametrize("accum_grad,num_batches", [(1, 2), (2, 4), (3, 6)])
 def test_ddp_replicas_stay_identical_with_gradient_accumulation(accum_grad, num_batches):
     world_size = 2
     with tempfile.TemporaryDirectory() as out_dir:
@@ -97,3 +97,16 @@ def test_ddp_replicas_stay_identical_with_gradient_accumulation(accum_grad, num_
     # Every optimizer step must use the all-reduced gradient of the whole window,
     # so all replicas keep identical parameters.
     assert torch.allclose(weights[0], weights[1]), (weights[0], weights[1])
+
+    # Replicas can agree even when every gradient has the wrong scale.
+    # Compare against one optimizer consuming the combined batch at each step.
+    reference = _TinyModel()
+    optim = torch.optim.SGD(reference.parameters(), lr=1e-3)
+    loaders = [_RankLoader(rank, num_batches) for rank in range(world_size)]
+    for step, batches in enumerate(zip(*loaders), start=1):
+        loss, _, _ = reference(torch.cat([batch["x"] for batch in batches]))
+        (loss / accum_grad).backward()
+        if step % accum_grad == 0:
+            optim.step()
+            optim.zero_grad()
+    torch.testing.assert_close(weights[0], reference.linear.weight.detach())

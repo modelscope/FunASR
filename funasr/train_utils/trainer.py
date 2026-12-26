@@ -11,7 +11,6 @@ from contextlib import nullcontext, contextmanager
 from pathlib import Path
 
 from funasr.train_utils.device_funcs import to_device
-from funasr.train_utils.recursive_op import recursive_average
 from funasr.train_utils.average_nbest_models import average_checkpoints
 from funasr.train_utils.checkpoint_metrics import (
     ValidationMetrics, check_resume_ranking, record_validation_metrics,
@@ -37,6 +36,17 @@ def maybe_autocast(enabled, dtype=None):
             yield
     else:
         yield
+
+
+def _distributed_loss(loss, weight, world_size):
+    """Scale the local contribution to the weighted mean across workers."""
+    # all_reduce writes in place. Backward may still need the original weight
+    # when its dtype matches the loss and the cast below shares its storage.
+    total_weight = weight.detach().sum()
+    dist.all_reduce(total_weight, op=dist.ReduceOp.SUM)
+    local_sum = (loss * weight.to(loss.dtype)).sum()
+    # DistributedDataParallel averages the gradients across workers.
+    return local_sum / total_weight * world_size
 
 
 class Trainer:
@@ -442,18 +452,7 @@ class Trainer:
                 loss, stats, weight = retval
                 stats = {k: v for k, v in stats.items() if v is not None}
                 if self.use_ddp or self.use_fsdp:
-                    # Apply weighted averaging for loss and stats
-                    loss = (loss * weight.type(loss.dtype)).sum()
-                    # if distributed, this method can also apply all_reduce()
-                    # stats, weight = recursive_average(stats, weight, distributed=True)
-                    if self.use_ddp or self.use_fsdp:
-                        dist.all_reduce(weight, op=dist.ReduceOp.SUM)
-                    # Now weight is summation over all workers
-                    loss /= weight.sum()  # shape:[1] -> shape:[]
-                    # Multiply world_size because DistributedDataParallel
-                    # automatically normalizes the gradient by world_size.
-                    loss *= self.world_size
-                # loss *= self.world_size
+                    loss = _distributed_loss(loss, weight, self.world_size)
                 # Scale the loss since we're not updating for every mini-batch
                 loss = loss / accum_grad
 
@@ -628,17 +627,7 @@ class Trainer:
                 stats = {k: v for k, v in stats.items() if v is not None}
 
                 if self.use_ddp or self.use_fsdp:
-                    # Apply weighted averaging for loss and stats
-                    loss = (loss * weight.type(loss.dtype)).sum()
-                    # if distributed, this method can also apply all_reduce()
-                    # stats, weight = recursive_average(stats, weight, distributed=True)
-                    if self.use_ddp or self.use_fsdp:
-                        dist.all_reduce(weight, op=dist.ReduceOp.SUM)
-                    # Now weight is summation over all workers
-                    loss /= weight.sum()  # shape:[1] -> shape:[]
-                    # Multiply world_size because DistributedDataParallel
-                    # automatically normalizes the gradient by world_size.
-                    loss *= self.world_size
+                    loss = _distributed_loss(loss, weight, self.world_size)
 
                 # Scale the loss since we're not updating for every mini-batch
                 loss = loss
