@@ -8,6 +8,14 @@ Use this guide when you want Dify, n8n, webhook workers, or another workflow eng
 
 The example server has **no built-in authentication or upload limit**. A client URL containing `localhost` does not restrict the server's listening address. Keep local checks on loopback; before sharing, configure TLS, gateway authentication, upload/time/rate limits, private health/model/schema access, and audio/transcript retention using the [security and gateway guide](SECURITY.md). A placeholder API key does not authenticate the server.
 
+## Dify speech to text
+
+For voice input in a Dify app, install the [official FunASR provider](https://marketplace.dify.ai/plugin/langgenius/funasr). It returns transcript text. If you need JSON fields such as `segments`, use the HTTP node further down this page.
+
+1. Start [SenseVoice on CPU](../../docs/agent_integration.md#http-server). The [Dify setup guide](../dify/README.md) shows how to check the [5.5-second sample](../../web-pages/product-site/assets/audio/speech-sample.wav) before connecting Dify. Look for “欢迎大家来体验达摩院推出的语音识别模型”.
+2. Under **Model Provider → FunASR**, set **Server URL** to `http://127.0.0.1:8000/v1` only if the plugin shares the server's network namespace. For Docker, use a protected private address reachable from the plugin. Leave **API Key** empty for the local test.
+3. Select `sensevoice` for speech to text, enable voice input in the app and try a short recording. If it works, skip the example server setup below.
+
 ## Server preflight
 
 First prepare the checkout and environment in the [example README](README.md#quick-start). Its fixed source revision is not a dependency/model lock or proof of a clean installation. The commands below start in that checkout's root, with its `.venv` already prepared. If the server is already running, skip startup and proceed to the checks; do not start a second process on the same port.

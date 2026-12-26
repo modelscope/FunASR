@@ -24,10 +24,10 @@ WORKFLOW_DOCS = [EXAMPLE / name for name in ("WORKFLOWS.md", "WORKFLOWS_zh.md")]
 JAVASCRIPT_DOCS = [EXAMPLE / name for name in ("JAVASCRIPT.md", "JAVASCRIPT_zh.md")]
 SECURITY_DOCS = [EXAMPLE / name for name in ("SECURITY.md", "SECURITY_zh.md")]
 
-# Frozen from the two pre-edit workflow guides, not translated from one language.
+# Preserve the heading sequence in each workflow guide, including its existing HTTP anchors.
 WORKFLOW_HEADINGS = {
-    "WORKFLOWS.md": "Low-code Workflow Recipes for the FunASR OpenAI-Compatible API|Server preflight|Postman smoke test|Multipart HTTP request|Dify custom tool or HTTP node|Direct file upload path|Audio URL path|n8n HTTP Request node|n8n OpenAI Audio node|Webhook worker pattern|Production guardrails|Troubleshooting",
-    "WORKFLOWS_zh.md": "FunASR OpenAI 兼容 API 低代码工作流配方|服务预检|Postman smoke test|Multipart HTTP 请求|Dify 自定义工具或 HTTP 节点|直接上传文件|音频 URL 转写|n8n HTTP Request 节点|n8n OpenAI Audio 节点|Webhook worker 模式|生产环境护栏|故障排查",
+    "WORKFLOWS.md": "Low-code Workflow Recipes for the FunASR OpenAI-Compatible API|Dify speech to text|Server preflight|Postman smoke test|Multipart HTTP request|Dify custom tool or HTTP node|Direct file upload path|Audio URL path|n8n HTTP Request node|n8n OpenAI Audio node|Webhook worker pattern|Production guardrails|Troubleshooting",
+    "WORKFLOWS_zh.md": "FunASR OpenAI 兼容 API 低代码工作流配方|Dify 语音转文字|服务预检|Postman smoke test|Multipart HTTP 请求|Dify 自定义工具或 HTTP 节点|直接上传文件|音频 URL 转写|n8n HTTP Request 节点|n8n OpenAI Audio 节点|Webhook worker 模式|生产环境护栏|故障排查",
 }
 
 # Frozen from the pre-edit README inventory, excluding fenced code comments.
@@ -332,6 +332,25 @@ class ServiceDocsContract(unittest.TestCase):
 
 
 class WorkflowDocsContract(unittest.TestCase):
+    def test_dify_provider_routes_users_to_the_cpu_server_and_sample(self):
+        provider = "https://marketplace.dify.ai/plugin/langgenius/funasr"
+        sample = "web-pages/product-site/assets/audio/speech-sample.wav"
+        self.assertTrue((ROOT / sample).is_file())
+        for workflow, suffix in zip(WORKFLOW_DOCS, ("", "_zh")):
+            with self.subTest(language=suffix or "en"):
+                guide = ROOT / "examples/dify" / f"README{suffix}.md"
+                text = guide.read_text(encoding="utf-8")
+                workflow_text = workflow.read_text(encoding="utf-8")
+                for page in (text, workflow_text):
+                    self.assertIn(f"]({provider})", page)
+                    self.assertIn(f"](../../{sample})", page)
+                    self.assertIn("http://127.0.0.1:8000/v1", page)
+                self.assertIn(f"../dify/README{suffix}.md", workflow_text)
+                launch = next(line for line in text.splitlines() if line.startswith("funasr-server "))
+                args = shlex.split(launch)
+                for flag, expected in (("--host", "127.0.0.1"), ("--device", "cpu"), ("--model", "sensevoice")):
+                    self.assertEqual(args[args.index(flag) + 1], expected)
+
     def test_n8n_audio_form_passes_binary_audio_and_returns_only_the_transcript(self):
         filename = "n8n-transcribe.json"
         for doc in WORKFLOW_DOCS:
@@ -412,7 +431,7 @@ class WorkflowDocsContract(unittest.TestCase):
             source = re.sub(r"^```[^\n]*\n.*?^```[^\n]*$", "", text, flags=re.M | re.S)
             actual = re.findall(r"^(#{1,6}) (.+)$", source, re.M)
             titles = WORKFLOW_HEADINGS[path.name].split("|")
-            levels = [1, 2, 2, 2, 2, 3, 3, 2, 3, 2, 2, 2]
+            levels = [1, 2, 2, 2, 2, 2, 3, 3, 2, 3, 2, 2, 2]
             self.assertEqual([(len(level), title) for level, title in actual], list(zip(levels, titles)))
             suffix = "_zh" if path.stem.endswith("_zh") else ""
             preserved = {"WORKFLOWS.md" if suffix else "WORKFLOWS_zh.md",

@@ -8,6 +8,14 @@
 
 示例服务**没有内置鉴权或上传大小限制**。客户端 URL 中的 `localhost` 不会限制服务端监听地址。本地检查只绑定 loopback；共享前按[安全与网关指南](SECURITY_zh.md)配置 TLS、网关鉴权、上传/时限/速率限制、health/model/schema 私有访问和音频/转写保留策略。占位 API key 不会让服务具备鉴权。
 
+## Dify 语音转文字
+
+在 Dify 应用中使用语音输入，可以安装 [FunASR 官方插件](https://marketplace.dify.ai/plugin/langgenius/funasr)。插件返回转写文本。要读取 `segments` 等 JSON 字段，可用下文的 HTTP 节点。
+
+1. [用 CPU 启动 SenseVoice](../../docs/agent_integration_zh.md#http-服务)，按 [Dify 接入指南](../dify/README_zh.md)先用 [5.5 秒样音](../../web-pages/product-site/assets/audio/speech-sample.wav)核对结果，应看到“欢迎大家来体验达摩院推出的语音识别模型”。
+2. 进入**模型供应商 → FunASR**。仅当插件和服务共用网络命名空间时，才把**服务器地址**设为 `http://127.0.0.1:8000/v1`。在 Docker 中使用插件可访问的受保护内网地址。本机测试时 **API Key** 留空。
+3. 选择 `sensevoice` 作为语音转文字模型，开启应用的语音输入并试录一段话。验证成功后可跳过下面的示例服务配置。
+
 ## 服务预检
 
 先按[示例 README](README_zh.md#快速开始)准备 checkout 和环境。其中固定的源码 revision 不是依赖/模型锁定，也不代表已验证全新安装。以下命令从该 checkout 根目录开始，假定 `.venv` 已准备好。如果服务已经运行，跳过启动直接检查，不要在同一端口启动第二个进程。
