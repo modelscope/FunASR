@@ -1,5 +1,6 @@
 """Regression tests for AutoModel VAD punctuation and sentence timestamps."""
 
+import copy
 import unittest
 from unittest.mock import MagicMock, patch
 import numpy as np
@@ -931,6 +932,41 @@ class TestPuncModelNone(unittest.TestCase):
                 self.assertEqual(
                     [(s["start"], s["end"]) for s in sentences], [(100, 900), (1100, 2000)]
                 )
+
+    def test_untimed_recording_keeps_the_speaker_mode_for_later_recordings(self):
+        """A recording without timestamps must not change how later ones are split."""
+        speech = {
+            "text": "<|en|>hello bye",
+            "words": ["hello", "bye"],
+            "timestamp": [[0, 1500], [1500, 3000]],
+        }
+
+        def diarize(first):
+            am = self._make_auto_model(
+                punc_model=MagicMock(), spk_model=MagicMock(), spk_mode="punc_segment"
+            )
+            am.cb_model = lambda embeddings, oracle_num=None: np.array([0, 0, 1])
+            recordings = iter([first, speech])
+
+            def infer(data, input_len=None, model=None, kwargs=None, **cfg):
+                if model is am.vad_model:
+                    return [{"key": f"rec{i}", "value": [[0, 3000]]} for i in range(len(data))]
+                if model is am.model:
+                    return [copy.deepcopy(next(recordings))]
+                if model is am.spk_model:
+                    return [{"spk_embedding": torch.ones(1, 4)} for _ in data]
+                if not data:
+                    return [{"text": "", "punc_array": None}]
+                return [{"text": "hello, bye.", "punc_array": [3, 3]}]
+
+            am.inference = infer
+            result = am.inference_with_vad([np.zeros(48000, dtype=np.float32)] * 2)[1]
+            return [(s["text"], s["spk"]) for s in result["sentence_info"]]
+
+        expected = [("hello.", 0), ("bye.", 1)]
+        self.assertEqual(diarize(speech), expected)
+        no_words = {"text": "<|nospeech|><|EMO_UNKNOWN|><|Event_UNK|><|woitn|>"}
+        self.assertEqual(diarize(no_words), expected)
 
     def _check_vad_chunk_alignment(
         self, chunks, expected_texts, punc_input, *, speaker=False,
