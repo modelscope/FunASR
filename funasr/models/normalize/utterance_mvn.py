@@ -49,6 +49,15 @@ class UtteranceMVN(torch.nn.Module):
         )
 
 
+def _safe_std(var: torch.Tensor, eps: float) -> torch.Tensor:
+    # Clamping after sqrt alone still backpropagates through sqrt(0).
+    constant = var == 0
+    std = var.masked_fill(constant, 1.0).sqrt().masked_fill(constant, 0.0)
+    std = std.clamp_min(eps)
+    # If eps rounds to zero (e.g. the default in float16), leave that channel unscaled.
+    return std.masked_fill(std == 0, 1.0)
+
+
 def utterance_mvn(
     x: torch.Tensor,
     ilens: torch.Tensor = None,
@@ -83,7 +92,7 @@ def utterance_mvn(
         if norm_vars:
             x = x.masked_fill(make_pad_mask(ilens, x, 1), 0.0)
             var = x.pow(2).sum(dim=1, keepdim=True) / ilens_
-            std = torch.clamp(var.sqrt(), min=eps)
+            std = _safe_std(var, eps)
             x = x / std
         return x, ilens
     else:
@@ -91,6 +100,6 @@ def utterance_mvn(
             y = x - mean
             y.masked_fill_(make_pad_mask(ilens, y, 1), 0.0)
             var = y.pow(2).sum(dim=1, keepdim=True) / ilens_
-            std = torch.clamp(var.sqrt(), min=eps)
+            std = _safe_std(var, eps)
             x /= std
         return x, ilens

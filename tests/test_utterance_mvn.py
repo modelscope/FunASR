@@ -114,6 +114,32 @@ def test_eps_clamps_standard_deviation(device, norm_means):
     torch.testing.assert_close(actual, expected, rtol=0, atol=0)
 
 
+@pytest.mark.parametrize("norm_means", [True, False])
+@pytest.mark.parametrize("dtype", [torch.float16, torch.float32, torch.float64, torch.bfloat16])
+def test_constant_feature_has_finite_gradients(device, dtype, norm_means):
+    x = torch.tensor([[[1, 2], [1, 4], [1, 9], [0, 0]]], device=device, dtype=dtype, requires_grad=True)
+    lengths = torch.tensor([3], device=device)
+    actual, _ = utterance_mvn(x, lengths, norm_means=norm_means, norm_vars=True)
+    assert torch.isfinite(actual).all()
+    if norm_means:
+        assert torch.count_nonzero(actual[:, :, 0]) == 0
+    elif dtype == torch.float16:
+        torch.testing.assert_close(actual[:, :, 0], x[:, :, 0])
+    actual[0, 0].sum().backward()
+    assert torch.isfinite(x.grad).all()
+    assert torch.count_nonzero(x.grad[0, 3]) == 0
+
+
+@pytest.mark.parametrize("norm_means", [True, False])
+def test_constant_feature_respects_configured_eps(device, norm_means):
+    x = torch.ones(1, 2, 1, device=device, requires_grad=True)
+    actual, _ = utterance_mvn(x, norm_means=norm_means, norm_vars=True, eps=0.25)
+    torch.testing.assert_close(actual, torch.full_like(x, 0 if norm_means else 4))
+    actual[0, 0, 0].backward()
+    expected = [2.0, -2.0] if norm_means else [4.0, 0.0]
+    torch.testing.assert_close(x.grad.flatten(), torch.tensor(expected, device=device))
+
+
 def test_corrected_gradients(device):
     x, lengths = features(device, torch.float64)
     x.requires_grad_()
