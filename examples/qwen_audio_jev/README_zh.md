@@ -124,19 +124,6 @@ CPU 推理时向 `AutoModel` 显式传入 `device="cpu"` 并使用 Tiny 快照�
 - 把 `decision.json` 写到**权重目录之外**的新路径。父目录须已存在、可写并支持硬链接（一般的 Linux 本地文件系统即可）。如果输出已存在、是悬空符号链接，或位于权重目录内，脚本会在推理前以状态码 2 退出。磁盘写满等写入错误不会留下一份只有半截的判断结果，也不会覆盖其他进程已写好的文件。
 - 运行时失败返回非零，不消费输出。遇到 CUDA 可见卡数量错误，请在启动 Python **前**只暴露一张卡；快照不全，请核查导出文件，不要由 Agent 自动下载。OOM 先释放自己占用的显存或缩短输入，同样参数不循环重试。需要排错时才设置私有 `jev_work_dir`，不要公开其中的音频、中间结果或日志。
 
-<a id="jev-http"></a>
-
-## 用上游 vLLM 处理完整录音
-
-[vLLM #77316](https://github.com/vllm-project/vllm/pull/77316) 已将 Jev 和 Jev-Tiny 合入主分支。v0.36.0 尚未包含这项支持。若需要独立的 HTTP 服务，先在隔离环境中确认 `vllm[audio]` 已注册 `JevForAudioDecision`，再启动服务。
-
-```sh
-python -c 'from vllm import ModelRegistry; assert "JevForAudioDecision" in ModelRegistry.get_supported_archs(), "vLLM build lacks Jev"'
-vllm serve FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny --host 127.0.0.1 --max-model-len 8192
-```
-
-按[上游请求格式](https://github.com/vllm-project/vllm/blob/main/docs/models/structured_decisions_models.md#qwen-audio-jev)向 `/v1/systemone` 提交一段或两段录音。请求需要 `state`，默认角色可传 `null`，问题指令放在 `questions` 的每个问题里。此方式无需 FunASR 插件。需要 Python 批处理、现有 `AutoModelVLLM` 返回格式或 Tiny 逐包判断时，使用下文的分离式引擎。
-
 <a id="jev-vllm"></a>
 
 ## 使用 FunASR vLLM 分离式引擎
@@ -220,3 +207,18 @@ native 引擎对每个声学窗口编码一次，随后将增长的因果文本�
 单张 L20Z（81,559 MiB）验证时，Tiny 与完整版均使用 `max_model_len=2048`、`max_num_seqs=2`，`gpu_memory_utilization` 分别为 `0.30` 和 `0.88`。使用完整版时，请将 `JEV_CHECKPOINT` 指向对应快照，并调整显存配额。
 
 默认 `jev_precision="reference"` 保留官方计算顺序。官方 9 个请求在单条和双请求批次中各覆盖 126 个决策位置，决策隐藏状态、三个头的原始 logits 和完整 JSON 都与参考实现一致。选择 `jev_precision="native"`（CLI 参数 `--vllm-precision native`）会使用优化算子，其 BF16 概率和分数可能随批次组成变化。两种模式共用缓存和请求格式。[GPU 对照测试](../../tests/test_qwen_audio_jev_vllm_precision.py)
+
+<a id="jev-http"></a>
+
+## 用上游 vLLM 处理完整录音
+
+[vLLM #77316](https://github.com/vllm-project/vllm/pull/77316) 已将 Jev 和 Jev-Tiny 合入主分支。v0.36.0 尚未包含这项支持。若需要独立的 HTTP 服务，先在隔离环境中确认 `vllm[audio]` 已注册 `JevForAudioDecision`，再启动服务。
+
+```sh
+python -c 'from vllm import ModelRegistry; assert "JevForAudioDecision" in ModelRegistry.get_supported_archs(), "vLLM build lacks Jev"'
+vllm serve FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny --host 127.0.0.1 --max-model-len 8192
+```
+
+按[上游请求格式](https://github.com/vllm-project/vllm/blob/main/docs/models/structured_decisions_models.md#qwen-audio-jev)向 `/v1/systemone` 提交一段或两段录音。请求需要 `state`，默认角色可传 `null`，问题指令放在 `questions` 的每个问题里。此方式无需 FunASR 插件。需要 Python 批处理、现有 `AutoModelVLLM` 返回格式或 Tiny 逐包判断时，使用[分离式引擎](#jev-vllm)。
+
+服务就绪后，在 [Jev 源码目录](https://github.com/QwenAudio/Qwen-Audio-Jev)中运行 `python examples/vllm_systemone.py`，即可用自带的四秒录音测试服务。

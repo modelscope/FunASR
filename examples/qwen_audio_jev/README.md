@@ -127,19 +127,6 @@ For native CPU inference, pass `device="cpu"` to `AutoModel` and use the Tiny ch
 - Write `decision.json` to a new path **outside the checkpoint**. Its directory must already exist, be writable, and support hard links (a local Linux filesystem works). An existing output, including a dangling symlink, or a path inside the checkpoint is rejected before inference with exit 2. A write failure such as a full disk does not publish a partial decision; another process's output is never replaced.
 - A runner failure exits nonzero: do not consume the output. Set GPU visibility **before** starting Python; check snapshot completeness or address memory pressure before retrying. Do not automatically fetch weights or resubmit unchanged invalid inputs. Set a private `jev_work_dir` only for diagnosis; it may retain audio and worker logs.
 
-<a id="jev-http"></a>
-
-## Serve complete clips with upstream vLLM
-
-[vLLM #77316](https://github.com/vllm-project/vllm/pull/77316) added Jev and Jev-Tiny to main. The v0.36.0 release does not include the change. For a standalone HTTP service, check that your isolated `vllm[audio]` environment registers `JevForAudioDecision` before starting the server.
-
-```sh
-python -c 'from vllm import ModelRegistry; assert "JevForAudioDecision" in ModelRegistry.get_supported_archs(), "vLLM build lacks Jev"'
-vllm serve FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny --host 127.0.0.1 --max-model-len 8192
-```
-
-Send one or two recordings to `/v1/systemone` using the [upstream request format](https://github.com/vllm-project/vllm/blob/main/docs/models/structured_decisions_models.md#qwen-audio-jev). Include `state` (use `null` for default roles) and put instructions inside each question in `questions`. This route needs no FunASR plugin. For Python batching, the existing `AutoModelVLLM` result format, or live Tiny packets, use the split engine below.
-
 <a id="jev-vllm"></a>
 
 ## Use the FunASR vLLM split engine
@@ -277,3 +264,18 @@ The paired GPU test in
 [`tests/test_qwen_audio_jev_vllm_precision.py`](../../tests/test_qwen_audio_jev_vllm_precision.py)
 regenerates the reference from the local public checkpoints. Its module
 docstring lists the environment variables for the two Python installations.
+
+<a id="jev-http"></a>
+
+## Serve complete clips with upstream vLLM
+
+[vLLM #77316](https://github.com/vllm-project/vllm/pull/77316) added Jev and Jev-Tiny to main. The v0.36.0 release does not include the change. For a standalone HTTP service, check that your isolated `vllm[audio]` environment registers `JevForAudioDecision` before starting the server.
+
+```sh
+python -c 'from vllm import ModelRegistry; assert "JevForAudioDecision" in ModelRegistry.get_supported_archs(), "vLLM build lacks Jev"'
+vllm serve FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny --host 127.0.0.1 --max-model-len 8192
+```
+
+Send one or two recordings to `/v1/systemone` using the [upstream request format](https://github.com/vllm-project/vllm/blob/main/docs/models/structured_decisions_models.md#qwen-audio-jev). Include `state` (use `null` for default roles) and put instructions inside each question in `questions`. This route needs no FunASR plugin. For Python batching, the existing `AutoModelVLLM` result format, or live Tiny packets, use the [split engine](#jev-vllm).
+
+Once the server is ready, run `python examples/vllm_systemone.py` in the [Jev checkout](https://github.com/QwenAudio/Qwen-Audio-Jev) to test it with the bundled four-second clip.
