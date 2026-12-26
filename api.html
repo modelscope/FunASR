@@ -20381,7 +20381,7 @@
         """Return output length of feature dimension D, i.e. the window length."""
         return self.win_length
 </code></pre></details></div>
-<div class="api-detail" id="e325" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>build_tokenizer(token_type: str, bpemodel: Union[Path, str, Iterable[str]] = None, non_linguistic_symbols: Union[Path, str, Iterable[str]] = None, remove_non_linguistic_symbols: bool = False, space_symbol: str = "&lt;space&gt;", delimiter: str = None, g2p_type: str = None) -&gt; AbsTokenizer</code></h2><div class="dmod">funasr.tokenizer.build_tokenizer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/tokenizer/build_tokenizer.py#L13" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>A helper function to instantiate Tokenizer</p>
+<div class="api-detail" id="e325" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>build_tokenizer(token_type: str, bpemodel: Union[Path, str, Iterable[str]] = None, non_linguistic_symbols: Union[Path, str, Iterable[str]] = None, remove_non_linguistic_symbols: bool = False, space_symbol: str = "&lt;space&gt;", delimiter: str = None, g2p_type: str = None, preserve_space: bool = False) -&gt; AbsTokenizer</code></h2><div class="dmod">funasr.tokenizer.build_tokenizer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/tokenizer/build_tokenizer.py#L13" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>A helper function to instantiate Tokenizer</p>
 </div><details class="src-block"><summary>Source code</summary><pre><code>def build_tokenizer(
     token_type: str,
     bpemodel: Union[Path, str, Iterable[str]] = None,
@@ -20390,6 +20390,7 @@
     space_symbol: str = "&lt;space&gt;",
     delimiter: str = None,
     g2p_type: str = None,
+    preserve_space: bool = False,
 ) -&gt; AbsTokenizer:
     """A helper function to instantiate Tokenizer"""
     if token_type == "bpe":
@@ -20411,9 +20412,8 @@
             )
         else:
             return WordTokenizer(delimiter=delimiter)
-
 </code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/tokenizer/build_tokenizer.py#L13" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e326" tabindex="-1"><span class="dtag badge-c">class</span><h2><code>CharTokenizer(non_linguistic_symbols: Union[Path, str, Iterable[str]] = None, space_symbol: str = "&lt;space&gt;", remove_non_linguistic_symbols: bool = False, split_with_space: bool = False, seg_dict: str = None, **kwargs)</code></h2><div class="dmod">funasr.tokenizer.char_tokenizer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/tokenizer/char_tokenizer.py#L13" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p class="muted">No documentation yet.</p></div><details class="src-block"><summary>Source code</summary><pre><code>class CharTokenizer(BaseTokenizer):
+<div class="api-detail" id="e326" tabindex="-1"><span class="dtag badge-c">class</span><h2><code>CharTokenizer(non_linguistic_symbols: Union[Path, str, Iterable[str]] = None, space_symbol: str = "&lt;space&gt;", remove_non_linguistic_symbols: bool = False, split_with_space: bool = False, seg_dict: str = None, preserve_space: bool = False, **kwargs)</code></h2><div class="dmod">funasr.tokenizer.char_tokenizer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/tokenizer/char_tokenizer.py#L13" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p class="muted">No documentation yet.</p></div><details class="src-block"><summary>Source code</summary><pre><code>class CharTokenizer(BaseTokenizer):
     def __init__(
         self,
         non_linguistic_symbols: Union[Path, str, Iterable[str]] = None,
@@ -20421,6 +20421,7 @@
         remove_non_linguistic_symbols: bool = False,
         split_with_space: bool = False,
         seg_dict: str = None,
+        preserve_space: bool = False,
         **kwargs,
     ):
         """Initialize CharTokenizer.
@@ -20431,18 +20432,17 @@
                 remove_non_linguistic_symbols: TODO.
                 split_with_space: TODO.
                 seg_dict: TODO.
+                preserve_space: Emit space_symbol for each space without a segmentation dictionary.
                 **kwargs: Additional keyword arguments.
             """
         super().__init__(**kwargs)
         self.space_symbol = space_symbol
+        self.preserve_space = preserve_space
         if non_linguistic_symbols is None:
             self.non_linguistic_symbols = set()
         elif isinstance(non_linguistic_symbols, (Path, str)):
             non_linguistic_symbols = Path(non_linguistic_symbols)
             try:
-                with non_linguistic_symbols.open("r", encoding="utf-8") as f:
-                    self.non_linguistic_symbols = set(line.rstrip() for line in f)
-            except FileNotFoundError:
 </code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/tokenizer/char_tokenizer.py#L13" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details><h3 class="mt">Constructor</h3><div class="mblk"><a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/tokenizer/char_tokenizer.py#L14">L14</a><p>Initialize CharTokenizer.</p>
 <h4>Args:</h4>
 <ul>
@@ -20451,9 +20451,10 @@
 <li><code>remove_non_linguistic_symbols</code> — TODO.</li>
 <li><code>split_with_space</code> — TODO.</li>
 <li><code>seg_dict</code> — TODO.</li>
+<li><code>preserve_space</code> — Emit space_symbol for each space without a segmentation dictionary.</li>
 <li><code>**kwargs</code> — Additional keyword arguments.</li>
 </ul>
-</div><h3 class="mt">Methods</h3><div class="mblk"><code>.text2tokens(line: Union[str, list]) -&gt; List[str]</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/tokenizer/char_tokenizer.py#L66" rel="noopener noreferrer" target="_blank">L66</a><div class="mdoc"><p>Text2tokens.</p>
+</div><h3 class="mt">Methods</h3><div class="mblk"><code>.text2tokens(line: Union[str, list]) -&gt; List[str]</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/tokenizer/char_tokenizer.py#L69" rel="noopener noreferrer" target="_blank">L69</a><div class="mdoc"><p>Text2tokens.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>line</code> — TODO.</li>
@@ -20479,13 +20480,13 @@
                 else:
                     t = line[0]
                     if t == " ":
-                        # t = "&lt;space&gt;"
-                        line = line[1:]
-                        continue
-                    tokens.append(t)
+                        if self.preserve_space:
+                            tokens.append(self.space_symbol)
+                    else:
+                        tokens.append(t)
                     line = line[1:]
         return tokens
-</code></pre></details></div><div class="mblk"><code>.tokens2text(tokens: Iterable[str]) -&gt; str</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/tokenizer/char_tokenizer.py#L94" rel="noopener noreferrer" target="_blank">L94</a><div class="mdoc"><p>Tokens2text.</p>
+</code></pre></details></div><div class="mblk"><code>.tokens2text(tokens: Iterable[str]) -&gt; str</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/tokenizer/char_tokenizer.py#L97" rel="noopener noreferrer" target="_blank">L97</a><div class="mdoc"><p>Tokens2text.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>tokens</code> — TODO.</li>
@@ -20499,7 +20500,7 @@
         tokens = [t if t != self.space_symbol else " " for t in tokens]
         return "".join(tokens)
 </code></pre></details></div></div>
-<div class="api-detail" id="e327" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>CharTokenizer.text2tokens(line: Union[str, list]) -&gt; List[str]</code></h2><div class="dmod">funasr.tokenizer.char_tokenizer.CharTokenizer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/tokenizer/char_tokenizer.py#L66" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Text2tokens.</p>
+<div class="api-detail" id="e327" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>CharTokenizer.text2tokens(line: Union[str, list]) -&gt; List[str]</code></h2><div class="dmod">funasr.tokenizer.char_tokenizer.CharTokenizer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/tokenizer/char_tokenizer.py#L69" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Text2tokens.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>line</code> — TODO.</li>
@@ -20525,14 +20526,14 @@
                 else:
                     t = line[0]
                     if t == " ":
-                        # t = "&lt;space&gt;"
-                        line = line[1:]
-                        continue
-                    tokens.append(t)
+                        if self.preserve_space:
+                            tokens.append(self.space_symbol)
+                    else:
+                        tokens.append(t)
                     line = line[1:]
         return tokens
 </code></pre></details></div>
-<div class="api-detail" id="e328" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>CharTokenizer.tokens2text(tokens: Iterable[str]) -&gt; str</code></h2><div class="dmod">funasr.tokenizer.char_tokenizer.CharTokenizer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/tokenizer/char_tokenizer.py#L94" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Tokens2text.</p>
+<div class="api-detail" id="e328" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>CharTokenizer.tokens2text(tokens: Iterable[str]) -&gt; str</code></h2><div class="dmod">funasr.tokenizer.char_tokenizer.CharTokenizer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/tokenizer/char_tokenizer.py#L97" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Tokens2text.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>tokens</code> — TODO.</li>
@@ -20546,7 +20547,7 @@
         tokens = [t if t != self.space_symbol else " " for t in tokens]
         return "".join(tokens)
 </code></pre></details></div>
-<div class="api-detail" id="e329" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>load_seg_dict(seg_dict_file)</code></h2><div class="dmod">funasr.tokenizer.char_tokenizer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/tokenizer/char_tokenizer.py#L104" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Load seg dict.</p>
+<div class="api-detail" id="e329" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>load_seg_dict(seg_dict_file)</code></h2><div class="dmod">funasr.tokenizer.char_tokenizer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/tokenizer/char_tokenizer.py#L107" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Load seg dict.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>seg_dict_file</code> — TODO.</li>
@@ -20570,7 +20571,7 @@
             seg_dict[key] = " ".join(value)
     return seg_dict
 </code></pre></details></div>
-<div class="api-detail" id="e330" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>seg_tokenize(txt, seg_dict)</code></h2><div class="dmod">funasr.tokenizer.char_tokenizer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/tokenizer/char_tokenizer.py#L124" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Seg tokenize.</p>
+<div class="api-detail" id="e330" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>seg_tokenize(txt, seg_dict)</code></h2><div class="dmod">funasr.tokenizer.char_tokenizer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/tokenizer/char_tokenizer.py#L127" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Seg tokenize.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>txt</code> — TODO.</li>
@@ -25676,7 +25677,7 @@ Then run Python (api_key is a placeholder, not authentication):
             else:
                 s2 = int(s2)
 </code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/tokenize_text.py#L23" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e511" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>tokenize(input: str, output: str, field: Optional[str], delimiter: Optional[str], token_type: str, space_symbol: str, non_linguistic_symbols: Optional[str], bpemodel: Optional[str], log_level: str, write_vocabulary: bool, vocabulary_size: int, remove_non_linguistic_symbols: bool, cutoff: int, add_symbol: List[str], cleaner: Optional[str], g2p: Optional[str])</code></h2><div class="dmod">funasr.bin.tokenize_text · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/tokenize_text.py#L71" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Tokenize.</p>
+<div class="api-detail" id="e511" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>tokenize(input: str, output: str, field: Optional[str], delimiter: Optional[str], token_type: str, space_symbol: Optional[str], non_linguistic_symbols: Optional[str], bpemodel: Optional[str], log_level: str, write_vocabulary: bool, vocabulary_size: int, remove_non_linguistic_symbols: bool, cutoff: int, add_symbol: List[str], cleaner: Optional[str], g2p: Optional[str])</code></h2><div class="dmod">funasr.bin.tokenize_text · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/tokenize_text.py#L71" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Tokenize.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>input</code> — Input audio/text data.</li>
@@ -25702,7 +25703,7 @@ Then run Python (api_key is a placeholder, not authentication):
     field: Optional[str],
     delimiter: Optional[str],
     token_type: str,
-    space_symbol: str,
+    space_symbol: Optional[str],
     non_linguistic_symbols: Optional[str],
     bpemodel: Optional[str],
     log_level: str,
@@ -25727,7 +25728,7 @@ Then run Python (api_key is a placeholder, not authentication):
             non_linguistic_symbols: TODO.
             bpemodel: TODO.
 </code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/tokenize_text.py#L71" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e512" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>get_parser() -&gt; argparse.ArgumentParser</code></h2><div class="dmod">funasr.bin.tokenize_text · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/tokenize_text.py#L213" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Get parser.</p>
+<div class="api-detail" id="e512" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>get_parser() -&gt; argparse.ArgumentParser</code></h2><div class="dmod">funasr.bin.tokenize_text · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/tokenize_text.py#L214" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Get parser.</p>
 </div><details class="src-block"><summary>Source code</summary><pre><code>def get_parser() -&gt; argparse.ArgumentParser:
     """Get parser."""
     parser = argparse.ArgumentParser(
@@ -25757,9 +25758,9 @@ Then run Python (api_key is a placeholder, not authentication):
         help="Token type",
     )
     parser.add_argument("--delimiter", "-d", default=None, help="The delimiter")
-    parser.add_argument("--space_symbol", default="&lt;space&gt;", help="The space symbol")
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/tokenize_text.py#L213" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e513" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>main(cmd=None)</code></h2><div class="dmod">funasr.bin.tokenize_text · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/tokenize_text.py#L295" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Main.</p>
+    parser.add_argument(
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/tokenize_text.py#L214" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
+<div class="api-detail" id="e513" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>main(cmd=None)</code></h2><div class="dmod">funasr.bin.tokenize_text · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/tokenize_text.py#L299" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Main.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>cmd</code> — TODO.</li>
