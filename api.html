@@ -11701,7 +11701,7 @@
         cache["encoder"] = cache_encoder
 
         cache_decoder = {
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/paraformer_streaming/model.py#L511" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.generate_chunk(speech, speech_lengths=None, key: list = None, tokenizer=None, frontend=None, **kwargs)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/paraformer_streaming/model.py#L552" rel="noopener noreferrer" target="_blank">L552</a><div class="mdoc"><p>Generate chunk.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/paraformer_streaming/model.py#L511" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.generate_chunk(speech, speech_lengths=None, key: list = None, tokenizer=None, frontend=None, **kwargs)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/paraformer_streaming/model.py#L553" rel="noopener noreferrer" target="_blank">L553</a><div class="mdoc"><p>Generate chunk.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>speech</code> — Speech audio tensor, shape (batch, time).</li>
@@ -11741,7 +11741,7 @@
         if isinstance(encoder_out, tuple):
             encoder_out = encoder_out[0]
 
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/paraformer_streaming/model.py#L552" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.inference(data_in, data_lengths=None, key: list = None, tokenizer=None, frontend=None, cache: dict = None, **kwargs)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/paraformer_streaming/model.py#L650" rel="noopener noreferrer" target="_blank">L650</a><div class="mdoc"><p>Run inference on input data.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/paraformer_streaming/model.py#L553" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.inference(data_in, data_lengths=None, key: list = None, tokenizer=None, frontend=None, cache: dict = None, **kwargs)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/paraformer_streaming/model.py#L651" rel="noopener noreferrer" target="_blank">L651</a><div class="mdoc"><p>Run inference on input data.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>data_in</code> — Input data (audio samples, file paths, or text).</li>
@@ -11782,7 +11782,7 @@
             kwargs.get("lm_weight", 0.0) &gt; 0.00001 and kwargs.get("lm_file", None) is not None
         )
         if self.beam_search is None and (is_use_lm or is_use_ctc):
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/paraformer_streaming/model.py#L650" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.export(**kwargs)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/paraformer_streaming/model.py#L765" rel="noopener noreferrer" target="_blank">L765</a><div class="mdoc"><p>Export.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/paraformer_streaming/model.py#L651" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.export(**kwargs)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/paraformer_streaming/model.py#L772" rel="noopener noreferrer" target="_blank">L772</a><div class="mdoc"><p>Export.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>**kwargs</code> — Additional keyword arguments.</li>
@@ -12064,7 +12064,7 @@
 
         cache_decoder = {
 </code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/paraformer_streaming/model.py#L511" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e180" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>ParaformerStreaming.generate_chunk(speech, speech_lengths=None, key: list = None, tokenizer=None, frontend=None, **kwargs)</code></h2><div class="dmod">funasr.models.paraformer_streaming.ParaformerStreaming · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/models/paraformer_streaming/model.py#L552" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Generate chunk.</p>
+<div class="api-detail" id="e180" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>ParaformerStreaming.generate_chunk(speech, speech_lengths=None, key: list = None, tokenizer=None, frontend=None, **kwargs)</code></h2><div class="dmod">funasr.models.paraformer_streaming.ParaformerStreaming · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/models/paraformer_streaming/model.py#L553" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Generate chunk.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>speech</code> — Speech audio tensor, shape (batch, time).</li>
@@ -12104,8 +12104,8 @@
         if isinstance(encoder_out, tuple):
             encoder_out = encoder_out[0]
 
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/paraformer_streaming/model.py#L552" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e181" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>ParaformerStreaming.inference(data_in, data_lengths=None, key: list = None, tokenizer=None, frontend=None, cache: dict = None, **kwargs)</code></h2><div class="dmod">funasr.models.paraformer_streaming.ParaformerStreaming · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/models/paraformer_streaming/model.py#L650" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Run inference on input data.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/paraformer_streaming/model.py#L553" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
+<div class="api-detail" id="e181" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>ParaformerStreaming.inference(data_in, data_lengths=None, key: list = None, tokenizer=None, frontend=None, cache: dict = None, **kwargs)</code></h2><div class="dmod">funasr.models.paraformer_streaming.ParaformerStreaming · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/models/paraformer_streaming/model.py#L651" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Run inference on input data.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>data_in</code> — Input data (audio samples, file paths, or text).</li>
@@ -12146,8 +12146,8 @@
             kwargs.get("lm_weight", 0.0) &gt; 0.00001 and kwargs.get("lm_file", None) is not None
         )
         if self.beam_search is None and (is_use_lm or is_use_ctc):
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/paraformer_streaming/model.py#L650" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e182" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>ParaformerStreaming.export(**kwargs)</code></h2><div class="dmod">funasr.models.paraformer_streaming.ParaformerStreaming · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/models/paraformer_streaming/model.py#L765" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Export.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/paraformer_streaming/model.py#L651" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
+<div class="api-detail" id="e182" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>ParaformerStreaming.export(**kwargs)</code></h2><div class="dmod">funasr.models.paraformer_streaming.ParaformerStreaming · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/models/paraformer_streaming/model.py#L772" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Export.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>**kwargs</code> — Additional keyword arguments.</li>
