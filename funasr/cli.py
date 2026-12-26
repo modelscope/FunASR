@@ -588,6 +588,9 @@ def _format_output(text, segments, timestamps, fmt, audio_path, model_name, lang
             audio_dur = None
         obj.update({"file": os.path.basename(audio_path), "model": model_name, "language": language or "auto", "audio_duration_s": audio_dur, "processing_s": round(elapsed, 3)})
         return json.dumps(obj, ensure_ascii=False, indent=2)
+    elif model_name == "fun-asr-nano" and not text and not segments:
+        # VAD found no speech. Do not invent a cue for the whole recording.
+        return format_tsv([]) if fmt == "tsv" else ""
     elif fmt == "srt":
         if segments:
             return format_srt(segments)
@@ -709,9 +712,11 @@ def _transcribe(args, output_stream):
                 gen_kw["hotwords"] = hotwords
 
         if args.output_format in ("srt", "tsv"):
+            # Nano supplies punctuation. Speaker mode already uses full VAD turns.
+            use_vad = korean_subtitles or (args.model == "fun-asr-nano" and not args.spk)
             gen_kw.update(
                 {
-                    "sentence_timestamp": "vad" if korean_subtitles else True,
+                    "sentence_timestamp": "vad" if use_vad else True,
                     "output_timestamp": True,
                     "return_time_stamps": True,
                 }
