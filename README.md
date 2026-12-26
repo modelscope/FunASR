@@ -40,6 +40,8 @@
 
 ## Quick Start
 
+**[Transcribe audio in your browser](https://funaudiollm-sensevoice-web.static.hf.space/)** with SenseVoice. Try the sample or open a WAV or MP3 file (up to 5 minutes and 32 MB), then download a TXT transcript or SRT subtitles. No installation or audio upload is needed. The first run downloads about 256 MB.
+
 Found FunASR useful? [Star the project](https://github.com/modelscope/FunASR) so more builders can find it.
 
 ### Native Transformers
