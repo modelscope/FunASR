@@ -1,4 +1,6 @@
-from pathlib import Path
+from pathlib import Path, PurePosixPath
+
+import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -31,6 +33,17 @@ def test_github_pages_moss_source_is_versioned_and_discoverable():
         assert "MOSS-Transcribe-Diarize" in content
 
     workflow = (ROOT / ".github/workflows/update-api-docs.yml").read_text()
-    assert "docs/moss_transcribe_diarize*.md" in workflow
-    assert "model_zoo/**" in workflow
-    assert "gh-pages-output/**" in workflow
+    # BaseLoader keeps the YAML key "on" as a string.
+    push = yaml.load(workflow, Loader=yaml.BaseLoader)["on"]["push"]
+    assert "main" in push["branches"]
+    assert {"model_zoo/**", "gh-pages-output/**"} <= set(push["paths"])
+    for guide in ("moss_transcribe_diarize", "agent_integration"):
+        for suffix in ("", "_zh"):
+            source = PurePosixPath(f"/docs/{guide}{suffix}.md")
+            included = False
+            for pattern in push["paths"]:
+                # These files sit directly in docs/, so **/ matches zero directories.
+                glob = pattern.removeprefix("!").replace("/**/", "/")
+                if source.match("/" + glob):
+                    included = not pattern.startswith("!")
+            assert included, source

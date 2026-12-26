@@ -707,3 +707,28 @@ def test_local_speech_recipes_link_from_the_guides_and_mirror(output, tmp_path, 
             page = BeautifulSoup((output / prefix / 'docs' / (name + '.html')).read_text(), 'html.parser')
             assert page.select_one(f'a[href="/{prefix}docs/{filename}"]')
         assert field in (tmp_path / mirror / filename).read_text()
+
+
+@pytest.mark.parametrize(('language', 'product', 'pages'), [('en', 'en/', ''), ('zh', '', 'zh/')])
+def test_caption_and_listening_examples_are_localized_and_searchable(output, language, product, pages):
+    sample = 'https://funaudiollm-sensevoice-web.static.hf.space/?demo=video'
+    if language == 'zh':
+        sample += '&lang=zh'
+    listening = f'https://qwenaudio.github.io/qwen-audio-jev/turn-completion/?lang={language}'
+    pages_root = SITE_ROOT.parents[1] / 'gh-pages-output'
+    for path, selector in [
+        (output / product / 'index.html', 'main'),
+        (output / product / 'models.html', '#try-online'),
+        (pages_root / pages / 'index.html', '.chapters'),
+    ]:
+        section = BeautifulSoup(path.read_text(), 'html.parser').select_one(selector)
+        for url in (sample, listening):
+            links = section.find_all('a', href=url)
+            assert len(links) == 1 and links[0].get_text(strip=True), (path, url)
+
+    rows = json.loads((output / f'search-{language}.json').read_text())
+    models = next(row for row in rows if row['url'] == f'/{product}models.html')
+    for query in ('sensevoice web', 'video captions', '视频字幕', 'jev 试听', 'turn completion'):
+        assert query in models['start_for']
+    for term in ('SenseVoice', 'SRT', 'VTT', 'Jev'):
+        assert term in models['text']

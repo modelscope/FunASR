@@ -139,7 +139,7 @@ results = model.generate(["audio1.wav", "audio2.wav"], language="auto")
 
 > **Deploy as API server:** [Local SenseVoice CPU recipe](#deploy) · [Nano GPU serving and pinned vLLM setup](./docs/vllm_guide.md)
 >
-> **Use with AI agents:** [MCP Server](examples/mcp_server/) for Claude/Cursor · [OpenAI API](examples/openai_api/) for LangChain/Dify/AutoGen
+> **Use with AI agents:** [Dictate to Ollama in Open WebUI](./docs/agent_integration.md#open-webui) · [MCP Server](examples/mcp_server/) for Claude/Cursor · [OpenAI API](examples/openai_api/) for LangChain/Dify/AutoGen
 >
 > **Use with voice agents:** [OpenClaw voice notes](./docs/agent_integration.md#openclaw) · [OpenClaw realtime plugin](integrations/openclaw/#compatibility) (experimental, tested on a released Gateway with a local server) · [Hugging Face speech-to-speech with SenseVoice](./docs/community_projects.md#speech-to-speech) (merged source checkout; not in v1.0.0)
 

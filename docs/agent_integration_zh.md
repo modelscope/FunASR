@@ -8,6 +8,8 @@
 这些路径的模型、选项和输出字段并不完全相同。直接在进程内推理请使用
 [Python SDK](python_api_zh.md)。
 
+已经在用 Ollama？[在 Open WebUI 里用语音写消息](#open-webui)。
+
 在 Python 里开发语音助手时，可以[直接用 Pipecat 做本地转写](#pipecat)，无需启动 HTTP 服务。
 
 [用 SenseVoice 给 Home Assistant Assist 做本地语音识别](home_assistant_zh.md)，可选 Whisper 应用或 Linux CPU 服务。
@@ -303,31 +305,49 @@ python examples/voice_input/funasr_input.py --server http://127.0.0.1:8000/v1 --
 
 ### Open WebUI
 
-使用听写功能，可以先把一段录音转成可编辑的文字，再发送给现有聊天模型。
-先按[启动说明](#http-服务)运行包内的 SenseVoice CPU 服务。确保 Open WebUI
-后端能调用 FFmpeg 和 ffprobe，FunASR 所在机器也要安装 FFmpeg 以解码 WebM。
+**用语音给 Ollama 写消息。** 保留现有聊天模型和 Ollama 连接。
+Open WebUI 将录音交给 FunASR 转写，你可以先修改文字，再发给聊天模型。
 
-先从 **Open WebUI 后端所在的环境**运行上面的 [curl 请求](#sdk-与-curl)。
-如果两个服务共用本机回环地址，在管理面板的音频设置中找到**语音转文字**，按下表填写。
+1. [启动 SenseVoice CPU 服务](#http-服务)，再[转写示例录音](#sdk-与-curl)。
+   要从 **Open WebUI 后端**确认请求能成功。容器部署见下方 Docker 说明。
+   后端需要能调用 FFmpeg 和 ffprobe，FunASR 所在机器也要安装 FFmpeg。
+2. 在**管理员**的**设置 → 音频 → 语音转文本**中按下表填写并保存。
+   选择 OpenAI 只指定接口格式，无需云端密钥。
 
-| 设置 | 值 |
+| 设置 | 两个进程直接运行在同一台机器时的值 |
 | --- | --- |
-| 引擎 | OpenAI |
-| API 基址 | `http://127.0.0.1:8000/v1` |
-| API 密钥 | 仅在本机示例中用 `local` 占位 |
-| 请求格式 | Multipart Upload |
-| 模型 | 手动输入 `sensevoice`，即使下拉提示只有 `whisper-1` |
+| 语音转文本引擎 | OpenAI |
+| 接口地址 | `http://127.0.0.1:8000/v1` |
+| API 密钥 | `local`（仅供本地示例占位） |
+| 请求格式 | 分片上传（Multipart Upload） |
+| 语音转文本模型 | 手动输入 `sensevoice`，即使下拉提示只有 `whisper-1` |
 
-保存后用听写按钮录一句话，发送前先核对文字。Open WebUI 后端可能会将转写响应写入磁盘。
-使用敏感录音前，请检查音频和文字的保留策略。
+在**个人设置 → 音频**中，如果能选择引擎，请选**默认**。**网页 API** 会绕过 FunASR。
+关闭**语音转录文字后即时自动发送**。通过 HTTPS 或 localhost 打开聊天页，
+点**语音输入**，允许访问麦克风，说“帮我整理一下会议记录”，再点**确认录制**。
+核对输入框里的文字后再发送。Open WebUI 可能在磁盘上保留录音和转写结果。
 
-- **Docker 中连接被拒绝**。容器内的回环地址指向容器自身。请使用后端可访问、带鉴权的内网网关。示例服务不会校验密钥，请勿对外开放端口。
-- **404**。基址填到 `/v1` 即可，后端会追加 `/audio/transcriptions`。
-- **422**。将 JSON Base64 切换为 Multipart Upload。服务需要名为 `file` 的文件字段。
+**Docker 部署。** 桥接网络容器内的 `127.0.0.1` 指向容器自己。
+如果两个服务已在同一个私有 Docker 网络中，且 FunASR 以服务名 `funasr`
+在该网络监听 8000 端口，接口地址填 `http://funasr:8000/v1`。
+若沿用默认容器名 `open-webui`，在宿主机存放 `sample.wav` 的目录运行以下命令。
 
-我们单独运行了 [Open WebUI 0.14.3 后端转写函数](https://github.com/open-webui/open-webui/blob/dd63cdd5ee1124ca10ac73bdea8fae7744dc5be5/backend/open_webui/routers/audio/__init__.py#L914-L977)，通过 HTTP 请求使用本地 SenseVoice 和 VAD 权重的 FunASR 1.4.30 服务。
-同一段 Chrome WebM/Opus 英文录音直接上传和先转 MP3，分别使用自动检测和 `language=en`，四次结果一致。
-测试覆盖 HTTP 请求与模型推理，未覆盖完整界面、实时通话或容器网络。
+```bash
+docker exec -i open-webui curl -fsS http://funasr:8000/v1/audio/transcriptions \
+  -F model=sensevoice -F 'file=@-;filename=sample.wav' < sample.wav
+```
+
+确认返回结果包含 `text`。示例服务不校验占位密钥，请勿对外发布 8000 端口。
+若宿主机服务仅监听回环地址，单改成 `host.docker.internal` 仍可能连不上。
+跨网络请使用[带鉴权的内网网关](../examples/openai_api/SECURITY_zh.md)及其密钥。
+
+**听写失败时先看 FunASR 日志。** 若为 **404**，接口地址应以 `/v1` 结尾，
+不要加末尾斜杠。Open WebUI 会自动追加 `/audio/transcriptions`。
+若为 **422**，选择分片上传，让请求带上 `file` 字段。
+
+我们用浏览器录制的 WebM/Opus 样音，分别直接上传和先转为 MP3，
+通过 [Open WebUI 0.14.3 后端函数](https://github.com/open-webui/open-webui/blob/dd63cdd5ee1124ca10ac73bdea8fae7744dc5be5/backend/open_webui/routers/audio/__init__.py#L914-L977)
+调用本机 CPU 上的 SenseVoice。测试范围为 HTTP 请求和模型推理。
 
 ### Chatbox 1.25.0
 

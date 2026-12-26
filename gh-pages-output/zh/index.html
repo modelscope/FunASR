@@ -17,13 +17,19 @@
 <p class="lead">从第一次转写，到稳定运行的语音服务。</p>
 <form action="https://www.funasr.com/docs/" method="get" role="search"><label for="query">搜索文档</label><div class="search"><input id="query" name="q" type="search" placeholder="模型、时间戳、MOSS、vLLM..."><button type="submit">搜索</button></div></form>
 <nav class="guides" aria-label="本地语音应用指南">
+<a href="agent.html#open-webui">在 Open WebUI 里用语音问 Ollama</a>
 <a href="agent.html#openclaw">转写 OpenClaw 语音消息</a>
 <a href="buzz.html">用 Buzz 给视频加字幕</a>
 <a href="home-assistant.html">为 Home Assistant 配置本地语音识别</a>
 </nav>
 <div class="chapters">
-<section><span class="number">01</span><h2>开始使用</h2><a href="https://funaudiollm-sensevoice-web.static.hf.space/?lang=zh">浏览器本地转写与字幕 · TXT / SRT<small>（首次约 256 MB）</small></a><a href="https://www.funasr.com/docs/installation.html">安装与环境验证</a><a href="tutorial.html">Python 快速开始</a><a href="https://www.funasr.com/docs/python-api.html">Python SDK: AutoModel</a><a href="https://www.funasr.com/docs/command-line.html">命令行推理</a><a href="https://www.funasr.com/docs/migration.html">从 Whisper 迁移</a></section>
-<section><span class="number">02</span><h2>模型与能力</h2><a href="https://www.funasr.com/docs/model-selection.html">选择模型</a><a href="https://www.funasr.com/docs/moss-transcribe-diarize.html">MOSS-Transcribe-Diarize · OpenMOSS 第三方模型</a><a href="https://www.funasr.com/docs/model-zoo.html">Model Zoo</a><a href="qwen-audio-jev.html#jev-vllm">用 vLLM 运行 Qwen-Audio-Jev 音频决策</a><a href="model-registration.html">注册模型</a></section>
+<section><span class="number">01</span><h2>开始使用</h2>
+<a href="https://funaudiollm-sensevoice-web.static.hf.space/?demo=video&amp;lang=zh">校对 9 秒样片的视频字幕<small>（SRT / VTT，无需下载模型）</small></a>
+<a href="https://funaudiollm-sensevoice-web.static.hf.space/?lang=zh">在本机转写自己的文件<small>（首次约 256 MB）</small></a>
+<a href="https://www.funasr.com/docs/installation.html">安装与环境验证</a><a href="tutorial.html">Python 快速开始</a><a href="https://www.funasr.com/docs/python-api.html">Python SDK: AutoModel</a><a href="https://www.funasr.com/docs/command-line.html">命令行推理</a><a href="https://www.funasr.com/docs/migration.html">从 Whisper 迁移</a></section>
+<section><span class="number">02</span><h2>模型与能力</h2><a href="https://www.funasr.com/docs/model-selection.html">选择模型</a><a href="https://www.funasr.com/docs/moss-transcribe-diarize.html">MOSS-Transcribe-Diarize · OpenMOSS 第三方模型</a><a href="https://www.funasr.com/docs/model-zoo.html">Model Zoo</a>
+<a href="https://qwenaudio.github.io/qwen-audio-jev/turn-completion/?lang=zh">该接话还是继续等？和 Jev 一起听</a>
+<a href="qwen-audio-jev.html#jev-vllm">用 vLLM 运行 Qwen-Audio-Jev 音频决策</a><a href="model-registration.html">注册模型</a></section>
 <section><span class="number">03</span><h2>部署服务</h2><a href="workflows.html#n8n-http-request-节点">n8n 音频转写表单</a><a href="https://www.funasr.com/deploy/">部署矩阵</a><a href="https://www.funasr.com/deploy/vllm.html">原生 vLLM</a><a href="https://www.funasr.com/docs/vllm.html">FunASR split-engine vLLM</a><a href="https://www.funasr.com/deploy/llama-cpp.html">llama.cpp 与 GGUF</a></section>
 <section><span class="number">04</span><h2>运维与扩展</h2><a href="https://www.funasr.com/docs/troubleshooting.html">常见问题与排障</a><a href="https://www.funasr.com/docs/benchmark-method.html">可复现性能评测</a><a href="training.html">训练与微调</a><a href="../api.html">Python API</a></section>
 </div>
