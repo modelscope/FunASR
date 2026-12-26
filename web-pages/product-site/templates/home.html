@@ -27,7 +27,11 @@
       <div>
         <span class="sample-label">{{ '中文样本' if language == 'zh' else 'Chinese sample' }} · <a href="#transcribe-sample"><u>{{ '用本机 API 转写' if language == 'zh' else 'Transcribe via local API' }}</u></a></span>
         <p>欢迎大家来体验达摩院推出的语音识别模型。</p>
-        <p><a href="https://funaudiollm-sensevoice-web.static.hf.space/{{ '?lang=zh' if language == 'zh' else '' }}"><u>{{ '在浏览器里转写你的录音' if language == 'zh' else 'Transcribe in your browser' }}</u></a> · TXT / SRT</p>
+        <p>
+          <a href="https://funaudiollm-sensevoice-web.static.hf.space/?demo=video{{ '&lang=zh' if language == 'zh' else '' }}"><u>{{ '校对 9 秒视频字幕' if language == 'zh' else 'Edit captions on a 9-second video' }}</u></a>
+          {{ '或' if language == 'zh' else 'or' }}
+          <a href="https://funaudiollm-sensevoice-web.static.hf.space/{{ '?lang=zh' if language == 'zh' else '' }}"><u>{{ '在本机转写自己的文件' if language == 'zh' else 'transcribe your own file locally' }}</u></a>
+        </p>
       </div>
       <audio controls preload="metadata" src="{{ assets['audio/speech-sample.wav'] }}" aria-label="{{ '播放公开中文样本' if language == 'zh' else 'Play public Chinese sample' }}"></audio>
     </div>
@@ -64,7 +68,7 @@
   <div class="jev-guides" data-jev-guides>
     <div>
       <h3><a class="text-link" href="https://github.com/QwenAudio/Qwen-Audio-Jev">Qwen-Audio-Jev <img src="{{ assets['lucide/arrow-right.svg'] }}" alt=""></a></h3>
-      <p>{{ '给录音分类或评分。已有转写稿？按音质找出值得重听的片段。' if language == 'zh' else 'Classify or rate audio. Already have a transcript? Find the clips worth replaying.' }}</p>
+      <p><a href="https://qwenaudio.github.io/qwen-audio-jev/turn-completion/?lang={{ language }}"><u>{{ '试听两段录音' if language == 'zh' else 'Listen to two clips' }}</u></a>{{ '，判断谁已经说完，再看 Jev 怎么选。' if language == 'zh' else ' and decide who has finished speaking. Compare your choice with Jev.' }}</p>
     </div>
     <div class="jev-guide-links">
       <a href="{{ '/docs/qwen-audio-jev.html' if language == 'zh' else '/en/docs/qwen-audio-jev.html' }}">{{ '识别乐器' if language == 'zh' else 'Identify an instrument' }}</a>

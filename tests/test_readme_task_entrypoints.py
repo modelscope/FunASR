@@ -290,3 +290,18 @@ def test_quickstart_links_to_local_browser_transcription(name, heading, query):
     text = link.find_parent("p").get_text(" ", strip=True)
     for detail in ("SenseVoice", "TXT", "SRT", "256 MB"):
         assert detail in text
+
+
+@pytest.mark.parametrize(("suffix", "pages"), [("", ""), ("_zh", "zh/")])
+def test_ollama_dictation_links_use_the_packaged_speech_endpoint(suffix, pages):
+    guide = f"docs/agent_integration{suffix}.md"
+    readme = render(read(f"README{suffix}.md"))
+    hub = BeautifulSoup(read(f"gh-pages-output/{pages}index.html"), "html.parser")
+    for source, target in ((readme, f"./{guide}#open-webui"), (hub, "agent.html#open-webui")):
+        link, = source.find_all("a", href=target)
+        assert "Ollama" in link.get_text() and "Open WebUI" in link.get_text()
+    assert render(read(guide)).select_one("h3#open-webui")
+    settings = section(guide, "Open WebUI").find("table").get_text(" ", strip=True)
+    assert "http://127.0.0.1:8000/v1" in settings
+    assert "http://127.0.0.1:8000/v1/" not in settings
+    assert "Multipart Upload" in settings and "sensevoice" in settings

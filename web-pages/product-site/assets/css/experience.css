@@ -54,7 +54,18 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .audio-proof { position: relative; display: flex; justify-content: space-between; gap: 24px; align-items: center; padding: 18px 0; margin-top: 24px; border-top: 1px solid #506359; }
 .sample-label { color: #8fefc2; font: 11px monospace; }
 .audio-proof p { margin: 8px 0 0; color: #f8fbf9; font-size: 15px; }
+.audio-proof p a { display: inline-block; }
 .audio-proof audio { width: 280px; height: 40px; flex-shrink: 0; }
+.sample-tasks {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 16px 32px; padding: 18px 20px; margin-bottom: 18px;
+  background: var(--soft); border-radius: var(--radius);
+}
+.sample-tasks h3, .sample-tasks p { margin: 0; }
+.sample-tasks h3 a {
+  display: inline-block; padding: 6px 0; color: var(--blue-dark);
+  text-decoration: underline; text-underline-offset: 3px;
+}
 .repository-router { padding-top: 40px; }
 .repository-router-links { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
 .repository-router-links a { min-height: 112px; padding: 18px 0; border-top: 2px solid #087f5b; }
@@ -240,7 +251,7 @@ td, th { padding: 14px; }
   body h2, .section-heading h2 { font-size: 24px; }
   .site-header { padding: 0 16px; }
   .primary-navigation[data-open=true] { grid-template-columns: repeat(2, 1fr); padding: 12px 16px; }
-  .hero { height: 610px; }
+  .hero { height: auto; min-height: 610px; }
   .hero-content { width: calc(100% - 40px); padding-top: 36px; }
   .hero h1 { font-size: 56px; }
   .hero .hero-copy { font-size: 24px; }

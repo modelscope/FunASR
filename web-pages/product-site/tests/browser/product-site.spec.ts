@@ -37,12 +37,22 @@ for (const prefix of ['', '/en']) {
         await expect(page.locator('.docs-article')).toContainText('Jev');
       }
       await page.goto(`${prefix}/`);
+      const player = page.locator('.audio-proof audio');
+      const hero = page.locator('.hero');
+      const clip = await player.boundingBox();
+      const banner = await hero.boundingBox();
+      expect(clip!.y + clip!.height).toBeLessThanOrEqual(banner!.y + banner!.height);
       const repository = row.getByRole('link', { name: 'Qwen-Audio-Jev', exact: true });
       await expect(repository).toBeVisible();
       await expect(repository).toHaveAttribute('href', 'https://github.com/QwenAudio/Qwen-Audio-Jev');
+      const listen = row.locator('a[href*="/turn-completion/"]');
       await repository.focus();
       await page.keyboard.press('Tab');
+      await expect(listen).toBeFocused();
+      await page.keyboard.press('Tab');
       await expect(row.locator(`a[href="${prefix}/docs/qwen-audio-jev.html"]`)).toBeFocused();
+      await page.keyboard.press('Shift+Tab');
+      await expect(listen).toBeFocused();
       await page.keyboard.press('Shift+Tab');
       await expect(repository).toBeFocused();
       await expect(row.getByRole('link', { name: /GitHub/ })).toHaveAttribute('href', /transcript-review\.md/);

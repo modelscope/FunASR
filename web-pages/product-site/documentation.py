@@ -110,6 +110,12 @@ def render_source(
 # Only a complete query can select a starting page. Keep the language
 # prefix and the destination URL on the existing canonical index entry.
 SEARCH_STARTS = {
+    '/models.html': [
+        'sensevoice web', 'sensevoice-web', 'sensevoice captions', 'video captions',
+        'edit subtitles', 'video subtitles', '视频字幕', '字幕校对', '字幕预览', 'sensevoice 视频字幕',
+        'jev listening', 'jev 试听', 'jev 话轮', 'turn completion', '话轮结束', '话轮试听',
+        'jev turn completion', 'qwen-audio-jev turn completion',
+    ],
     '/docs/quickstart.html': ['funasr'],
     '/docs/workflows.html': ['n8n', 'n8n form', 'n8n 转写', 'dify'],
     '/docs/home-assistant.html': ['home assistant', 'wyoming', 'home assistant assist'],
