@@ -15,7 +15,7 @@
 <meta content="Agent 集成" property="og:description"/>
 <meta content="https://www.funasr.com/docs/agent-integration.html" property="og:url"/>
 <link href="../assets/css/site.1106fbb8d155.css" rel="stylesheet"/>
-<link href="../assets/css/experience.1a3287a5d190.css" rel="stylesheet"/>
+<link href="../assets/css/experience.431c845c408c.css" rel="stylesheet"/>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "applicationCategory": "DeveloperApplication", "codeRepository": "https://github.com/modelscope/FunASR", "dateModified": "2026-09-01", "license": "https://github.com/modelscope/FunASR/blob/main/LICENSE", "name": "FunASR", "operatingSystem": "Linux, macOS, Windows", "url": "https://www.funasr.com/docs/agent-integration.html"}</script></head>
 <body data-copy-icon="../assets/lucide/copy.ea80e566c7a1.svg" data-language="zh" data-route="/docs/agent-integration.html">
 <a class="skip-link" href="#main">跳到主要内容</a>
@@ -141,6 +141,7 @@
 <p>按应用需要选择接口：HTTP 文件转写、本地 MCP 工具、桌面录音或本地字幕流水线。
 这些路径的模型、选项和输出字段并不完全相同。直接在进程内推理请使用
 <a href="https://www.funasr.com/docs/python-api.html">Python SDK</a>。</p>
+<p>已经在用 Ollama？<a href="#open-webui">在 Open WebUI 里用语音写消息</a>。</p>
 <p>在 Python 里开发语音助手时，可以<a href="#pipecat">直接用 Pipecat 做本地转写</a>，无需启动 HTTP 服务。</p>
 <p><a href="home-assistant.html">用 SenseVoice 给 Home Assistant Assist 做本地语音识别</a>，可选 Whisper 应用或 Linux CPU 服务。</p>
 <span data-legacy-doc-anchor="http-服务" id="server"></span><h2 id="http-服务">HTTP 服务</h2>
@@ -364,51 +365,65 @@ python examples/voice_input/funasr_input.py --server http://127.0.0.1:8000/v1 --
 达到固定延迟。部署前请阅读<a href="https://github.com/modelscope/FunASR/blob/main/examples/voice_input/README.md#配置选项">配置选项</a>
 及<a href="https://github.com/modelscope/FunASR/blob/main/examples/voice_input/funasr_input.py">实现</a>。</p>
 <h3 id="open-webui">Open WebUI</h3>
-<p>使用听写功能，可以先把一段录音转成可编辑的文字，再发送给现有聊天模型。
-先按<a href="#http-服务">启动说明</a>运行包内的 SenseVoice CPU 服务。确保 Open WebUI
-后端能调用 FFmpeg 和 ffprobe，FunASR 所在机器也要安装 FFmpeg 以解码 WebM。</p>
-<p>先从 <strong>Open WebUI 后端所在的环境</strong>运行上面的 <a href="#sdk-与-curl">curl 请求</a>。
-如果两个服务共用本机回环地址，在管理面板的音频设置中找到<strong>语音转文字</strong>，按下表填写。</p>
+<p><strong>用语音给 Ollama 写消息。</strong> 保留现有聊天模型和 Ollama 连接。
+Open WebUI 将录音交给 FunASR 转写，你可以先修改文字，再发给聊天模型。</p>
+<ol>
+<li><a href="#http-服务">启动 SenseVoice CPU 服务</a>，再<a href="#sdk-与-curl">转写示例录音</a>。
+   要从 <strong>Open WebUI 后端</strong>确认请求能成功。容器部署见下方 Docker 说明。
+   后端需要能调用 FFmpeg 和 ffprobe，FunASR 所在机器也要安装 FFmpeg。</li>
+<li>在<strong>管理员</strong>的<strong>设置 → 音频 → 语音转文本</strong>中按下表填写并保存。
+   选择 OpenAI 只指定接口格式，无需云端密钥。</li>
+</ol>
 <table>
 <thead>
 <tr>
 <th>设置</th>
-<th>值</th>
+<th>两个进程直接运行在同一台机器时的值</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>引擎</td>
+<td>语音转文本引擎</td>
 <td>OpenAI</td>
 </tr>
 <tr>
-<td>API 基址</td>
+<td>接口地址</td>
 <td><code>http://127.0.0.1:8000/v1</code></td>
 </tr>
 <tr>
 <td>API 密钥</td>
-<td>仅在本机示例中用 <code>local</code> 占位</td>
+<td><code>local</code>（仅供本地示例占位）</td>
 </tr>
 <tr>
 <td>请求格式</td>
-<td>Multipart Upload</td>
+<td>分片上传（Multipart Upload）</td>
 </tr>
 <tr>
-<td>模型</td>
+<td>语音转文本模型</td>
 <td>手动输入 <code>sensevoice</code>，即使下拉提示只有 <code>whisper-1</code></td>
 </tr>
 </tbody>
 </table>
-<p>保存后用听写按钮录一句话，发送前先核对文字。Open WebUI 后端可能会将转写响应写入磁盘。
-使用敏感录音前，请检查音频和文字的保留策略。</p>
-<ul>
-<li><strong>Docker 中连接被拒绝</strong>。容器内的回环地址指向容器自身。请使用后端可访问、带鉴权的内网网关。示例服务不会校验密钥，请勿对外开放端口。</li>
-<li><strong>404</strong>。基址填到 <code>/v1</code> 即可，后端会追加 <code>/audio/transcriptions</code>。</li>
-<li><strong>422</strong>。将 JSON Base64 切换为 Multipart Upload。服务需要名为 <code>file</code> 的文件字段。</li>
-</ul>
-<p>我们单独运行了 <a href="https://github.com/open-webui/open-webui/blob/dd63cdd5ee1124ca10ac73bdea8fae7744dc5be5/backend/open_webui/routers/audio/__init__.py#L914-L977">Open WebUI 0.14.3 后端转写函数</a>，通过 HTTP 请求使用本地 SenseVoice 和 VAD 权重的 FunASR 1.4.30 服务。
-同一段 Chrome WebM/Opus 英文录音直接上传和先转 MP3，分别使用自动检测和 <code>language=en</code>，四次结果一致。
-测试覆盖 HTTP 请求与模型推理，未覆盖完整界面、实时通话或容器网络。</p>
+<p>在<strong>个人设置 → 音频</strong>中，如果能选择引擎，请选<strong>默认</strong>。<strong>网页 API</strong> 会绕过 FunASR。
+关闭<strong>语音转录文字后即时自动发送</strong>。通过 HTTPS 或 localhost 打开聊天页，
+点<strong>语音输入</strong>，允许访问麦克风，说“帮我整理一下会议记录”，再点<strong>确认录制</strong>。
+核对输入框里的文字后再发送。Open WebUI 可能在磁盘上保留录音和转写结果。</p>
+<p><strong>Docker 部署。</strong> 桥接网络容器内的 <code>127.0.0.1</code> 指向容器自己。
+如果两个服务已在同一个私有 Docker 网络中，且 FunASR 以服务名 <code>funasr</code>
+在该网络监听 8000 端口，接口地址填 <code>http://funasr:8000/v1</code>。
+若沿用默认容器名 <code>open-webui</code>，在宿主机存放 <code>sample.wav</code> 的目录运行以下命令。</p>
+<pre id="code-16"><code class="language-bash">docker exec -i open-webui curl -fsS http://funasr:8000/v1/audio/transcriptions \
+  -F model=sensevoice -F 'file=@-;filename=sample.wav' &lt; sample.wav
+</code></pre>
+<p>确认返回结果包含 <code>text</code>。示例服务不校验占位密钥，请勿对外发布 8000 端口。
+若宿主机服务仅监听回环地址，单改成 <code>host.docker.internal</code> 仍可能连不上。
+跨网络请使用<a href="https://www.funasr.com/docs/security.html">带鉴权的内网网关</a>及其密钥。</p>
+<p><strong>听写失败时先看 FunASR 日志。</strong> 若为 <strong>404</strong>，接口地址应以 <code>/v1</code> 结尾，
+不要加末尾斜杠。Open WebUI 会自动追加 <code>/audio/transcriptions</code>。
+若为 <strong>422</strong>，选择分片上传，让请求带上 <code>file</code> 字段。</p>
+<p>我们用浏览器录制的 WebM/Opus 样音，分别直接上传和先转为 MP3，
+通过 <a href="https://github.com/open-webui/open-webui/blob/dd63cdd5ee1124ca10ac73bdea8fae7744dc5be5/backend/open_webui/routers/audio/__init__.py#L914-L977">Open WebUI 0.14.3 后端函数</a>
+调用本机 CPU 上的 SenseVoice。测试范围为 HTTP 请求和模型推理。</p>
 <h3 id="chatbox-1250">Chatbox 1.25.0</h3>
 <p>在同一台电脑上启动上文的 SenseVoice HTTP 服务后，可以直接用
 <a href="https://github.com/chatboxai/chatbox/releases/tag/v1.25.0">Chatbox 1.25.0</a>
@@ -423,7 +438,7 @@ python examples/voice_input/funasr_input.py --server http://127.0.0.1:8000/v1 --
 <h3 id="airi-接入本地-sensevoice">AIRI 接入本地 SenseVoice</h3>
 <p>在运行 <a href="https://github.com/QwenAudio/SenseVoice">SenseVoice</a> 的电脑上使用 AIRI 的 <strong>OpenAI Compatible</strong> 转写服务。
 使用浏览器时，先停止前面的服务，再按下面的命令重启。把 <code>http://localhost:5173</code> 换成可信的 AIRI 页面实际使用的协议、主机和端口，不带路径和末尾斜杠。</p>
-<pre id="code-16"><code class="language-bash">funasr-server --host 127.0.0.1 --port 8000 --device cpu --model sensevoice \
+<pre id="code-17"><code class="language-bash">funasr-server --host 127.0.0.1 --port 8000 --device cpu --model sensevoice \
   --cors-origin http://localhost:5173
 </code></pre>
 <ol>
@@ -439,7 +454,7 @@ python examples/voice_input/funasr_input.py --server http://127.0.0.1:8000/v1 --
 <h3 id="hermes-agent-使用本地-sensevoice">Hermes Agent 使用本地 SenseVoice</h3>
 <p>在同一台电脑上运行 Hermes Agent 和前面的 CPU 服务。先用上面的 curl 示例确认能返回文字，
 再将下面的字段合并到当前 Hermes 配置目录的 <code>config.yaml</code> 中，保留 <code>stt</code> 和 <code>voice</code> 下的其他设置。</p>
-<pre id="code-17"><code class="language-yaml">stt:
+<pre id="code-18"><code class="language-yaml">stt:
   enabled: true
   provider: openai
   streaming: false
@@ -464,7 +479,7 @@ voice:
 <p><a href="buzz.html">用 Buzz 导入视频，导出 SRT 或 VTT</a>。连接本机 CPU 服务后，关闭 <strong>Word-level timings</strong>。</p>
 <p>这是本地 <code>AutoModel</code> 流水线，不是 HTTP 或 MCP 客户端。
 在已准备好的仓库中，使用本地输入文件及适合的推理环境：</p>
-<pre id="code-18"><code class="language-bash">python examples/subtitle/generate_subtitle.py video.mp4
+<pre id="code-19"><code class="language-bash">python examples/subtitle/generate_subtitle.py video.mp4
 python examples/subtitle/generate_subtitle.py meeting.wav --spk
 python examples/subtitle/generate_subtitle.py podcast.mp3 --format vtt
 python examples/subtitle/generate_subtitle.py audio.wav --device cpu

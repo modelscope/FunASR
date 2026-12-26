@@ -15,7 +15,7 @@
 <meta content="Agent integration" property="og:description"/>
 <meta content="https://www.funasr.com/en/docs/agent-integration.html" property="og:url"/>
 <link href="assets/css/site.1106fbb8d155.css" rel="stylesheet"/>
-<link href="assets/css/experience.1a3287a5d190.css" rel="stylesheet"/>
+<link href="assets/css/experience.431c845c408c.css" rel="stylesheet"/>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "applicationCategory": "DeveloperApplication", "codeRepository": "https://github.com/modelscope/FunASR", "dateModified": "2026-09-01", "license": "https://github.com/modelscope/FunASR/blob/main/LICENSE", "name": "FunASR", "operatingSystem": "Linux, macOS, Windows", "url": "https://www.funasr.com/en/docs/agent-integration.html"}</script></head>
 <body data-copy-icon="assets/lucide/copy.ea80e566c7a1.svg" data-language="en" data-route="/en/docs/agent-integration.html">
 <a class="skip-link" href="#main">Skip to main content</a>
@@ -142,6 +142,7 @@
 file-transcription request, a local MCP tool, desktop recording, or a local
 subtitle pipeline. These paths do not share every model, option, or result field.
 For direct in-process inference, use the <a href="https://www.funasr.com/en/docs/python-api.html">Python SDK</a>.</p>
+<p>Already using Ollama? <a href="#open-webui">Dictate a message in Open WebUI</a>.</p>
 <p>Building a voice agent in Python? <a href="#pipecat">Run Pipecat locally</a> without starting the HTTP server.</p>
 <p><a href="home-assistant.html">Use SenseVoice for Home Assistant Assist</a> with the Whisper app or a Linux CPU server.</p>
 <span data-legacy-doc-anchor="http-server" id="server"></span><h2 id="http-server">HTTP server</h2>
@@ -405,60 +406,68 @@ as an unconditional offline/privacy guarantee or a measured latency promise.
 See <a href="https://github.com/modelscope/FunASR/blob/main/examples/voice_input/README.md#配置选项">configuration</a> and the
 <a href="https://github.com/modelscope/FunASR/blob/main/examples/voice_input/funasr_input.py">implementation</a> before deployment.</p>
 <h3 id="open-webui">Open WebUI</h3>
-<p>Use <strong>dictation</strong> to turn a short recording into editable chat input. Keep the
-existing chat provider. This setup uses the packaged SenseVoice CPU server
-from <a href="#http-server">HTTP server</a>. Leave FFmpeg and ffprobe available to the
-Open WebUI backend and install FFmpeg on the FunASR host for WebM decoding.</p>
-<p>First run the <a href="#sdk-and-curl">curl check</a> from the <strong>Open WebUI backend</strong>
-environment. If it shares the server's loopback interface, open the admin
-audio settings and configure <strong>Speech-to-Text</strong> as follows.</p>
+<p><strong>Dictate a message to Ollama.</strong> Keep your current chat model and Ollama
+connection. Open WebUI sends the recording to FunASR for transcription.
+You can edit the text before sending it to your model.</p>
+<ol>
+<li>Start the <a href="#http-server">SenseVoice CPU server</a> and <a href="#sdk-and-curl">transcribe the sample</a>.
+   The request must work from the <strong>Open WebUI backend</strong>. For containers, see Docker below.
+   Keep FFmpeg and ffprobe available to the backend and FFmpeg on the FunASR host.</li>
+<li>In the <strong>admin</strong> section of <strong>Settings → Audio → Speech-to-Text</strong>, set the
+   following fields and save. OpenAI selects the API format. No cloud key is needed.</li>
+</ol>
 <table>
 <thead>
 <tr>
 <th>Setting</th>
-<th>Value</th>
+<th>Value when both processes run on the same host</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Engine</td>
+<td>Speech-to-Text Engine</td>
 <td>OpenAI</td>
 </tr>
 <tr>
-<td>API base URL</td>
+<td>API Base URL</td>
 <td><code>http://127.0.0.1:8000/v1</code></td>
 </tr>
 <tr>
-<td>API key</td>
-<td><code>local</code> as a placeholder only for this loopback demo</td>
+<td>API Key</td>
+<td><code>local</code> (placeholder for this private demo)</td>
 </tr>
 <tr>
-<td>Request format</td>
+<td>Request Format</td>
 <td>Multipart Upload</td>
 </tr>
 <tr>
-<td>Model</td>
+<td>STT Model</td>
 <td>Type <code>sensevoice</code> even if the suggestion is <code>whisper-1</code></td>
 </tr>
 </tbody>
 </table>
-<p>Save, record a sentence with the dictation button and review the text before
-sending. Review audio and transcript retention in Open WebUI before using
-sensitive recordings. Its backend can save the transcription response to disk.</p>
-<ul>
-<li><strong>Connection refused in Docker</strong> — loopback inside the container points to
-  that container. Use an authenticated gateway on a private network reachable
-  from the backend. The demo server ignores the key. Keep its port private.</li>
-<li><strong>404</strong> — end the base URL at <code>/v1</code>. The backend adds <code>/audio/transcriptions</code>.</li>
-<li><strong>422</strong> — switch from JSON Base64 to Multipart Upload. The server expects a
-  file field named <code>file</code>.</li>
-</ul>
-<p>We ran the <a href="https://github.com/open-webui/open-webui/blob/dd63cdd5ee1124ca10ac73bdea8fae7744dc5be5/backend/open_webui/routers/audio/__init__.py#L914-L977">Open WebUI 0.14.3 backend transcription functions</a>
-in isolation against FunASR 1.4.30 with local SenseVoice and VAD weights.
-A Chrome WebM/Opus sample returned the same English text after MP3 conversion
-and as a direct upload, both with automatic language detection and with
-<code>language=en</code>. This check covered HTTP and inference. The complete Open WebUI
-interface, live calls and container networking were outside the test.</p>
+<p>In <strong>personal Settings → Audio</strong>, choose <strong>Default</strong> if the engine selector is visible.
+<strong>Web API</strong> bypasses FunASR. Turn off <strong>Instant Auto-Send After Voice Transcription</strong>.
+Open a chat over HTTPS or localhost, click <strong>Dictate</strong>, allow microphone access,
+say “Summarize my notes” and click <strong>Confirm recording</strong>. Check the draft before
+sending. Open WebUI can retain recordings and transcripts on disk.</p>
+<p><strong>Docker.</strong> In a bridged container, <code>127.0.0.1</code> points to that container.
+If both services already share a private Docker network and FunASR listens on
+port 8000 there as <code>funasr</code>, use <code>http://funasr:8000/v1</code>. With the default
+<code>open-webui</code> container name, test from the host directory containing <code>sample.wav</code>.</p>
+<pre id="code-16"><code class="language-bash">docker exec -i open-webui curl -fsS http://funasr:8000/v1/audio/transcriptions \
+  -F model=sensevoice -F 'file=@-;filename=sample.wav' &lt; sample.wav
+</code></pre>
+<p>Look for a <code>text</code> field. The server ignores the placeholder key. Keep port 8000
+unpublished. For a host-only server, <code>host.docker.internal</code> alone may not reach
+loopback. Use an <a href="https://www.funasr.com/en/docs/security.html">authenticated private gateway</a>
+and its key if the backend is on another network.</p>
+<p><strong>If dictation fails</strong>, check the FunASR log. For <strong>404</strong>, end the base URL at
+<code>/v1</code> without a trailing slash. Open WebUI appends <code>/audio/transcriptions</code>.
+For <strong>422</strong>, choose Multipart Upload so the request includes the <code>file</code> field.</p>
+<p>We tested the <a href="https://github.com/open-webui/open-webui/blob/dd63cdd5ee1124ca10ac73bdea8fae7744dc5be5/backend/open_webui/routers/audio/__init__.py#L914-L977">Open WebUI 0.14.3 backend functions</a>
+with a browser WebM/Opus recording and local SenseVoice on CPU, both directly
+and after MP3 conversion. The check covered HTTP and inference only.</p>
 <h3 id="chatbox-1250">Chatbox 1.25.0</h3>
 <p>To dictate directly into <a href="https://github.com/chatboxai/chatbox/releases/tag/v1.25.0">Chatbox 1.25.0</a>,
 run the SenseVoice HTTP server above on the same computer. You can skip the
@@ -476,7 +485,7 @@ the server receives <code>POST /v1/audio/transcriptions</code>.</p>
 <a href="https://github.com/QwenAudio/SenseVoice">SenseVoice</a>. For a browser client, stop the
 earlier server and restart it with the exact origin of your trusted AIRI page.
 Replace <code>http://localhost:5173</code> with its scheme, host and port, without a path or trailing slash.</p>
-<pre id="code-16"><code class="language-bash">funasr-server --host 127.0.0.1 --port 8000 --device cpu --model sensevoice \
+<pre id="code-17"><code class="language-bash">funasr-server --host 127.0.0.1 --port 8000 --device cpu --model sensevoice \
   --cors-origin http://localhost:5173
 </code></pre>
 <ol>
@@ -495,7 +504,7 @@ If curl works but the browser fails, compare the page origin with <code>--cors-o
 <p>For recorded clips, run Hermes Agent and the CPU server above on the same machine.
 First check that the curl example returns text. Merge these fields into the active
 Hermes profile's <code>config.yaml</code>. Keep other settings under <code>stt</code> and <code>voice</code>.</p>
-<pre id="code-17"><code class="language-yaml">stt:
+<pre id="code-18"><code class="language-yaml">stt:
   enabled: true
   provider: openai
   streaming: false
@@ -521,7 +530,7 @@ Local transcription only covers the audio step. Hermes may send the resulting te
 <p><a href="buzz.html">Import a video in Buzz and export SRT or VTT</a> with the local CPU server. Leave <strong>Word-level timings</strong> off.</p>
 <p>This is a local <code>AutoModel</code> pipeline, not an HTTP or MCP client. From the prepared
 checkout, with local input files and a suitable inference environment:</p>
-<pre id="code-18"><code class="language-bash">python examples/subtitle/generate_subtitle.py video.mp4
+<pre id="code-19"><code class="language-bash">python examples/subtitle/generate_subtitle.py video.mp4
 python examples/subtitle/generate_subtitle.py meeting.wav --spk
 python examples/subtitle/generate_subtitle.py podcast.mp3 --format vtt
 python examples/subtitle/generate_subtitle.py audio.wav --device cpu
