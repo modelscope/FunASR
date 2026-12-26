@@ -138,6 +138,13 @@
 <p>Want to upload a recording and download the text? <a href="workflows.html#n8n-http-request-node">Start with the n8n form</a>. It runs with the published FunASR package on CPU, without a repository checkout.</p>
 <p>Use this guide when you want Dify, n8n, webhook workers, or another workflow engine to call a private FunASR speech API. These are multipart HTTP recipes, not a compatibility guarantee for every workflow product or version.</p>
 <p>The example server has <strong>no built-in authentication or upload limit</strong>. A client URL containing <code>localhost</code> does not restrict the server's listening address. Keep local checks on loopback; before sharing, configure TLS, gateway authentication, upload/time/rate limits, private health/model/schema access, and audio/transcript retention using the <a href="https://www.funasr.com/en/docs/security.html">security and gateway guide</a>. A placeholder API key does not authenticate the server.</p>
+<h2 id="dify-speech-to-text">Dify speech to text</h2>
+<p>For voice input in a Dify app, install the <a href="https://marketplace.dify.ai/plugin/langgenius/funasr">official FunASR provider</a>. It returns transcript text. If you need JSON fields such as <code>segments</code>, use the HTTP node further down this page.</p>
+<ol>
+<li>Start <a href="agent.html#http-server">SenseVoice on CPU</a>. The <a href="https://github.com/modelscope/FunASR/blob/main/examples/dify/README.md">Dify setup guide</a> shows how to check the <a download="speech-sample.wav" href="assets/audio/speech-sample.a1bd32dc7849.wav">5.5-second sample</a> before connecting Dify. Look for “欢迎大家来体验达摩院推出的语音识别模型”.</li>
+<li>Under <strong>Model Provider → FunASR</strong>, set <strong>Server URL</strong> to <code>http://127.0.0.1:8000/v1</code> only if the plugin shares the server's network namespace. For Docker, use a protected private address reachable from the plugin. Leave <strong>API Key</strong> empty for the local test.</li>
+<li>Select <code>sensevoice</code> for speech to text, enable voice input in the app and try a short recording. If it works, skip the example server setup below.</li>
+</ol>
 <h2 id="server-preflight">Server preflight</h2>
 <p>First prepare the checkout and environment in the <a href="https://www.funasr.com/en/docs/http-server.html#quick-start">example README</a>. Its fixed source revision is not a dependency/model lock or proof of a clean installation. The commands below start in that checkout's root, with its <code>.venv</code> already prepared. If the server is already running, skip startup and proceed to the checks; do not start a second process on the same port.</p>
 <pre id="code-0"><code class="language-bash">cd examples/openai_api
@@ -304,6 +311,7 @@ def transcribe_bytes(filename: str, payload: bytes, content_type: str = "audio/w
 <aside class="docs-toc"><strong>On this page</strong><div class="toc">
 <ul>
 <li><a href="#low-code-workflow-recipes-for-the-funasr-openai-compatible-api">Low-code Workflow Recipes for the FunASR OpenAI-Compatible API</a><ul>
+<li><a href="#dify-speech-to-text">Dify speech to text</a></li>
 <li><a href="#server-preflight">Server preflight</a></li>
 <li><a href="#postman-smoke-test">Postman smoke test</a></li>
 <li><a href="#multipart-http-request">Multipart HTTP request</a></li>

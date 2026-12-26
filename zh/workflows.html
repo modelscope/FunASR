@@ -138,6 +138,13 @@
 <p>只想上传录音、下载文字？<a href="workflows.html#n8n-http-request-节点">跳到 n8n 转写表单</a>，用 CPU 和发布版 FunASR 就能试，无需克隆仓库。</p>
 <p>当你希望让 Dify、n8n、HTTP 节点、webhook worker 或其他低代码工作流引擎调用私有 FunASR 语音 API 时，可以从这份配方开始。这些是 multipart HTTP 接入示例，不是对所有工作流产品或版本的兼容保证。</p>
 <p>示例服务<strong>没有内置鉴权或上传大小限制</strong>。客户端 URL 中的 <code>localhost</code> 不会限制服务端监听地址。本地检查只绑定 loopback；共享前按<a href="https://www.funasr.com/docs/security.html">安全与网关指南</a>配置 TLS、网关鉴权、上传/时限/速率限制、health/model/schema 私有访问和音频/转写保留策略。占位 API key 不会让服务具备鉴权。</p>
+<h2 id="dify-语音转文字">Dify 语音转文字</h2>
+<p>在 Dify 应用中使用语音输入，可以安装 <a href="https://marketplace.dify.ai/plugin/langgenius/funasr">FunASR 官方插件</a>。插件返回转写文本。要读取 <code>segments</code> 等 JSON 字段，可用下文的 HTTP 节点。</p>
+<ol>
+<li><a href="agent.html#http-服务">用 CPU 启动 SenseVoice</a>，按 <a href="https://github.com/modelscope/FunASR/blob/main/examples/dify/README_zh.md">Dify 接入指南</a>先用 <a download="speech-sample.wav" href="../assets/audio/speech-sample.a1bd32dc7849.wav">5.5 秒样音</a>核对结果，应看到“欢迎大家来体验达摩院推出的语音识别模型”。</li>
+<li>进入<strong>模型供应商 → FunASR</strong>。仅当插件和服务共用网络命名空间时，才把<strong>服务器地址</strong>设为 <code>http://127.0.0.1:8000/v1</code>。在 Docker 中使用插件可访问的受保护内网地址。本机测试时 <strong>API Key</strong> 留空。</li>
+<li>选择 <code>sensevoice</code> 作为语音转文字模型，开启应用的语音输入并试录一段话。验证成功后可跳过下面的示例服务配置。</li>
+</ol>
 <h2 id="服务预检">服务预检</h2>
 <p>先按<a href="https://www.funasr.com/docs/http-server.html#快速开始">示例 README</a>准备 checkout 和环境。其中固定的源码 revision 不是依赖/模型锁定，也不代表已验证全新安装。以下命令从该 checkout 根目录开始，假定 <code>.venv</code> 已准备好。如果服务已经运行，跳过启动直接检查，不要在同一端口启动第二个进程。</p>
 <pre id="code-0"><code class="language-bash">cd examples/openai_api
@@ -304,6 +311,7 @@ def transcribe_bytes(filename: str, payload: bytes, content_type: str = "audio/w
 <aside class="docs-toc"><strong>本页目录</strong><div class="toc">
 <ul>
 <li><a href="#funasr-openai-兼容-api-低代码工作流配方">FunASR OpenAI 兼容 API 低代码工作流配方</a><ul>
+<li><a href="#dify-语音转文字">Dify 语音转文字</a></li>
 <li><a href="#服务预检">服务预检</a></li>
 <li><a href="#postman-smoke-test">Postman smoke test</a></li>
 <li><a href="#multipart-http-请求">Multipart HTTP 请求</a></li>
