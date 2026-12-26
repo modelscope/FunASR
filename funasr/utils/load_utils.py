@@ -315,6 +315,28 @@ def _has_consecutive_mp3_frames(data: bytes) -> bool:
     return first_frame_length > 0 and _mp3_frame_length(data, first_frame_length) > 0
 
 
+def _adts_frame_length(data: bytes, offset: int) -> int:
+    """Return the length of an ADTS (raw AAC) frame at *offset*, or zero if there is none."""
+    if offset + 7 > len(data):
+        return 0
+    # 12-bit sync word, then the layer bits, which ADTS always sets to zero.
+    if data[offset] != 0xFF or data[offset + 1] & 0xF6 != 0xF0:
+        return 0
+    if (data[offset + 2] >> 2) & 0xF > 12:
+        return 0
+    length = (
+        ((data[offset + 3] & 0x03) << 11)
+        | (data[offset + 4] << 3)
+        | (data[offset + 5] >> 5)
+    )
+    return length if length >= 7 else 0
+
+
+def _has_consecutive_adts_frames(data: bytes) -> bool:
+    first_frame_length = _adts_frame_length(data, 0)
+    return first_frame_length > 0 and _adts_frame_length(data, first_frame_length) > 0
+
+
 def _is_audio_container(data: bytes) -> bool:
     """Return True if *data* starts with a recognised container-format magic header.
 
@@ -333,6 +355,9 @@ def _is_audio_container(data: bytes) -> bool:
     # MP3  – ID3 tag or at least two structurally valid MPEG audio frames
     has_mpeg_sync = data[0] == 0xFF and (data[1] & 0xE0) == 0xE0
     if data[:3] == b"ID3" or (has_mpeg_sync and _has_consecutive_mp3_frames(data)):
+        return True
+    # AAC in ADTS (.aac files) – at least two consecutive ADTS frames
+    if has_mpeg_sync and _has_consecutive_adts_frames(data):
         return True
     # OGG
     if data[:4] == b"OggS":
