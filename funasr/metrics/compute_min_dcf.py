@@ -149,6 +149,13 @@ def ComputeMinDcf(fnrs, fprs, thresholds, p_target, c_miss, c_fa):
         if c_det < min_c_det:
             min_c_det = c_det
             min_c_det_threshold = thresholds[i]
+    # The smallest observed threshold already rejects at least one trial.
+    # Include accepting all finite scores, keeping observed thresholds on ties.
+    accept_all_cost = c_fa * (1 - p_target)
+    if accept_all_cost < min_c_det and thresholds[0] > float("-inf"):
+        min_c_det = accept_all_cost
+        min_c_det_threshold = float("-inf")
+
     # See Equations (3) and (4).  Now we normalize the cost.
     c_def = min(c_miss * p_target, c_fa * (1 - p_target))
     min_dcf = min_c_det / c_def
