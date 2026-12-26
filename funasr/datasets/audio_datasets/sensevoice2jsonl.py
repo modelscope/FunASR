@@ -34,6 +34,7 @@ def gen_jsonl_from_wav_text_list(
     cpu_cores = os.cpu_count() or 1
     print(f"convert wav.scp text to jsonl, ncpu: {cpu_cores}")
     if rank == 0:
+        data_type_list = list(data_type_list)
         json_dict = {}
         for data_type, data_file in zip(data_type_list, path):
             json_dict[data_type] = {}
