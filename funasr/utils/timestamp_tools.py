@@ -121,6 +121,14 @@ def ts_prediction_lfr6_standard(
     else:
         if len(timestamp_list)>0:
             timestamp_list[-1][1] = num_frames * TIME_RATE
+    # A negative shift can move several boundaries before the audio. Share the
+    # time up to the first positive end so adjacent fires keep distinct spans.
+    if timestamp_list and timestamp_list[0][0] < 0:
+        for count, (_, end) in enumerate(timestamp_list, 1):
+            if end > 0:
+                edges = np.linspace(0.0, end, count + 1)
+                timestamp_list[:count] = [[a, b] for a, b in zip(edges, edges[1:])]
+                break
     if vad_offset:  # add offset time in model with vad
         for i in range(len(timestamp_list)):
             timestamp_list[i][0] = timestamp_list[i][0] + vad_offset / 1000.0
