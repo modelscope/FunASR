@@ -15,6 +15,8 @@ Building a voice agent in Python? [Run Pipecat locally](#pipecat) without starti
 
 [Use SenseVoice for Home Assistant Assist](home_assistant.md) with the Whisper app or a Linux CPU server.
 
+[Add a selectable subtitle track to an MP4 with VideoCaptioner](#videocaptioner).
+
 ## HTTP server
 
 **Terminal 1 · Install the HTTP server.** Start in an empty directory in a POSIX shell.
@@ -467,7 +469,7 @@ Local transcription only covers the audio step. Hermes may send the resulting te
 
 [Import a video in Buzz and export SRT or VTT](buzz.md) with the local CPU server. Leave **Word-level timings** off.
 
-This is a local `AutoModel` pipeline, not an HTTP or MCP client. From the prepared
+The subtitle script in this repository runs `AutoModel` locally. From the prepared
 checkout, with local input files and a suitable inference environment:
 
 ```bash
@@ -494,3 +496,24 @@ Input decoding,
 model/dependency loading and GPU capacity still require environment-specific
 validation. See [subtitle options](../examples/subtitle/README.md#options) and
 the [speaker guide](speaker_emotion.md) for output interpretation.
+
+### VideoCaptioner
+
+Start [SenseVoice on CPU](#http-server) on this computer. In a second terminal, use a separate Python 3.12 environment with [FFmpeg](https://ffmpeg.org/download.html) and `ffprobe` on your PATH. The [VideoCaptioner CLI](https://pypi.org/project/videocaptioner/) sends audio to the local server with these flags. Keep `local` as the placeholder key. No cloud account or repository checkout is needed.
+
+Start with a short `clip.mp4` with **one audio track and no subtitles**. Use fresh output names for both commands. Existing files are overwritten.
+
+```bash
+python -m pip install videocaptioner
+videocaptioner transcribe clip.mp4 --asr whisper-api \
+  --whisper-api-base http://127.0.0.1:8000/v1 --whisper-api-key local \
+  --whisper-model sensevoice -o clip.local.srt
+```
+
+Play the video with `clip.local.srt` and correct the text and timing. If SenseVoice returns only text, FunASR estimates cue times from the duration and text length. A cue can span a pause. Then embed the corrected SRT without running recognition again.
+
+```bash
+videocaptioner synthesize clip.mp4 -s clip.local.srt --subtitle-mode soft -o clip.subtitled.mp4
+```
+
+Open `clip.subtitled.mp4` in a player that supports MP4 subtitles and toggle the track in the subtitles menu. In a Linux test with VideoCaptioner 1.4.2, a 5.6-second clip produced a separate `mov_text` track. With two audio tracks, transcription used the first but the output kept only the second, marked as default.

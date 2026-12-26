@@ -325,7 +325,7 @@ def test_search_starting_pages_have_examples_in_both_languages(output):
         assert starts['home assistant'] == starts['wyoming'] == prefix + '/docs/home-assistant.html'
         assert starts['buzz'] == starts['buzz 字幕'] == prefix + '/docs/buzz.html'
         assert starts['funasr'] == prefix + '/docs/quickstart.html'
-        for client in ('open webui', 'openwebui', 'chatbox', 'airi', 'hermes agent', 'pipecat', 'funasrsttservice'):
+        for client in ('open webui', 'openwebui', 'chatbox', 'airi', 'hermes agent', 'pipecat', 'funasrsttservice', 'videocaptioner'):
             assert starts[client] == prefix + '/docs/agent-integration.html'
         for term in ('ascend', 'ascend npu', '昇腾', '昇腾 npu', 'torch_npu'):
             assert starts[term] == prefix + '/docs/installation.html'
@@ -471,6 +471,12 @@ def test_agent_guide_has_shared_sources_discovery_and_eight_sections(output, lan
     for field in ('OpenAI Compatible', 'http://127.0.0.1:8000/v1/', 'local-development',
                   'sensevoice', 'Speech recognition'):
         assert field in settings, (language, field)
+    assert article.select_one('a[href="#videocaptioner"]')
+    captioner = article.select_one('h3#videocaptioner')
+    server = 'http-server' if language == 'en' else 'http-服务'
+    assert captioner.find_next_sibling('p').select_one(f'a[href="#{server}"]')
+    community = BeautifulSoup((output / prefix / 'docs/community.html').read_text(), 'html.parser')
+    assert community.select_one(f'a[href="{route}#videocaptioner"]')
     hermes = article.find('h3', string=lambda value: value and 'Hermes Agent' in value)
     assert hermes is not None
     clip_config = hermes.find_next_sibling('pre').get_text().splitlines()
@@ -573,6 +579,15 @@ def test_agent_recipes_are_bilingual_and_use_existing_script_options():
                                 if (tokens := shlex.split(line, comments=True)))
         assert any(kind == 'json' and 'mcpServers' in data for kind, data in structured)
         recipes.append({'shell': commands, 'structured': structured})
+        transcribe, embed = [cmd for cmd in commands if cmd[0] == 'videocaptioner']
+        assert transcribe[1:3] == ['transcribe', 'clip.mp4']
+        for flag, value in [('--asr', 'whisper-api'), ('--whisper-api-base', 'http://127.0.0.1:8000/v1'),
+                            ('--whisper-api-key', 'local'), ('--whisper-model', 'sensevoice')]:
+            assert transcribe[transcribe.index(flag) + 1] == value
+        assert '--word-timestamps' not in transcribe
+        assert transcribe[transcribe.index('-o') + 1] == 'clip.local.srt'
+        assert embed[1:] == ['synthesize', 'clip.mp4', '-s', 'clip.local.srt',
+                             '--subtitle-mode', 'soft', '-o', 'clip.subtitled.mp4']
         scripts = []
         for command in commands:
             if command[0] == 'funasr-server':

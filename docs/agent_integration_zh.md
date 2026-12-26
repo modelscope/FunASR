@@ -14,6 +14,8 @@
 
 [用 SenseVoice 给 Home Assistant Assist 做本地语音识别](home_assistant_zh.md)，可选 Whisper 应用或 Linux CPU 服务。
 
+[用 VideoCaptioner 给 MP4 添加可开关的字幕轨](#videocaptioner)。
+
 ## HTTP 服务
 
 **终端 1 · 安装 HTTP 服务。** 在空目录中打开 POSIX shell。PyPI 包自带 `funasr-server`。
@@ -416,7 +418,7 @@ voice:
 
 [用 Buzz 导入视频，导出 SRT 或 VTT](buzz_zh.md)。连接本机 CPU 服务后，关闭 **Word-level timings**。
 
-这是本地 `AutoModel` 流水线，不是 HTTP 或 MCP 客户端。
+仓库自带的字幕脚本直接在本地运行 `AutoModel`。
 在已准备好的仓库中，使用本地输入文件及适合的推理环境：
 
 ```bash
@@ -438,3 +440,24 @@ VAD 和标点模型；这套固定流水线不是任意模型的通用配方。`
 区间，这不是经过验证的字幕。输入解码、模型与依赖加载、GPU 容量
 仍需针对环境验证。输出语义见[字幕选项](../examples/subtitle/README.md#options)
 及[说话人指南](speaker_emotion_zh.md)。
+
+### VideoCaptioner
+
+在本机[用 CPU 启动 SenseVoice](#http-服务)。另开终端，使用独立的 Python 3.12 环境，确保能运行 [FFmpeg](https://ffmpeg.org/download.html) 和 `ffprobe`。按下方参数运行 [VideoCaptioner 命令行](https://pypi.org/project/videocaptioner/)，音频会发往本机服务。`local` 是占位符，无需云端账号或下载仓库源码。
+
+先选一段**只有一条音轨且没有内嵌字幕**的短视频 `clip.mp4`。两条命令都会覆盖同名输出，请先确认两个输出文件名都未被占用。
+
+```bash
+python -m pip install videocaptioner
+videocaptioner transcribe clip.mp4 --asr whisper-api \
+  --whisper-api-base http://127.0.0.1:8000/v1 --whisper-api-key local \
+  --whisper-model sensevoice -o clip.local.srt
+```
+
+播放原片，加载 `clip.local.srt`，校对文字和时间轴。SenseVoice 只返回文本时，FunASR 会按音频时长和文本长度估算时间，一条字幕可能跨过停顿。校对后，把 SRT 封装进新视频，无需重新识别。
+
+```bash
+videocaptioner synthesize clip.mp4 -s clip.local.srt --subtitle-mode soft -o clip.subtitled.mp4
+```
+
+用支持 MP4 字幕的播放器打开 `clip.subtitled.mp4`，在字幕菜单里开关字幕轨。在 Linux 上实测 VideoCaptioner 1.4.2，5.6 秒短片生成了独立的 `mov_text` 字幕轨。双音轨样片转写的是第一条音轨，成片却只保留了标为默认的第二条。
