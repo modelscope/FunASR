@@ -14,6 +14,8 @@ on:
       - "tests/test_dataset_index_is_training.py"
       - "tests/test_dynamic_batch_samplers.py"
       - "tests/test_checkpoint_metric_*.py"
+      - "tests/test_trainer_ddp_grad_accum.py"
+      - "tests/test_trainer_fp16_grad_clip.py"
       - "tests/test_trainer_ds_unvalidated_ckpt.py"
       - "tests/test_train_ds_distributed_config.py"
       - "tests/test_sensevoice_continual_finetuning_docs.py"
@@ -41,6 +43,8 @@ on:
       - "tests/test_dataset_index_is_training.py"
       - "tests/test_dynamic_batch_samplers.py"
       - "tests/test_checkpoint_metric_*.py"
+      - "tests/test_trainer_ddp_grad_accum.py"
+      - "tests/test_trainer_fp16_grad_clip.py"
       - "tests/test_trainer_ds_unvalidated_ckpt.py"
       - "tests/test_train_ds_distributed_config.py"
       - "tests/test_sensevoice_continual_finetuning_docs.py"
@@ -90,6 +94,8 @@ jobs:
             tests/test_dynamic_batch_samplers.py \
             tests/test_checkpoint_metric_presence.py \
             tests/test_checkpoint_metric_distributed.py \
+            tests/test_trainer_ddp_grad_accum.py \
+            tests/test_trainer_fp16_grad_clip.py \
             tests/test_trainer_ds_unvalidated_ckpt.py \
             tests/test_train_ds_distributed_config.py \
             tests/test_sensevoice_continual_finetuning_docs.py \
