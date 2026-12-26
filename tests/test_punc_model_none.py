@@ -350,6 +350,36 @@ class TestPuncModelNone(unittest.TestCase):
             ],
         )
 
+    def test_speaker_turns_survive_punctuation_timestamp_mismatch(self):
+        am = self._make_auto_model(
+            punc_model=MagicMock(), spk_model=MagicMock(), spk_mode="punc_segment"
+        )
+        am.cb_model = MagicMock(return_value=np.array([0, 1]))
+        # ASR times whole words while punctuation operates on individual characters.
+        # The shorter second turn is decoded first.
+        am.inference = MagicMock(
+            side_effect=[
+                [{"key": "dialogue", "value": [[100, 1300], [1500, 2300]]}],
+                [{"text": "两点", "timestamp": [[50, 700]]}],
+                [{"spk_embedding": torch.tensor([[0.0, 1.0]])}],
+                [{"text": "几点", "timestamp": [[100, 1000]]}],
+                [{"spk_embedding": torch.tensor([[1.0, 0.0]])}],
+                [{"text": "几点？两点。", "punc_array": [1, 4, 1, 3]}],
+            ]
+        )
+
+        result = am.generate(input=np.zeros(38400, dtype=np.float32))[0]
+
+        self.assertEqual(result["text"], "几点？两点。")
+        self.assertEqual(result["timestamp"], [[200, 1100], [1550, 2200]])
+        turns = result["sentence_info"]
+        self.assertEqual(
+            [(s["text"], s["start"], s["end"], s["spk"]) for s in turns],
+            [("几点", 200, 1100, 0), ("两点", 1550, 2200, 1)],
+        )
+        self.assertEqual([s["timestamp"] for s in turns], [[[200, 1100]], [[1550, 2200]]])
+        self.assertEqual(am.spk_mode, "punc_segment")
+
     @patch(
         "funasr.auto.auto_model._get_punc_tokens",
         return_value=["aon", "storyi", "ca", "说", "差", "距"],

@@ -1430,6 +1430,8 @@ class AutoModel:
                             "Missing punc_model, which is required for punc_segment speaker diarization."
                         )
                         sentence_list = []
+                    elif punc_alignment_failed:
+                        sentence_list = _vad_segment_sentences(restored_data, vadsegments)
                     elif surface_sentence_list is not None:
                         sentence_list = surface_sentence_list
                     elif kwargs.get("en_post_proc", False):

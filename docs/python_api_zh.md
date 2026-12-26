@@ -169,6 +169,8 @@ for result in model.generate(input=str(paths["audio"]), return_spk_res=True,
 
 没有说话人模型而设置 `sentence_timestamp=True` 时，当前包装层可在标点和 token 时间戳均缺失，或标点与时间戳长度无法对齐时，返回按 VAD 区域对齐的句子记录。其他组合可能返回空的 `sentence_info`，包括已有时间戳但没有标点结果的情形。该开关不会创建强制对齐模型。
 
+如果对齐后标点标签数和 token 时间戳数仍不一致，`punc_segment` 会为每个有文字的 VAD 片段分配说话人。顶层 `text` 保留标点。`sentence_info` 中每条记录使用该片段的识别文本和首尾 token 的起止时间，缺少 token 时间戳时使用 VAD 起止时间。
+
 ### 为什么短对话只有一个说话人标签？
 
 如果确定有两个人说话，把上面的代码保存为 `speakers.py`，将五个路径换成本地模型目录和录音路径，加上 `--speakers 2`。省略这个选项时自动估计人数。
