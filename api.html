@@ -20739,7 +20739,7 @@
         text = cls._normalize_english_text(text)
         return text
 </code></pre></details></div>
-<div class="api-detail" id="e335" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>split_by_space(text) -&gt; List[str]</code></h2><div class="dmod">funasr.tokenizer.phoneme_tokenizer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/tokenizer/phoneme_tokenizer.py#L45" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Split by space.</p>
+<div class="api-detail" id="e335" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>split_by_space(text) -&gt; List[str]</code></h2><div class="dmod">funasr.tokenizer.phoneme_tokenizer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/tokenizer/phoneme_tokenizer.py#L44" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Split by space.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>text</code> — Text tensor or string input.</li>
@@ -20756,7 +20756,7 @@
     else:
         return text.split(" ")
 </code></pre></details></div>
-<div class="api-detail" id="e336" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>pyopenjtalk_g2p(text) -&gt; List[str]</code></h2><div class="dmod">funasr.tokenizer.phoneme_tokenizer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/tokenizer/phoneme_tokenizer.py#L58" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Pyopenjtalk g2p.</p>
+<div class="api-detail" id="e336" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>pyopenjtalk_g2p(text) -&gt; List[str]</code></h2><div class="dmod">funasr.tokenizer.phoneme_tokenizer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/tokenizer/phoneme_tokenizer.py#L57" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Pyopenjtalk g2p.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>text</code> — Text tensor or string input.</li>
@@ -20774,7 +20774,7 @@
     phones = phones.split(" ")
     return phones
 </code></pre></details></div>
-<div class="api-detail" id="e337" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>pyopenjtalk_g2p_accent(text) -&gt; List[str]</code></h2><div class="dmod">funasr.tokenizer.phoneme_tokenizer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/tokenizer/phoneme_tokenizer.py#L72" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Pyopenjtalk g2p accent.</p>
+<div class="api-detail" id="e337" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>pyopenjtalk_g2p_accent(text) -&gt; List[str]</code></h2><div class="dmod">funasr.tokenizer.phoneme_tokenizer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/tokenizer/phoneme_tokenizer.py#L71" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Pyopenjtalk g2p accent.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>text</code> — Text tensor or string input.</li>
@@ -20795,7 +20795,7 @@
             phones += [p[0][0], p[0][2], p[0][1]]
     return phones
 </code></pre></details></div>
-<div class="api-detail" id="e338" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>pyopenjtalk_g2p_accent_with_pause(text) -&gt; List[str]</code></h2><div class="dmod">funasr.tokenizer.phoneme_tokenizer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/tokenizer/phoneme_tokenizer.py#L89" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Pyopenjtalk g2p accent with pause.</p>
+<div class="api-detail" id="e338" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>pyopenjtalk_g2p_accent_with_pause(text) -&gt; List[str]</code></h2><div class="dmod">funasr.tokenizer.phoneme_tokenizer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/tokenizer/phoneme_tokenizer.py#L88" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Pyopenjtalk g2p accent with pause.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>text</code> — Text tensor or string input.</li>
@@ -20819,7 +20819,7 @@
             phones += [p[0][0], p[0][2], p[0][1]]
     return phones
 </code></pre></details></div>
-<div class="api-detail" id="e339" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>pyopenjtalk_g2p_kana(text) -&gt; List[str]</code></h2><div class="dmod">funasr.tokenizer.phoneme_tokenizer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/tokenizer/phoneme_tokenizer.py#L109" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Pyopenjtalk g2p kana.</p>
+<div class="api-detail" id="e339" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>pyopenjtalk_g2p_kana(text) -&gt; List[str]</code></h2><div class="dmod">funasr.tokenizer.phoneme_tokenizer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/tokenizer/phoneme_tokenizer.py#L108" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Pyopenjtalk g2p kana.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>text</code> — Text tensor or string input.</li>
@@ -20835,7 +20835,7 @@
     kanas = pyopenjtalk.g2p(text, kana=True)
     return list(kanas)
 </code></pre></details></div>
-<div class="api-detail" id="e340" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>pyopenjtalk_g2p_prosody(text: str, drop_unvoiced_vowels: bool = True) -&gt; List[str]</code></h2><div class="dmod">funasr.tokenizer.phoneme_tokenizer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/tokenizer/phoneme_tokenizer.py#L121" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Extract phoneme + prosoody symbol sequence from input full-context labels.</p>
+<div class="api-detail" id="e340" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>pyopenjtalk_g2p_prosody(text: str, drop_unvoiced_vowels: bool = True) -&gt; List[str]</code></h2><div class="dmod">funasr.tokenizer.phoneme_tokenizer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/tokenizer/phoneme_tokenizer.py#L120" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Extract phoneme + prosoody symbol sequence from input full-context labels.</p>
 <p>The algorithm is based on `Prosodic features control by symbols as input of</p>
 <ul>
 <li><code>sequence</code> — to-sequence acoustic modeling for neural TTS`_ with some r9y9's tweaks.</li>
@@ -20883,8 +20883,8 @@
     phones = []
     for n in range(N):
         lab_curr = labels[n]
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/tokenizer/phoneme_tokenizer.py#L121" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e341" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>pypinyin_g2p(text) -&gt; List[str]</code></h2><div class="dmod">funasr.tokenizer.phoneme_tokenizer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/tokenizer/phoneme_tokenizer.py#L213" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Pypinyin g2p.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/tokenizer/phoneme_tokenizer.py#L120" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
+<div class="api-detail" id="e341" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>pypinyin_g2p(text) -&gt; List[str]</code></h2><div class="dmod">funasr.tokenizer.phoneme_tokenizer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/tokenizer/phoneme_tokenizer.py#L212" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Pypinyin g2p.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>text</code> — Text tensor or string input.</li>
@@ -20901,7 +20901,7 @@
     phones = [phone[0] for phone in pinyin(text, style=Style.TONE3)]
     return phones
 </code></pre></details></div>
-<div class="api-detail" id="e342" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>pypinyin_g2p_phone(text) -&gt; List[str]</code></h2><div class="dmod">funasr.tokenizer.phoneme_tokenizer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/tokenizer/phoneme_tokenizer.py#L226" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Pypinyin g2p phone.</p>
+<div class="api-detail" id="e342" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>pypinyin_g2p_phone(text) -&gt; List[str]</code></h2><div class="dmod">funasr.tokenizer.phoneme_tokenizer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/tokenizer/phoneme_tokenizer.py#L225" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Pypinyin g2p phone.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>text</code> — Text tensor or string input.</li>
@@ -20928,7 +20928,7 @@
     ]
     return phones
 </code></pre></details></div>
-<div class="api-detail" id="e343" tabindex="-1"><span class="dtag badge-c">class</span><h2><code>G2p_en(no_space: bool = False)</code></h2><div class="dmod">funasr.tokenizer.phoneme_tokenizer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/tokenizer/phoneme_tokenizer.py#L249" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>On behalf of g2p_en.G2p.</p>
+<div class="api-detail" id="e343" tabindex="-1"><span class="dtag badge-c">class</span><h2><code>G2p_en(no_space: bool = False)</code></h2><div class="dmod">funasr.tokenizer.phoneme_tokenizer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/tokenizer/phoneme_tokenizer.py#L248" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>On behalf of g2p_en.G2p.</p>
 <p>g2p_en.G2p isn't pickalable and it can't be copied to the other processes</p>
 <p>via multiprocessing module.</p>
 <p>As a workaround, g2p_en.G2p is instantiated upon calling this class.</p>
@@ -20957,18 +20957,18 @@
                 text: Text tensor or string input.
             """
         if self.g2p is None:
+            import g2p_en
+
             self.g2p = g2p_en.G2p()
 
         phones = self.g2p(text)
-        if self.no_space:
-            # remove space which represents word serapater
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/tokenizer/phoneme_tokenizer.py#L249" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details><h3 class="mt">Constructor</h3><div class="mblk"><a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/tokenizer/phoneme_tokenizer.py#L258">L258</a><p>Initialize G2p_en.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/tokenizer/phoneme_tokenizer.py#L248" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details><h3 class="mt">Constructor</h3><div class="mblk"><a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/tokenizer/phoneme_tokenizer.py#L257">L257</a><p>Initialize G2p_en.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>no_space</code> — TODO.</li>
 </ul>
 </div></div>
-<div class="api-detail" id="e344" tabindex="-1"><span class="dtag badge-c">class</span><h2><code>G2pk(descritive=False, group_vowels=False, to_syl=False, no_space=False)</code></h2><div class="dmod">funasr.tokenizer.phoneme_tokenizer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/tokenizer/phoneme_tokenizer.py#L283" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>On behalf of g2pk.G2p.</p>
+<div class="api-detail" id="e344" tabindex="-1"><span class="dtag badge-c">class</span><h2><code>G2pk(descritive=False, group_vowels=False, to_syl=False, no_space=False)</code></h2><div class="dmod">funasr.tokenizer.phoneme_tokenizer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/tokenizer/phoneme_tokenizer.py#L284" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>On behalf of g2pk.G2p.</p>
 <p>g2pk.G2p isn't pickalable and it can't be copied to the other processes</p>
 <p>via multiprocessing module.</p>
 <p>As a workaround, g2pk.G2p is instantiated upon calling this class.</p>
@@ -21002,7 +21002,7 @@
             Args:
                 text: Text tensor or string input.
             """
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/tokenizer/phoneme_tokenizer.py#L283" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details><h3 class="mt">Constructor</h3><div class="mblk"><a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/tokenizer/phoneme_tokenizer.py#L292">L292</a><p>Initialize G2pk.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/tokenizer/phoneme_tokenizer.py#L284" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details><h3 class="mt">Constructor</h3><div class="mblk"><a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/tokenizer/phoneme_tokenizer.py#L293">L293</a><p>Initialize G2pk.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>descritive</code> — TODO.</li>
@@ -21011,7 +21011,7 @@
 <li><code>no_space</code> — TODO.</li>
 </ul>
 </div></div>
-<div class="api-detail" id="e345" tabindex="-1"><span class="dtag badge-c">class</span><h2><code>Jaso(space_symbol=" ", no_space=False)</code></h2><div class="dmod">funasr.tokenizer.phoneme_tokenizer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/tokenizer/phoneme_tokenizer.py#L332" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p class="muted">No documentation yet.</p></div><details class="src-block"><summary>Source code</summary><pre><code>class Jaso:
+<div class="api-detail" id="e345" tabindex="-1"><span class="dtag badge-c">class</span><h2><code>Jaso(space_symbol=" ", no_space=False)</code></h2><div class="dmod">funasr.tokenizer.phoneme_tokenizer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/tokenizer/phoneme_tokenizer.py#L333" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p class="muted">No documentation yet.</p></div><details class="src-block"><summary>Source code</summary><pre><code>class Jaso:
     PUNC = "!'(),-.:;?"
     SPACE = " "
 
@@ -21041,14 +21041,14 @@
         return jasos
 
     def _remove_non_korean_characters(self, tokens):
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/tokenizer/phoneme_tokenizer.py#L332" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details><h3 class="mt">Constructor</h3><div class="mblk"><a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/tokenizer/phoneme_tokenizer.py#L342">L342</a><p>Initialize Jaso.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/tokenizer/phoneme_tokenizer.py#L333" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details><h3 class="mt">Constructor</h3><div class="mblk"><a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/tokenizer/phoneme_tokenizer.py#L343">L343</a><p>Initialize Jaso.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>space_symbol</code> — TODO.</li>
 <li><code>no_space</code> — TODO.</li>
 </ul>
 </div></div>
-<div class="api-detail" id="e346" tabindex="-1"><span class="dtag badge-c">class</span><h2><code>Phonemizer(backend, word_separator: Optional[str] = None, syllable_separator: Optional[str] = None, phone_separator: Optional[str] = " ", strip=False, split_by_single_token: bool = False, **phonemizer_kwargs)</code></h2><div class="dmod">funasr.tokenizer.phoneme_tokenizer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/tokenizer/phoneme_tokenizer.py#L386" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Phonemizer module for various languages.</p>
+<div class="api-detail" id="e346" tabindex="-1"><span class="dtag badge-c">class</span><h2><code>Phonemizer(backend, word_separator: Optional[str] = None, syllable_separator: Optional[str] = None, phone_separator: Optional[str] = " ", strip=False, split_by_single_token: bool = False, **phonemizer_kwargs)</code></h2><div class="dmod">funasr.tokenizer.phoneme_tokenizer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/tokenizer/phoneme_tokenizer.py#L387" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Phonemizer module for various languages.</p>
 <p>This is wrapper module of https://github.com/bootphon/phonemizer.</p>
 <p>You can define various g2p modules by specifying options for phonemizer.</p>
 <p>See available options:</p>
@@ -21083,7 +21083,7 @@
                 syllable_separator: TODO.
                 phone_separator: TODO.
                 strip: TODO.
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/tokenizer/phoneme_tokenizer.py#L386" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details><h3 class="mt">Constructor</h3><div class="mblk"><a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/tokenizer/phoneme_tokenizer.py#L397">L397</a><p>Initialize Phonemizer.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/tokenizer/phoneme_tokenizer.py#L387" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details><h3 class="mt">Constructor</h3><div class="mblk"><a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/tokenizer/phoneme_tokenizer.py#L398">L398</a><p>Initialize Phonemizer.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>backend</code> — TODO.</li>
@@ -21095,7 +21095,7 @@
 <li><code>**phonemizer_kwargs</code> — Additional keyword arguments.</li>
 </ul>
 </div></div>
-<div class="api-detail" id="e347" tabindex="-1"><span class="dtag badge-c">class</span><h2><code>PhonemeTokenizer(g2p_type: Union[None, str], non_linguistic_symbols: Union[Path, str, Iterable[str]] = None, space_symbol: str = "&lt;space&gt;", remove_non_linguistic_symbols: bool = False)</code></h2><div class="dmod">funasr.tokenizer.phoneme_tokenizer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/tokenizer/phoneme_tokenizer.py#L458" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p class="muted">No documentation yet.</p></div><details class="src-block"><summary>Source code</summary><pre><code>class PhonemeTokenizer(AbsTokenizer):
+<div class="api-detail" id="e347" tabindex="-1"><span class="dtag badge-c">class</span><h2><code>PhonemeTokenizer(g2p_type: Union[None, str], non_linguistic_symbols: Union[Path, str, Iterable[str]] = None, space_symbol: str = "&lt;space&gt;", remove_non_linguistic_symbols: bool = False)</code></h2><div class="dmod">funasr.tokenizer.phoneme_tokenizer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/tokenizer/phoneme_tokenizer.py#L459" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p class="muted">No documentation yet.</p></div><details class="src-block"><summary>Source code</summary><pre><code>class PhonemeTokenizer(AbsTokenizer):
     def __init__(
         self,
         g2p_type: Union[None, str],
@@ -21125,7 +21125,7 @@
             self.g2p = pyopenjtalk_g2p_accent
         elif g2p_type == "pyopenjtalk_accent_with_pause":
             self.g2p = pyopenjtalk_g2p_accent_with_pause
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/tokenizer/phoneme_tokenizer.py#L458" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details><h3 class="mt">Constructor</h3><div class="mblk"><a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/tokenizer/phoneme_tokenizer.py#L459">L459</a><p>Initialize PhonemeTokenizer.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/tokenizer/phoneme_tokenizer.py#L459" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details><h3 class="mt">Constructor</h3><div class="mblk"><a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/tokenizer/phoneme_tokenizer.py#L460">L460</a><p>Initialize PhonemeTokenizer.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>g2p_type</code> — TODO.</li>
@@ -21133,7 +21133,7 @@
 <li><code>space_symbol</code> — TODO.</li>
 <li><code>remove_non_linguistic_symbols</code> — TODO.</li>
 </ul>
-</div><h3 class="mt">Methods</h3><div class="mblk"><code>.text2tokens(line: str) -&gt; List[str]</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/tokenizer/phoneme_tokenizer.py#L617" rel="noopener noreferrer" target="_blank">L617</a><div class="mdoc"><p>Text2tokens.</p>
+</div><h3 class="mt">Methods</h3><div class="mblk"><code>.text2tokens(line: str) -&gt; List[str]</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/tokenizer/phoneme_tokenizer.py#L618" rel="noopener noreferrer" target="_blank">L618</a><div class="mdoc"><p>Text2tokens.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>line</code> — TODO.</li>
@@ -21160,7 +21160,7 @@
         line = "".join(tokens)
         tokens = self.g2p(line)
         return tokens
-</code></pre></details></div><div class="mblk"><code>.tokens2text(tokens: Iterable[str]) -&gt; str</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/tokenizer/phoneme_tokenizer.py#L640" rel="noopener noreferrer" target="_blank">L640</a><div class="mdoc"><p>Tokens2text.</p>
+</code></pre></details></div><div class="mblk"><code>.tokens2text(tokens: Iterable[str]) -&gt; str</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/tokenizer/phoneme_tokenizer.py#L641" rel="noopener noreferrer" target="_blank">L641</a><div class="mdoc"><p>Tokens2text.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>tokens</code> — TODO.</li>
@@ -21174,7 +21174,7 @@
             """
         return "".join(tokens)
 </code></pre></details></div></div>
-<div class="api-detail" id="e348" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>PhonemeTokenizer.text2tokens(line: str) -&gt; List[str]</code></h2><div class="dmod">funasr.tokenizer.phoneme_tokenizer.PhonemeTokenizer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/tokenizer/phoneme_tokenizer.py#L617" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Text2tokens.</p>
+<div class="api-detail" id="e348" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>PhonemeTokenizer.text2tokens(line: str) -&gt; List[str]</code></h2><div class="dmod">funasr.tokenizer.phoneme_tokenizer.PhonemeTokenizer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/tokenizer/phoneme_tokenizer.py#L618" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Text2tokens.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>line</code> — TODO.</li>
@@ -21202,7 +21202,7 @@
         tokens = self.g2p(line)
         return tokens
 </code></pre></details></div>
-<div class="api-detail" id="e349" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>PhonemeTokenizer.tokens2text(tokens: Iterable[str]) -&gt; str</code></h2><div class="dmod">funasr.tokenizer.phoneme_tokenizer.PhonemeTokenizer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/tokenizer/phoneme_tokenizer.py#L640" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Tokens2text.</p>
+<div class="api-detail" id="e349" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>PhonemeTokenizer.tokens2text(tokens: Iterable[str]) -&gt; str</code></h2><div class="dmod">funasr.tokenizer.phoneme_tokenizer.PhonemeTokenizer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/tokenizer/phoneme_tokenizer.py#L641" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Tokens2text.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>tokens</code> — TODO.</li>
