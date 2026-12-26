@@ -237,3 +237,44 @@ def test_ts_prediction_caps_excess_cif_fires():
     _, timestamp = ts_prediction_lfr6_standard(alphas, peaks, ["a"] * 10000)
 
     assert len(timestamp) == 10000
+
+
+def test_ts_prediction_does_not_start_before_the_audio():
+    # Speech from the first frame: the fire at frame 0 is shifted before the audio starts.
+    alphas = torch.full((30,), 0.1)
+    peaks = torch.zeros(30)
+    peaks[[0, 10, 20]] = 1.0
+
+    res_txt, timestamp = ts_prediction_lfr6_standard(alphas, peaks, ["a", "b"])
+
+    assert timestamp == [[0, 170], [170, 485]]
+    assert res_txt.startswith("a 0.000 ")
+
+
+def test_ts_prediction_keeps_adjacent_first_fires_and_later_boundaries():
+    peaks = torch.zeros(30)
+    peaks[[0, 1, 2, 10]] = 1.0
+
+    res_txt, timestamp = ts_prediction_lfr6_standard(peaks, peaks, ["a", "b", "c"])
+
+    assert timestamp == [[0, 5], [5, 10], [10, 385]]
+    assert res_txt.startswith("a 0.000 0.005;b 0.005 0.010;")
+
+
+def test_ts_prediction_spreads_recomputed_fires_before_vad_offset():
+    alphas = torch.tensor([0.9, 0.9, 0.2])
+    peaks = cif_wo_hidden(alphas.unsqueeze(0), threshold=1.0 - 1e-4)[0]
+    # Two fires for two tokens trigger rescaling, which fires at frames 0, 1 and 2.
+    _, timestamp = ts_prediction_lfr6_standard(
+        alphas, peaks, ["你", "好"], vad_offset=1000, upsample_rate=1
+    )
+
+    assert timestamp == [[1000, 1090], [1090, 1180]]
+
+
+def test_ts_prediction_keeps_short_single_token_end_and_trailing_silence():
+    peaks = torch.tensor([1.0, 1.0, 0.0, 0.0, 0.0])
+
+    _, timestamp = ts_prediction_lfr6_standard(peaks, peaks, ["嗯"])
+
+    assert timestamp == [[0, 45]]
