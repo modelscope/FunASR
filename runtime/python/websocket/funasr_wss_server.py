@@ -386,8 +386,6 @@ async def ws_serve(websocket, path=None):
     segment_start = None
     frames_asr_online = []
     pending_offline_audio = []
-    global websocket_users
-    websocket_users.add(websocket)
 
     websocket.status_dict_asr = {}  # hotword 等
     websocket.status_dict_asr_online = {"cache": {}, "is_final": False}
@@ -578,6 +576,7 @@ async def ws_serve(websocket, path=None):
         websocket.status_dict_asr_online["is_final"] = False
         online_needs_finalization = False
 
+    websocket_users.add(websocket)
     try:
         async for message in websocket:
             # ========== 1) 先处理“文本配置消息” ==========
@@ -736,25 +735,19 @@ async def ws_serve(websocket, path=None):
                 frames = frames[max(keep, 0) :]
 
     except websockets.ConnectionClosed:
-        print("ConnectionClosed...", websocket_users, flush=True)
-        await ws_reset(websocket)
-        if websocket in websocket_users:
-            websocket_users.remove(websocket)
+        print("ConnectionClosed...", flush=True)
     except websockets.InvalidState:
         print("InvalidState...")
-        try:
-            await ws_reset(websocket)
-        except Exception:
-            pass
-        websocket_users.discard(websocket)
     except Exception as e:
         print("Exception:", e)
+    finally:
+        # A clean disconnect ends the async iterator without raising. Release
+        # this session before awaiting close, which can fail or be cancelled.
+        websocket_users.discard(websocket)
         try:
             await ws_reset(websocket)
-        except Exception:
-            pass
-        if websocket in websocket_users:
-            websocket_users.remove(websocket)
+        except Exception as e:
+            print("WebSocket cleanup failed:", e)
 
 
 # ===================== 推理：全部改为“线程池 + 限流” =====================

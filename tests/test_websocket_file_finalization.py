@@ -365,6 +365,57 @@ def test_end_ack_rejects_unsupported_mode():
     assert "unsupported mode" in sent[-1]["error"]
 
 
+@pytest.mark.parametrize("error", [None, FakeConnectionClosed, RuntimeError])
+def test_connection_exit_releases_only_that_session(error):
+    class Connection(FakeWebSocket):
+        async def __anext__(self):
+            if error is not None:
+                raise error()
+            raise StopAsyncIteration
+
+    websocket = Connection()
+    other = FakeWebSocket()
+    resets = []
+    namespace = _server_namespace([], [], reset_calls=resets)
+    namespace["websocket_users"].add(other)
+    serve = _load_async_function(SERVER_PATH, "ws_serve", namespace)
+
+    asyncio.run(serve(websocket))
+
+    assert namespace["websocket_users"] == {other}
+    assert resets == [websocket]
+    assert websocket.closed and not other.closed
+
+
+def test_cancelled_session_is_unregistered_even_if_close_fails():
+    async def exercise():
+        reading = asyncio.Event()
+        resets = []
+        namespace = _server_namespace([], [], reset_calls=resets)
+        users = namespace["websocket_users"]
+        serve = _load_async_function(SERVER_PATH, "ws_serve", namespace)
+
+        class Connection(FakeWebSocket):
+            async def __anext__(self):
+                reading.set()
+                await asyncio.Future()
+
+            async def close(self):
+                raise OSError("transport closed")
+
+        websocket = Connection()
+        task = asyncio.create_task(serve(websocket))
+        await asyncio.wait_for(reading.wait(), timeout=2)
+        assert websocket in users
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+        assert websocket not in users
+        assert resets == [websocket]
+
+    asyncio.run(exercise())
+
+
 def test_invalid_state_resets_and_unregisters_connection():
     audio = b"\x01\x00" * 160
     incoming = [
