@@ -27,6 +27,15 @@ speech-to-speech serve --stt sense-voice \
 
 本地 STT 不等于整条语音 Agent 流水线都离线：LLM/TTS 后端及网络、API key 要求需要单独配置。上游 `--log_transcripts` 控制应用日志，不控制终端对话显示；终端输出仍可能包含转写文本。实现边界见固定版本的 [handler](https://github.com/huggingface/speech-to-speech/blob/9e2ed1099190a4e4bc8a972b4a3488949ff1b9f6/src/speech_to_speech/STT/sense_voice_handler.py) 和[日志契约](https://github.com/huggingface/speech-to-speech/blob/9e2ed1099190a4e4bc8a972b4a3488949ff1b9f6/src/speech_to_speech/pipeline/transcript_logging.py)。本条目不宣称完成了新的模型、GPU 或完整语音对话验证。
 
+## CapsWriter-Offline
+
+在 Windows 10 或更高版本（x64）上，可用这款由第三方独立维护的应用，通过 Fun-ASR-Nano 在本机生成字幕。
+
+1. 下载 [CapsWriter-Offline v2.6 完整包](https://github.com/HaujetZhao/CapsWriter-Offline/releases/tag/v2.6)。带 Client 的包不含服务端。安装 [VC++ 运行库和 FFmpeg](https://github.com/HaujetZhao/CapsWriter-Offline/blob/v2.6/docs/环境依赖安装说明.md)，将 `ffmpeg` 加入 `PATH`。
+2. 从 [Models](https://github.com/HaujetZhao/CapsWriter-Offline/releases/tag/models) 下载 `Fun-ASR-Nano-GGUF.zip`。解压后确认 [`models/Fun-ASR-Nano/Fun-ASR-Nano-GGUF/`](https://github.com/HaujetZhao/CapsWriter-Offline/blob/v2.6/config_server.py#L69-L74) 下有两个 ONNX 文件、GGUF 解码器和 `tokens.txt`。
+3. 在 [`config_server.py`](https://github.com/HaujetZhao/CapsWriter-Offline/blob/v2.6/config_server.py#L12-L17) 中，将 `ServerConfig.model_type` 从默认的 `'qwen_asr'` 改为 `'fun_asr_nano'`。仅在本机使用时，将 `ServerConfig.addr` 设为 `'127.0.0.1'`，并在 [`config_client.py`](https://github.com/HaujetZhao/CapsWriter-Offline/blob/v2.6/config_client.py#L61) 中设 `llm_enabled = False`，关闭可选的文本润色。
+4. 把测试文件复制到空目录，避免覆盖同名文件。启动 `start_server.exe`，再把[音视频文件拖到 `start_client.exe` 图标上](https://github.com/HaujetZhao/CapsWriter-Offline/blob/v2.6/docs/文件转录功能如何使用.md#L13-L34)。以 `talk.mp4` 为例，默认在原目录生成 `talk.srt`、`talk.txt` 和 `talk.json`。
+
 ## 语音 Agent 与应用
 
 | 项目 | 已集成能力 | 从这里开始 |

@@ -27,6 +27,15 @@ The last command inspects CLI options; it does not start a model-backed conversa
 
 Local STT does not imply an entirely offline voice agent: LLM/TTS backends and their network or API-key requirements are configured separately. The upstream `--log_transcripts` option controls application logs, not the terminal conversation display; terminal output may still contain transcription text. See the pinned [handler](https://github.com/huggingface/speech-to-speech/blob/9e2ed1099190a4e4bc8a972b4a3488949ff1b9f6/src/speech_to_speech/STT/sense_voice_handler.py) and [logging contract](https://github.com/huggingface/speech-to-speech/blob/9e2ed1099190a4e4bc8a972b4a3488949ff1b9f6/src/speech_to_speech/pipeline/transcript_logging.py). No new model, GPU, or complete voice-conversation validation is claimed by this listing.
 
+## CapsWriter-Offline
+
+On Windows 10 or later (x64), use this independently maintained app to make subtitles locally with Fun-ASR-Nano.
+
+1. Download the full [CapsWriter-Offline v2.6 ZIP](https://github.com/HaujetZhao/CapsWriter-Offline/releases/tag/v2.6). The Client package omits the server. Install the [VC++ runtime and FFmpeg](https://github.com/HaujetZhao/CapsWriter-Offline/blob/v2.6/docs/环境依赖安装说明.md) and put `ffmpeg` on your `PATH`.
+2. Get `Fun-ASR-Nano-GGUF.zip` from [Models](https://github.com/HaujetZhao/CapsWriter-Offline/releases/tag/models). Extract it so the two ONNX files, GGUF decoder and `tokens.txt` sit in [`models/Fun-ASR-Nano/Fun-ASR-Nano-GGUF/`](https://github.com/HaujetZhao/CapsWriter-Offline/blob/v2.6/config_server.py#L69-L74).
+3. In [`config_server.py`](https://github.com/HaujetZhao/CapsWriter-Offline/blob/v2.6/config_server.py#L12-L17), change `ServerConfig.model_type` from `'qwen_asr'` to `'fun_asr_nano'`. For local use, set `ServerConfig.addr` to `'127.0.0.1'` and disable optional text rewriting with `llm_enabled = False` in [`config_client.py`](https://github.com/HaujetZhao/CapsWriter-Offline/blob/v2.6/config_client.py#L61).
+4. Copy a clip to an empty folder to avoid overwriting existing files. Start `start_server.exe`, then [drag the clip onto the `start_client.exe` icon](https://github.com/HaujetZhao/CapsWriter-Offline/blob/v2.6/docs/文件转录功能如何使用.md#L13-L34). By default, `talk.mp4` produces `talk.srt`, `talk.txt` and `talk.json` beside the video.
+
 ## Voice agents and applications
 
 | Project | What is integrated | Start here |
