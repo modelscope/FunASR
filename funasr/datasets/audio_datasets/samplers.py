@@ -199,24 +199,14 @@ class CustomDistributedBufferBatchSampler(_FixedExampleSampler):
     def __iter__(self):
         indices = self._rank_indices()
 
-        # Buffer sorting logic
-        sorted_batches = []
-        buffer = []
-
-        for idx in indices:
-            buffer.append(idx)
-            if len(buffer) >= self.sort_size:
-                # Sort the buffer based on some criteria, e.g., dataset sample length
-                buffer.sort(key=lambda x: self.dataset.get_source_len(x))
-                sorted_batches.extend(self._create_batches_from_buffer(buffer))
-                buffer = []
-
-        # Handle the remaining items in the buffer
-        if buffer:
-            buffer.sort(key=lambda x: self.dataset.get_source_len(x))
-            sorted_batches.extend(self._create_batches_from_buffer(buffer))
-
-        return iter(sorted_batches)
+        # Sorting is local, but batch boundaries belong to the entire rank.
+        # _rank_indices has already applied padding or drop_last.
+        size = max(1, self.sort_size)
+        for start in range(0, len(indices), size):
+            indices[start : start + size] = sorted(
+                indices[start : start + size], key=self.dataset.get_source_len
+            )
+        return iter(self._create_batches_from_buffer(indices)) if indices else iter(())
 
     def _create_batches_from_buffer(self, buffer):
         # Function to convert the sorted buffer into batches
