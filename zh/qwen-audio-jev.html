@@ -294,7 +294,15 @@ def detect_speech(packets):
 <p>每收齐 2,560 个样本返回一格决策。小包先缓存在会话中，尾包可显式补零，末格时间戳对应真实音频终点。每条录音使用独立会话，多个会话共用引擎时串行执行 GPU 调用。</p>
 <p>native 引擎对每个声学窗口编码一次，随后将增长的因果文本前缀交给 vLLM pooling。上下文包含问题前缀，每格另占两个位置。BF16 概率及判定可能与参考实现或整文件批处理有差别，VAD 阈值和分数校准应使用实际部署路径验证。</p>
 <p>单张 L20Z（81,559 MiB）验证时，Tiny 与完整版均使用 <code>max_model_len=2048</code>、<code>max_num_seqs=2</code>，<code>gpu_memory_utilization</code> 分别为 <code>0.30</code> 和 <code>0.88</code>。使用完整版时，请将 <code>JEV_CHECKPOINT</code> 指向对应快照，并调整显存配额。</p>
-<p>默认 <code>jev_precision="reference"</code> 保留官方计算顺序。官方 9 个请求在单条和双请求批次中各覆盖 126 个决策位置，决策隐藏状态、三个头的原始 logits 和完整 JSON 都与参考实现一致。选择 <code>jev_precision="native"</code>（CLI 参数 <code>--vllm-precision native</code>）会使用优化算子，其 BF16 概率和分数可能随批次组成变化。两种模式共用缓存和请求格式。<a href="https://github.com/modelscope/FunASR/blob/main/tests/test_qwen_audio_jev_vllm_precision.py">GPU 对照测试</a></p></article>
+<p>默认 <code>jev_precision="reference"</code> 保留官方计算顺序。官方 9 个请求在单条和双请求批次中各覆盖 126 个决策位置，决策隐藏状态、三个头的原始 logits 和完整 JSON 都与参考实现一致。选择 <code>jev_precision="native"</code>（CLI 参数 <code>--vllm-precision native</code>）会使用优化算子，其 BF16 概率和分数可能随批次组成变化。两种模式共用缓存和请求格式。<a href="https://github.com/modelscope/FunASR/blob/main/tests/test_qwen_audio_jev_vllm_precision.py">GPU 对照测试</a></p>
+<p><a id="jev-http"></a></p>
+<h2 id="用上游-vllm-处理完整录音">用上游 vLLM 处理完整录音</h2>
+<p><a href="https://github.com/vllm-project/vllm/pull/77316">vLLM #77316</a> 已将 Jev 和 Jev-Tiny 合入主分支。v0.36.0 尚未包含这项支持。若需要独立的 HTTP 服务，先在隔离环境中确认 <code>vllm[audio]</code> 已注册 <code>JevForAudioDecision</code>，再启动服务。</p>
+<pre id="code-9"><code class="language-sh">python -c 'from vllm import ModelRegistry; assert "JevForAudioDecision" in ModelRegistry.get_supported_archs(), "vLLM build lacks Jev"'
+vllm serve FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny --host 127.0.0.1 --max-model-len 8192
+</code></pre>
+<p>按<a href="https://github.com/vllm-project/vllm/blob/main/docs/models/structured_decisions_models.md#qwen-audio-jev">上游请求格式</a>向 <code>/v1/systemone</code> 提交一段或两段录音。请求需要 <code>state</code>，默认角色可传 <code>null</code>，问题指令放在 <code>questions</code> 的每个问题里。此方式无需 FunASR 插件。需要 Python 批处理、现有 <code>AutoModelVLLM</code> 返回格式或 Tiny 逐包判断时，使用<a href="#jev-vllm">分离式引擎</a>。</p>
+<p>服务就绪后，在 <a href="https://github.com/QwenAudio/Qwen-Audio-Jev">Jev 源码目录</a>中运行 <code>python examples/vllm_systemone.py</code>，即可用自带的四秒录音测试服务。</p></article>
 <nav aria-label="相邻文档" class="docs-next">
 <a href="https://www.funasr.com/docs/migration.html">← 从 Whisper 与云 API 迁移</a><a href="moss-transcribe-diarize.html">MOSS 转写与说话人分离 →</a> </nav>
 </div>
@@ -309,6 +317,7 @@ def detect_speech(packets):
 <li><a href="#实时送入-jev-tiny-波形">实时送入 Jev-Tiny 波形</a></li>
 </ul>
 </li>
+<li><a href="#用上游-vllm-处理完整录音">用上游 vLLM 处理完整录音</a></li>
 </ul>
 </li>
 </ul>

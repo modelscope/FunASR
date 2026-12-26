@@ -346,7 +346,15 @@ returns the reference expected index of 3.61118.</p>
 <p>The paired GPU test in
 <a href="https://github.com/modelscope/FunASR/blob/main/tests/test_qwen_audio_jev_vllm_precision.py"><code>tests/test_qwen_audio_jev_vllm_precision.py</code></a>
 regenerates the reference from the local public checkpoints. Its module
-docstring lists the environment variables for the two Python installations.</p></article>
+docstring lists the environment variables for the two Python installations.</p>
+<p><a id="jev-http"></a></p>
+<h2 id="serve-complete-clips-with-upstream-vllm">Serve complete clips with upstream vLLM</h2>
+<p><a href="https://github.com/vllm-project/vllm/pull/77316">vLLM #77316</a> added Jev and Jev-Tiny to main. The v0.36.0 release does not include the change. For a standalone HTTP service, check that your isolated <code>vllm[audio]</code> environment registers <code>JevForAudioDecision</code> before starting the server.</p>
+<pre id="code-10"><code class="language-sh">python -c 'from vllm import ModelRegistry; assert "JevForAudioDecision" in ModelRegistry.get_supported_archs(), "vLLM build lacks Jev"'
+vllm serve FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny --host 127.0.0.1 --max-model-len 8192
+</code></pre>
+<p>Send one or two recordings to <code>/v1/systemone</code> using the <a href="https://github.com/vllm-project/vllm/blob/main/docs/models/structured_decisions_models.md#qwen-audio-jev">upstream request format</a>. Include <code>state</code> (use <code>null</code> for default roles) and put instructions inside each question in <code>questions</code>. This route needs no FunASR plugin. For Python batching, the existing <code>AutoModelVLLM</code> result format, or live Tiny packets, use the <a href="#jev-vllm">split engine</a>.</p>
+<p>Once the server is ready, run <code>python examples/vllm_systemone.py</code> in the <a href="https://github.com/QwenAudio/Qwen-Audio-Jev">Jev checkout</a> to test it with the bundled four-second clip.</p></article>
 <nav aria-label="Adjacent documents" class="docs-next">
 <a href="https://www.funasr.com/en/docs/migration.html">← Migrate from Whisper &amp; cloud APIs</a><a href="moss-transcribe-diarize.html">MOSS transcription &amp; diarization →</a> </nav>
 </div>
@@ -362,6 +370,7 @@ docstring lists the environment variables for the two Python installations.</p><
 <li><a href="#reproduce-the-two-request-validation">Reproduce the two-request validation</a></li>
 </ul>
 </li>
+<li><a href="#serve-complete-clips-with-upstream-vllm">Serve complete clips with upstream vLLM</a></li>
 </ul>
 </li>
 </ul>
