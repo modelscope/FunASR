@@ -59,5 +59,21 @@ class TestIntegerPcmWaveformInput(unittest.TestCase):
         self.assertTrue(torch.equal(load_audio_text_image_video(tensor), tensor))
 
 
+class TestFloatWaveformResampling(unittest.TestCase):
+    def test_float64_waveforms_match_float32(self):
+        # soundfile.read returns float64 samples by default.
+        mono = 0.3 * np.sin(np.arange(1600) / 10.0)
+        for wave in (mono, np.stack([mono, mono], axis=1)):
+            expected = load_audio_text_image_video(
+                wave.astype(np.float32), fs=16000, audio_fs=8000
+            )
+            for data in (wave, torch.from_numpy(wave)):
+                with self.subTest(type=type(data).__name__, shape=wave.shape):
+                    out = load_audio_text_image_video(data, fs=16000, audio_fs=8000)
+                    self.assertEqual(out.dtype, torch.float32)
+                    self.assertEqual(tuple(out.shape), (3200,))
+                    np.testing.assert_allclose(out.numpy(), expected.numpy(), atol=1e-6)
+
+
 if __name__ == "__main__":
     unittest.main()
