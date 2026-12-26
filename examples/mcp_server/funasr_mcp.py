@@ -49,17 +49,34 @@ def get_server_version():
 
 
 # MCP protocol over stdio
+_protocol_out = sys.stdout
+
+
+def reserve_stdout():
+    """Keep stdout for JSON-RPC messages and send all other output to stderr.
+
+    Models and their dependencies print while they load and run. The file descriptor
+    is redirected too, because C libraries and child processes don't use sys.stdout.
+    """
+    global _protocol_out
+    if sys.stderr is None:  # started without one
+        sys.stderr = open(os.devnull, "w", encoding="utf-8")
+    _protocol_out = os.fdopen(os.dup(sys.stdout.fileno()), "w", encoding="utf-8")
+    os.dup2(sys.stderr.fileno(), sys.stdout.fileno())
+    sys.stdout = sys.stderr
+
+
 def send_response(id, result):
     msg = {"jsonrpc": "2.0", "id": id, "result": result}
     out = json.dumps(msg)
-    sys.stdout.write(f"{out}\n")
-    sys.stdout.flush()
+    _protocol_out.write(f"{out}\n")
+    _protocol_out.flush()
 
 
 def send_error(id, code, message):
     msg = {"jsonrpc": "2.0", "id": id, "error": {"code": code, "message": message}}
-    sys.stdout.write(f"{json.dumps(msg)}\n")
-    sys.stdout.flush()
+    _protocol_out.write(f"{json.dumps(msg)}\n")
+    _protocol_out.flush()
 
 
 def send_tool_error(id, message):
@@ -230,6 +247,7 @@ def handle_request(request):
 
 def main():
     """Run MCP server over stdio."""
+    reserve_stdout()
     # Decode each frame independently so invalid UTF-8 cannot alter a request.
     for line in sys.stdin.buffer:
         line = line.strip()
