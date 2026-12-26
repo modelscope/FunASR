@@ -24935,9 +24935,9 @@
             raise request.error
         return request.result
 </code></pre></details></div>
-<div class="api-detail" id="e483" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>detect_and_fix_hallucination(text, max_ngram_length=12, max_occurrences=3)</code></h2><div class="dmod">funasr.bin.realtime_ws · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L335" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Detect repeated patterns (hallucination) and truncate to keep one occurrence.</p>
+<div class="api-detail" id="e483" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>detect_and_fix_hallucination(text, max_ngram_length=12, max_occurrences=3)</code></h2><div class="dmod">funasr.bin.realtime_ws · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L335" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Collapse a repeating suffix without cutting off speech after a repetition.</p>
 </div><details class="src-block"><summary>Source code</summary><pre><code>def detect_and_fix_hallucination(text, max_ngram_length=12, max_occurrences=3):
-    """Detect repeated patterns (hallucination) and truncate to keep one occurrence."""
+    """Collapse a repeating suffix without cutting off speech after a repetition."""
     if not text or len(text) &lt; max_ngram_length * 2:
         return text, False
 
@@ -24948,7 +24948,9 @@
             continue
         cleaned_chars.append(char)
         source_positions.append(index)
-    cleaned = ''.join(cleaned_chars)
+    # Only a loop at the end can justify discarding the rest of the decode.
+    # Punctuation is already stripped. Ignore trailing spaces for the end check.
+    cleaned = ''.join(cleaned_chars).rstrip()
 
     def truncate_after_first(match):
         def ascii_quote_count(quote, end):
@@ -24964,10 +24966,8 @@
                     and text[index + 1].isalnum()
                 ):
                     continue
-                count += 1
-            return count
 </code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L335" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e484" tabindex="-1"><span class="dtag badge-c">class</span><h2><code>ClientEndpointVAD()</code></h2><div class="dmod">funasr.bin.realtime_ws · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L438" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Track an utterance start without loading or running a VAD model.</p>
+<div class="api-detail" id="e484" tabindex="-1"><span class="dtag badge-c">class</span><h2><code>ClientEndpointVAD()</code></h2><div class="dmod">funasr.bin.realtime_ws · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L439" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Track an utterance start without loading or running a VAD model.</p>
 </div><details class="src-block"><summary>Source code</summary><pre><code>class ClientEndpointVAD:
     """Track an utterance start without loading or running a VAD model."""
 
@@ -24980,20 +24980,20 @@
 
     def reset(self):
         self.current_speech_start = None
-</code></pre></details><h3 class="mt">Constructor</h3><div class="mblk"><a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L441">L441</a><p class="muted">No documentation yet.</p></div><h3 class="mt">Methods</h3><div class="mblk"><code>.start_utterance(start_ms)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L444" rel="noopener noreferrer" target="_blank">L444</a><div class="mdoc"><p class="muted">No documentation yet.</p></div><details class="src-block"><summary>Source</summary><pre><code>    def start_utterance(self, start_ms):
+</code></pre></details><h3 class="mt">Constructor</h3><div class="mblk"><a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L442">L442</a><p class="muted">No documentation yet.</p></div><h3 class="mt">Methods</h3><div class="mblk"><code>.start_utterance(start_ms)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L445" rel="noopener noreferrer" target="_blank">L445</a><div class="mdoc"><p class="muted">No documentation yet.</p></div><details class="src-block"><summary>Source</summary><pre><code>    def start_utterance(self, start_ms):
         if self.current_speech_start is None:
             self.current_speech_start = start_ms
-</code></pre></details></div><div class="mblk"><code>.reset()</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L448" rel="noopener noreferrer" target="_blank">L448</a><div class="mdoc"><p class="muted">No documentation yet.</p></div><details class="src-block"><summary>Source</summary><pre><code>    def reset(self):
+</code></pre></details></div><div class="mblk"><code>.reset()</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L449" rel="noopener noreferrer" target="_blank">L449</a><div class="mdoc"><p class="muted">No documentation yet.</p></div><details class="src-block"><summary>Source</summary><pre><code>    def reset(self):
         self.current_speech_start = None
 </code></pre></details></div></div>
-<div class="api-detail" id="e485" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>ClientEndpointVAD.start_utterance(start_ms)</code></h2><div class="dmod">funasr.bin.realtime_ws.ClientEndpointVAD · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L444" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p class="muted">No documentation yet.</p></div><details class="src-block"><summary>Source code</summary><pre><code>    def start_utterance(self, start_ms):
+<div class="api-detail" id="e485" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>ClientEndpointVAD.start_utterance(start_ms)</code></h2><div class="dmod">funasr.bin.realtime_ws.ClientEndpointVAD · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L445" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p class="muted">No documentation yet.</p></div><details class="src-block"><summary>Source code</summary><pre><code>    def start_utterance(self, start_ms):
         if self.current_speech_start is None:
             self.current_speech_start = start_ms
 </code></pre></details></div>
-<div class="api-detail" id="e486" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>ClientEndpointVAD.reset()</code></h2><div class="dmod">funasr.bin.realtime_ws.ClientEndpointVAD · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L448" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p class="muted">No documentation yet.</p></div><details class="src-block"><summary>Source code</summary><pre><code>    def reset(self):
+<div class="api-detail" id="e486" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>ClientEndpointVAD.reset()</code></h2><div class="dmod">funasr.bin.realtime_ws.ClientEndpointVAD · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L449" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p class="muted">No documentation yet.</p></div><details class="src-block"><summary>Source code</summary><pre><code>    def reset(self):
         self.current_speech_start = None
 </code></pre></details></div>
-<div class="api-detail" id="e487" tabindex="-1"><span class="dtag badge-c">class</span><h2><code>HybridSpeakerTracker(spk_model, device, threshold=0.6, max_history_chunks=128, max_speakers=15)</code></h2><div class="dmod">funasr.bin.realtime_ws · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L452" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Speaker diarization: streaming ClusterBackend + final re-clustering.</p>
+<div class="api-detail" id="e487" tabindex="-1"><span class="dtag badge-c">class</span><h2><code>HybridSpeakerTracker(spk_model, device, threshold=0.6, max_history_chunks=128, max_speakers=15)</code></h2><div class="dmod">funasr.bin.realtime_ws · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L453" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Speaker diarization: streaming ClusterBackend + final re-clustering.</p>
 </div><details class="src-block"><summary>Source code</summary><pre><code>class HybridSpeakerTracker:
     """Speaker diarization: streaming ClusterBackend + final re-clustering."""
 
@@ -25024,7 +25024,7 @@
         self.all_chunks = deque(maxlen=max_history_chunks)
         self.all_embeddings = deque(maxlen=max_history_chunks)
         self.last_speaker_id = 0
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L452" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details><h3 class="mt">Constructor</h3><div class="mblk"><a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L455">L455</a><p class="muted">No documentation yet.</p></div><h3 class="mt">Methods</h3><div class="mblk"><code>.assign_streaming(audio_samples, seg_start_s, seg_end_s, sentence)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L484" rel="noopener noreferrer" target="_blank">L484</a><div class="mdoc"><p>Assign speaker ID during streaming using ClusterBackend.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L453" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details><h3 class="mt">Constructor</h3><div class="mblk"><a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L456">L456</a><p class="muted">No documentation yet.</p></div><h3 class="mt">Methods</h3><div class="mblk"><code>.assign_streaming(audio_samples, seg_start_s, seg_end_s, sentence)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L485" rel="noopener noreferrer" target="_blank">L485</a><div class="mdoc"><p>Assign speaker ID during streaming using ClusterBackend.</p>
 </div><details class="src-block"><summary>Source</summary><pre><code>    def assign_streaming(self, audio_samples, seg_start_s, seg_end_s, sentence):
         """Assign speaker ID during streaming using ClusterBackend."""
         vad_seg = [[seg_start_s, seg_end_s, audio_samples]]
@@ -25047,7 +25047,7 @@
         self.distribute_spk(temp, sv_output)
         sentence["spk"] = temp[0].get("spk", self.last_speaker_id)
         self.last_speaker_id = sentence["spk"]
-</code></pre></details></div><div class="mblk"><code>.finalize(sentences, min_split_s=3.0)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L574" rel="noopener noreferrer" target="_blank">L574</a><div class="mdoc"><p>Final re-clustering for accurate speaker assignment.</p>
+</code></pre></details></div><div class="mblk"><code>.finalize(sentences, min_split_s=3.0)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L575" rel="noopener noreferrer" target="_blank">L575</a><div class="mdoc"><p>Final re-clustering for accurate speaker assignment.</p>
 </div><details class="src-block"><summary>Source</summary><pre><code>    def finalize(self, sentences, min_split_s=3.0):
         """Final re-clustering for accurate speaker assignment."""
         if not self.all_embeddings or not sentences:
@@ -25078,13 +25078,13 @@
                 prefix.update(text=prefix_text, end=history_start_ms)
                 final_sentences.append(prefix)
                 current.update(
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L574" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.reset()</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L668" rel="noopener noreferrer" target="_blank">L668</a><div class="mdoc"><p class="muted">No documentation yet.</p></div><details class="src-block"><summary>Source</summary><pre><code>    def reset(self):
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L575" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.reset()</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L669" rel="noopener noreferrer" target="_blank">L669</a><div class="mdoc"><p class="muted">No documentation yet.</p></div><details class="src-block"><summary>Source</summary><pre><code>    def reset(self):
         self.speaker_centers = []
         self.speaker_center_updates = []
         self.all_chunks.clear()
         self.all_embeddings.clear()
         self.last_speaker_id = 0
-</code></pre></details></div><div class="mblk"><code>.session_stats()</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L675" rel="noopener noreferrer" target="_blank">L675</a><div class="mdoc"><p class="muted">No documentation yet.</p></div><details class="src-block"><summary>Source</summary><pre><code>    def session_stats(self):
+</code></pre></details></div><div class="mblk"><code>.session_stats()</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L676" rel="noopener noreferrer" target="_blank">L676</a><div class="mdoc"><p class="muted">No documentation yet.</p></div><details class="src-block"><summary>Source</summary><pre><code>    def session_stats(self):
         return {
             "speaker_history_chunks": len(self.all_chunks),
             "speaker_history_embeddings": len(self.all_embeddings),
@@ -25094,7 +25094,7 @@
             "last_speaker_id": self.last_speaker_id,
         }
 </code></pre></details></div></div>
-<div class="api-detail" id="e488" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>HybridSpeakerTracker.assign_streaming(audio_samples, seg_start_s, seg_end_s, sentence)</code></h2><div class="dmod">funasr.bin.realtime_ws.HybridSpeakerTracker · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L484" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Assign speaker ID during streaming using ClusterBackend.</p>
+<div class="api-detail" id="e488" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>HybridSpeakerTracker.assign_streaming(audio_samples, seg_start_s, seg_end_s, sentence)</code></h2><div class="dmod">funasr.bin.realtime_ws.HybridSpeakerTracker · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L485" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Assign speaker ID during streaming using ClusterBackend.</p>
 </div><details class="src-block"><summary>Source code</summary><pre><code>    def assign_streaming(self, audio_samples, seg_start_s, seg_end_s, sentence):
         """Assign speaker ID during streaming using ClusterBackend."""
         vad_seg = [[seg_start_s, seg_end_s, audio_samples]]
@@ -25118,7 +25118,7 @@
         sentence["spk"] = temp[0].get("spk", self.last_speaker_id)
         self.last_speaker_id = sentence["spk"]
 </code></pre></details></div>
-<div class="api-detail" id="e489" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>HybridSpeakerTracker.finalize(sentences, min_split_s=3.0)</code></h2><div class="dmod">funasr.bin.realtime_ws.HybridSpeakerTracker · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L574" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Final re-clustering for accurate speaker assignment.</p>
+<div class="api-detail" id="e489" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>HybridSpeakerTracker.finalize(sentences, min_split_s=3.0)</code></h2><div class="dmod">funasr.bin.realtime_ws.HybridSpeakerTracker · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L575" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Final re-clustering for accurate speaker assignment.</p>
 </div><details class="src-block"><summary>Source code</summary><pre><code>    def finalize(self, sentences, min_split_s=3.0):
         """Final re-clustering for accurate speaker assignment."""
         if not self.all_embeddings or not sentences:
@@ -25149,15 +25149,15 @@
                 prefix.update(text=prefix_text, end=history_start_ms)
                 final_sentences.append(prefix)
                 current.update(
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L574" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e490" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>HybridSpeakerTracker.reset()</code></h2><div class="dmod">funasr.bin.realtime_ws.HybridSpeakerTracker · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L668" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p class="muted">No documentation yet.</p></div><details class="src-block"><summary>Source code</summary><pre><code>    def reset(self):
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L575" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
+<div class="api-detail" id="e490" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>HybridSpeakerTracker.reset()</code></h2><div class="dmod">funasr.bin.realtime_ws.HybridSpeakerTracker · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L669" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p class="muted">No documentation yet.</p></div><details class="src-block"><summary>Source code</summary><pre><code>    def reset(self):
         self.speaker_centers = []
         self.speaker_center_updates = []
         self.all_chunks.clear()
         self.all_embeddings.clear()
         self.last_speaker_id = 0
 </code></pre></details></div>
-<div class="api-detail" id="e491" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>HybridSpeakerTracker.session_stats()</code></h2><div class="dmod">funasr.bin.realtime_ws.HybridSpeakerTracker · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L675" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p class="muted">No documentation yet.</p></div><details class="src-block"><summary>Source code</summary><pre><code>    def session_stats(self):
+<div class="api-detail" id="e491" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>HybridSpeakerTracker.session_stats()</code></h2><div class="dmod">funasr.bin.realtime_ws.HybridSpeakerTracker · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L676" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p class="muted">No documentation yet.</p></div><details class="src-block"><summary>Source code</summary><pre><code>    def session_stats(self):
         return {
             "speaker_history_chunks": len(self.all_chunks),
             "speaker_history_embeddings": len(self.all_embeddings),
@@ -25167,7 +25167,7 @@
             "last_speaker_id": self.last_speaker_id,
         }
 </code></pre></details></div>
-<div class="api-detail" id="e492" tabindex="-1"><span class="dtag badge-c">class</span><h2><code>RealtimeASRSession(vllm_engine, asr_kwargs, vad, spk_tracker=None, sample_rate=16000, chunk_ms=960, partial_window_sec=8.0, audio_lookback_sec=5.0, endpoint_mode="server")</code></h2><div class="dmod">funasr.bin.realtime_ws · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L686" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Manages a single streaming ASR session.</p>
+<div class="api-detail" id="e492" tabindex="-1"><span class="dtag badge-c">class</span><h2><code>RealtimeASRSession(vllm_engine, asr_kwargs, vad, spk_tracker=None, sample_rate=16000, chunk_ms=960, partial_window_sec=8.0, audio_lookback_sec=5.0, endpoint_mode="server")</code></h2><div class="dmod">funasr.bin.realtime_ws · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L687" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Manages a single streaming ASR session.</p>
 </div><details class="src-block"><summary>Source code</summary><pre><code>class RealtimeASRSession:
     """Manages a single streaming ASR session."""
 
@@ -25198,7 +25198,7 @@
         # length-L segment. Under concurrency that saturates the GPU and long-segment
         # requests time out. Capping the partial window to the most recent
         # `partial_window_sec` seconds makes interim re-decoding ~O(L) per segment
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L686" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details><h3 class="mt">Constructor</h3><div class="mblk"><a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L689">L689</a><p class="muted">No documentation yet.</p></div><h3 class="mt">Methods</h3><div class="mblk"><code>.add_audio(pcm_bytes)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L746" rel="noopener noreferrer" target="_blank">L746</a><div class="mdoc"><p class="muted">No documentation yet.</p></div><details class="src-block"><summary>Source</summary><pre><code>    def add_audio(self, pcm_bytes):
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L687" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details><h3 class="mt">Constructor</h3><div class="mblk"><a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L690">L690</a><p class="muted">No documentation yet.</p></div><h3 class="mt">Methods</h3><div class="mblk"><code>.add_audio(pcm_bytes)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L747" rel="noopener noreferrer" target="_blank">L747</a><div class="mdoc"><p class="muted">No documentation yet.</p></div><details class="src-block"><summary>Source</summary><pre><code>    def add_audio(self, pcm_bytes):
         audio_int16 = np.frombuffer(pcm_bytes, dtype=np.int16)
         audio_float = audio_int16.astype(np.float32) / 32768.0
         chunk_start_sample = self.total_samples
@@ -25223,10 +25223,10 @@
                     logger.info(f"Locked: [{seg[0]}-{seg[1]}ms] \"{seg_text[:40]}\"")
 
         self._compact_audio_buffer()
-</code></pre></details></div><div class="mblk"><code>.should_decode()</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L880" rel="noopener noreferrer" target="_blank">L880</a><div class="mdoc"><p class="muted">No documentation yet.</p></div><details class="src-block"><summary>Source</summary><pre><code>    def should_decode(self):
+</code></pre></details></div><div class="mblk"><code>.should_decode()</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L881" rel="noopener noreferrer" target="_blank">L881</a><div class="mdoc"><p class="muted">No documentation yet.</p></div><details class="src-block"><summary>Source</summary><pre><code>    def should_decode(self):
         threshold = self.first_chunk_samples if not self.first_decode_done else self.chunk_samples
         return (self.total_samples - self.last_decode_samples) &gt;= threshold
-</code></pre></details></div><div class="mblk"><code>.decode(is_final=False)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L885" rel="noopener noreferrer" target="_blank">L885</a><div class="mdoc"><p class="muted">No documentation yet.</p></div><details class="src-block"><summary>Source</summary><pre><code>    def decode(self, is_final=False):
+</code></pre></details></div><div class="mblk"><code>.decode(is_final=False)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L886" rel="noopener noreferrer" target="_blank">L886</a><div class="mdoc"><p class="muted">No documentation yet.</p></div><details class="src-block"><summary>Source</summary><pre><code>    def decode(self, is_final=False):
         if is_final and self.endpoint_mode == "client":
             return self.commit()
 
@@ -25256,7 +25256,7 @@
 
         if len(seg_audio) &lt; self.chunk_samples // 2:
             return self._build_response(is_final)
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L885" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.commit()</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L953" rel="noopener noreferrer" target="_blank">L953</a><div class="mdoc"><p>Finalize one client-delimited utterance while keeping the session open.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L886" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.commit()</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L954" rel="noopener noreferrer" target="_blank">L954</a><div class="mdoc"><p>Finalize one client-delimited utterance while keeping the session open.</p>
 </div><details class="src-block"><summary>Source</summary><pre><code>    def commit(self):
         """Finalize one client-delimited utterance while keeping the session open."""
         if self.endpoint_mode != "client":
@@ -25274,7 +25274,7 @@
         response = self._build_response(is_final=True)
         self._reset_utterance_state()
         return response
-</code></pre></details></div><div class="mblk"><code>.get_partial_decode_audio()</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L1016" rel="noopener noreferrer" target="_blank">L1016</a><div class="mdoc"><p>Return the bounded audio window used for unstable partial decoding.</p>
+</code></pre></details></div><div class="mblk"><code>.get_partial_decode_audio()</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L1017" rel="noopener noreferrer" target="_blank">L1017</a><div class="mdoc"><p>Return the bounded audio window used for unstable partial decoding.</p>
 </div><details class="src-block"><summary>Source</summary><pre><code>    def get_partial_decode_audio(self):
         """Return the bounded audio window used for unstable partial decoding."""
         seg_start_sample = int(self.vad.current_speech_start * self.sample_rate / 1000)
@@ -25288,7 +25288,7 @@
         decode_start_sample = max(self.audio_buffer_start_sample, decode_start_sample)
         start_ms = int(decode_start_sample * 1000 / self.sample_rate)
         return self._slice_audio(decode_start_sample, self.total_samples), start_ms
-</code></pre></details></div><div class="mblk"><code>.session_stats()</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L1297" rel="noopener noreferrer" target="_blank">L1297</a><div class="mdoc"><p class="muted">No documentation yet.</p></div><details class="src-block"><summary>Source</summary><pre><code>    def session_stats(self):
+</code></pre></details></div><div class="mblk"><code>.session_stats()</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L1298" rel="noopener noreferrer" target="_blank">L1298</a><div class="mdoc"><p class="muted">No documentation yet.</p></div><details class="src-block"><summary>Source</summary><pre><code>    def session_stats(self):
         stats = {
             "duration_ms": int(self.total_samples * 1000 / self.sample_rate),
             "total_samples": self.total_samples,
@@ -25303,7 +25303,7 @@
         if self.spk_tracker:
             stats.update(self.spk_tracker.session_stats())
         return stats
-</code></pre></details></div><div class="mblk"><code>.reset()</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L1313" rel="noopener noreferrer" target="_blank">L1313</a><div class="mdoc"><p class="muted">No documentation yet.</p></div><details class="src-block"><summary>Source</summary><pre><code>    def reset(self):
+</code></pre></details></div><div class="mblk"><code>.reset()</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L1314" rel="noopener noreferrer" target="_blank">L1314</a><div class="mdoc"><p class="muted">No documentation yet.</p></div><details class="src-block"><summary>Source</summary><pre><code>    def reset(self):
         self.audio_buffer = np.array([], dtype=np.float32)
         self.audio_buffer_start_sample = 0
         self.total_samples = 0
@@ -25320,7 +25320,7 @@
         if self.spk_tracker:
             self.spk_tracker.reset()
 </code></pre></details></div></div>
-<div class="api-detail" id="e493" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>RealtimeASRSession.add_audio(pcm_bytes)</code></h2><div class="dmod">funasr.bin.realtime_ws.RealtimeASRSession · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L746" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p class="muted">No documentation yet.</p></div><details class="src-block"><summary>Source code</summary><pre><code>    def add_audio(self, pcm_bytes):
+<div class="api-detail" id="e493" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>RealtimeASRSession.add_audio(pcm_bytes)</code></h2><div class="dmod">funasr.bin.realtime_ws.RealtimeASRSession · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L747" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p class="muted">No documentation yet.</p></div><details class="src-block"><summary>Source code</summary><pre><code>    def add_audio(self, pcm_bytes):
         audio_int16 = np.frombuffer(pcm_bytes, dtype=np.int16)
         audio_float = audio_int16.astype(np.float32) / 32768.0
         chunk_start_sample = self.total_samples
@@ -25346,11 +25346,11 @@
 
         self._compact_audio_buffer()
 </code></pre></details></div>
-<div class="api-detail" id="e494" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>RealtimeASRSession.should_decode()</code></h2><div class="dmod">funasr.bin.realtime_ws.RealtimeASRSession · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L880" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p class="muted">No documentation yet.</p></div><details class="src-block"><summary>Source code</summary><pre><code>    def should_decode(self):
+<div class="api-detail" id="e494" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>RealtimeASRSession.should_decode()</code></h2><div class="dmod">funasr.bin.realtime_ws.RealtimeASRSession · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L881" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p class="muted">No documentation yet.</p></div><details class="src-block"><summary>Source code</summary><pre><code>    def should_decode(self):
         threshold = self.first_chunk_samples if not self.first_decode_done else self.chunk_samples
         return (self.total_samples - self.last_decode_samples) &gt;= threshold
 </code></pre></details></div>
-<div class="api-detail" id="e495" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>RealtimeASRSession.decode(is_final=False)</code></h2><div class="dmod">funasr.bin.realtime_ws.RealtimeASRSession · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L885" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p class="muted">No documentation yet.</p></div><details class="src-block"><summary>Source code</summary><pre><code>    def decode(self, is_final=False):
+<div class="api-detail" id="e495" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>RealtimeASRSession.decode(is_final=False)</code></h2><div class="dmod">funasr.bin.realtime_ws.RealtimeASRSession · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L886" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p class="muted">No documentation yet.</p></div><details class="src-block"><summary>Source code</summary><pre><code>    def decode(self, is_final=False):
         if is_final and self.endpoint_mode == "client":
             return self.commit()
 
@@ -25380,8 +25380,8 @@
 
         if len(seg_audio) &lt; self.chunk_samples // 2:
             return self._build_response(is_final)
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L885" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e496" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>RealtimeASRSession.commit()</code></h2><div class="dmod">funasr.bin.realtime_ws.RealtimeASRSession · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L953" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Finalize one client-delimited utterance while keeping the session open.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L886" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
+<div class="api-detail" id="e496" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>RealtimeASRSession.commit()</code></h2><div class="dmod">funasr.bin.realtime_ws.RealtimeASRSession · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L954" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Finalize one client-delimited utterance while keeping the session open.</p>
 </div><details class="src-block"><summary>Source code</summary><pre><code>    def commit(self):
         """Finalize one client-delimited utterance while keeping the session open."""
         if self.endpoint_mode != "client":
@@ -25400,7 +25400,7 @@
         self._reset_utterance_state()
         return response
 </code></pre></details></div>
-<div class="api-detail" id="e497" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>RealtimeASRSession.get_partial_decode_audio()</code></h2><div class="dmod">funasr.bin.realtime_ws.RealtimeASRSession · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L1016" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Return the bounded audio window used for unstable partial decoding.</p>
+<div class="api-detail" id="e497" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>RealtimeASRSession.get_partial_decode_audio()</code></h2><div class="dmod">funasr.bin.realtime_ws.RealtimeASRSession · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L1017" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Return the bounded audio window used for unstable partial decoding.</p>
 </div><details class="src-block"><summary>Source code</summary><pre><code>    def get_partial_decode_audio(self):
         """Return the bounded audio window used for unstable partial decoding."""
         seg_start_sample = int(self.vad.current_speech_start * self.sample_rate / 1000)
@@ -25415,7 +25415,7 @@
         start_ms = int(decode_start_sample * 1000 / self.sample_rate)
         return self._slice_audio(decode_start_sample, self.total_samples), start_ms
 </code></pre></details></div>
-<div class="api-detail" id="e498" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>RealtimeASRSession.session_stats()</code></h2><div class="dmod">funasr.bin.realtime_ws.RealtimeASRSession · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L1297" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p class="muted">No documentation yet.</p></div><details class="src-block"><summary>Source code</summary><pre><code>    def session_stats(self):
+<div class="api-detail" id="e498" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>RealtimeASRSession.session_stats()</code></h2><div class="dmod">funasr.bin.realtime_ws.RealtimeASRSession · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L1298" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p class="muted">No documentation yet.</p></div><details class="src-block"><summary>Source code</summary><pre><code>    def session_stats(self):
         stats = {
             "duration_ms": int(self.total_samples * 1000 / self.sample_rate),
             "total_samples": self.total_samples,
@@ -25431,7 +25431,7 @@
             stats.update(self.spk_tracker.session_stats())
         return stats
 </code></pre></details></div>
-<div class="api-detail" id="e499" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>RealtimeASRSession.reset()</code></h2><div class="dmod">funasr.bin.realtime_ws.RealtimeASRSession · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L1313" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p class="muted">No documentation yet.</p></div><details class="src-block"><summary>Source code</summary><pre><code>    def reset(self):
+<div class="api-detail" id="e499" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>RealtimeASRSession.reset()</code></h2><div class="dmod">funasr.bin.realtime_ws.RealtimeASRSession · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L1314" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p class="muted">No documentation yet.</p></div><details class="src-block"><summary>Source code</summary><pre><code>    def reset(self):
         self.audio_buffer = np.array([], dtype=np.float32)
         self.audio_buffer_start_sample = 0
         self.total_samples = 0
@@ -25448,7 +25448,7 @@
         if self.spk_tracker:
             self.spk_tracker.reset()
 </code></pre></details></div>
-<div class="api-detail" id="e500" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>load_models(args)</code></h2><div class="dmod">funasr.bin.realtime_ws · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L1337" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p class="muted">No documentation yet.</p></div><details class="src-block"><summary>Source code</summary><pre><code>def load_models(args):
+<div class="api-detail" id="e500" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>load_models(args)</code></h2><div class="dmod">funasr.bin.realtime_ws · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L1338" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p class="muted">No documentation yet.</p></div><details class="src-block"><summary>Source code</summary><pre><code>def load_models(args):
     global _vllm_engine, _asr_kwargs, _vad_model, _spk_model
     if _vllm_engine is None:
         from funasr import AutoModel
@@ -25478,13 +25478,13 @@
         if hw_file and os.path.isfile(hw_file):
             with open(hw_file, "r", encoding="utf-8") as hf:
                 hotwords = [line.strip() for line in hf if line.strip()]
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L1337" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e501" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>create_speaker_tracker(spk_model, args)</code></h2><div class="dmod">funasr.bin.realtime_ws · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L1410" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p class="muted">No documentation yet.</p></div><details class="src-block"><summary>Source code</summary><pre><code>def create_speaker_tracker(spk_model, args):
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L1338" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
+<div class="api-detail" id="e501" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>create_speaker_tracker(spk_model, args)</code></h2><div class="dmod">funasr.bin.realtime_ws · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L1411" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p class="muted">No documentation yet.</p></div><details class="src-block"><summary>Source code</summary><pre><code>def create_speaker_tracker(spk_model, args):
     if not getattr(args, "enable_spk", False) or spk_model is None:
         return None
     return HybridSpeakerTracker(spk_model, args.device)
 </code></pre></details></div>
-<div class="api-detail" id="e502" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>create_vad(vad_model, args)</code></h2><div class="dmod">funasr.bin.realtime_ws · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L1416" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p class="muted">No documentation yet.</p></div><details class="src-block"><summary>Source code</summary><pre><code>def create_vad(vad_model, args):
+<div class="api-detail" id="e502" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>create_vad(vad_model, args)</code></h2><div class="dmod">funasr.bin.realtime_ws · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L1417" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p class="muted">No documentation yet.</p></div><details class="src-block"><summary>Source code</summary><pre><code>def create_vad(vad_model, args):
     if getattr(args, "endpoint_mode", "server") == "client":
         return ClientEndpointVAD()
 
@@ -25508,7 +25508,7 @@
         setattr(session_model, name, session_config)
     return DynamicStreamingVAD(session_model)
 </code></pre></details></div>
-<div class="api-detail" id="e503" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>log_session_stats(session)</code></h2><div class="dmod">funasr.bin.realtime_ws · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L1446" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p class="muted">No documentation yet.</p></div><details class="src-block"><summary>Source code</summary><pre><code>def log_session_stats(session):
+<div class="api-detail" id="e503" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>log_session_stats(session)</code></h2><div class="dmod">funasr.bin.realtime_ws · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L1447" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p class="muted">No documentation yet.</p></div><details class="src-block"><summary>Source code</summary><pre><code>def log_session_stats(session):
     stats = session.session_stats()
     logger.info(
         "Session stats: duration_ms=%d audio_buffer_samples=%d "
@@ -25526,7 +25526,7 @@
     )
     return stats
 </code></pre></details></div>
-<div class="api-detail" id="e504" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>build_websocket_serve_kwargs(args)</code></h2><div class="dmod">funasr.bin.realtime_ws · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L1594" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p class="muted">No documentation yet.</p></div><details class="src-block"><summary>Source code</summary><pre><code>def build_websocket_serve_kwargs(args):
+<div class="api-detail" id="e504" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>build_websocket_serve_kwargs(args)</code></h2><div class="dmod">funasr.bin.realtime_ws · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L1595" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p class="muted">No documentation yet.</p></div><details class="src-block"><summary>Source code</summary><pre><code>def build_websocket_serve_kwargs(args):
     return {
         "max_size": args.ws_max_size,
         "ping_interval": _positive_or_none(args.ws_ping_interval),
@@ -25534,7 +25534,7 @@
         "close_timeout": args.ws_close_timeout,
     }
 </code></pre></details></div>
-<div class="api-detail" id="e505" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>build_arg_parser()</code></h2><div class="dmod">funasr.bin.realtime_ws · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L1627" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p class="muted">No documentation yet.</p></div><details class="src-block"><summary>Source code</summary><pre><code>def build_arg_parser():
+<div class="api-detail" id="e505" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>build_arg_parser()</code></h2><div class="dmod">funasr.bin.realtime_ws · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L1628" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p class="muted">No documentation yet.</p></div><details class="src-block"><summary>Source code</summary><pre><code>def build_arg_parser():
     parser = argparse.ArgumentParser(description="Fun-ASR-Nano Streaming WebSocket Server")
     parser.add_argument("--port", type=int, default=10095)
     parser.add_argument("--model", type=str, default="FunAudioLLM/Fun-ASR-Nano-2512")
@@ -25564,8 +25564,8 @@
     parser.add_argument(
         "--decode-batch-wait-ms",
         type=float,
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L1627" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e506" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>cli_main()</code></h2><div class="dmod">funasr.bin.realtime_ws · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L1739" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p class="muted">No documentation yet.</p></div><details class="src-block"><summary>Source code</summary><pre><code>def cli_main():
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L1628" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
+<div class="api-detail" id="e506" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>cli_main()</code></h2><div class="dmod">funasr.bin.realtime_ws · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/realtime_ws.py#L1740" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p class="muted">No documentation yet.</p></div><details class="src-block"><summary>Source code</summary><pre><code>def cli_main():
     args = build_arg_parser().parse_args()
     asyncio.run(main(args))
 </code></pre></details></div>
