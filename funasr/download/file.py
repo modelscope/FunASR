@@ -12,24 +12,25 @@ import requests
 from urllib.parse import parse_qsl, unquote, urlparse
 
 
-def _file_name_from_url(url):
-    """Name the local copy of a URL after the remote file, not after its query string.
-
-    The signature of a private link can be too long for a file name, and Windows does
-    not allow the "?" in front of it.
-    """
-    name = os.path.basename(url)
-    if not name or re.search("[?&=#]", name):  # the URL ends in a slash or a query string
-        parts = urlparse(url)
-        name = os.path.basename(parts.path.rstrip("/"))
-        if not os.path.splitext(name)[1]:
-            # The query can name the file: .../repo?Revision=master&FilePath=example%2Fa.wav
-            for _, value in parse_qsl(parts.query):
+def _file_name_from_url(parts):
+    """Preserve the input extension when saving a URL to a local file."""
+    # Slashes can also occur inside a signature or fragment.
+    name = os.path.basename(parts.path.rstrip("/"))
+    if not os.path.splitext(name)[1]:
+        # ModelScope and file-sharing endpoints can specify the path in the query.
+        for key, value in parse_qsl(parts.query):
+            if key.lower() in {"filepath", "path", "file", "files", "filename", "name"}:
                 if re.search(r"\.[A-Za-z]\w{1,4}$", value):
                     name = os.path.basename(value)
-    if len(name) > 255:  # a Chinese title is a third as long without percent-encoding
+                    break
+
+    # Percent encoding can push a short non-ASCII title over the filesystem limit.
+    if len(os.fsencode(name)) > 255:
         name = os.path.basename(unquote(name))
-    return name or "download"
+    if len(os.fsencode(name)) > 255:
+        suffix = os.path.splitext(name)[1]
+        return "download" + suffix if re.fullmatch(r"\.[A-Za-z]\w{1,4}", suffix) else "download"
+    return name if name not in {"", ".", ".."} else "download"
 
 
 def download_from_url(url):
@@ -44,10 +45,8 @@ def download_from_url(url):
         storage = HTTPStorage()
         # bytes
         data = storage.read(url)
-        work_dir = tempfile.TemporaryDirectory().name
-        if not os.path.exists(work_dir):
-            os.makedirs(work_dir)
-        file_path = os.path.join(work_dir, _file_name_from_url(url))
+        work_dir = tempfile.mkdtemp()
+        file_path = os.path.join(work_dir, _file_name_from_url(result))
         with open(file_path, "wb") as fb:
             fb.write(data)
     assert file_path is not None, f"failed to download: {url}"
