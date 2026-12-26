@@ -179,6 +179,58 @@ MCP 客户端通过 stdio 启动此脚本，它不是 HTTP 监听服务。
 [MCP 源码与容器说明](../examples/mcp_server/README.md) 提供客户端配置和文件挂载方法。
 控制助手及服务端可访问的文件；本地工具本身不是文件系统权限隔离机制。
 
+## OpenClaw
+
+在 Gateway 所在机器上转写**收到的语音消息**。使用 OpenClaw [自带的音频处理功能](https://github.com/openclaw/openclaw/blob/v2026.12.21/docs/nodes/audio.md)，无需插件或语音服务密钥。[实时通话插件](../integrations/openclaw/README.md#compatibility)仍处于实验阶段。
+
+**先试一段录音。** 在 Gateway 所在的环境中[安装 FunASR](#http-服务) 和 [FFmpeg](https://ffmpeg.org/download.html)。偶尔收语音可以跳过启动服务的步骤。用运行 Gateway 的账号执行以下命令，完成模型下载，检查输出是否只有转写文本。
+
+```bash
+funasr "voice note.ogg" -m sensevoice --device cpu -f text
+```
+
+把下面的配置合并到当前使用的 OpenClaw 配置文件。保留已有的其他媒体配置，把这项排在其他音频模型之前。如果服务找不到 `funasr`，将 `command` 改为环境中可执行文件的绝对路径。
+
+```json
+{
+  "tools": {
+    "media": {
+      "audio": { "enabled": true },
+      "models": [
+        {
+          "type": "cli",
+          "command": "funasr",
+          "args": ["{{AttachmentPath}}", "-m", "sensevoice", "--device", "cpu", "-f", "text"],
+          "timeoutSeconds": 240,
+          "capabilities": ["audio"]
+        }
+      ]
+    }
+  }
+}
+```
+
+运行 `openclaw config validate`，重新加载 Gateway，在私聊中发一条短语音，让它复述内容。把 `{{AttachmentPath}}` 保留为一个参数。如果实际调用了别的转写程序，检查 **`tools.media.models`** 和 **`capabilities`**。实测把列表放在 `audio` 下面会触发自动选择。
+
+**经常收语音**时，按上文启动[本机 CPU 服务](#http-服务)，保持服务运行并确保和 Gateway 在同一个网络命名空间。仅用下面的对象替换 `models` 数组里的 `funasr` 项。curl 向本机服务请求纯文本，模型只需加载一次。保留回环地址。
+
+```json
+{
+  "type": "cli",
+  "command": "curl",
+  "args": [
+    "-q", "-fsS", "--noproxy", "127.0.0.1",
+    "-F", "file=@\"{{AttachmentPath}}\"",
+    "-F", "model=sensevoice", "-F", "response_format=text",
+    "http://127.0.0.1:8000/v1/audio/transcriptions"
+  ],
+  "timeoutSeconds": 240,
+  "capabilities": ["audio"]
+}
+```
+
+**验证范围。** 两种配置均通过 OpenClaw 2026.12.21 校验。其音频处理模块在 Linux CPU 上转写了普通话 Ogg/Opus 和英语 WAV 文件。测试直接使用本地文件，未连接聊天账号。配置其他候选服务时，失败回退可能向它们发送音频。转写文本也可能传给助手使用的语言模型。
+
 ## Pipecat
 
 通过 [Pipecat](https://docs.pipecat.ai/api-reference/server/services/stt/funasr) 在同一个 Python 进程中调用

@@ -4,6 +4,9 @@
 [FunASR](https://github.com/modelscope/FunASR) WebSocket server. Audio stays on
 infrastructure you control.
 
+For recorded voice notes, start with the [built-in CLI route](../../docs/agent_integration.md#openclaw)
+([中文](../../docs/agent_integration_zh.md#openclaw)). It runs on a released Gateway without this adapter.
+
 ## Capabilities
 
 - FunASR `online`, `offline`, and `2pass` recognition modes
@@ -17,7 +20,10 @@ infrastructure you control.
 On 2026-10-31, [openclaw/openclaw#118977](https://github.com/openclaw/openclaw/pull/118977)
 was closed without merging. This adapter still requires that experimental SDK
 patch; the declared `>=2026.7.2` range is not a supported stock-install compatibility floor.
-No supported released OpenClaw version has been established by the validation below.
+A separate check against the released OpenClaw 2026.12.21 SDK loaded the
+adapter and registered its provider. The loopback WebSocket test failed at the
+handshake. The server received no `Sec-WebSocket-Protocol` header when the
+adapter requested `binary`. Registration alone does not establish call support.
 
 The build, test, installation, and configuration instructions below apply only
 to a development checkout containing that patch. They are not a setup recipe

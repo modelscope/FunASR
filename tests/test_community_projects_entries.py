@@ -1,3 +1,5 @@
+import json
+import re
 from pathlib import Path
 
 
@@ -53,6 +55,29 @@ def test_speech_to_speech_source_install_is_discoverable_and_release_bounded():
                if "`huggingface/speech-to-speech#319`" in line)
     assert revision in row and "Merged" in row
     assert "Wait for maintainer review" not in row
+
+
+def test_recorded_voice_notes_use_the_audio_capability_and_plain_text():
+    for suffix in ("", "_zh"):
+        entry = f"./docs/agent_integration{suffix}.md#openclaw"
+        assert entry in (ROOT / f"README{suffix}.md").read_text(encoding="utf-8")
+        text = (ROOT / f"docs/agent_integration{suffix}.md").read_text(encoding="utf-8")
+        section = text.split("## OpenClaw\n", 1)[1].split("\n## ", 1)[0]
+        config, resident = [json.loads(block) for block in re.findall(
+            r"```json\n(.*?)\n```", section, re.DOTALL
+        )]
+        media = config["tools"]["media"]
+        assert media["audio"] == {"enabled": True}
+        cli, = media["models"]
+        assert cli["command"] == "funasr"
+        assert cli["args"] == ["{{AttachmentPath}}", "-m", "sensevoice", "--device", "cpu", "-f", "text"]
+        assert resident["command"] == "curl"
+        assert resident["args"][-1] == "http://127.0.0.1:8000/v1/audio/transcriptions"
+        assert 'file=@"{{AttachmentPath}}"' in resident["args"]
+        assert "response_format=text" in resident["args"]
+        for model in (cli, resident):
+            assert model["type"] == "cli"
+            assert model["capabilities"] == ["audio"]
 
 
 def test_openclaw_readme_entrypoints_disclose_unmerged_sdk_requirement():

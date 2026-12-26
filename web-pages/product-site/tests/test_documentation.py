@@ -321,6 +321,7 @@ def test_search_starting_pages_have_examples_in_both_languages(output):
             for query in row['start_for']:
                 assert query and query == query.strip().lower() and query not in starts
                 starts[query] = row['url']
+        assert starts['openclaw'] == starts['openclaw 语音'] == prefix + '/docs/agent-integration.html'
         assert starts['home assistant'] == starts['wyoming'] == prefix + '/docs/home-assistant.html'
         assert starts['buzz'] == starts['buzz 字幕'] == prefix + '/docs/buzz.html'
         assert starts['funasr'] == prefix + '/docs/quickstart.html'
@@ -433,13 +434,15 @@ def test_github_pages_hubs_have_task_navigation_and_search_handoff():
     ('zh', '', '_zh', '/en/docs/agent-integration.html'),
     ('en', 'en/', '', '/docs/agent-integration.html'),
 ])
-def test_agent_guide_has_shared_sources_discovery_and_seven_sections(output, language, prefix, suffix, peer):
+def test_agent_guide_has_shared_sources_discovery_and_eight_sections(output, language, prefix, suffix, peer):
     route = '/' + prefix + 'docs/agent-integration.html'
     path = output / route.lstrip('/')
     assert path.is_file(), route
     page = BeautifulSoup(path.read_text(), 'html.parser')
     article = page.select_one('.docs-article')
-    assert len(article.select('h2')) == 7
+    assert len(article.select('h2')) == 8
+    assert article.select_one('h2#openclaw').get_text(strip=True) == 'OpenClaw'
+    assert 'openclaw config validate' in article.get_text(' ', strip=True)
     assert article.select_one('a[href="#pipecat"]')
     assert article.select_one('h2#pipecat').get_text(strip=True) == 'Pipecat'
     ecosystem = BeautifulSoup((output / prefix / 'ecosystem.html').read_text(), 'html.parser')
@@ -547,6 +550,13 @@ def test_agent_recipes_are_bilingual_and_use_existing_script_options():
             elif language == 'json':
                 data = json.loads(code)
                 structured.append((language, data))
+                if 'tools' in data:
+                    entry, = data['tools']['media']['models']
+                    assert entry['command'] == 'funasr' and entry['capabilities'] == ['audio']
+                    continue
+                if data.get('command') == 'curl':
+                    assert 'response_format=text' in data['args']
+                    continue
                 config = data['mcpServers']['funasr']
                 assert config['command'].endswith('/bin/python')
                 assert config['args'][0].endswith('/examples/mcp_server/funasr_mcp.py')
@@ -554,6 +564,7 @@ def test_agent_recipes_are_bilingual_and_use_existing_script_options():
             elif language == 'bash':
                 commands.extend(tokens for line in code.replace('\\\n', ' ').splitlines()
                                 if (tokens := shlex.split(line, comments=True)))
+        assert any(kind == 'json' and 'mcpServers' in data for kind, data in structured)
         recipes.append({'shell': commands, 'structured': structured})
         scripts = []
         for command in commands:
