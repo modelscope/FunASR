@@ -25,6 +25,8 @@ ALPHAS = {
     1: [0.23, 0.34, 0.12, 0.33, 0.18],
     2: [0.62, 0.52, 0.43, 0.38, 0.35],
     3: [0.71, 0.67, 0.69, 0.61, 0.52],
+    # Training scales the weights to the label length, so one frame can hold several tokens.
+    4: [0.45, 1.82, 0.21, 1.63, 0.18],
 }
 PATTERNS = (
     (1, 0),
@@ -41,6 +43,8 @@ PATTERNS = (
     (1,),
     (0,),
     (3, 2, 1),
+    (4,),
+    (0, 4, 1, 4, 0),
 )
 
 
@@ -59,14 +63,15 @@ def _sequential_frames(hidden, alphas):
         frame = torch.zeros_like(sample[0])
         emitted = []
         for value, weight in zip(sample, weights):
-            if (mass + weight).item() >= 1.0:
+            # One frame can complete several tokens when its weight is above 1.
+            while (mass + weight).item() >= 1.0:
                 needed = 1.0 - mass
                 emitted.append(frame + needed * value)
-                mass = weight - needed
-                frame = mass * value
-            else:
-                mass = mass + weight
-                frame = frame + weight * value
+                weight = weight - needed
+                mass = torch.zeros_like(mass)
+                frame = torch.zeros_like(value)
+            mass = mass + weight
+            frame = frame + weight * value
         samples.append(torch.stack(emitted) if emitted else sample[:0])
     return samples
 
@@ -78,6 +83,12 @@ def _expected(hidden, alphas, function):
     width = int((lengths.round() if function is cif_v1 else lengths.floor()).max())
     padded = [torch.nn.functional.pad(sample, (0, 0, 0, width - len(sample))) for sample in samples]
     return torch.stack(padded), [len(sample) for sample in samples]
+
+
+def _firing_frames(alphas):
+    """Count the frames that complete a token; one frame may complete several."""
+    totals = torch.floor(torch.cumsum(alphas, 1))
+    return (torch.diff(totals, dim=1, prepend=totals[:, :1] * 0) > 0).sum(1).tolist()
 
 
 class _ExportCif(torch.nn.Module):
@@ -118,9 +129,42 @@ class TestCifMixedZeroFires(unittest.TestCase):
                 self.assertEqual(counts, [max(n, 0) for n in pattern])
                 frames, fires = function(hidden, alphas, 1.0)
                 torch.testing.assert_close(frames, expected)
-                self.assertEqual((fires >= 1).sum(1).tolist(), counts)
+                self.assertEqual((fires >= 1).sum(1).tolist(), _firing_frames(alphas))
                 self.assertEqual(frames.dtype, hidden.dtype)
                 self.assertEqual(frames.device, hidden.device)
+
+    def test_training_keeps_tokens_aligned(self):
+        # The third frame holds two of the four labels. The extra 0.2 keeps the last
+        # label away from a rounding boundary.
+        model = CifPredictorV2(idim=2, l_order=0, r_order=0, tail_threshold=0.45)
+        with torch.no_grad():
+            model.cif_conv1d.weight.copy_(torch.eye(2).unsqueeze(-1))
+            model.cif_conv1d.bias.zero_()
+            model.cif_output.weight.copy_(torch.tensor([[1.0, 0.0]]))
+            model.cif_output.bias.fill_(-3.0)
+        hidden = torch.tensor([[[3.0, 1.0], [0.0, 2.0], [9.0, 3.0], [3.0, 4.0], [3.0, 5.0]]])
+        frames, _, alphas, _ = model(
+            hidden, mask=torch.ones(1, 1, 5), target_label_length=torch.tensor([4.2])
+        )
+        self.assertGreater(alphas.max().item(), 1.0)
+        expected = _sequential_frames(hidden, alphas)[0]
+        self.assertEqual(len(expected), 4)
+        torch.testing.assert_close(frames[0], expected, atol=1e-5, rtol=1e-5)
+
+    def test_running_sum_just_below_an_integer(self):
+        # float32 steps are 2**-19 just above 16 and 2**-20 just below it. The sums
+        # 31.999998 + 1 (added to a fire) and 15.999999 + 1 both round up.
+        for steps, length in ((2**-19, 33), (2**-20, 18)):
+            alphas = torch.ones(1, length)
+            alphas[0, 0] -= steps
+            alphas[0, -1] = 0.4
+            hidden = torch.arange(1, length + 1, dtype=torch.float32).reshape(1, length, 1)
+            expected = torch.arange(1, length, dtype=torch.float32).reshape(1, -1, 1)
+            for function in FUNCTIONS:
+                with self.subTest(length=length, function=function.__name__):
+                    frames, fires = function(hidden, alphas, 1.0)
+                    torch.testing.assert_close(frames, expected, atol=1e-3, rtol=0)
+                    self.assertLess(fires.max().item(), 2.0)
 
     def test_batch_permutations(self):
         hidden, alphas = _inputs((0, 2, 0, 3))
@@ -135,7 +179,7 @@ class TestCifMixedZeroFires(unittest.TestCase):
                     torch.testing.assert_close(fires, expected_fires[order])
 
     def test_gradients_away_from_boundaries(self):
-        for pattern, function in itertools.product(((2, 0, 3, 0), (3, 2, 1)), FUNCTIONS):
+        for pattern, function in itertools.product(((2, 0, 3, 0), (3, 2, 1), (4, 0, 2)), FUNCTIONS):
             with self.subTest(pattern=pattern, function=function.__name__):
                 hidden, alphas = _inputs(pattern)
                 hidden.requires_grad_()
@@ -193,14 +237,14 @@ class TestCifMixedZeroFires(unittest.TestCase):
                     # Also exercise a time dimension different from the export example.
                     hidden = torch.nn.functional.pad(hidden, (0, 0, 0, 2))
                     alphas = torch.nn.functional.pad(alphas, (0, 2))
-                    expected, counts = _expected(hidden, alphas, cif_v1_export)
+                    expected, _ = _expected(hidden, alphas, cif_v1_export)
                     frames, fires = session.run(
                         None, {"hidden": hidden.numpy(), "alphas": alphas.numpy()}
                     )
                     self.assertEqual(frames.shape, tuple(expected.shape))
                     self.assertEqual(fires.shape, tuple(alphas.shape))
                     np.testing.assert_allclose(frames, expected.numpy(), atol=2e-5, rtol=2e-5)
-                    self.assertEqual((fires >= 1).sum(1).tolist(), counts)
+                    self.assertEqual((fires >= 1).sum(1).tolist(), _firing_frames(alphas))
                     _, torch_fires = cif_v1_export(hidden, alphas, 1.0)
                     np.testing.assert_allclose(fires, torch_fires.numpy(), atol=2e-6, rtol=2e-6)
 
