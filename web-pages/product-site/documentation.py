@@ -53,7 +53,10 @@ def doc_route(slug: str, language: str) -> str:
     return f'/{"en/" if language == "en" else ""}docs/{slug}.html'
 
 
-def render_source(entry: dict, language: str, catalogue: dict, *, extra_routes: dict | None = None) -> dict:
+def render_source(
+    entry: dict, language: str, catalogue: dict, *,
+    extra_routes: dict | None = None, downloads: dict | None = None,
+) -> dict:
     relative = entry[f'source_{language}']
     parser = Markdown(extensions=['extra', 'toc', 'sane_lists'],
                       extension_configs={'toc': {'slugify': source_slug}})
@@ -80,6 +83,10 @@ def render_source(entry: dict, language: str, catalogue: dict, *, extra_routes: 
             resolved = posixpath.normpath(posixpath.join(posixpath.dirname(relative), unquote(parsed.path)))
             if resolved.startswith('../'):
                 raise ValueError(f'Documentation link escapes repository: {relative}: {value}')
+            if element == 'a' and downloads and resolved in downloads:
+                node[attr] = downloads[resolved]
+                node['download'] = posixpath.basename(resolved)
+                continue
             destination = local_routes.get(resolved) if element == 'a' else None
             if destination is None:
                 destination = (RAW if element == 'img' else GITHUB) + quote(resolved, safe='/')
@@ -104,6 +111,7 @@ def render_source(entry: dict, language: str, catalogue: dict, *, extra_routes: 
 # prefix and the destination URL on the existing canonical index entry.
 SEARCH_STARTS = {
     '/docs/quickstart.html': ['funasr'],
+    '/docs/workflows.html': ['n8n', 'n8n form', 'n8n 转写', 'dify'],
     '/docs/agent-integration.html': [
         'open webui', 'openwebui', 'chatbox', 'airi', 'hermes agent', 'pipecat', 'funasrsttservice',
     ],

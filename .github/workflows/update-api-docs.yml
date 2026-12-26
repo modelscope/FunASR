@@ -10,6 +10,7 @@ on:
       - 'training.html'
       - 'docs/**/*.md'
       - 'examples/openai_api/**/*.md'
+      - 'examples/openai_api/n8n-transcribe.json'
       - 'examples/qwen_audio_jev/README*.md'
       - 'examples/qwen_audio_jev/finetune/README*.md'
       - 'runtime/**/*.md'

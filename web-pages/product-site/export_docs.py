@@ -26,6 +26,7 @@ ALIASES = {
     'vllm': 'vllm.html',
     'deployment-matrix': 'deployment-matrix.html',
     'agent-integration': 'agent.html',
+    'workflows': 'workflows.html',
     'historical-asr-benchmark': 'benchmark.html',
 }
 
