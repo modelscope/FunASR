@@ -8,8 +8,6 @@ import re
 import time
 import torch
 import logging
-import tempfile
-import requests
 import numpy as np
 from typing import Dict, Tuple
 from contextlib import contextmanager
@@ -18,6 +16,7 @@ from distutils.version import LooseVersion
 from funasr.register import tables
 from funasr.utils import postprocess_utils
 from funasr.metrics.compute_acc import th_accuracy
+from funasr.download.file import download_from_url
 from funasr.models.paraformer.model import Paraformer
 from funasr.utils.datadir_writer import DatadirWriter
 from funasr.models.paraformer.search import Hypothesis
@@ -621,13 +620,7 @@ class ContextualParaformer(Paraformer):
         # for url, download and generate txt
         elif hotword_list_or_file.startswith("http"):
             logging.info("Attempting to parse hotwords from url...")
-            work_dir = tempfile.TemporaryDirectory().name
-            if not os.path.exists(work_dir):
-                os.makedirs(work_dir)
-            text_file_path = os.path.join(work_dir, os.path.basename(hotword_list_or_file))
-            local_file = requests.get(hotword_list_or_file)
-            open(text_file_path, "wb").write(local_file.content)
-            hotword_list_or_file = text_file_path
+            hotword_list_or_file = download_from_url(hotword_list_or_file)
             hotword_list = []
             hotword_str_list = []
             with open(hotword_list_or_file, "r", encoding="utf-8") as fin:

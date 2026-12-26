@@ -23,6 +23,8 @@ on:
       - "funasr/download/download_model_from_hub.py"
       - "tests/test_download_from_hf_model_path.py"
       - "tests/test_modelscope_local_only.py"
+      - "funasr/download/file.py"
+      - "tests/test_download_from_url.py"
       - "funasr/utils/misc.py"
       - "tests/test_misc_deep_update.py"
       - "tests/test_misc_deep_update_boundaries.py"
@@ -108,6 +110,8 @@ on:
       - "funasr/download/download_model_from_hub.py"
       - "tests/test_download_from_hf_model_path.py"
       - "tests/test_modelscope_local_only.py"
+      - "funasr/download/file.py"
+      - "tests/test_download_from_url.py"
       - "funasr/utils/misc.py"
       - "tests/test_misc_deep_update.py"
       - "tests/test_misc_deep_update_boundaries.py"
@@ -260,6 +264,7 @@ jobs:
             tests/test_qwen_audio_jev_split.py \
             tests/test_download_from_hf_model_path.py \
             tests/test_modelscope_local_only.py \
+            tests/test_download_from_url.py \
             tests/test_misc_deep_update.py \
             tests/test_misc_deep_update_boundaries.py \
             tests/test_fused_frontends.py \
