@@ -53,6 +53,21 @@ class TestBatchSamplerDropLast(unittest.TestCase):
         )
         self.assertEqual(list(sampler), [[0, 1, 2, 3], [4, 5, 6, 7]])
 
+    def test_partial_sort_buffers_do_not_split_or_discard_batches(self):
+        for drop_last in (True, False):
+            for sort_size in (2, 5):
+                with self.subTest(drop_last=drop_last, sort_size=sort_size):
+                    sampler = CustomDistributedBufferBatchSampler(
+                        _Dataset(10), batch_size=4, drop_last=drop_last,
+                        shuffle=False, sort_size=sort_size,
+                    )
+                    batches = list(sampler)
+                    expected = [[0, 1, 2, 3], [4, 5, 6, 7]]
+                    if not drop_last:
+                        expected.append([8, 9, 0, 1])
+                    self.assertEqual(batches, expected)
+                    self.assertEqual(len(sampler), len(batches))
+
     def test_buffer_sampler_drop_last_with_fewer_examples_than_one_batch(self):
         sampler = CustomDistributedBufferBatchSampler(
             _Dataset(3), batch_size=4, drop_last=True, shuffle=False, sort_size=1024
