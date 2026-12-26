@@ -1,4 +1,5 @@
 import json
+import runpy
 import subprocess
 import sys
 import tempfile
@@ -10,6 +11,19 @@ SCRIPT = Path(__file__).resolve().parents[1] / "runtime/llama.cpp/benchmarks/com
 
 
 class ComputeCerTest(unittest.TestCase):
+    def test_distance_with_shared_ends(self):
+        distance = runpy.run_path(str(SCRIPT))["edist"]
+        for ref, hyp, expected in [
+            ("", "abc", 3),
+            ("哈哈哈", "哈哈", 1),
+            ("abcabc", "abc", 3),
+            ("一二三四", "一三四", 1),
+            ("abc", "xyz", 3),
+            ("前" * 1000 + "你好" + "后" * 1000, "前" * 1000 + "您好" + "后" * 1000, 1),
+        ]:
+            self.assertEqual(distance(ref, hyp), expected)
+            self.assertEqual(distance(hyp, ref), expected)
+
     def test_reference_identifiers_match_hypothesis_files(self):
         cases = [
             ({"id": "0072"}, "0072"),
