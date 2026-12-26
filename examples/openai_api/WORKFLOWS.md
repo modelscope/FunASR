@@ -141,7 +141,13 @@ Keep this illustration restricted to approved inputs; hostname validation alone 
 
 ## n8n HTTP Request node
 
-A common n8n flow is: trigger -> binary audio data -> HTTP Request -> transcript consumer.
+**[Download the n8n audio form](n8n-transcribe.json)** to turn one short recording into `transcript.txt`. The template uses four built-in nodes and starts inactive.
+
+1. Start the local SenseVoice example above. On GitHub, open the JSON file and choose **Download raw file**.
+2. In a private, self-hosted n8n editor, open a new workflow and choose **Import from File**. Review **Transcribe with FunASR**. Its default URL assumes the server and n8n share the same network namespace. For Docker, use a private address reachable from the worker.
+3. Select **Execute Workflow**, open the test form and upload a short WAV. The last node returns a UTF-8 text file. To pass the transcript to another app, connect it directly to **Transcribe with FunASR** and read `{{$json.text}}`.
+
+The form has no login. Use non-sensitive audio on a private test instance. Before publishing a form, protect both endpoints, limit uploads and review [execution data and retention](SECURITY.md). The template includes no credentials.
 
 Recommended HTTP Request settings:
 

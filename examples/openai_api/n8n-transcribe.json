@@ -1,0 +1,161 @@
+{
+  "name": "Local audio to text with FunASR",
+  "nodes": [
+    {
+      "id": "f00be201-7927-45be-9d38-f645c8b8ee0d",
+      "name": "Upload audio",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.8,
+      "position": [
+        40,
+        240
+      ],
+      "parameters": {
+        "formTitle": "Transcribe audio with FunASR",
+        "formDescription": "Choose one short recording to download its text transcript.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Audio",
+              "fieldName": "audio",
+              "fieldType": "file",
+              "multipleFiles": false,
+              "acceptFileTypes": ".wav,.mp3,.flac,.m4a",
+              "requiredField": true
+            }
+          ]
+        },
+        "responseMode": "lastNode",
+        "options": {}
+      }
+    },
+    {
+      "id": "d024ef13-ceba-4068-9435-d24016cde94a",
+      "name": "Transcribe with FunASR",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        280,
+        240
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8000/v1/audio/transcriptions",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "file",
+              "inputDataFieldName": "audio"
+            },
+            {
+              "parameterType": "formData",
+              "name": "model",
+              "value": "sensevoice"
+            },
+            {
+              "parameterType": "formData",
+              "name": "response_format",
+              "value": "verbose_json"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 300000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "e446ad3e-05b6-4ae1-87dc-4e96422207ad",
+      "name": "Create transcript",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.2,
+      "position": [
+        520,
+        240
+      ],
+      "parameters": {
+        "operation": "toText",
+        "sourceProperty": "text",
+        "binaryPropertyName": "transcript",
+        "options": {
+          "fileName": "transcript.txt",
+          "encoding": "utf8"
+        }
+      }
+    },
+    {
+      "id": "35a9cda1-ccf9-4334-9d45-eed978fd45d2",
+      "name": "Download transcript",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.6,
+      "position": [
+        760,
+        240
+      ],
+      "parameters": {
+        "operation": "completion",
+        "respondWith": "returnBinary",
+        "inputDataFieldName": "transcript",
+        "completionTitle": "Transcript ready",
+        "completionMessage": "Your text file is ready to download.",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Upload audio": {
+      "main": [
+        [
+          {
+            "node": "Transcribe with FunASR",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Transcribe with FunASR": {
+      "main": [
+        [
+          {
+            "node": "Create transcript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create transcript": {
+      "main": [
+        [
+          {
+            "node": "Download transcript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false,
+    "binaryMode": "separate"
+  }
+}
