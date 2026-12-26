@@ -1361,13 +1361,15 @@ class AutoModel:
             )
             # speaker embedding cluster after resorted
             if self.spk_model is not None and kwargs.get("return_spk_res", True):
-                if partial_timing and self.spk_mode == "punc_segment":
+                # A fallback applies to this recording only, later ones may have timestamps.
+                spk_mode = self.spk_mode
+                if partial_timing and spk_mode == "punc_segment":
                     use_vad_sentences = True
                 if raw_text is None and not use_vad_sentences:
-                    if self.spk_mode == "punc_segment":
+                    if spk_mode == "punc_segment":
                         logging.warning("punc_model is missing, falling back to vad_segment mode for speaker diarization.")
-                        self.spk_mode = "vad_segment"
-                    elif self.spk_mode != "vad_segment":
+                        spk_mode = "vad_segment"
+                    elif spk_mode != "vad_segment":
                         logging.error("Missing punc_model, which is required by spk_model.")
                 all_segments = sorted(all_segments, key=lambda x: x[0])
                 # Reuse one CPU copy for clustering and NumPy speaker centers.
@@ -1389,14 +1391,14 @@ class AutoModel:
                 else:
                     sv_output = postprocess(all_segments, None, labels, spk_embedding_np)
                 if (
-                    not use_vad_sentences and self.spk_mode == "punc_segment"
+                    not use_vad_sentences and spk_mode == "punc_segment"
                     and "timestamp" not in result and "timestamps" not in result
                 ):
                     logging.warning("No timestamps in ASR result (e.g. SenseVoice), falling back to vad_segment mode for speaker diarization.")
-                    self.spk_mode = "vad_segment"
+                    spk_mode = "vad_segment"
                 if use_vad_sentences:
                     sentence_list = _vad_segment_sentences(restored_data, vadsegments)
-                elif self.spk_mode == "vad_segment":  # recover sentence_list
+                elif spk_mode == "vad_segment":  # recover sentence_list
                     sentence_list = []
                     for rest, vadsegment in zip(restored_data, vadsegments):
                         if "timestamp" in rest:
@@ -1418,7 +1420,7 @@ class AutoModel:
                                 "timestamp": ts,
                             }
                         )
-                elif self.spk_mode == "punc_segment":
+                elif spk_mode == "punc_segment":
                     if "timestamp" not in result:
                         logging.error(
                             "Only 'iic/speech_paraformer-large-vad-punc_asr_nat-zh-cn-16k-common-vocab8404-pytorch' \
