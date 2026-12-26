@@ -1,10 +1,13 @@
 import importlib.util
 import json
 import os
+import subprocess
 import sys
 import threading
 import urllib.request
 from pathlib import Path
+
+import pytest
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -98,3 +101,54 @@ def test_transcription_endpoint_runs_binary_and_returns_openai_json(tmp_path):
     finally:
         httpd.shutdown()
         httpd.server_close()
+
+
+@pytest.fixture
+def gbk_locale(monkeypatch):
+    real_run = subprocess.run
+
+    def gbk_default_run(*args, **kwargs):
+        # Simulate a Chinese Windows locale: text mode without an explicit encoding.
+        if kwargs.get("text") and kwargs.get("encoding") is None:
+            kwargs["encoding"] = "cp936"
+        return real_run(*args, **kwargs)
+
+    monkeypatch.setattr(subprocess, "run", gbk_default_run)
+
+
+def transcribe_with_fake_engine(monkeypatch, stdout=b"", stderr=b"", exit_code=0):
+    """Call transcribe_file with a Python script as the binary, so it also starts on Windows."""
+    server = load_server_module()
+    script = (
+        "import sys\n"
+        f"sys.stdout.buffer.write({stdout!r})\n"
+        f"sys.stderr.buffer.write({stderr!r})\n"
+        f"sys.exit({exit_code})\n"
+    )
+    monkeypatch.setattr(server, "build_command", lambda *_: [sys.executable, "-c", script])
+    config = server.ServerConfig(binary="fake", model="fake.gguf")
+    return server.transcribe_file(config, "request.wav")
+
+
+def test_transcribe_file_reads_utf8_output_under_a_gbk_locale(monkeypatch, gbk_locale):
+    transcript = "欢迎大家来体验达摩院推出的语音识别模型"
+
+    text = transcribe_with_fake_engine(monkeypatch, stdout=f"{transcript}\n".encode("utf-8"))
+
+    assert text == transcript
+
+
+def test_transcribe_file_keeps_the_transcript_around_an_invalid_byte(monkeypatch):
+    text = transcribe_with_fake_engine(monkeypatch, stdout="你好".encode("utf-8") + b"\xff ok\n")
+
+    assert text == "你好\ufffd ok"
+
+
+def test_transcribe_file_keeps_an_engine_error_that_is_not_utf8(monkeypatch):
+    # On Windows, a path in an engine error is in the local code page.
+    stderr = "cannot open 模型.gguf\n".encode("cp936")
+
+    with pytest.raises(subprocess.CalledProcessError) as error:
+        transcribe_with_fake_engine(monkeypatch, stderr=stderr, exit_code=1)
+
+    assert error.value.stderr.startswith("cannot open ")
