@@ -70,7 +70,7 @@ jobs:
       - name: Validate mixed zero-fire batches, gradients and ONNX export
         run: |
           python -m pytest -q tests/test_cif_mixed_zero_fires.py --junitxml=cif-results.xml
-          python -c "import xml.etree.ElementTree as E; r=E.parse('cif-results.xml').getroot(); assert len(list(r.iter('testcase')))==6; assert not any(list(r.iter(k)) for k in ['failure','error','skipped'])"
+          python -c "import xml.etree.ElementTree as E; r=E.parse('cif-results.xml').getroot(); assert len(list(r.iter('testcase')))==8; assert not any(list(r.iter(k)) for k in ['failure','error','skipped'])"
       - name: Validate BiCIF timestamp masses and firing positions
         run: |
           python -m pytest -q tests/test_bicif_timestamp.py --junitxml=bicif-results.xml
