@@ -8,6 +8,7 @@ MOSS-Transcribe-Diarize's joint transcription and anonymous speaker labels.
 import io
 import os
 import re
+import subprocess
 import time
 import unicodedata
 import logging
@@ -163,6 +164,50 @@ def build_openai_fallback_segments(text: str, duration: float, max_chars: int = 
         previous_end = end
 
     return segments
+
+
+def _decode_with_ffmpeg(path, input_format):
+    """Decode a file to 16 kHz mono float32 samples."""
+    cmd = ["ffmpeg", "-nostdin", "-loglevel", "error", "-f", input_format, "-i", path]
+    cmd += ["-f", "s16le", "-ac", "1", "-ar", "16000", "-"]
+    try:
+        pcm = subprocess.run(cmd, capture_output=True, check=True).stdout
+    except subprocess.CalledProcessError as exc:
+        message = exc.stderr.decode(errors="replace")
+        raise RuntimeError(f"Failed to decode audio: {message}") from exc
+    return np.frombuffer(pcm, np.int16).astype(np.float32) / 32768.0
+
+
+def read_audio(source):
+    """Decode uploaded bytes or a file path into (samples, sample_rate).
+
+    libsndfile cannot read M4A, MP4 or WebM, so FFmpeg decodes those formats.
+    """
+    try:
+        return sf.read(io.BytesIO(source) if isinstance(source, bytes) else source)
+    except sf.LibsndfileError:
+        if isinstance(source, bytes):
+            header = source[:8]
+        else:
+            with open(source, "rb") as audio_file:
+                header = audio_file.read(8)
+        if header[4:8] == b"ftyp":  # M4A, MP4
+            input_format = "mov"
+        elif header[:4] == b"\x1a\x45\xdf\xa3":  # WebM
+            input_format = "matroska"
+        else:
+            raise
+
+        if not isinstance(source, bytes):
+            return _decode_with_ffmpeg(source, input_format), 16000
+        # M4A often stores its index at the end, which FFmpeg cannot reach through a pipe.
+        tmp = tempfile.NamedTemporaryFile(delete=False)
+        try:
+            with tmp:
+                tmp.write(source)
+            return _decode_with_ffmpeg(tmp.name, input_format), 16000
+        finally:
+            os.unlink(tmp.name)
 
 
 def prepare_audio_for_inference(audio_data, sr, target_sr=16000):
@@ -468,10 +513,15 @@ def create_app(
     def _process_fallback(model_name, audio_path, language=None, use_spk=False, hotwords=None):
         """Process with non-LLM model (SenseVoice/Paraformer)."""
         model = _load_fallback(model_name)
+        decoded = None
         try:
             duration = float(sf.info(audio_path).duration)
         except Exception:
-            duration = 0.0
+            try:
+                decoded = read_audio(audio_path)
+                duration = len(decoded[0]) / decoded[1]
+            except Exception:
+                duration = 0.0
         kwargs = {"input": audio_path, "batch_size": 1}
         if language:
             kwargs["language"] = language
@@ -497,7 +547,7 @@ def create_app(
         if not segments and text:
             segments = build_openai_fallback_segments(text, duration)
         if use_spk and model_name not in NATIVE_DIARIZATION_MODELS and segments:
-            audio_data, sr = sf.read(audio_path)
+            audio_data, sr = decoded or read_audio(audio_path)
             attach_speaker_labels(
                 audio_data,
                 sr,
@@ -545,7 +595,7 @@ def create_app(
         if model == "fun-asr-nano":
             _load_vllm_engine()
             if app.state.use_vllm:
-                audio_data, sr = sf.read(io.BytesIO(content))
+                audio_data, sr = read_audio(content)
                 result = _process_vllm(audio_data, sr, language=language, use_spk=spk)
             else:
                 suffix = os.path.splitext(file.filename)[1] if file.filename else ".wav"
@@ -596,7 +646,7 @@ def create_app(
 
         t0 = time.perf_counter()
         if app.state.use_vllm:
-            audio_data, sr = sf.read(io.BytesIO(content))
+            audio_data, sr = read_audio(content)
             result = _process_vllm(audio_data, sr, language=language, hotwords=hw_list, use_spk=spk)
         else:
             suffix = ".wav"

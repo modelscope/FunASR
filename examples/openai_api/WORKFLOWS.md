@@ -2,6 +2,8 @@
 
 [中文](WORKFLOWS_zh.md)
 
+Want to upload a recording and download the text? [Start with the n8n form](WORKFLOWS.md#n8n-http-request-node). It runs with the published FunASR package on CPU, without a repository checkout.
+
 Use this guide when you want Dify, n8n, webhook workers, or another workflow engine to call a private FunASR speech API. These are multipart HTTP recipes, not a compatibility guarantee for every workflow product or version.
 
 The example server has **no built-in authentication or upload limit**. A client URL containing `localhost` does not restrict the server's listening address. Keep local checks on loopback; before sharing, configure TLS, gateway authentication, upload/time/rate limits, private health/model/schema access, and audio/transcript retention using the [security and gateway guide](SECURITY.md). A placeholder API key does not authenticate the server.
@@ -141,7 +143,14 @@ Keep this illustration restricted to approved inputs; hostname validation alone 
 
 ## n8n HTTP Request node
 
-A common n8n flow is: trigger -> binary audio data -> HTTP Request -> transcript consumer.
+**[Download the n8n audio form](n8n-transcribe.json)** and the [5.5-second Mandarin sample](../../web-pages/product-site/assets/audio/speech-sample.wav). On GitHub file pages, choose **Download raw file**. The template uses four built-in nodes, contains no credentials and starts inactive.
+
+1. **Start SenseVoice.** Follow the [packaged HTTP server instructions](../../docs/agent_integration.md#http-server) for CPU and leave the terminal running. If the SenseVoice example above is already running, use it and skip this step.
+2. **Import the JSON.** In a new workflow on a private, self-hosted n8n instance, import from file. Check the URL in **Transcribe with FunASR**. The default `127.0.0.1:8000` assumes n8n and the server share a network namespace. In Docker, use a protected private address reachable from the worker.
+3. **Check workflow settings.** Importing can leave instance defaults in place. Disable saving manual, successful and failed executions. If **Execution Logic** is available, select **v1**. Save and verify the settings.
+4. **Test the download.** Select **Execute Workflow**, open the test form and upload the sample. The UTF-8 file `transcript.txt` should contain “欢迎大家来体验达摩院推出的语音识别模型”. To send the text to another app, connect it directly after **Transcribe with FunASR** and read `{{$json.text}}`.
+
+The form has no login. Use non-sensitive audio on a private test instance. Before publishing a form, protect both endpoints, limit uploads and review [execution data and retention](SECURITY.md).
 
 Recommended HTTP Request settings:
 

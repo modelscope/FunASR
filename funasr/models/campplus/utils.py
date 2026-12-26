@@ -153,7 +153,7 @@ def postprocess(
             embeddings: TODO.
         """
     assert len(segments) == len(labels)
-    labels = correct_labels(labels)
+    labels = correct_labels(assign_noise(labels, embeddings))
     distribute_res = []
     for i in range(len(segments)):
         distribute_res.append([segments[i][0], segments[i][1], labels[i]])
@@ -190,6 +190,30 @@ def postprocess(
         )
         return distribute_res, spk_embs
     return distribute_res
+
+
+def assign_noise(labels, embeddings):
+    """Give noise chunks the label of the speaker with the closest center.
+
+    HDBSCAN marks the chunks it leaves out of every cluster with -1. They are
+    speech from the known speakers, not one more speaker.
+    """
+    labels = np.asarray(labels)
+    noise = labels < 0
+    if not noise.any():
+        return labels
+    speakers = np.unique(labels[~noise])
+    if len(speakers) == 0:
+        return np.zeros_like(labels)
+    if isinstance(embeddings, torch.Tensor):
+        embeddings = embeddings.detach().float().cpu().numpy()
+    centers = np.stack([embeddings[labels == speaker].mean(0) for speaker in speakers])
+    centers = centers / np.linalg.norm(centers, axis=1, keepdims=True).clip(1e-12)
+    # The length of a chunk embedding does not change which center is closest.
+    closest = (embeddings[noise] @ centers.T).argmax(axis=1)
+    labels = labels.copy()
+    labels[noise] = speakers[closest]
+    return labels
 
 
 def correct_labels(labels):

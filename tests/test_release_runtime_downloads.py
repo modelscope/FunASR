@@ -56,6 +56,11 @@ def runtime_release_payload():
                 "digest": sha256_digest("macosarm64"),
             },
             {
+                "name": "funasr-llamacpp-windows-arm64.zip",
+                "url": "https://example.test/windows-arm64.zip",
+                "digest": sha256_digest("windowsarm64"),
+            },
+            {
                 "name": "funasr-llamacpp-windows-x64-avx2.zip",
                 "url": "https://example.test/windows-avx2.zip",
                 "digest": sha256_digest("windowsavx2"),
@@ -131,6 +136,22 @@ def test_release_on_tag_workflow_builds_and_uploads_python_packages():
     assert "github.ref_name" in workflow
     assert 'python scripts/upload_release_packages.py "$GITHUB_REF_NAME"' in workflow
     assert "--clobber" not in workflow
+
+
+def test_windows_arm64_boundary_preserves_the_published_runtime():
+    module = load_release_script()
+    release = runtime_release_payload()
+    arm = "funasr-llamacpp-windows-arm64.zip"
+    release["tagName"] = "runtime-llamacpp-v0.2.6"
+    release["assets"] = [asset for asset in release["assets"] if asset["name"] != arm]
+    assert len(module.runtime_assets(release)) == 10
+    release["tagName"] = "runtime-llamacpp-v0.2.7"
+    with pytest.raises(RuntimeError, match="windows-arm64"):
+        module.runtime_assets(release)
+    release["tagName"] = "runtime-llamacpp-v0.2.6"
+    release["assets"].pop()
+    with pytest.raises(RuntimeError, match="exact runtime asset matrix"):
+        module.runtime_assets(release)
 
 
 @pytest.mark.parametrize("mutation", ("missing", "unexpected"))
@@ -471,7 +492,7 @@ def test_runtime_download_section_lists_all_prebuilt_assets():
     assert "runtime-llamacpp-v0.1.9" in section
     assert "attached directly to this Python release" in section
     assert 'python -m pip install -U "funasr==1.3.26"' in section
-    assert section.count("| [funasr-llamacpp-") == 10
+    assert section.count("| [funasr-llamacpp-") == 11
     assert "| Windows x64 CUDA Blackwell (sm_120) |" in section
     assert "Windows x64 CUDA" in section
     assert "Windows x64 Vulkan" in section

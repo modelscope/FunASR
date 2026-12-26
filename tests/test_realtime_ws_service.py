@@ -913,6 +913,29 @@ def test_completed_segment_does_not_reuse_partial_from_another_window():
     assert session.last_partial_text == ""
 
 
+@pytest.mark.parametrize(
+    "text",
+    [
+        "我说出发出发出发，大家回答好的好的好的，然后我们一起坐车到了海边。",
+        "I said go, GO, go! We still had time to catch the last train.",
+        "请记下这一次会议的号码，下面我把号码再念一遍，号码是123123123。",
+    ],
+)
+def test_interior_repeats_and_numbers_keep_the_full_transcript(text):
+    module = load_service_module()
+    assert module.detect_and_fix_hallucination(text) == (text, False)
+    session = make_one_shot_segment_session(module, text, "")
+    assert session.locked_sentences == [{"text": text, "start": 0, "end": 2000}]
+
+
+@pytest.mark.parametrize("loop", ["收到。", "thanks "])
+def test_terminal_loop_after_interior_repetition_keeps_intervening_speech(loop):
+    module = load_service_module()
+    prefix = "我们出发出发出发，天黑之前终于到了目的地。 "
+    text = prefix + loop * 10
+    assert module.detect_and_fix_hallucination(text) == (prefix + loop.rstrip(), True)
+
+
 def test_hallucination_repair_handles_repeated_phrases_with_punctuation():
     module = load_service_module()
     prefix = "不好意思，上午杭高架交通比较混乱一点。"

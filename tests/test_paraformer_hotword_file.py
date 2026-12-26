@@ -10,9 +10,11 @@ platform's locale encoding, so a UTF-8 Chinese hotword file decoded into
 
 import builtins
 import os
+import tempfile
 import types
 
 import pytest
+import requests
 import torch
 
 from funasr.models.contextual_paraformer.model import ContextualParaformer
@@ -27,7 +29,7 @@ class _Tokenizer:
         return [VOCAB.get(t, VOCAB["<unk>"]) for t in tokens]
 
 
-def _generate(model_cls, tmp_path, content):
+def _generate(model_cls, tmp_path, content, url=None):
     # Released Paraformer models ship a seg_dict next to am.mvn; it splits
     # Chinese words into characters.
     (tmp_path / "seg_dict").write_text("阿 阿\n里 里\n巴 巴\n云 云\n", encoding="utf-8")
@@ -36,7 +38,7 @@ def _generate(model_cls, tmp_path, content):
     frontend = types.SimpleNamespace(cmvn_file=os.path.join(str(tmp_path), "am.mvn"))
     return model_cls.generate_hotwords_list(
         types.SimpleNamespace(sos=SOS),
-        str(hotword_file),
+        url or str(hotword_file),
         tokenizer=_Tokenizer(),
         frontend=frontend,
     )
@@ -99,3 +101,39 @@ def test_blank_lines_in_seg_dict_are_skipped(model_cls, tmp_path):
     )
 
     assert hotword_list == [[2, 3, 4, 4], [2, 3, 5], [SOS]]
+
+
+@pytest.fixture
+def remote_file(tmp_path, monkeypatch):
+    """Answer ``requests.get`` with the hotword file that ``_generate`` writes."""
+    response = requests.Response()
+    response.status_code = 200
+
+    def get(url, **kwargs):
+        assert url == response.url
+        response._content = (tmp_path / "hotwords.txt").read_bytes()
+        return response
+
+    monkeypatch.setattr(requests, "get", get)
+    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
+    return response
+
+
+@pytest.mark.parametrize("model_cls", [SeacoParaformer, ContextualParaformer])
+def test_hotword_file_is_read_from_a_signed_url(model_cls, tmp_path, remote_file):
+    # The signature is too long for the name of the local copy.
+    url = "https://example.com/hotwords.txt?Expires=1766700000&Signature=" + "0a" * 128
+    remote_file.url = url
+
+    hotword_list = _generate(model_cls, tmp_path, "阿里巴巴\n阿里云\n", url)
+
+    assert hotword_list == [[2, 3, 4, 4], [2, 3, 5], [SOS]]
+
+
+@pytest.mark.parametrize("model_cls", [SeacoParaformer, ContextualParaformer])
+def test_error_page_is_not_read_as_hotwords(model_cls, tmp_path, remote_file):
+    remote_file.url = "https://example.com/hotwords.txt"
+    remote_file.status_code = 403
+
+    with pytest.raises(requests.HTTPError):
+        _generate(model_cls, tmp_path, "<Code>AccessDenied</Code>", remote_file.url)

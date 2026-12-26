@@ -2,13 +2,35 @@
 
 import contextlib
 import os
+import re
 import tempfile
 from abc import ABCMeta, abstractmethod
 from pathlib import Path
 from typing import Generator, Union
 
 import requests
-from urllib.parse import urlparse
+from urllib.parse import parse_qsl, unquote, urlparse
+
+
+def _file_name_from_url(parts):
+    """Preserve the input extension when saving a URL to a local file."""
+    # Slashes can also occur inside a signature or fragment.
+    name = os.path.basename(parts.path.rstrip("/"))
+    if not os.path.splitext(name)[1]:
+        # ModelScope and file-sharing endpoints can specify the path in the query.
+        for key, value in parse_qsl(parts.query):
+            if key.lower() in {"filepath", "path", "file", "files", "filename", "name"}:
+                if re.search(r"\.[A-Za-z]\w{1,4}$", value):
+                    name = os.path.basename(value)
+                    break
+
+    # Percent encoding can push a short non-ASCII title over the filesystem limit.
+    if len(os.fsencode(name)) > 255:
+        name = os.path.basename(unquote(name))
+    if len(os.fsencode(name)) > 255:
+        suffix = os.path.splitext(name)[1]
+        return "download" + suffix if re.fullmatch(r"\.[A-Za-z]\w{1,4}", suffix) else "download"
+    return name if name not in {"", ".", ".."} else "download"
 
 
 def download_from_url(url):
@@ -23,10 +45,8 @@ def download_from_url(url):
         storage = HTTPStorage()
         # bytes
         data = storage.read(url)
-        work_dir = tempfile.TemporaryDirectory().name
-        if not os.path.exists(work_dir):
-            os.makedirs(work_dir)
-        file_path = os.path.join(work_dir, os.path.basename(url))
+        work_dir = tempfile.mkdtemp()
+        file_path = os.path.join(work_dir, _file_name_from_url(result))
         with open(file_path, "wb") as fb:
             fb.write(data)
     assert file_path is not None, f"failed to download: {url}"

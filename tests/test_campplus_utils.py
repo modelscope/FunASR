@@ -4,8 +4,9 @@ from itertools import permutations
 
 import numpy as np
 import pytest
+import torch
 
-from funasr.models.campplus.utils import distribute_spk
+from funasr.models.campplus.utils import distribute_spk, postprocess
 from funasr.utils.timestamp_tools import timestamp_sentence, timestamp_sentence_en
 
 
@@ -102,3 +103,38 @@ def test_distribute_spk_skips_incomplete_interval_and_continues(start, end):
         {"start": start, "end": end, "spk": 0},
         {"start": 100, "end": 200, "spk": 7},
     ]
+
+
+@pytest.mark.parametrize("as_tensor", [False, True])
+def test_postprocess_assigns_noise_chunks_to_the_closest_speaker(as_tensor):
+    # HDBSCAN labels chunks outside every cluster with -1.
+    labels = np.array([3, 3, -1, 3, 5, -1, 5, 5])
+    embeddings = np.array(
+        [[4, 0], [4, 0], [0.9, 0.5], [4, 0], [0, 1], [0.5, 0.9], [0, 1], [0, 1]],
+        dtype=np.float32,
+    )
+    original_labels = labels.copy()
+    segments = [[float(i), float(i + 1), None] for i in range(len(labels))]
+
+    timeline, centers = postprocess(
+        segments,
+        None,
+        labels,
+        torch.from_numpy(embeddings) if as_tensor else embeddings,
+        return_spk_center=True,
+    )
+
+    assert [[start, end, int(spk)] for start, end, spk in timeline] == [
+        [0, 4, 0],
+        [4, 8, 1],
+    ]
+    assert len(centers) == 2
+    np.testing.assert_array_equal(labels, original_labels)
+
+
+def test_postprocess_treats_only_noise_as_one_speaker():
+    timeline = postprocess(
+        [[0.0, 1.0, None], [1.0, 2.0, None]], None, np.array([-1, -1]), np.eye(2)
+    )
+
+    assert timeline == [[0, 2, 0]]

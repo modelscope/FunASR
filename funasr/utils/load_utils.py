@@ -211,6 +211,9 @@ def load_audio_text_image_video(
 
     # A stream can end with an empty chunk, which torchaudio cannot resample.
     if audio_fs != fs and data_type != "text" and data_or_path_or_list.numel() > 0:
+        # The resampling kernel is float32, but soundfile.read returns float64 samples.
+        if data_or_path_or_list.is_floating_point():
+            data_or_path_or_list = data_or_path_or_list.to(torch.float32)
         if torchaudio is not None:
             resampler = torchaudio.transforms.Resample(audio_fs, fs)
             data_or_path_or_list = resampler(data_or_path_or_list[None, :])[0, :]

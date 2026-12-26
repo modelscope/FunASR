@@ -30,6 +30,15 @@ def test_compute_eer_pairs_scores_with_trials_by_key(tmp_path, order):
     assert eer == 0.0
 
 
+@pytest.mark.parametrize("labels", [[1, 0, 0, 1], [0, 1, 1, 0]])
+def test_eer_keeps_equal_error_point_on_straight_roc_segment(labels):
+    # At 0.8 exactly one of two targets is missed and one of two non-targets is accepted.
+    eer, threshold = _load_helper()._compute_eer(labels, [0.9, 0.8, 0.7, 0.6])
+
+    assert eer == 0.5
+    assert threshold == 0.8
+
+
 def test_compute_eer_raises_for_a_scored_trial_missing_from_trials(tmp_path):
     helper = _load_helper()
     trials_file = tmp_path / "trials.txt"

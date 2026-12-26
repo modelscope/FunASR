@@ -605,6 +605,47 @@ class CifPredictorV2Export(torch.nn.Module):
         return hidden, alphas, token_num_floor
 
 
+def _integrate_tokens(hidden, alphas, max_label_len, export: bool = False):
+    """Sum ``alphas * hidden`` over consecutive stretches of weight 1, one per token.
+
+    A frame ends several tokens if its weight takes the running sum past several
+    integers. That happens in training, where the weights are scaled to the target
+    length, and in recognition, where 15.999999 + 1 is 17 in float32.
+
+        Args:
+            hidden: Encoder output, (batch, time, dim).
+            alphas: Weight of each frame, (batch, time).
+            max_label_len: Number of tokens to return; missing ones are zero.
+            export: Use operators supported by the ONNX exporter.
+        """
+    len_time, hidden_size = hidden.size(1), hidden.size(2)
+    # float64: accumulating in float32 is too imprecise for long inputs.
+    prefix_sum = torch.cumsum(alphas, dim=1, dtype=torch.float64).to(torch.float32)
+    prefix_sum_hidden = torch.cumsum(alphas.unsqueeze(-1) * hidden, dim=1)
+
+    # Token n ends in the first frame where the running sum reaches n.
+    ends = torch.arange(max_label_len, device=hidden.device) + 1
+    if export:
+        frame_ids = (prefix_sum.unsqueeze(1) < ends.unsqueeze(-1)).sum(-1)
+    else:
+        # Nonnegative weights give a sorted prefix. Avoid a batch x tokens x time
+        # allocation for long utterances in training and eager inference.
+        boundaries = ends.to(prefix_sum.dtype).expand(hidden.size(0), -1).contiguous()
+        frame_ids = torch.searchsorted(prefix_sum.contiguous(), boundaries)
+    found = frame_ids < len_time
+    frame_ids = frame_ids.clamp(max=len_time - 1)
+    hidden_ids = frame_ids.unsqueeze(-1).expand(-1, -1, hidden_size)
+
+    # Weight of the end frame that belongs to the following tokens.
+    remains = prefix_sum.gather(1, frame_ids) - ends
+    remain_frames = remains.unsqueeze(-1) * hidden.gather(1, hidden_ids)
+    frames = prefix_sum_hidden.gather(1, hidden_ids)
+    shift_frames = torch.nn.functional.pad(frames, (0, 0, 1, 0))[:, :-1]
+    shift_remain_frames = torch.nn.functional.pad(remain_frames, (0, 0, 1, 0))[:, :-1]
+    frames = frames - shift_frames + shift_remain_frames - remain_frames
+    return (frames * found.unsqueeze(-1)).to(hidden.dtype)
+
+
 @script_if_available
 def cif_v1_export(hidden, alphas, threshold: float):
     """Cif v1 export.
@@ -619,7 +660,6 @@ def cif_v1_export(hidden, alphas, threshold: float):
     batch_size, len_time, hidden_size = hidden.size()
     threshold = torch.tensor([threshold], dtype=alphas.dtype).to(alphas.device)
 
-    frames = torch.zeros(batch_size, len_time, hidden_size, dtype=dtype, device=device)
     fires = torch.zeros(batch_size, len_time, dtype=dtype, device=device)
 
     # prefix_sum = torch.cumsum(alphas, dim=1)
@@ -635,47 +675,15 @@ def cif_v1_export(hidden, alphas, threshold: float):
 
     fire_idxs = dislocation_diff > 0
     fires[fire_idxs] = 1
-    fires = fires + prefix_sum - prefix_sum_floor
+    # Subtract first: 1 + 31.999998 is already 33 in float32, which would lose the remainder.
+    fires = fires + (prefix_sum - prefix_sum_floor)
 
-    # Tracing would freeze this shortcut for a silent example. The general path
-    # below handles empty batches by filtering out samples with no fires.
-    if not torch.jit.is_tracing() and fire_idxs.sum() == 0:
-        max_label_len = torch.floor(alphas.sum(dim=-1)).max().to(dtype=torch.int64)
-        frame_fires = torch.zeros(batch_size, max_label_len, hidden_size, dtype=dtype, device=device)
-        return frame_fires, fires
-
-    # prefix_sum_hidden = torch.cumsum(alphas.unsqueeze(-1).tile((1, 1, hidden_size)) * hidden, dim=1)
-    prefix_sum_hidden = torch.cumsum(alphas.unsqueeze(-1).repeat((1, 1, hidden_size)) * hidden, dim=1)
-    frames = prefix_sum_hidden[fire_idxs]
-    shift_frames = torch.roll(frames, 1, dims=0)
-
-    batch_len = fire_idxs.sum(1)
-    batch_idxs = torch.cumsum(batch_len, dim=0)
-    shift_batch_idxs = torch.roll(batch_idxs, 1, dims=0)
-    shift_batch_idxs[0] = 0
-    # Empty samples have no frame to reset and may point past the last frame.
-    shift_batch_idxs = shift_batch_idxs[batch_len > 0]
-    shift_frames[shift_batch_idxs] = 0
-
-    remains = fires - torch.floor(fires)
-    # remain_frames = remains[fire_idxs].unsqueeze(-1).tile((1, hidden_size)) * hidden[fire_idxs]
-    remain_frames = remains[fire_idxs].unsqueeze(-1).repeat((1, hidden_size)) * hidden[fire_idxs]
-
-    shift_remain_frames = torch.roll(remain_frames, 1, dims=0)
-    shift_remain_frames[shift_batch_idxs] = 0
-
-    frames = frames - shift_frames + shift_remain_frames - remain_frames
-
-    # max_label_len = batch_len.max()
-    max_label_len = alphas.sum(dim=-1)
-    max_label_len = torch.floor(max_label_len).max().to(dtype=torch.int64)
-
-    # frame_fires = torch.zeros(batch_size, max_label_len, hidden_size, dtype=dtype, device=device)
-    frame_fires = torch.zeros(batch_size, max_label_len, hidden_size, dtype=dtype, device=device)
-    indices = torch.arange(max_label_len, device=device).expand(batch_size, -1)
-    frame_fires_idxs = indices < batch_len.unsqueeze(1)
-    frame_fires[frame_fires_idxs] = frames
-    return frame_fires, fires
+    max_label_len = torch.floor(alphas.sum(dim=-1)).max().to(dtype=torch.int64)
+    # Some ONNX runtimes lose the rank of zero-width indices during Expand.
+    # Keep a single work column for silence and trim it from the dynamic output.
+    width = torch.clamp(max_label_len, min=1)
+    frames = _integrate_tokens(hidden, alphas, width, export=True)
+    return frames[:, :max_label_len, :], fires
 
 
 @script_if_available
@@ -844,7 +852,8 @@ def cif_wo_hidden_v1(alphas, threshold, return_fire_idxs=False):
 
     fire_idxs = dislocation_diff > 0
     fires[fire_idxs] = 1
-    fires = fires + prefix_sum - prefix_sum_floor
+    # Subtract first: 1 + 31.999998 is already 33 in float32, which would lose the remainder.
+    fires = fires + (prefix_sum - prefix_sum_floor)
     if return_fire_idxs:
         return fires, fire_idxs
     return fires
@@ -858,56 +867,11 @@ def cif_v1(hidden, alphas, threshold):
             alphas: TODO.
             threshold: TODO.
         """
-    fires, fire_idxs = cif_wo_hidden_v1(alphas, threshold, return_fire_idxs=True)
-
-    device = hidden.device
-    dtype = hidden.dtype
-    batch_size, len_time, hidden_size = hidden.size()
-    if fire_idxs.sum() == 0:
-        # No integration boundaries fired (e.g. a very short / silent
-        # segment): return zero frames instead of indexing into the
-        # resulting empty tensors, which raised an IndexError.
-        max_label_len = torch.round(alphas.sum(-1)).int().max()
-        return (
-            torch.zeros(batch_size, max_label_len, hidden_size, dtype=dtype, device=device),
-            fires,
-        )
-    # frames = torch.zeros(batch_size, len_time, hidden_size, dtype=dtype, device=device)
-    # prefix_sum_hidden = torch.cumsum(alphas.unsqueeze(-1).tile((1, 1, hidden_size)) * hidden, dim=1)
-    frames = torch.zeros(batch_size, len_time, hidden_size, dtype=dtype, device=device)
-    prefix_sum_hidden = torch.cumsum(alphas.unsqueeze(-1).repeat((1, 1, hidden_size)) * hidden, dim=1)
-
-    frames = prefix_sum_hidden[fire_idxs]
-    shift_frames = torch.roll(frames, 1, dims=0)
-
-    batch_len = fire_idxs.sum(1)
-    batch_idxs = torch.cumsum(batch_len, dim=0)
-    shift_batch_idxs = torch.roll(batch_idxs, 1, dims=0)
-    shift_batch_idxs[0] = 0
-    # Empty samples have no frame to reset and may point past the last frame.
-    shift_batch_idxs = shift_batch_idxs[batch_len > 0]
-    shift_frames[shift_batch_idxs] = 0
-
-    remains = fires - torch.floor(fires)
-    # remain_frames = remains[fire_idxs].unsqueeze(-1).tile((1, hidden_size)) * hidden[fire_idxs]
-    remain_frames = remains[fire_idxs].unsqueeze(-1).repeat((1, hidden_size)) * hidden[fire_idxs]
-
-    shift_remain_frames = torch.roll(remain_frames, 1, dims=0)
-    shift_remain_frames[shift_batch_idxs] = 0
-
-    frames = frames - shift_frames + shift_remain_frames - remain_frames
-
-    # max_label_len = batch_len.max()
+    fires = cif_wo_hidden_v1(alphas, threshold)
     max_label_len = (
         torch.round(alphas.sum(-1)).int().max()
     )  # torch.round to calculate the max length
-
-    # frame_fires = torch.zeros(batch_size, max_label_len, hidden_size, dtype=dtype, device=device)
-    frame_fires = torch.zeros(batch_size, max_label_len, hidden_size, dtype=dtype, device=device)
-    indices = torch.arange(max_label_len, device=device).expand(batch_size, -1)
-    frame_fires_idxs = indices < batch_len.unsqueeze(1)
-    frame_fires[frame_fires_idxs] = frames
-    return frame_fires, fires
+    return _integrate_tokens(hidden, alphas, max_label_len), fires
 
 
 def cif_wo_hidden(alphas, threshold):

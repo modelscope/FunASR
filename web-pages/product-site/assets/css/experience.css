@@ -112,6 +112,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .limitation { border-left-color: #c5864d; }
 .matrix-section { padding-top: 30px; }
 .matrix-section .section-heading { display: none; }
+.matrix-disclosure:not([open]) > .table-wrap { display: none; }
 .matrix-disclosure summary { cursor: pointer; font-size: 15px; font-weight: 600; padding: 12px 0; }
 .matrix-disclosure summary span { color: var(--muted); font: 12px monospace; margin-left: 10px; }
 .table-wrap { width: 100%; max-width: 100%; overflow-x: auto; border-radius: 0; }

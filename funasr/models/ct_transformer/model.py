@@ -16,7 +16,11 @@ from funasr.train_utils.device_funcs import to_device
 from funasr.train_utils.device_funcs import force_gatherable
 from funasr.utils.load_utils import load_audio_text_image_video
 from funasr.models.transformer.utils.nets_utils import make_pad_mask
-from funasr.models.ct_transformer.utils import split_to_mini_sentence, split_words
+from funasr.models.ct_transformer.utils import (
+    align_words_to_text,
+    split_to_mini_sentence,
+    split_words,
+)
 
 try:
     import jieba
@@ -319,6 +323,8 @@ class CTTransformer(torch.nn.Module):
 
         tokens = split_words(text, jieba_usr_dict=self.jieba_usr_dict)
         tokens_int = tokenizer.encode(tokens)
+        # jieba can split or join ASCII words. Keep the spacing of the input.
+        aligned = align_words_to_text(text, tokens) if self.jieba_usr_dict is not None else None
 
         mini_sentences = split_to_mini_sentence(tokens, split_size)
         mini_sentences_id = split_to_mini_sentence(tokens_int, split_size)
@@ -377,6 +383,10 @@ class CTTransformer(torch.nn.Module):
             # if len(punctuations) == 0:
             #    continue
 
+            glued = [False] * len(mini_sentence)
+            if aligned is not None and mini_sentence:
+                first = len(new_mini_sentence_punc)
+                mini_sentence, glued = map(list, zip(*aligned[first : first + len(mini_sentence)]))
             punctuations_np = punctuations.cpu().numpy()
             new_mini_sentence_punc += [int(x) for x in punctuations_np]
             words_with_punc = []
@@ -393,7 +403,11 @@ class CTTransformer(torch.nn.Module):
                 if i > 0:
                     if (
                         len(mini_sentence[i][0].encode()) == 1
-                        and len(mini_sentence[i - 1][0].encode()) == 1
+                        and (
+                            len(mini_sentence[i - 1][0].encode()) == 1
+                            or len(mini_sentence[i - 1][-1].encode()) == 1
+                        )
+                        and not (glued[i] and self.punc_list[punctuations[i - 1]] == "_")
                     ):
                         mini_sentence[i] = " " + mini_sentence[i]
                 words_with_punc.append(mini_sentence[i])

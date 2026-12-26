@@ -85,12 +85,23 @@ def _write_sitemap(stage: Path, last_modified_by_route: dict[str, str]) -> None:
     tree.write(stage / 'sitemap.xml', encoding='utf-8', xml_declaration=True)
 
 
+# Paths explicitly allowed for local downloads in rendered Markdown guides.
+GUIDE_DOWNLOADS = {
+    'examples/openai_api/n8n-transcribe.json': 'workflows/n8n-transcribe.json',
+    'web-pages/product-site/assets/audio/speech-sample.wav': 'audio/speech-sample.wav',
+}
+
+
 def _copy_hashed_assets(stage: Path) -> tuple[dict[str, str], dict[str, str]]:
     urls: dict[str, str] = {}
     hashes: dict[str, str] = {}
     source_root = SITE_ROOT / 'assets'
-    for source in sorted(path for path in source_root.rglob('*') if path.is_file()):
-        relative = source.relative_to(source_root)
+    sources = {
+        path.relative_to(source_root): path for path in source_root.rglob('*') if path.is_file()
+    }
+    for source, key in GUIDE_DOWNLOADS.items():
+        sources[Path(key)] = SITE_ROOT.parents[1] / source
+    for relative, source in sorted(sources.items()):
         digest = sha256(source)
         destination_name = f'{source.stem}.{digest[:12]}{source.suffix}'
         destination_relative = relative.with_name(destination_name)
@@ -381,6 +392,7 @@ def build(output_dir: Path) -> dict[str, Any]:
         })
 
         catalogue = load_catalogue()
+        downloads = {source: assets[key] for source, key in GUIDE_DOWNLOADS.items()}
         for language in ('zh', 'en'):
             prefix = '/en' if language == 'en' else ''
             peer_prefix = '' if language == 'en' else '/en'
@@ -395,7 +407,7 @@ def build(output_dir: Path) -> dict[str, Any]:
                 )
                 context.update({'catalogue': catalogue, 'doc_entry': entry})
                 if entry:
-                    context.update(render_source(entry, language, catalogue))
+                    context.update(render_source(entry, language, catalogue, downloads=downloads))
                     context['previous'] = catalogue['pages'][index - 2] if index > 1 else None
                     context['following'] = catalogue['pages'][index] if index < len(catalogue['pages']) else None
                 _render_page(environment, 'docs.html', route_path(stage, route), context)

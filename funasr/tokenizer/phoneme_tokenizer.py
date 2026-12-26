@@ -7,7 +7,6 @@ from typing import Optional
 from typing import Union
 import warnings
 
-# import g2p_en
 import jamo
 
 from funasr.tokenizer.abs_tokenizer import AbsTokenizer
@@ -271,6 +270,8 @@ class G2p_en:
                 text: Text tensor or string input.
             """
         if self.g2p is None:
+            import g2p_en
+
             self.g2p = g2p_en.G2p()
 
         phones = self.g2p(text)

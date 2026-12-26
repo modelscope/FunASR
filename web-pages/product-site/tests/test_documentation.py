@@ -24,6 +24,36 @@ def output(tmp_path_factory):
     return path
 
 
+@pytest.mark.parametrize(('product', 'pages', 'fragment', 'server'), [
+    ('en/', '', 'n8n-http-request-node', 'http-server'),
+    ('', 'zh/', 'n8n-http-request-节点', 'http-服务'),
+])
+def test_n8n_form_and_sample_download_without_checkout(output, tmp_path, product, pages, fragment, server):
+    from export_docs import export_documentation
+
+    repo = SITE_ROOT.parents[1]
+    filename = 'workflows.html'
+    hub = BeautifulSoup((repo / 'gh-pages-output' / pages / 'index.html').read_text(), 'html.parser')
+    assert hub.select_one(f'a[href="{filename}#{fragment}"]')
+    export_documentation(output, tmp_path, aliases={'workflows': filename, 'agent-integration': 'agent.html'})
+
+    for root, folder, setup in (
+        (output, product + 'docs/', f'/{product}docs/agent-integration.html'),
+        (tmp_path, pages, 'agent.html'),
+    ):
+        article = BeautifulSoup((root / folder / filename).read_text(), 'html.parser').select_one('.docs-article')
+        section = article.find(id=fragment)
+        assert section
+        assert section.find_next('ol').select_one(f'a[href="{setup}#{server}"]')
+        for source in (repo / 'examples/openai_api/n8n-transcribe.json', SITE_ROOT / 'assets/audio/speech-sample.wav'):
+            link = article.select_one(f'a[download="{source.name}"]')
+            href = link['href']
+            asset = root / href.lstrip('/') if href.startswith('/') else root / folder / href
+            assert asset.resolve().is_relative_to(root.resolve() / 'assets')
+            assert hashlib.sha256(source.read_bytes()).hexdigest()[:12] in asset.name
+            assert asset.read_bytes() == source.read_bytes()
+
+
 @pytest.mark.parametrize('prefix', ['', 'en/'])
 def test_speech_to_speech_ecosystem_entry_links_to_bounded_source_recipe(output, prefix):
     repo = 'https://github.com/huggingface/speech-to-speech'

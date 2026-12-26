@@ -2,6 +2,8 @@
 
 [English](WORKFLOWS.md)
 
+只想上传录音、下载文字？[跳到 n8n 转写表单](WORKFLOWS_zh.md#n8n-http-request-节点)，用 CPU 和发布版 FunASR 就能试，无需克隆仓库。
+
 当你希望让 Dify、n8n、HTTP 节点、webhook worker 或其他低代码工作流引擎调用私有 FunASR 语音 API 时，可以从这份配方开始。这些是 multipart HTTP 接入示例，不是对所有工作流产品或版本的兼容保证。
 
 示例服务**没有内置鉴权或上传大小限制**。客户端 URL 中的 `localhost` 不会限制服务端监听地址。本地检查只绑定 loopback；共享前按[安全与网关指南](SECURITY_zh.md)配置 TLS、网关鉴权、上传/时限/速率限制、health/model/schema 私有访问和音频/转写保留策略。占位 API key 不会让服务具备鉴权。
@@ -141,7 +143,14 @@ def transcribe_from_url(audio_url: str) -> dict:
 
 ## n8n HTTP Request 节点
 
-一个常见 n8n 流程是：触发器 -> 二进制音频数据 -> HTTP Request -> 转写结果消费节点。
+**[下载 n8n 音频转写表单](n8n-transcribe.json)** 和 [5.5 秒普通话样音](../../web-pages/product-site/assets/audio/speech-sample.wav)。在 GitHub 文件页请选 **Download raw file**。模板使用四个内置节点，不含凭据，默认停用。
+
+1. **启动服务。** 按[发布版 HTTP 服务](../../docs/agent_integration_zh.md#http-服务)安装并启动 CPU 版 SenseVoice，保持终端运行。已启动上面的 SenseVoice 示例服务也可以直接用。两种方式任选其一。
+2. **导入 JSON。** 在私有自托管 n8n 中新建工作流，从文件导入。检查 **Transcribe with FunASR** 的地址。默认的 `127.0.0.1:8000` 要求服务和 n8n 共用网络命名空间。使用 Docker 时改为工作节点能访问的受保护内网地址。
+3. **检查设置。** 导入时可能保留实例默认值。在工作流设置中关闭手动、成功和失败执行的数据保存。如果有 **Execution Logic** 选项，选择 **v1**。保存后再核对一次。
+4. **测试下载。** 选择 **Execute Workflow**，打开测试表单，上传样音。下载的 UTF-8 文件 `transcript.txt` 应含“欢迎大家来体验达摩院推出的语音识别模型”。要接入其他应用，可直接在 **Transcribe with FunASR** 后读取 `{{$json.text}}`。
+
+表单没有登录验证。仅在私有测试环境使用非敏感音频。发布前请为表单和接口配置访问控制、限制上传大小，并核对[执行记录和数据保留设置](SECURITY_zh.md)。
 
 推荐 HTTP Request 配置：
 

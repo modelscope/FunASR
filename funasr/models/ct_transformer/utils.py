@@ -26,6 +26,45 @@ def split_to_mini_sentence(words: list, word_limit: int = 20):
     return sentences
 
 
+def align_words_to_text(text: str, words: list):
+    """Find how the input text spaced the words returned by split_words.
+
+    Returns one (surface, glued) pair per word, or None if the words do not match
+    the text. The surface keeps the spaces inside ASCII words that were joined for
+    segmentation, e.g. "555 1234". Glued means that the word follows an ASCII
+    character without a space.
+    """
+
+    def is_lone_digit(index):
+        return (
+            text[index] in "0123456789."
+            and (index == 0 or text[index - 1].isspace())
+            and (index + 1 == len(text) or text[index + 1].isspace())
+        )
+
+    aligned = []
+    cursor = 0
+    for word in words:
+        surface = ""
+        for char in word:
+            end = cursor
+            while cursor < len(text) and text[cursor].isspace():
+                cursor += 1
+            if text[cursor : cursor + 1] != char:
+                return None
+            # Paraformer writes numbers as lone digits: "2 0 2 3" is 2023, "3 . 5" is 3.5.
+            joined = cursor == end or (is_lone_digit(end - 1) and is_lone_digit(cursor))
+            ascii_pair = end > 0 and text[end - 1].isascii() and char.isascii()
+            if not surface:
+                glued = ascii_pair and joined
+            elif ascii_pair and not joined:
+                surface += " "
+            surface += char
+            cursor += 1
+        aligned.append((surface, glued))
+    return None if text[cursor:].strip() else aligned
+
+
 def split_words(text: str, jieba_usr_dict=None, **kwargs):
     """Split words.
     

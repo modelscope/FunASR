@@ -151,6 +151,82 @@ class FunASRMCPMalformedFrameTest(unittest.TestCase):
         self.assertIn("tools", response["result"])
 
 
+# Stands in for the funasr package and prints like models, C libraries and child processes do.
+NOISY_FUNASR = """
+import os
+import subprocess
+import sys
+
+print("noise: import")
+
+
+class AutoModel:
+    def __init__(self, model, **kwargs):
+        print("noise: load")
+        if model == "broken":
+            raise RuntimeError("cannot load")
+
+    def generate(self, **kwargs):
+        print("noise: generate")
+        os.write(1, b"noise: file descriptor\\n")
+        subprocess.run([sys.executable, "-c", "print('noise: child process')"], check=True)
+        return [{"text": "hello"}]
+"""
+
+
+class FunASRMCPStdoutTest(unittest.TestCase):
+    def transcribe(self, *command, model="noisy"):
+        with tempfile.TemporaryDirectory() as directory:
+            Path(directory, "funasr.py").write_text(NOISY_FUNASR)
+            audio = Path(directory, "audio.wav")
+            audio.touch()
+            call = {
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "tools/call",
+                "params": {
+                    "name": "transcribe_audio",
+                    "arguments": {"audio_path": str(audio)},
+                },
+            }
+            valid = {"jsonrpc": "2.0", "id": 2, "method": "tools/list"}
+            completed = subprocess.run(
+                [sys.executable, *command],
+                input=f"{json.dumps(call)}\n{json.dumps(valid)}\n",
+                cwd=directory,
+                env=dict(os.environ, PYTHONPATH=directory, FUNASR_MODEL=model),
+                text=True,
+                capture_output=True,
+                check=False,
+                timeout=30,
+            )
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        self.assertNotIn("noise", completed.stdout)
+        responses = [json.loads(line) for line in completed.stdout.splitlines()]
+        self.assertEqual([response["id"] for response in responses], [1, 2])
+        return responses[0]["result"], completed.stderr
+
+    def test_everything_the_model_prints_goes_to_stderr(self):
+        result, stderr = self.transcribe(str(SERVER))
+        self.assertEqual(result["content"][0]["text"], "Transcription: hello")
+        for source in ("import", "load", "generate", "file descriptor", "child process"):
+            self.assertIn(f"noise: {source}", stderr)
+
+    def test_model_that_fails_to_load_leaves_only_the_error_on_stdout(self):
+        result, stderr = self.transcribe(str(SERVER), model="broken")
+        self.assertTrue(result["isError"])
+        self.assertIn("cannot load", result["content"][0]["text"])
+        self.assertIn("noise: load", stderr)
+
+    def test_server_started_without_stderr_still_answers(self):
+        launcher = (
+            "import os, runpy, sys; os.close(2); sys.stderr = None; "
+            "runpy.run_path(sys.argv[1], run_name='__main__')"
+        )
+        result, _ = self.transcribe("-c", launcher, str(SERVER))
+        self.assertEqual(result["content"][0]["text"], "Transcription: hello")
+
+
 class FunASRMCPConfigurationTest(unittest.TestCase):
     def setUp(self):
         self.server = load_server_module()

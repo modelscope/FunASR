@@ -187,5 +187,5 @@ if __name__ == "__main__":
 
     predictions = [item for sublist in predictions for item in sublist]
     if transcripts:
-        cer = cal_cer(predictions, transcripts)
+        cer = cal_cer(transcripts, predictions)
         print("CER is: {}".format(cer))
