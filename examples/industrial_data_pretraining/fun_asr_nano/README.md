@@ -52,13 +52,12 @@ Online Experience:
 
 # Environment Setup 🐍
 
-```shell
-git clone https://github.com/QwenAudio/Fun-ASR.git
-cd Fun-ASR
-pip install -r requirements.txt
-```
+These inference examples use the Nano implementation included in FunASR.
 
-`finetune.sh` sets `llm_conf.sdpa_backends`, which needs `torch.nn.attention`, so fine-tuning with it requires PyTorch 2.3 or newer.
+```shell
+python -m pip install torch torchaudio
+python -m pip install -U funasr
+```
 
 <a name="usage-tutorial"></a>
 
@@ -88,11 +87,8 @@ def main():
     model_dir = "FunAudioLLM/Fun-ASR-Nano-2512"
     model = AutoModel(
         model=model_dir,
-        trust_remote_code=True,
-        remote_code="./model.py",
-        device="cuda:0",
-        # hub：download models from ms (for ModelScope) or hf (for Hugging Face).
-        hub="hf"
+        device="cpu",
+        hub="hf",  # Use "ms" for ModelScope.
     )
 
     wav_path = f"{model.model_path}/example/zh.mp3"
@@ -114,34 +110,45 @@ def main():
 
     model = AutoModel(
         model=model_dir,
-        trust_remote_code=True,
         vad_model="fsmn-vad",
         vad_kwargs={"max_single_segment_time": 30000},
-        remote_code="./model.py",
-        device="cuda:0",
+        device="cpu",
+        hub="hf",
     )
-    res = model.generate(input=[wav_path], cache={}, batch_size=1)
-    text = res[0]["text"]
-    print(text)
+    result = model.generate(
+        input=[wav_path],
+        cache={},
+        batch_size=1,
+        hotwords=["开放时间"],
+        merge_vad=False,
+        sentence_timestamp="vad",
+    )[0]
+    print(result["text"])
+    for segment in result.get("sentence_info", []):
+        print(f"{segment['start']}–{segment['end']} ms  {segment['text']}")
 
 
 if __name__ == "__main__":
     main()
 ```
 
+The hotword `开放时间` comes from the sample. Replace it or omit `hotwords` for your own recordings.
+
+If speech after a pause disappears with `merge_vad=True`, try `merge_vad=False` to decode each detected segment separately. `sentence_timestamp="vad"` returns start and end times in milliseconds in `sentence_info`. Disabling merging cannot split a single VAD segment.
+
 ### Direct Inference
 
 ```python
-from model import FunASRNano
+from funasr import AutoModel
 
 
 def main():
     model_dir = "FunAudioLLM/Fun-ASR-Nano-2512"
-    m, kwargs = FunASRNano.from_pretrained(model=model_dir, device="cuda:0")
+    m, kwargs = AutoModel.build_model(model=model_dir, device="cpu", hub="hf")
     m.eval()
 
     wav_path = f"{kwargs['model_path']}/example/zh.mp3"
-    res = m.inference(data_in=[wav_path], **kwargs)
+    res = m.inference(data_in=[wav_path], hotwords=["开放时间"], **kwargs)
     text = res[0][0]["text"]
     print(text)
 
@@ -153,13 +160,19 @@ if __name__ == "__main__":
 <details><summary> Parameter Description (click to expand) </summary>
 
 - `model_dir`: Model name or local disk model path.
-- `trust_remote_code`: Whether to trust remote code for loading custom model implementations.
-- `remote_code`: Specify the location of specific model code (e.g., `model.py` in the current directory), supporting both absolute and relative paths.
 - `device`: Specify the device to use, such as "cuda:0" or "cpu".
 
 </details>
 
 # Finetune
+
+```shell
+git clone https://github.com/QwenAudio/Fun-ASR.git
+cd Fun-ASR
+pip install -r requirements.txt
+```
+
+`finetune.sh` sets `llm_conf.sdpa_backends`, which needs `torch.nn.attention`, so fine-tuning with it requires PyTorch 2.3 or newer.
 
 Please refer to [docs/finetune.md](docs/finetune.md)
 

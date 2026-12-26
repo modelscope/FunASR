@@ -13,8 +13,6 @@ def main():
 
     model = AutoModel(
         model=model_dir,
-        trust_remote_code=True,
-        remote_code="./model.py",
         device=device,
         # hub：download models from ms (for ModelScope) or hf (for Hugging Face).
         hub="ms",
@@ -25,7 +23,7 @@ def main():
         input=[wav_path],
         cache={},
         batch_size=1,
-        hotwords=["开放时间"],
+        hotwords=["开放时间"],  # Replace or omit for your own audio.
         # 中文、英文、日文 for Fun-ASR-Nano-2512
         # 中文、英文、粤语、日文、韩文、越南语、印尼语、泰语、马来语、菲律宾语、阿拉伯语、
         # 印地语、保加利亚语、克罗地亚语、捷克语、丹麦语、荷兰语、爱沙尼亚语、芬兰语、希腊语、
@@ -39,15 +37,21 @@ def main():
 
     model = AutoModel(
         model=model_dir,
-        trust_remote_code=True,
         vad_model="fsmn-vad",
         vad_kwargs={"max_single_segment_time": 30000},
-        remote_code="./model.py",
         device=device,
     )
-    res = model.generate(input=[wav_path], cache={}, batch_size=1)
-    text = res[0]["text"]
-    print(text)
+    result = model.generate(
+        input=[wav_path],
+        cache={},
+        batch_size=1,
+        hotwords=["开放时间"],
+        merge_vad=False,
+        sentence_timestamp="vad",
+    )[0]
+    print(result["text"])
+    for segment in result.get("sentence_info", []):
+        print(f"{segment['start']}–{segment['end']} ms  {segment['text']}")
 
 
 if __name__ == "__main__":
