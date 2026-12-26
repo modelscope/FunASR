@@ -114,7 +114,7 @@ def test_jev_cpu_example_validates_before_download_and_links_to_gpu_and_training
     assert 'answers.instrument_family.choice' in page.get_text() and 'bass' in page.get_text()
     guide = f'/{prefix}docs/qwen-audio-jev.html'
     links = {a['href'] for a in page.select('main a[href]')}
-    assert {guide, guide + '#jev-vllm', guide + '#jev-live',
+    assert {guide, guide + '#jev-http', guide + '#jev-vllm', guide + '#jev-live',
             f'/{prefix}docs/qwen-audio-jev-finetuning.html'} <= links
 
 
@@ -140,12 +140,16 @@ def test_jev_vllm_guide_is_searchable_from_the_model_and_engine_guides(output, l
     jev = BeautifulSoup((output / route.lstrip('/')).read_text(), 'html.parser')
     assert jev.select_one('[data-source-link]')['href'].endswith(f'/examples/qwen_audio_jev/README{source_suffix}.md')
     assert jev.select_one('.docs-article #jev-vllm')
+    assert jev.select_one('.docs-article #jev-http')
+    assert '/v1/systemone' in jev.select_one('.docs-article').get_text()
     demo = 'https://huggingface.co/spaces/FunAudioLLM/qwen-audio-jev?demo=tiny-instrument'
     link = jev.select_one(f'.docs-article a[href="{demo}"]')
     assert link and 'Decide with Tiny' in link.parent.get_text()
     for slug in ('model-selection', 'vllm'):
         page = BeautifulSoup((output / prefix / f'docs/{slug}.html').read_text(), 'html.parser')
         assert page.select_one(f'.docs-article a[href="{route}#jev-vllm"]')
+        if slug == 'vllm':
+            assert page.select_one(f'.docs-article a[href="{route}#jev-http"]')
     search = json.loads((output / f'search-{language}.json').read_text())
     assert any(row['url'] == route and 'vLLM' in row['title'] for row in search)
 
