@@ -2583,7 +2583,7 @@
 <li><code>**kwargs</code> — Additional keyword arguments.</li>
 </ul>
 </div></div>
-<div class="api-detail" id="e25" tabindex="-1"><span class="dtag badge-c">class</span><h2><code>ContextualParaformer(*args, **kwargs)</code></h2><div class="dmod">funasr.models.contextual_paraformer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/models/contextual_paraformer/model.py#L45" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><ul>
+<div class="api-detail" id="e25" tabindex="-1"><span class="dtag badge-c">class</span><h2><code>ContextualParaformer(*args, **kwargs)</code></h2><div class="dmod">funasr.models.contextual_paraformer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/models/contextual_paraformer/model.py#L44" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><ul>
 <li><code>ContextualParaformer</code> — Paraformer with hotword/context biasing.</li>
 </ul>
 <p>Extends Paraformer with a context encoder that incorporates user-defined</p>
@@ -2621,13 +2621,13 @@
         crit_attn_smooth = kwargs.get("crit_attn_smooth", 0.0)
         bias_encoder_dropout_rate = kwargs.get("bias_encoder_dropout_rate", 0.0)
 
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/contextual_paraformer/model.py#L45" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details><h3 class="mt">Constructor</h3><div class="mblk"><a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/contextual_paraformer/model.py#L54">L54</a><p>Initialize ContextualParaformer.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/contextual_paraformer/model.py#L44" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details><h3 class="mt">Constructor</h3><div class="mblk"><a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/contextual_paraformer/model.py#L53">L53</a><p>Initialize ContextualParaformer.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>*args</code> — Variable positional arguments.</li>
 <li><code>**kwargs</code> — Additional keyword arguments.</li>
 </ul>
-</div><h3 class="mt">Methods</h3><div class="mblk"><code>.forward(speech: torch.Tensor, speech_lengths: torch.Tensor, text: torch.Tensor, text_lengths: torch.Tensor, **kwargs) -&gt; Tuple[torch.Tensor, Dict[str, torch.Tensor], torch.Tensor]</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/contextual_paraformer/model.py#L95" rel="noopener noreferrer" target="_blank">L95</a><div class="mdoc"><p>Frontend + Encoder + Decoder + Calc loss</p>
+</div><h3 class="mt">Methods</h3><div class="mblk"><code>.forward(speech: torch.Tensor, speech_lengths: torch.Tensor, text: torch.Tensor, text_lengths: torch.Tensor, **kwargs) -&gt; Tuple[torch.Tensor, Dict[str, torch.Tensor], torch.Tensor]</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/contextual_paraformer/model.py#L94" rel="noopener noreferrer" target="_blank">L94</a><div class="mdoc"><p>Frontend + Encoder + Decoder + Calc loss</p>
 <h4>Args:</h4>
 <ul>
 <li><code>speech</code> — (Batch, Length, ...)</li>
@@ -2665,7 +2665,7 @@
 
         loss_ctc, cer_ctc = None, None
 
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/contextual_paraformer/model.py#L95" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.sampler(encoder_out, encoder_out_lens, ys_pad, ys_pad_lens, pre_acoustic_embeds, contextual_info)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/contextual_paraformer/model.py#L267" rel="noopener noreferrer" target="_blank">L267</a><div class="mdoc"><p>Sampler.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/contextual_paraformer/model.py#L94" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.sampler(encoder_out, encoder_out_lens, ys_pad, ys_pad_lens, pre_acoustic_embeds, contextual_info)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/contextual_paraformer/model.py#L266" rel="noopener noreferrer" target="_blank">L266</a><div class="mdoc"><p>Sampler.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>encoder_out</code> — Encoder output tensor.</li>
@@ -2705,7 +2705,7 @@
         with torch.no_grad():
             decoder_outs = self.decoder(
                 encoder_out,
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/contextual_paraformer/model.py#L267" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.cal_decoder_with_predictor(encoder_out, encoder_out_lens, sematic_embeds, ys_pad_lens, hw_list=None, clas_scale=1.0)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/contextual_paraformer/model.py#L330" rel="noopener noreferrer" target="_blank">L330</a><div class="mdoc"><p>Cal decoder with predictor.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/contextual_paraformer/model.py#L266" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.cal_decoder_with_predictor(encoder_out, encoder_out_lens, sematic_embeds, ys_pad_lens, hw_list=None, clas_scale=1.0)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/contextual_paraformer/model.py#L329" rel="noopener noreferrer" target="_blank">L329</a><div class="mdoc"><p>Cal decoder with predictor.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>encoder_out</code> — Encoder output tensor.</li>
@@ -2745,7 +2745,7 @@
             hw_embed = h_n.repeat(encoder_out.shape[0], 1, 1)
         else:
             hw_lengths = [len(i) for i in hw_list]
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/contextual_paraformer/model.py#L330" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.inference(data_in, data_lengths=None, key: list = None, tokenizer=None, frontend=None, **kwargs)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/contextual_paraformer/model.py#L386" rel="noopener noreferrer" target="_blank">L386</a><div class="mdoc"><p>Run inference on input data.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/contextual_paraformer/model.py#L329" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.inference(data_in, data_lengths=None, key: list = None, tokenizer=None, frontend=None, **kwargs)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/contextual_paraformer/model.py#L385" rel="noopener noreferrer" target="_blank">L385</a><div class="mdoc"><p>Run inference on input data.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>data_in</code> — Input data (audio samples, file paths, or text).</li>
@@ -2785,7 +2785,7 @@
             self.init_beam_search(**kwargs)
             self.nbest = kwargs.get("nbest", 1)
 
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/contextual_paraformer/model.py#L386" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.generate_hotwords_list(hotword_list_or_file, tokenizer=None, frontend=None)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/contextual_paraformer/model.py#L537" rel="noopener noreferrer" target="_blank">L537</a><div class="mdoc"><p>Generate hotwords list.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/contextual_paraformer/model.py#L385" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.generate_hotwords_list(hotword_list_or_file, tokenizer=None, frontend=None)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/contextual_paraformer/model.py#L536" rel="noopener noreferrer" target="_blank">L536</a><div class="mdoc"><p>Generate hotwords list.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>hotword_list_or_file</code> — TODO.</li>
@@ -2822,7 +2822,7 @@
         def seg_tokenize(txt, seg_dict):
             """Seg tokenize.
             
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/contextual_paraformer/model.py#L537" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.export(**kwargs)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/contextual_paraformer/model.py#L668" rel="noopener noreferrer" target="_blank">L668</a><div class="mdoc"><p>Export.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/contextual_paraformer/model.py#L536" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.export(**kwargs)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/contextual_paraformer/model.py#L661" rel="noopener noreferrer" target="_blank">L661</a><div class="mdoc"><p>Export.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>**kwargs</code> — Additional keyword arguments.</li>
@@ -2843,7 +2843,7 @@
         models = export_rebuild_model(model=self, **kwargs)
         return models
 </code></pre></details></div></div>
-<div class="api-detail" id="e26" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>ContextualParaformer.forward(speech: torch.Tensor, speech_lengths: torch.Tensor, text: torch.Tensor, text_lengths: torch.Tensor, **kwargs) -&gt; Tuple[torch.Tensor, Dict[str, torch.Tensor], torch.Tensor]</code></h2><div class="dmod">funasr.models.contextual_paraformer.ContextualParaformer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/models/contextual_paraformer/model.py#L95" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Frontend + Encoder + Decoder + Calc loss</p>
+<div class="api-detail" id="e26" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>ContextualParaformer.forward(speech: torch.Tensor, speech_lengths: torch.Tensor, text: torch.Tensor, text_lengths: torch.Tensor, **kwargs) -&gt; Tuple[torch.Tensor, Dict[str, torch.Tensor], torch.Tensor]</code></h2><div class="dmod">funasr.models.contextual_paraformer.ContextualParaformer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/models/contextual_paraformer/model.py#L94" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Frontend + Encoder + Decoder + Calc loss</p>
 <h4>Args:</h4>
 <ul>
 <li><code>speech</code> — (Batch, Length, ...)</li>
@@ -2881,8 +2881,8 @@
 
         loss_ctc, cer_ctc = None, None
 
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/contextual_paraformer/model.py#L95" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e27" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>ContextualParaformer.sampler(encoder_out, encoder_out_lens, ys_pad, ys_pad_lens, pre_acoustic_embeds, contextual_info)</code></h2><div class="dmod">funasr.models.contextual_paraformer.ContextualParaformer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/models/contextual_paraformer/model.py#L267" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Sampler.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/contextual_paraformer/model.py#L94" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
+<div class="api-detail" id="e27" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>ContextualParaformer.sampler(encoder_out, encoder_out_lens, ys_pad, ys_pad_lens, pre_acoustic_embeds, contextual_info)</code></h2><div class="dmod">funasr.models.contextual_paraformer.ContextualParaformer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/models/contextual_paraformer/model.py#L266" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Sampler.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>encoder_out</code> — Encoder output tensor.</li>
@@ -2922,8 +2922,8 @@
         with torch.no_grad():
             decoder_outs = self.decoder(
                 encoder_out,
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/contextual_paraformer/model.py#L267" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e28" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>ContextualParaformer.cal_decoder_with_predictor(encoder_out, encoder_out_lens, sematic_embeds, ys_pad_lens, hw_list=None, clas_scale=1.0)</code></h2><div class="dmod">funasr.models.contextual_paraformer.ContextualParaformer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/models/contextual_paraformer/model.py#L330" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Cal decoder with predictor.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/contextual_paraformer/model.py#L266" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
+<div class="api-detail" id="e28" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>ContextualParaformer.cal_decoder_with_predictor(encoder_out, encoder_out_lens, sematic_embeds, ys_pad_lens, hw_list=None, clas_scale=1.0)</code></h2><div class="dmod">funasr.models.contextual_paraformer.ContextualParaformer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/models/contextual_paraformer/model.py#L329" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Cal decoder with predictor.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>encoder_out</code> — Encoder output tensor.</li>
@@ -2963,8 +2963,8 @@
             hw_embed = h_n.repeat(encoder_out.shape[0], 1, 1)
         else:
             hw_lengths = [len(i) for i in hw_list]
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/contextual_paraformer/model.py#L330" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e29" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>ContextualParaformer.inference(data_in, data_lengths=None, key: list = None, tokenizer=None, frontend=None, **kwargs)</code></h2><div class="dmod">funasr.models.contextual_paraformer.ContextualParaformer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/models/contextual_paraformer/model.py#L386" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Run inference on input data.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/contextual_paraformer/model.py#L329" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
+<div class="api-detail" id="e29" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>ContextualParaformer.inference(data_in, data_lengths=None, key: list = None, tokenizer=None, frontend=None, **kwargs)</code></h2><div class="dmod">funasr.models.contextual_paraformer.ContextualParaformer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/models/contextual_paraformer/model.py#L385" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Run inference on input data.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>data_in</code> — Input data (audio samples, file paths, or text).</li>
@@ -3004,8 +3004,8 @@
             self.init_beam_search(**kwargs)
             self.nbest = kwargs.get("nbest", 1)
 
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/contextual_paraformer/model.py#L386" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e30" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>ContextualParaformer.generate_hotwords_list(hotword_list_or_file, tokenizer=None, frontend=None)</code></h2><div class="dmod">funasr.models.contextual_paraformer.ContextualParaformer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/models/contextual_paraformer/model.py#L537" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Generate hotwords list.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/contextual_paraformer/model.py#L385" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
+<div class="api-detail" id="e30" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>ContextualParaformer.generate_hotwords_list(hotword_list_or_file, tokenizer=None, frontend=None)</code></h2><div class="dmod">funasr.models.contextual_paraformer.ContextualParaformer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/models/contextual_paraformer/model.py#L536" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Generate hotwords list.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>hotword_list_or_file</code> — TODO.</li>
@@ -3042,8 +3042,8 @@
         def seg_tokenize(txt, seg_dict):
             """Seg tokenize.
             
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/contextual_paraformer/model.py#L537" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e31" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>ContextualParaformer.export(**kwargs)</code></h2><div class="dmod">funasr.models.contextual_paraformer.ContextualParaformer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/models/contextual_paraformer/model.py#L668" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Export.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/contextual_paraformer/model.py#L536" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
+<div class="api-detail" id="e31" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>ContextualParaformer.export(**kwargs)</code></h2><div class="dmod">funasr.models.contextual_paraformer.ContextualParaformer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/models/contextual_paraformer/model.py#L661" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Export.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>**kwargs</code> — Additional keyword arguments.</li>
@@ -14865,7 +14865,7 @@
         )
 
 </code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/scama/model.py#L741" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e226" tabindex="-1"><span class="dtag badge-c">class</span><h2><code>SeacoParaformer(*args, **kwargs)</code></h2><div class="dmod">funasr.models.seaco_paraformer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/models/seaco_paraformer/model.py#L49" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><ul>
+<div class="api-detail" id="e226" tabindex="-1"><span class="dtag badge-c">class</span><h2><code>SeacoParaformer(*args, **kwargs)</code></h2><div class="dmod">funasr.models.seaco_paraformer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/models/seaco_paraformer/model.py#L48" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><ul>
 <li><code>SeACo</code> — Paraformer: Semantic-Aware Contextual Paraformer.</li>
 </ul>
 <p>The recommended Chinese ASR model. Combines Paraformer's non-autoregressive</p>
@@ -14904,13 +14904,13 @@
         seaco_lsm_weight = kwargs.get("seaco_lsm_weight", 0.0)
         seaco_length_normalized_loss = kwargs.get("seaco_length_normalized_loss", True)
 
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/seaco_paraformer/model.py#L49" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details><h3 class="mt">Constructor</h3><div class="mblk"><a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/seaco_paraformer/model.py#L59">L59</a><p>Initialize SeacoParaformer.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/seaco_paraformer/model.py#L48" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details><h3 class="mt">Constructor</h3><div class="mblk"><a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/seaco_paraformer/model.py#L58">L58</a><p>Initialize SeacoParaformer.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>*args</code> — Variable positional arguments.</li>
 <li><code>**kwargs</code> — Additional keyword arguments.</li>
 </ul>
-</div><h3 class="mt">Methods</h3><div class="mblk"><code>.forward(speech: torch.Tensor, speech_lengths: torch.Tensor, text: torch.Tensor, text_lengths: torch.Tensor, **kwargs) -&gt; Tuple[torch.Tensor, Dict[str, torch.Tensor], torch.Tensor]</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/seaco_paraformer/model.py#L121" rel="noopener noreferrer" target="_blank">L121</a><div class="mdoc"><p>Frontend + Encoder + Decoder + Calc loss</p>
+</div><h3 class="mt">Methods</h3><div class="mblk"><code>.forward(speech: torch.Tensor, speech_lengths: torch.Tensor, text: torch.Tensor, text_lengths: torch.Tensor, **kwargs) -&gt; Tuple[torch.Tensor, Dict[str, torch.Tensor], torch.Tensor]</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/seaco_paraformer/model.py#L120" rel="noopener noreferrer" target="_blank">L120</a><div class="mdoc"><p>Frontend + Encoder + Decoder + Calc loss</p>
 <h4>Args:</h4>
 <ul>
 <li><code>speech</code> — (Batch, Length, ...)</li>
@@ -14948,7 +14948,7 @@
         seaco_label_pad = kwargs.get("seaco_label_pad")
         if len(hotword_lengths.size()) &gt; 1:
             hotword_lengths = hotword_lengths[:, 0]
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/seaco_paraformer/model.py#L121" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.calc_predictor(encoder_out, encoder_out_lens)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/seaco_paraformer/model.py#L201" rel="noopener noreferrer" target="_blank">L201</a><div class="mdoc"><p>Calc predictor.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/seaco_paraformer/model.py#L120" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.calc_predictor(encoder_out, encoder_out_lens)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/seaco_paraformer/model.py#L200" rel="noopener noreferrer" target="_blank">L200</a><div class="mdoc"><p>Calc predictor.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>encoder_out</code> — Encoder output tensor.</li>
@@ -14968,7 +14968,7 @@
             encoder_out, None, encoder_out_mask, ignore_id=self.ignore_id
         )
         return predictor_outs[:4]
-</code></pre></details></div><div class="mblk"><code>.inference(data_in, data_lengths=None, key: list = None, tokenizer=None, frontend=None, **kwargs)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/seaco_paraformer/model.py#L420" rel="noopener noreferrer" target="_blank">L420</a><div class="mdoc"><p>Run inference on input data.</p>
+</code></pre></details></div><div class="mblk"><code>.inference(data_in, data_lengths=None, key: list = None, tokenizer=None, frontend=None, **kwargs)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/seaco_paraformer/model.py#L419" rel="noopener noreferrer" target="_blank">L419</a><div class="mdoc"><p>Run inference on input data.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>data_in</code> — Input data (audio samples, file paths, or text).</li>
@@ -15008,7 +15008,7 @@
             self.init_beam_search(**kwargs)
             self.nbest = kwargs.get("nbest", 1)
         meta_data = {}
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/seaco_paraformer/model.py#L420" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.generate_hotwords_list(hotword_list_or_file, tokenizer=None, frontend=None)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/seaco_paraformer/model.py#L587" rel="noopener noreferrer" target="_blank">L587</a><div class="mdoc"><p>Generate hotwords list.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/seaco_paraformer/model.py#L419" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.generate_hotwords_list(hotword_list_or_file, tokenizer=None, frontend=None)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/seaco_paraformer/model.py#L586" rel="noopener noreferrer" target="_blank">L586</a><div class="mdoc"><p>Generate hotwords list.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>hotword_list_or_file</code> — TODO.</li>
@@ -15045,7 +15045,7 @@
                             else:
                                 out_txt += "&lt;unk&gt;" + " "
                     else:
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/seaco_paraformer/model.py#L587" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.export(**kwargs)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/seaco_paraformer/model.py#L700" rel="noopener noreferrer" target="_blank">L700</a><div class="mdoc"><p>Export.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/seaco_paraformer/model.py#L586" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.export(**kwargs)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/seaco_paraformer/model.py#L693" rel="noopener noreferrer" target="_blank">L693</a><div class="mdoc"><p>Export.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>**kwargs</code> — Additional keyword arguments.</li>
@@ -15066,7 +15066,7 @@
         models = export_rebuild_model(model=self, **kwargs)
         return models
 </code></pre></details></div></div>
-<div class="api-detail" id="e227" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>SeacoParaformer.forward(speech: torch.Tensor, speech_lengths: torch.Tensor, text: torch.Tensor, text_lengths: torch.Tensor, **kwargs) -&gt; Tuple[torch.Tensor, Dict[str, torch.Tensor], torch.Tensor]</code></h2><div class="dmod">funasr.models.seaco_paraformer.SeacoParaformer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/models/seaco_paraformer/model.py#L121" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Frontend + Encoder + Decoder + Calc loss</p>
+<div class="api-detail" id="e227" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>SeacoParaformer.forward(speech: torch.Tensor, speech_lengths: torch.Tensor, text: torch.Tensor, text_lengths: torch.Tensor, **kwargs) -&gt; Tuple[torch.Tensor, Dict[str, torch.Tensor], torch.Tensor]</code></h2><div class="dmod">funasr.models.seaco_paraformer.SeacoParaformer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/models/seaco_paraformer/model.py#L120" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Frontend + Encoder + Decoder + Calc loss</p>
 <h4>Args:</h4>
 <ul>
 <li><code>speech</code> — (Batch, Length, ...)</li>
@@ -15104,8 +15104,8 @@
         seaco_label_pad = kwargs.get("seaco_label_pad")
         if len(hotword_lengths.size()) &gt; 1:
             hotword_lengths = hotword_lengths[:, 0]
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/seaco_paraformer/model.py#L121" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e228" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>SeacoParaformer.calc_predictor(encoder_out, encoder_out_lens)</code></h2><div class="dmod">funasr.models.seaco_paraformer.SeacoParaformer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/models/seaco_paraformer/model.py#L201" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Calc predictor.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/seaco_paraformer/model.py#L120" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
+<div class="api-detail" id="e228" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>SeacoParaformer.calc_predictor(encoder_out, encoder_out_lens)</code></h2><div class="dmod">funasr.models.seaco_paraformer.SeacoParaformer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/models/seaco_paraformer/model.py#L200" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Calc predictor.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>encoder_out</code> — Encoder output tensor.</li>
@@ -15126,7 +15126,7 @@
         )
         return predictor_outs[:4]
 </code></pre></details></div>
-<div class="api-detail" id="e229" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>SeacoParaformer.inference(data_in, data_lengths=None, key: list = None, tokenizer=None, frontend=None, **kwargs)</code></h2><div class="dmod">funasr.models.seaco_paraformer.SeacoParaformer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/models/seaco_paraformer/model.py#L420" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Run inference on input data.</p>
+<div class="api-detail" id="e229" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>SeacoParaformer.inference(data_in, data_lengths=None, key: list = None, tokenizer=None, frontend=None, **kwargs)</code></h2><div class="dmod">funasr.models.seaco_paraformer.SeacoParaformer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/models/seaco_paraformer/model.py#L419" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Run inference on input data.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>data_in</code> — Input data (audio samples, file paths, or text).</li>
@@ -15166,8 +15166,8 @@
             self.init_beam_search(**kwargs)
             self.nbest = kwargs.get("nbest", 1)
         meta_data = {}
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/seaco_paraformer/model.py#L420" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e230" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>SeacoParaformer.generate_hotwords_list(hotword_list_or_file, tokenizer=None, frontend=None)</code></h2><div class="dmod">funasr.models.seaco_paraformer.SeacoParaformer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/models/seaco_paraformer/model.py#L587" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Generate hotwords list.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/seaco_paraformer/model.py#L419" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
+<div class="api-detail" id="e230" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>SeacoParaformer.generate_hotwords_list(hotword_list_or_file, tokenizer=None, frontend=None)</code></h2><div class="dmod">funasr.models.seaco_paraformer.SeacoParaformer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/models/seaco_paraformer/model.py#L586" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Generate hotwords list.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>hotword_list_or_file</code> — TODO.</li>
@@ -15204,8 +15204,8 @@
                             else:
                                 out_txt += "&lt;unk&gt;" + " "
                     else:
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/seaco_paraformer/model.py#L587" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e231" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>SeacoParaformer.export(**kwargs)</code></h2><div class="dmod">funasr.models.seaco_paraformer.SeacoParaformer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/models/seaco_paraformer/model.py#L700" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Export.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/seaco_paraformer/model.py#L586" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
+<div class="api-detail" id="e231" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>SeacoParaformer.export(**kwargs)</code></h2><div class="dmod">funasr.models.seaco_paraformer.SeacoParaformer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/models/seaco_paraformer/model.py#L693" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Export.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>**kwargs</code> — Additional keyword arguments.</li>
@@ -15226,7 +15226,7 @@
         models = export_rebuild_model(model=self, **kwargs)
         return models
 </code></pre></details></div>
-<div class="api-detail" id="e232" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>load_seg_dict(seg_dict_file)</code></h2><div class="dmod">funasr.models.seaco_paraformer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/models/seaco_paraformer/model.py#L718" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Load seg dict.</p>
+<div class="api-detail" id="e232" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>load_seg_dict(seg_dict_file)</code></h2><div class="dmod">funasr.models.seaco_paraformer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/models/seaco_paraformer/model.py#L711" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Load seg dict.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>seg_dict_file</code> — TODO.</li>
@@ -26140,7 +26140,7 @@ Then run Python (api_key is a placeholder, not authentication):
         return snapshot_download(model)
     return snapshot_download(model, revision=model_revision)
 </code></pre></details></div>
-<div class="api-detail" id="e526" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>download_from_url(url)</code></h2><div class="dmod">funasr.download.file · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L14" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Download from url.</p>
+<div class="api-detail" id="e526" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>download_from_url(url)</code></h2><div class="dmod">funasr.download.file · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L35" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Download from url.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>url</code> — TODO.</li>
@@ -26160,13 +26160,13 @@ Then run Python (api_key is a placeholder, not authentication):
         work_dir = tempfile.TemporaryDirectory().name
         if not os.path.exists(work_dir):
             os.makedirs(work_dir)
-        file_path = os.path.join(work_dir, os.path.basename(url))
+        file_path = os.path.join(work_dir, _file_name_from_url(url))
         with open(file_path, "wb") as fb:
             fb.write(data)
     assert file_path is not None, f"failed to download: {url}"
     return file_path
 </code></pre></details></div>
-<div class="api-detail" id="e527" tabindex="-1"><span class="dtag badge-c">class</span><h2>Storage</h2><div class="dmod">funasr.download.file · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L36" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Abstract class of storage.</p>
+<div class="api-detail" id="e527" tabindex="-1"><span class="dtag badge-c">class</span><h2>Storage</h2><div class="dmod">funasr.download.file · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L57" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Abstract class of storage.</p>
 <p>All backends need to implement two apis: ``read()`` and ``read_text()``.</p>
 <p>``read()`` reads the file as a byte stream and ``read_text()`` reads</p>
 <p>the file as texts.</p>
@@ -26200,7 +26200,7 @@ Then run Python (api_key is a placeholder, not authentication):
     def write(self, obj: bytes, filepath: Union[str, Path]) -&gt; None:
         """Write.
         
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L36" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details><h3 class="mt">Methods</h3><div class="mblk"><code>.read(filepath: str)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L45" rel="noopener noreferrer" target="_blank">L45</a><div class="mdoc"><p>Read.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L57" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details><h3 class="mt">Methods</h3><div class="mblk"><code>.read(filepath: str)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L66" rel="noopener noreferrer" target="_blank">L66</a><div class="mdoc"><p>Read.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>filepath</code> — TODO.</li>
@@ -26212,7 +26212,7 @@ Then run Python (api_key is a placeholder, not authentication):
                 filepath: TODO.
             """
         pass
-</code></pre></details></div><div class="mblk"><code>.read_text(filepath: str)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L54" rel="noopener noreferrer" target="_blank">L54</a><div class="mdoc"><p>Read text.</p>
+</code></pre></details></div><div class="mblk"><code>.read_text(filepath: str)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L75" rel="noopener noreferrer" target="_blank">L75</a><div class="mdoc"><p>Read text.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>filepath</code> — TODO.</li>
@@ -26224,7 +26224,7 @@ Then run Python (api_key is a placeholder, not authentication):
                 filepath: TODO.
             """
         pass
-</code></pre></details></div><div class="mblk"><code>.write(obj: bytes, filepath: Union[str, Path]) -&gt; None</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L63" rel="noopener noreferrer" target="_blank">L63</a><div class="mdoc"><p>Write.</p>
+</code></pre></details></div><div class="mblk"><code>.write(obj: bytes, filepath: Union[str, Path]) -&gt; None</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L84" rel="noopener noreferrer" target="_blank">L84</a><div class="mdoc"><p>Write.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>obj</code> — TODO.</li>
@@ -26238,7 +26238,7 @@ Then run Python (api_key is a placeholder, not authentication):
                 filepath: TODO.
             """
         pass
-</code></pre></details></div><div class="mblk"><code>.write_text(obj: str, filepath: Union[str, Path], encoding: str = "utf-8") -&gt; None</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L73" rel="noopener noreferrer" target="_blank">L73</a><div class="mdoc"><p>Write text.</p>
+</code></pre></details></div><div class="mblk"><code>.write_text(obj: str, filepath: Union[str, Path], encoding: str = "utf-8") -&gt; None</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L94" rel="noopener noreferrer" target="_blank">L94</a><div class="mdoc"><p>Write text.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>obj</code> — TODO.</li>
@@ -26255,7 +26255,7 @@ Then run Python (api_key is a placeholder, not authentication):
             """
         pass
 </code></pre></details></div></div>
-<div class="api-detail" id="e528" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>Storage.read(filepath: str)</code></h2><div class="dmod">funasr.download.file.Storage · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L45" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Read.</p>
+<div class="api-detail" id="e528" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>Storage.read(filepath: str)</code></h2><div class="dmod">funasr.download.file.Storage · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L66" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Read.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>filepath</code> — TODO.</li>
@@ -26268,7 +26268,7 @@ Then run Python (api_key is a placeholder, not authentication):
             """
         pass
 </code></pre></details></div>
-<div class="api-detail" id="e529" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>Storage.read_text(filepath: str)</code></h2><div class="dmod">funasr.download.file.Storage · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L54" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Read text.</p>
+<div class="api-detail" id="e529" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>Storage.read_text(filepath: str)</code></h2><div class="dmod">funasr.download.file.Storage · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L75" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Read text.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>filepath</code> — TODO.</li>
@@ -26281,7 +26281,7 @@ Then run Python (api_key is a placeholder, not authentication):
             """
         pass
 </code></pre></details></div>
-<div class="api-detail" id="e530" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>Storage.write(obj: bytes, filepath: Union[str, Path]) -&gt; None</code></h2><div class="dmod">funasr.download.file.Storage · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L63" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Write.</p>
+<div class="api-detail" id="e530" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>Storage.write(obj: bytes, filepath: Union[str, Path]) -&gt; None</code></h2><div class="dmod">funasr.download.file.Storage · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L84" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Write.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>obj</code> — TODO.</li>
@@ -26296,7 +26296,7 @@ Then run Python (api_key is a placeholder, not authentication):
             """
         pass
 </code></pre></details></div>
-<div class="api-detail" id="e531" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>Storage.write_text(obj: str, filepath: Union[str, Path], encoding: str = "utf-8") -&gt; None</code></h2><div class="dmod">funasr.download.file.Storage · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L73" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Write text.</p>
+<div class="api-detail" id="e531" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>Storage.write_text(obj: str, filepath: Union[str, Path], encoding: str = "utf-8") -&gt; None</code></h2><div class="dmod">funasr.download.file.Storage · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L94" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Write text.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>obj</code> — TODO.</li>
@@ -26313,7 +26313,7 @@ Then run Python (api_key is a placeholder, not authentication):
             """
         pass
 </code></pre></details></div>
-<div class="api-detail" id="e532" tabindex="-1"><span class="dtag badge-c">class</span><h2>LocalStorage</h2><div class="dmod">funasr.download.file · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L84" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Local hard disk storage</p>
+<div class="api-detail" id="e532" tabindex="-1"><span class="dtag badge-c">class</span><h2>LocalStorage</h2><div class="dmod">funasr.download.file · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L105" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Local hard disk storage</p>
 </div><details class="src-block"><summary>Source code</summary><pre><code>class LocalStorage(Storage):
     """Local hard disk storage"""
 
@@ -26344,7 +26344,7 @@ Then run Python (api_key is a placeholder, not authentication):
         with open(filepath, "r", encoding=encoding) as f:
             value_buf = f.read()
         return value_buf
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L84" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details><h3 class="mt">Methods</h3><div class="mblk"><code>.read(filepath: Union[str, Path]) -&gt; bytes</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L87" rel="noopener noreferrer" target="_blank">L87</a><div class="mdoc"><p>Read data from a given ``filepath`` with 'rb' mode.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L105" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details><h3 class="mt">Methods</h3><div class="mblk"><code>.read(filepath: Union[str, Path]) -&gt; bytes</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L108" rel="noopener noreferrer" target="_blank">L108</a><div class="mdoc"><p>Read data from a given ``filepath`` with 'rb' mode.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>filepath (str or Path)</code> — Path to read data.</li>
@@ -26365,7 +26365,7 @@ Then run Python (api_key is a placeholder, not authentication):
         with open(filepath, "rb") as f:
             content = f.read()
         return content
-</code></pre></details></div><div class="mblk"><code>.read_text(filepath: Union[str, Path], encoding: str = "utf-8") -&gt; str</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L100" rel="noopener noreferrer" target="_blank">L100</a><div class="mdoc"><p>Read data from a given ``filepath`` with 'r' mode.</p>
+</code></pre></details></div><div class="mblk"><code>.read_text(filepath: Union[str, Path], encoding: str = "utf-8") -&gt; str</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L121" rel="noopener noreferrer" target="_blank">L121</a><div class="mdoc"><p>Read data from a given ``filepath`` with 'r' mode.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>filepath (str or Path)</code> — Path to read data.</li>
@@ -26390,7 +26390,7 @@ Then run Python (api_key is a placeholder, not authentication):
         with open(filepath, "r", encoding=encoding) as f:
             value_buf = f.read()
         return value_buf
-</code></pre></details></div><div class="mblk"><code>.write(obj: bytes, filepath: Union[str, Path]) -&gt; None</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L115" rel="noopener noreferrer" target="_blank">L115</a><div class="mdoc"><p>Write data to a given ``filepath`` with 'wb' mode.</p>
+</code></pre></details></div><div class="mblk"><code>.write(obj: bytes, filepath: Union[str, Path]) -&gt; None</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L136" rel="noopener noreferrer" target="_blank">L136</a><div class="mdoc"><p>Write data to a given ``filepath`` with 'wb' mode.</p>
 <h4>Note:</h4>
 <p>``write`` will create a directory if the directory of ``filepath``</p>
 <p>does not exist.</p>
@@ -26416,7 +26416,7 @@ Then run Python (api_key is a placeholder, not authentication):
 
         with open(filepath, "wb") as f:
             f.write(obj)
-</code></pre></details></div><div class="mblk"><code>.write_text(obj: str, filepath: Union[str, Path], encoding: str = "utf-8") -&gt; None</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L133" rel="noopener noreferrer" target="_blank">L133</a><div class="mdoc"><p>Write data to a given ``filepath`` with 'w' mode.</p>
+</code></pre></details></div><div class="mblk"><code>.write_text(obj: str, filepath: Union[str, Path], encoding: str = "utf-8") -&gt; None</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L154" rel="noopener noreferrer" target="_blank">L154</a><div class="mdoc"><p>Write data to a given ``filepath`` with 'w' mode.</p>
 <h4>Note:</h4>
 <p>``write_text`` will create a directory if the directory of</p>
 <p>``filepath`` does not exist.</p>
@@ -26446,12 +26446,12 @@ Then run Python (api_key is a placeholder, not authentication):
 
         with open(filepath, "w", encoding=encoding) as f:
             f.write(obj)
-</code></pre></details></div><div class="mblk"><code>.as_local_path(filepath: Union[str, Path]) -&gt; Generator[Union[str, Path], None, None]</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L154" rel="noopener noreferrer" target="_blank">L154</a><div class="mdoc"><p>Only for unified API and do nothing.</p>
+</code></pre></details></div><div class="mblk"><code>.as_local_path(filepath: Union[str, Path]) -&gt; Generator[Union[str, Path], None, None]</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L175" rel="noopener noreferrer" target="_blank">L175</a><div class="mdoc"><p>Only for unified API and do nothing.</p>
 </div><details class="src-block"><summary>Source</summary><pre><code>    def as_local_path(self, filepath: Union[str, Path]) -&gt; Generator[Union[str, Path], None, None]:
         """Only for unified API and do nothing."""
         yield filepath
 </code></pre></details></div></div>
-<div class="api-detail" id="e533" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>LocalStorage.read(filepath: Union[str, Path]) -&gt; bytes</code></h2><div class="dmod">funasr.download.file.LocalStorage · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L87" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Read data from a given ``filepath`` with 'rb' mode.</p>
+<div class="api-detail" id="e533" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>LocalStorage.read(filepath: Union[str, Path]) -&gt; bytes</code></h2><div class="dmod">funasr.download.file.LocalStorage · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L108" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Read data from a given ``filepath`` with 'rb' mode.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>filepath (str or Path)</code> — Path to read data.</li>
@@ -26473,7 +26473,7 @@ Then run Python (api_key is a placeholder, not authentication):
             content = f.read()
         return content
 </code></pre></details></div>
-<div class="api-detail" id="e534" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>LocalStorage.read_text(filepath: Union[str, Path], encoding: str = "utf-8") -&gt; str</code></h2><div class="dmod">funasr.download.file.LocalStorage · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L100" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Read data from a given ``filepath`` with 'r' mode.</p>
+<div class="api-detail" id="e534" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>LocalStorage.read_text(filepath: Union[str, Path], encoding: str = "utf-8") -&gt; str</code></h2><div class="dmod">funasr.download.file.LocalStorage · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L121" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Read data from a given ``filepath`` with 'r' mode.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>filepath (str or Path)</code> — Path to read data.</li>
@@ -26499,7 +26499,7 @@ Then run Python (api_key is a placeholder, not authentication):
             value_buf = f.read()
         return value_buf
 </code></pre></details></div>
-<div class="api-detail" id="e535" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>LocalStorage.write(obj: bytes, filepath: Union[str, Path]) -&gt; None</code></h2><div class="dmod">funasr.download.file.LocalStorage · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L115" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Write data to a given ``filepath`` with 'wb' mode.</p>
+<div class="api-detail" id="e535" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>LocalStorage.write(obj: bytes, filepath: Union[str, Path]) -&gt; None</code></h2><div class="dmod">funasr.download.file.LocalStorage · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L136" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Write data to a given ``filepath`` with 'wb' mode.</p>
 <h4>Note:</h4>
 <p>``write`` will create a directory if the directory of ``filepath``</p>
 <p>does not exist.</p>
@@ -26526,7 +26526,7 @@ Then run Python (api_key is a placeholder, not authentication):
         with open(filepath, "wb") as f:
             f.write(obj)
 </code></pre></details></div>
-<div class="api-detail" id="e536" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>LocalStorage.write_text(obj: str, filepath: Union[str, Path], encoding: str = "utf-8") -&gt; None</code></h2><div class="dmod">funasr.download.file.LocalStorage · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L133" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Write data to a given ``filepath`` with 'w' mode.</p>
+<div class="api-detail" id="e536" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>LocalStorage.write_text(obj: str, filepath: Union[str, Path], encoding: str = "utf-8") -&gt; None</code></h2><div class="dmod">funasr.download.file.LocalStorage · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L154" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Write data to a given ``filepath`` with 'w' mode.</p>
 <h4>Note:</h4>
 <p>``write_text`` will create a directory if the directory of</p>
 <p>``filepath`` does not exist.</p>
@@ -26557,12 +26557,12 @@ Then run Python (api_key is a placeholder, not authentication):
         with open(filepath, "w", encoding=encoding) as f:
             f.write(obj)
 </code></pre></details></div>
-<div class="api-detail" id="e537" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>LocalStorage.as_local_path(filepath: Union[str, Path]) -&gt; Generator[Union[str, Path], None, None]</code></h2><div class="dmod">funasr.download.file.LocalStorage · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L154" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Only for unified API and do nothing.</p>
+<div class="api-detail" id="e537" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>LocalStorage.as_local_path(filepath: Union[str, Path]) -&gt; Generator[Union[str, Path], None, None]</code></h2><div class="dmod">funasr.download.file.LocalStorage · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L175" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Only for unified API and do nothing.</p>
 </div><details class="src-block"><summary>Source code</summary><pre><code>    def as_local_path(self, filepath: Union[str, Path]) -&gt; Generator[Union[str, Path], None, None]:
         """Only for unified API and do nothing."""
         yield filepath
 </code></pre></details></div>
-<div class="api-detail" id="e538" tabindex="-1"><span class="dtag badge-c">class</span><h2>HTTPStorage</h2><div class="dmod">funasr.download.file · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L159" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>HTTP and HTTPS storage.</p>
+<div class="api-detail" id="e538" tabindex="-1"><span class="dtag badge-c">class</span><h2>HTTPStorage</h2><div class="dmod">funasr.download.file · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L180" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>HTTP and HTTPS storage.</p>
 </div><details class="src-block"><summary>Source code</summary><pre><code>class HTTPStorage(Storage):
     """HTTP and HTTPS storage."""
 
@@ -26593,7 +26593,7 @@ Then run Python (api_key is a placeholder, not authentication):
 
         ``as_local_path`` is decorated by :meth:`contextlib.contextmanager`. It
         can be called with ``with`` statement, and when exists from the
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L159" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details><h3 class="mt">Methods</h3><div class="mblk"><code>.read(url)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L162" rel="noopener noreferrer" target="_blank">L162</a><div class="mdoc"><p>Read.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L180" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details><h3 class="mt">Methods</h3><div class="mblk"><code>.read(url)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L183" rel="noopener noreferrer" target="_blank">L183</a><div class="mdoc"><p>Read.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>url</code> — TODO.</li>
@@ -26608,7 +26608,7 @@ Then run Python (api_key is a placeholder, not authentication):
         r = requests.get(url)
         r.raise_for_status()
         return r.content
-</code></pre></details></div><div class="mblk"><code>.read_text(url)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L173" rel="noopener noreferrer" target="_blank">L173</a><div class="mdoc"><p>Read text.</p>
+</code></pre></details></div><div class="mblk"><code>.read_text(url)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L194" rel="noopener noreferrer" target="_blank">L194</a><div class="mdoc"><p>Read text.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>url</code> — TODO.</li>
@@ -26622,7 +26622,7 @@ Then run Python (api_key is a placeholder, not authentication):
         r = requests.get(url)
         r.raise_for_status()
         return r.text
-</code></pre></details></div><div class="mblk"><code>.as_local_path(filepath: str) -&gt; Generator[Union[str, Path], None, None]</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L184" rel="noopener noreferrer" target="_blank">L184</a><div class="mdoc"><p>Download a file from ``filepath``.</p>
+</code></pre></details></div><div class="mblk"><code>.as_local_path(filepath: str) -&gt; Generator[Union[str, Path], None, None]</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L205" rel="noopener noreferrer" target="_blank">L205</a><div class="mdoc"><p>Download a file from ``filepath``.</p>
 <p>``as_local_path`` is decorated by :meth:`contextlib.contextmanager`. It</p>
 <p>can be called with ``with`` statement, and when exists from the</p>
 <p>``with`` statement, the temporary path will be released.</p>
@@ -26660,7 +26660,7 @@ Then run Python (api_key is a placeholder, not authentication):
             yield f.name
         finally:
             os.remove(f.name)
-</code></pre></details></div><div class="mblk"><code>.write(obj: bytes, url: Union[str, Path]) -&gt; None</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L209" rel="noopener noreferrer" target="_blank">L209</a><div class="mdoc"><p>Write.</p>
+</code></pre></details></div><div class="mblk"><code>.write(obj: bytes, url: Union[str, Path]) -&gt; None</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L230" rel="noopener noreferrer" target="_blank">L230</a><div class="mdoc"><p>Write.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>obj</code> — TODO.</li>
@@ -26674,7 +26674,7 @@ Then run Python (api_key is a placeholder, not authentication):
                 url: TODO.
             """
         raise NotImplementedError("write is not supported by HTTP Storage")
-</code></pre></details></div><div class="mblk"><code>.write_text(obj: str, url: Union[str, Path], encoding: str = "utf-8") -&gt; None</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L218" rel="noopener noreferrer" target="_blank">L218</a><div class="mdoc"><p>Write text.</p>
+</code></pre></details></div><div class="mblk"><code>.write_text(obj: str, url: Union[str, Path], encoding: str = "utf-8") -&gt; None</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L239" rel="noopener noreferrer" target="_blank">L239</a><div class="mdoc"><p>Write text.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>obj</code> — TODO.</li>
@@ -26691,7 +26691,7 @@ Then run Python (api_key is a placeholder, not authentication):
             """
         raise NotImplementedError("write_text is not supported by HTTP Storage")
 </code></pre></details></div></div>
-<div class="api-detail" id="e539" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>HTTPStorage.read(url)</code></h2><div class="dmod">funasr.download.file.HTTPStorage · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L162" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Read.</p>
+<div class="api-detail" id="e539" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>HTTPStorage.read(url)</code></h2><div class="dmod">funasr.download.file.HTTPStorage · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L183" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Read.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>url</code> — TODO.</li>
@@ -26707,7 +26707,7 @@ Then run Python (api_key is a placeholder, not authentication):
         r.raise_for_status()
         return r.content
 </code></pre></details></div>
-<div class="api-detail" id="e540" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>HTTPStorage.read_text(url)</code></h2><div class="dmod">funasr.download.file.HTTPStorage · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L173" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Read text.</p>
+<div class="api-detail" id="e540" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>HTTPStorage.read_text(url)</code></h2><div class="dmod">funasr.download.file.HTTPStorage · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L194" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Read text.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>url</code> — TODO.</li>
@@ -26722,7 +26722,7 @@ Then run Python (api_key is a placeholder, not authentication):
         r.raise_for_status()
         return r.text
 </code></pre></details></div>
-<div class="api-detail" id="e541" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>HTTPStorage.as_local_path(filepath: str) -&gt; Generator[Union[str, Path], None, None]</code></h2><div class="dmod">funasr.download.file.HTTPStorage · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L184" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Download a file from ``filepath``.</p>
+<div class="api-detail" id="e541" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>HTTPStorage.as_local_path(filepath: str) -&gt; Generator[Union[str, Path], None, None]</code></h2><div class="dmod">funasr.download.file.HTTPStorage · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L205" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Download a file from ``filepath``.</p>
 <p>``as_local_path`` is decorated by :meth:`contextlib.contextmanager`. It</p>
 <p>can be called with ``with`` statement, and when exists from the</p>
 <p>``with`` statement, the temporary path will be released.</p>
@@ -26761,7 +26761,7 @@ Then run Python (api_key is a placeholder, not authentication):
         finally:
             os.remove(f.name)
 </code></pre></details></div>
-<div class="api-detail" id="e542" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>HTTPStorage.write(obj: bytes, url: Union[str, Path]) -&gt; None</code></h2><div class="dmod">funasr.download.file.HTTPStorage · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L209" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Write.</p>
+<div class="api-detail" id="e542" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>HTTPStorage.write(obj: bytes, url: Union[str, Path]) -&gt; None</code></h2><div class="dmod">funasr.download.file.HTTPStorage · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L230" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Write.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>obj</code> — TODO.</li>
@@ -26776,7 +26776,7 @@ Then run Python (api_key is a placeholder, not authentication):
             """
         raise NotImplementedError("write is not supported by HTTP Storage")
 </code></pre></details></div>
-<div class="api-detail" id="e543" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>HTTPStorage.write_text(obj: str, url: Union[str, Path], encoding: str = "utf-8") -&gt; None</code></h2><div class="dmod">funasr.download.file.HTTPStorage · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L218" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Write text.</p>
+<div class="api-detail" id="e543" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>HTTPStorage.write_text(obj: str, url: Union[str, Path], encoding: str = "utf-8") -&gt; None</code></h2><div class="dmod">funasr.download.file.HTTPStorage · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L239" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Write text.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>obj</code> — TODO.</li>
@@ -26793,7 +26793,7 @@ Then run Python (api_key is a placeholder, not authentication):
             """
         raise NotImplementedError("write_text is not supported by HTTP Storage")
 </code></pre></details></div>
-<div class="api-detail" id="e544" tabindex="-1"><span class="dtag badge-c">class</span><h2><code>OSSStorage(oss_config_file=None)</code></h2><div class="dmod">funasr.download.file · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L229" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>OSS storage.</p>
+<div class="api-detail" id="e544" tabindex="-1"><span class="dtag badge-c">class</span><h2><code>OSSStorage(oss_config_file=None)</code></h2><div class="dmod">funasr.download.file · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L250" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>OSS storage.</p>
 </div><details class="src-block"><summary>Source code</summary><pre><code>class OSSStorage(Storage):
     """OSS storage."""
 
@@ -26824,12 +26824,12 @@ Then run Python (api_key is a placeholder, not authentication):
         raise NotImplementedError("OSSStorage.read_text to be implemented in the future")
 
     @contextlib.contextmanager
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L229" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details><h3 class="mt">Constructor</h3><div class="mblk"><a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L232">L232</a><p>Initialize OSSStorage.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L250" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details><h3 class="mt">Constructor</h3><div class="mblk"><a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L253">L253</a><p>Initialize OSSStorage.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>oss_config_file</code> — TODO.</li>
 </ul>
-</div><h3 class="mt">Methods</h3><div class="mblk"><code>.read(filepath)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L241" rel="noopener noreferrer" target="_blank">L241</a><div class="mdoc"><p>Read.</p>
+</div><h3 class="mt">Methods</h3><div class="mblk"><code>.read(filepath)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L262" rel="noopener noreferrer" target="_blank">L262</a><div class="mdoc"><p>Read.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>filepath</code> — TODO.</li>
@@ -26841,7 +26841,7 @@ Then run Python (api_key is a placeholder, not authentication):
                 filepath: TODO.
             """
         raise NotImplementedError("OSSStorage.read to be implemented in the future")
-</code></pre></details></div><div class="mblk"><code>.read_text(filepath, encoding="utf-8")</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L249" rel="noopener noreferrer" target="_blank">L249</a><div class="mdoc"><p>Read text.</p>
+</code></pre></details></div><div class="mblk"><code>.read_text(filepath, encoding="utf-8")</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L270" rel="noopener noreferrer" target="_blank">L270</a><div class="mdoc"><p>Read text.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>filepath</code> — TODO.</li>
@@ -26855,7 +26855,7 @@ Then run Python (api_key is a placeholder, not authentication):
                 encoding: TODO.
             """
         raise NotImplementedError("OSSStorage.read_text to be implemented in the future")
-</code></pre></details></div><div class="mblk"><code>.as_local_path(filepath: str) -&gt; Generator[Union[str, Path], None, None]</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L259" rel="noopener noreferrer" target="_blank">L259</a><div class="mdoc"><p>Download a file from ``filepath``.</p>
+</code></pre></details></div><div class="mblk"><code>.as_local_path(filepath: str) -&gt; Generator[Union[str, Path], None, None]</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L280" rel="noopener noreferrer" target="_blank">L280</a><div class="mdoc"><p>Download a file from ``filepath``.</p>
 <p>``as_local_path`` is decorated by :meth:`contextlib.contextmanager`. It</p>
 <p>can be called with ``with`` statement, and when exists from the</p>
 <p>``with`` statement, the temporary path will be released.</p>
@@ -26893,7 +26893,7 @@ Then run Python (api_key is a placeholder, not authentication):
             yield f.name
         finally:
             os.remove(f.name)
-</code></pre></details></div><div class="mblk"><code>.write(obj: bytes, filepath: Union[str, Path]) -&gt; None</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L284" rel="noopener noreferrer" target="_blank">L284</a><div class="mdoc"><p>Write.</p>
+</code></pre></details></div><div class="mblk"><code>.write(obj: bytes, filepath: Union[str, Path]) -&gt; None</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L305" rel="noopener noreferrer" target="_blank">L305</a><div class="mdoc"><p>Write.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>obj</code> — TODO.</li>
@@ -26907,7 +26907,7 @@ Then run Python (api_key is a placeholder, not authentication):
                 filepath: TODO.
             """
         raise NotImplementedError("OSSStorage.write to be implemented in the future")
-</code></pre></details></div><div class="mblk"><code>.write_text(obj: str, filepath: Union[str, Path], encoding: str = "utf-8") -&gt; None</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L293" rel="noopener noreferrer" target="_blank">L293</a><div class="mdoc"><p>Write text.</p>
+</code></pre></details></div><div class="mblk"><code>.write_text(obj: str, filepath: Union[str, Path], encoding: str = "utf-8") -&gt; None</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L314" rel="noopener noreferrer" target="_blank">L314</a><div class="mdoc"><p>Write text.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>obj</code> — TODO.</li>
@@ -26924,7 +26924,7 @@ Then run Python (api_key is a placeholder, not authentication):
             """
         raise NotImplementedError("OSSStorage.write_text to be implemented in the future")
 </code></pre></details></div></div>
-<div class="api-detail" id="e545" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>OSSStorage.read(filepath)</code></h2><div class="dmod">funasr.download.file.OSSStorage · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L241" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Read.</p>
+<div class="api-detail" id="e545" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>OSSStorage.read(filepath)</code></h2><div class="dmod">funasr.download.file.OSSStorage · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L262" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Read.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>filepath</code> — TODO.</li>
@@ -26937,7 +26937,7 @@ Then run Python (api_key is a placeholder, not authentication):
             """
         raise NotImplementedError("OSSStorage.read to be implemented in the future")
 </code></pre></details></div>
-<div class="api-detail" id="e546" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>OSSStorage.read_text(filepath, encoding="utf-8")</code></h2><div class="dmod">funasr.download.file.OSSStorage · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L249" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Read text.</p>
+<div class="api-detail" id="e546" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>OSSStorage.read_text(filepath, encoding="utf-8")</code></h2><div class="dmod">funasr.download.file.OSSStorage · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L270" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Read text.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>filepath</code> — TODO.</li>
@@ -26952,7 +26952,7 @@ Then run Python (api_key is a placeholder, not authentication):
             """
         raise NotImplementedError("OSSStorage.read_text to be implemented in the future")
 </code></pre></details></div>
-<div class="api-detail" id="e547" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>OSSStorage.as_local_path(filepath: str) -&gt; Generator[Union[str, Path], None, None]</code></h2><div class="dmod">funasr.download.file.OSSStorage · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L259" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Download a file from ``filepath``.</p>
+<div class="api-detail" id="e547" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>OSSStorage.as_local_path(filepath: str) -&gt; Generator[Union[str, Path], None, None]</code></h2><div class="dmod">funasr.download.file.OSSStorage · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L280" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Download a file from ``filepath``.</p>
 <p>``as_local_path`` is decorated by :meth:`contextlib.contextmanager`. It</p>
 <p>can be called with ``with`` statement, and when exists from the</p>
 <p>``with`` statement, the temporary path will be released.</p>
@@ -26991,7 +26991,7 @@ Then run Python (api_key is a placeholder, not authentication):
         finally:
             os.remove(f.name)
 </code></pre></details></div>
-<div class="api-detail" id="e548" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>OSSStorage.write(obj: bytes, filepath: Union[str, Path]) -&gt; None</code></h2><div class="dmod">funasr.download.file.OSSStorage · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L284" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Write.</p>
+<div class="api-detail" id="e548" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>OSSStorage.write(obj: bytes, filepath: Union[str, Path]) -&gt; None</code></h2><div class="dmod">funasr.download.file.OSSStorage · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L305" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Write.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>obj</code> — TODO.</li>
@@ -27006,7 +27006,7 @@ Then run Python (api_key is a placeholder, not authentication):
             """
         raise NotImplementedError("OSSStorage.write to be implemented in the future")
 </code></pre></details></div>
-<div class="api-detail" id="e549" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>OSSStorage.write_text(obj: str, filepath: Union[str, Path], encoding: str = "utf-8") -&gt; None</code></h2><div class="dmod">funasr.download.file.OSSStorage · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L293" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Write text.</p>
+<div class="api-detail" id="e549" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>OSSStorage.write_text(obj: str, filepath: Union[str, Path], encoding: str = "utf-8") -&gt; None</code></h2><div class="dmod">funasr.download.file.OSSStorage · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L314" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Write text.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>obj</code> — TODO.</li>
@@ -27023,7 +27023,7 @@ Then run Python (api_key is a placeholder, not authentication):
             """
         raise NotImplementedError("OSSStorage.write_text to be implemented in the future")
 </code></pre></details></div>
-<div class="api-detail" id="e550" tabindex="-1"><span class="dtag badge-c">class</span><h2>File</h2><div class="dmod">funasr.download.file · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L307" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p class="muted">No documentation yet.</p></div><details class="src-block"><summary>Source code</summary><pre><code>class File(object):
+<div class="api-detail" id="e550" tabindex="-1"><span class="dtag badge-c">class</span><h2>File</h2><div class="dmod">funasr.download.file · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L328" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p class="muted">No documentation yet.</p></div><details class="src-block"><summary>Source code</summary><pre><code>class File(object):
     _prefix_to_storage: dict = {
         "oss": OSSStorage,
         "http": HTTPStorage,
@@ -27053,7 +27053,7 @@ Then run Python (api_key is a placeholder, not authentication):
 
         if storage_type not in G_STORAGES:
             G_STORAGES[storage_type] = File._prefix_to_storage[storage_type]()
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L307" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details><h3 class="mt">Methods</h3><div class="mblk"><code>.read(uri: str) -&gt; bytes</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L341" rel="noopener noreferrer" target="_blank">L341</a><div class="mdoc"><p>Read data from a given ``filepath`` with 'rb' mode.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L328" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details><h3 class="mt">Methods</h3><div class="mblk"><code>.read(uri: str) -&gt; bytes</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L362" rel="noopener noreferrer" target="_blank">L362</a><div class="mdoc"><p>Read data from a given ``filepath`` with 'rb' mode.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>filepath (str or Path)</code> — Path to read data.</li>
@@ -27073,7 +27073,7 @@ Then run Python (api_key is a placeholder, not authentication):
         """
         storage = File._get_storage(uri)
         return storage.read(uri)
-</code></pre></details></div><div class="mblk"><code>.read_text(uri: Union[str, Path], encoding: str = "utf-8") -&gt; str</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L354" rel="noopener noreferrer" target="_blank">L354</a><div class="mdoc"><p>Read data from a given ``filepath`` with 'r' mode.</p>
+</code></pre></details></div><div class="mblk"><code>.read_text(uri: Union[str, Path], encoding: str = "utf-8") -&gt; str</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L375" rel="noopener noreferrer" target="_blank">L375</a><div class="mdoc"><p>Read data from a given ``filepath`` with 'r' mode.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>filepath (str or Path)</code> — Path to read data.</li>
@@ -27097,7 +27097,7 @@ Then run Python (api_key is a placeholder, not authentication):
         """
         storage = File._get_storage(uri)
         return storage.read_text(uri)
-</code></pre></details></div><div class="mblk"><code>.write(obj: bytes, uri: Union[str, Path]) -&gt; None</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L369" rel="noopener noreferrer" target="_blank">L369</a><div class="mdoc"><p>Write data to a given ``filepath`` with 'wb' mode.</p>
+</code></pre></details></div><div class="mblk"><code>.write(obj: bytes, uri: Union[str, Path]) -&gt; None</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L390" rel="noopener noreferrer" target="_blank">L390</a><div class="mdoc"><p>Write data to a given ``filepath`` with 'wb' mode.</p>
 <h4>Note:</h4>
 <p>``write`` will create a directory if the directory of ``filepath``</p>
 <p>does not exist.</p>
@@ -27119,7 +27119,7 @@ Then run Python (api_key is a placeholder, not authentication):
         """
         storage = File._get_storage(uri)
         return storage.write(obj, uri)
-</code></pre></details></div><div class="mblk"><code>.write_text(obj: str, uri: str, encoding: str = "utf-8") -&gt; None</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L384" rel="noopener noreferrer" target="_blank">L384</a><div class="mdoc"><p>Write data to a given ``filepath`` with 'w' mode.</p>
+</code></pre></details></div><div class="mblk"><code>.write_text(obj: str, uri: str, encoding: str = "utf-8") -&gt; None</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L405" rel="noopener noreferrer" target="_blank">L405</a><div class="mdoc"><p>Write data to a given ``filepath`` with 'w' mode.</p>
 <h4>Note:</h4>
 <p>``write_text`` will create a directory if the directory of</p>
 <p>``filepath`` does not exist.</p>
@@ -27145,14 +27145,14 @@ Then run Python (api_key is a placeholder, not authentication):
         """
         storage = File._get_storage(uri)
         return storage.write_text(obj, uri)
-</code></pre></details></div><div class="mblk"><code>.as_local_path() -&gt; Generator[Union[str, Path], None, None]</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L401" rel="noopener noreferrer" target="_blank">L401</a><div class="mdoc"><p>Only for unified API and do nothing.</p>
+</code></pre></details></div><div class="mblk"><code>.as_local_path() -&gt; Generator[Union[str, Path], None, None]</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L422" rel="noopener noreferrer" target="_blank">L422</a><div class="mdoc"><p>Only for unified API and do nothing.</p>
 </div><details class="src-block"><summary>Source</summary><pre><code>    def as_local_path(uri: str) -&gt; Generator[Union[str, Path], None, None]:
         """Only for unified API and do nothing."""
         storage = File._get_storage(uri)
         with storage.as_local_path(uri) as local_path:
             yield local_path
 </code></pre></details></div></div>
-<div class="api-detail" id="e551" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>File.read(uri: str) -&gt; bytes</code></h2><div class="dmod">funasr.download.file.File · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L341" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Read data from a given ``filepath`` with 'rb' mode.</p>
+<div class="api-detail" id="e551" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>File.read(uri: str) -&gt; bytes</code></h2><div class="dmod">funasr.download.file.File · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L362" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Read data from a given ``filepath`` with 'rb' mode.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>filepath (str or Path)</code> — Path to read data.</li>
@@ -27173,7 +27173,7 @@ Then run Python (api_key is a placeholder, not authentication):
         storage = File._get_storage(uri)
         return storage.read(uri)
 </code></pre></details></div>
-<div class="api-detail" id="e552" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>File.read_text(uri: Union[str, Path], encoding: str = "utf-8") -&gt; str</code></h2><div class="dmod">funasr.download.file.File · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L354" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Read data from a given ``filepath`` with 'r' mode.</p>
+<div class="api-detail" id="e552" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>File.read_text(uri: Union[str, Path], encoding: str = "utf-8") -&gt; str</code></h2><div class="dmod">funasr.download.file.File · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L375" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Read data from a given ``filepath`` with 'r' mode.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>filepath (str or Path)</code> — Path to read data.</li>
@@ -27198,7 +27198,7 @@ Then run Python (api_key is a placeholder, not authentication):
         storage = File._get_storage(uri)
         return storage.read_text(uri)
 </code></pre></details></div>
-<div class="api-detail" id="e553" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>File.write(obj: bytes, uri: Union[str, Path]) -&gt; None</code></h2><div class="dmod">funasr.download.file.File · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L369" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Write data to a given ``filepath`` with 'wb' mode.</p>
+<div class="api-detail" id="e553" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>File.write(obj: bytes, uri: Union[str, Path]) -&gt; None</code></h2><div class="dmod">funasr.download.file.File · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L390" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Write data to a given ``filepath`` with 'wb' mode.</p>
 <h4>Note:</h4>
 <p>``write`` will create a directory if the directory of ``filepath``</p>
 <p>does not exist.</p>
@@ -27221,7 +27221,7 @@ Then run Python (api_key is a placeholder, not authentication):
         storage = File._get_storage(uri)
         return storage.write(obj, uri)
 </code></pre></details></div>
-<div class="api-detail" id="e554" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>File.write_text(obj: str, uri: str, encoding: str = "utf-8") -&gt; None</code></h2><div class="dmod">funasr.download.file.File · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L384" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Write data to a given ``filepath`` with 'w' mode.</p>
+<div class="api-detail" id="e554" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>File.write_text(obj: str, uri: str, encoding: str = "utf-8") -&gt; None</code></h2><div class="dmod">funasr.download.file.File · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L405" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Write data to a given ``filepath`` with 'w' mode.</p>
 <h4>Note:</h4>
 <p>``write_text`` will create a directory if the directory of</p>
 <p>``filepath`` does not exist.</p>
@@ -27248,7 +27248,7 @@ Then run Python (api_key is a placeholder, not authentication):
         storage = File._get_storage(uri)
         return storage.write_text(obj, uri)
 </code></pre></details></div>
-<div class="api-detail" id="e555" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>File.as_local_path() -&gt; Generator[Union[str, Path], None, None]</code></h2><div class="dmod">funasr.download.file.File · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L401" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Only for unified API and do nothing.</p>
+<div class="api-detail" id="e555" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>File.as_local_path() -&gt; Generator[Union[str, Path], None, None]</code></h2><div class="dmod">funasr.download.file.File · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/download/file.py#L422" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Only for unified API and do nothing.</p>
 </div><details class="src-block"><summary>Source code</summary><pre><code>    def as_local_path(uri: str) -&gt; Generator[Union[str, Path], None, None]:
         """Only for unified API and do nothing."""
         storage = File._get_storage(uri)
