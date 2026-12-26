@@ -26,6 +26,8 @@ ALIASES = {
     'vllm': 'vllm.html',
     'deployment-matrix': 'deployment-matrix.html',
     'agent-integration': 'agent.html',
+    'home-assistant': 'home-assistant.html',
+    'buzz': 'buzz.html',
     'workflows': 'workflows.html',
     'historical-asr-benchmark': 'benchmark.html',
 }
