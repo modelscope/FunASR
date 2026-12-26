@@ -333,7 +333,7 @@ def _merge_overlapping_transcripts(existing, incoming):
 
 
 def detect_and_fix_hallucination(text, max_ngram_length=12, max_occurrences=3):
-    """Detect repeated patterns (hallucination) and truncate to keep one occurrence."""
+    """Collapse a repeating suffix without cutting off speech after a repetition."""
     if not text or len(text) < max_ngram_length * 2:
         return text, False
 
@@ -344,7 +344,9 @@ def detect_and_fix_hallucination(text, max_ngram_length=12, max_occurrences=3):
             continue
         cleaned_chars.append(char)
         source_positions.append(index)
-    cleaned = ''.join(cleaned_chars)
+    # Only a loop at the end can justify discarding the rest of the decode.
+    # Punctuation is already stripped. Ignore trailing spaces for the end check.
+    cleaned = ''.join(cleaned_chars).rstrip()
 
     def truncate_after_first(match):
         def ascii_quote_count(quote, end):
@@ -376,15 +378,14 @@ def detect_and_fix_hallucination(text, max_ngram_length=12, max_occurrences=3):
             source_end += 1
         return text[:source_end].rstrip(), True
 
-    word_pattern = rf'(?<!\S)(?!\d+$)(\w+)(?:\s+\1){{{max_occurrences - 1},}}(?!\S)'
+    word_pattern = rf'(?<!\S)(?!\d+$)(\w+)(?:\s+\1){{{max_occurrences - 1},}}\Z'
     match = regex.search(word_pattern, cleaned, regex.IGNORECASE)
     if match:
         return truncate_after_first(match)
 
     for length in range(1, max_ngram_length):
-        pattern = rf'(?<!\d)(\S{{{length}}})\1{{{max_occurrences - 1},}}(?!\d)'
-        combined = rf'(?=.*\D){pattern}'
-        match = regex.search(combined, cleaned)
+        pattern = rf'(?<!\d)(?!\d+\Z)(\S{{{length}}})\1{{{max_occurrences - 1},}}\Z'
+        match = regex.search(pattern, cleaned)
         if match:
             return truncate_after_first(match)
 
