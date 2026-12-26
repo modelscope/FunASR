@@ -277,3 +277,16 @@ def test_online_examples_and_docs_use_the_readme_language(name):
     assert intro.find("a", href=site)
     badge = intro.find("img", alt="Docs")
     assert badge.find_parent("a")["href"] == site + "docs/"
+
+
+@pytest.mark.parametrize(("name", "heading", "query"), [
+    ("README.md", "Quick Start", ""),
+    ("README_zh.md", "快速开始", "?lang=zh"),
+])
+def test_quickstart_links_to_local_browser_transcription(name, heading, query):
+    quickstart = section(name, heading)
+    url = "https://funaudiollm-sensevoice-web.static.hf.space/" + query
+    link, = quickstart.find_all("a", href=url)
+    text = link.find_parent("p").get_text(" ", strip=True)
+    for detail in ("SenseVoice", "TXT", "SRT", "256 MB"):
+        assert detail in text

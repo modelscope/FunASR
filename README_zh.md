@@ -39,6 +39,8 @@
 
 ## 快速开始
 
+**[在浏览器中用 SenseVoice 转写录音](https://funaudiollm-sensevoice-web.static.hf.space/?lang=zh)**。点击「转写示例」，或选择不超过 5 分钟且不超过 32 MB 的 WAV 或 MP3 文件，即可下载 TXT 文稿或 SRT 字幕。无需安装，音频留在本机。首次使用需下载约 256 MB。
+
 FunASR 对你有帮助？欢迎 [Star 项目](https://github.com/modelscope/FunASR)，让更多开发者找到它。
 
 ### 原生 Transformers
