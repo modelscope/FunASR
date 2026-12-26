@@ -397,6 +397,25 @@ def test_section_based_quickstarts_are_searchable(output):
         assert any(row['url'] == route for row in rows)
 
 
+@pytest.mark.parametrize(('product', 'pages', 'query'), [
+    ('en/', '', ''),
+    ('', 'zh/', '?lang=zh'),
+])
+def test_browser_transcription_from_home_demos_and_get_started(output, product, pages, query):
+    url = 'https://huggingface.co/spaces/FunAudioLLM/SenseVoice-Web' + query
+    home = BeautifulSoup((output / product / 'index.html').read_text(), 'html.parser')
+    models = BeautifulSoup((output / product / 'models.html').read_text(), 'html.parser')
+    hub_path = SITE_ROOT.parents[1] / 'gh-pages-output' / pages / 'index.html'
+    hub = BeautifulSoup(hub_path.read_text(), 'html.parser')
+    assert home.select_one(f'.hero a[href="{url}"]')
+    assert hub.select_one(f'.chapters section:first-child a[href="{url}"]')
+    note = models.select_one(f'#try-online p:has(a[href="{url}"])')
+    assert note is not None
+    assert ('stays on your device' if product else '不会上传') in note.get_text()
+    for detail in ('SenseVoice', 'TXT', 'SRT', '256 MB', '32 MB', '5 minutes' if product else '5 分钟'):
+        assert detail in note.get_text()
+
+
 def test_github_pages_hubs_have_task_navigation_and_search_handoff():
     root = SITE_ROOT.parents[1]
     for relative, destination in (('index.html', '/en/docs/'), ('zh/index.html', '/docs/')):

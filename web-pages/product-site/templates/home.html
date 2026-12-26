@@ -25,8 +25,9 @@
     </div>
     <div class="audio-proof">
       <div>
-        <span class="sample-label">{{ '中文样本' if language == 'zh' else 'Chinese sample' }} · <a href="#transcribe-sample"><u>{{ '在本机转写' if language == 'zh' else 'Transcribe locally' }}</u></a></span>
+        <span class="sample-label">{{ '中文样本' if language == 'zh' else 'Chinese sample' }} · <a href="#transcribe-sample"><u>{{ '用本机 API 转写' if language == 'zh' else 'Transcribe via local API' }}</u></a></span>
         <p>欢迎大家来体验达摩院推出的语音识别模型。</p>
+        <p><a href="https://huggingface.co/spaces/FunAudioLLM/SenseVoice-Web{{ '?lang=zh' if language == 'zh' else '' }}"><u>{{ '在浏览器里转写你的录音' if language == 'zh' else 'Transcribe in your browser' }}</u></a> · TXT / SRT</p>
       </div>
       <audio controls preload="metadata" src="{{ assets['audio/speech-sample.wav'] }}" aria-label="{{ '播放公开中文样本' if language == 'zh' else 'Play public Chinese sample' }}"></audio>
     </div>
