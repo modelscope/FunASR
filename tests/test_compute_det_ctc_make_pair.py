@@ -36,6 +36,20 @@ def test_make_pair_preserves_transcript(make_pair, key, line, expected):
     ]
 
 
+def test_make_pair_keeps_the_complete_waveform_path(make_pair):
+    assert make_pair(
+        ["  a\t  sample set/clip  1.wav  ", "b plain.wav", "bad", "c cat clip.wav |"],
+        ["a turn on the light", "b hello", "bad missing path", "c command"],
+    ) == [
+        dict(key="a", txt="turn on the light", wav="sample set/clip  1.wav", sample_rate=16000),
+        dict(key="b", txt="hello", wav="plain.wav", sample_rate=16000),
+    ]
+
+
+def test_make_pair_ignores_blank_waveform_records(make_pair):
+    assert make_pair(["", "  \t  "], ["a hello"]) == []
+
+
 def test_make_pair_skips_invalid_and_unmatched_transcripts(make_pair):
     assert make_pair(
         ["empty /empty.wav", "missing /missing.wav", "valid /valid.wav"],

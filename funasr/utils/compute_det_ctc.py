@@ -82,8 +82,12 @@ def make_pair(wav_lists, trans_lists):
 
     lists = []
     for line in wav_lists:
-        arr = line.strip().replace('\t', ' ').split()
-        if len(arr) == 2 and arr[0] in trans_table:
+        arr = line.strip().split(maxsplit=1)
+        # Keep spaces in file names without treating command pipelines as paths.
+        if len(arr) != 2 or arr[1].startswith('|') or arr[1].endswith('|'):
+            logging.debug('invalid line in wav file: {}'.format(line.strip()))
+            continue
+        if arr[0] in trans_table:
             lists.append(
                 dict(key=arr[0],
                      txt=trans_table[arr[0]],
