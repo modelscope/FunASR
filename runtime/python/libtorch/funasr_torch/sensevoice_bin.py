@@ -14,6 +14,7 @@ from typing import List, Union, Tuple
 from .utils.utils import (
     CharTokenizer,
     get_logger,
+    load_torchscript,
     read_yaml,
 )
 from .utils.frontend import WavFrontend
@@ -80,7 +81,7 @@ class SenseVoiceSmall:
         )
         config["frontend_conf"]["cmvn_file"] = cmvn_file
         self.frontend = WavFrontend(**config["frontend_conf"])
-        self.ort_infer = torch.jit.load(model_file)
+        self.ort_infer = load_torchscript(model_file, self.device)
         self.batch_size = batch_size
         self.blank_id = 0
         self.lid_dict = {"auto": 0, "zh": 3, "en": 4, "yue": 7, "ja": 11, "ko": 12, "nospeech": 13}

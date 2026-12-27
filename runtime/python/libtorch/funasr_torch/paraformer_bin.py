@@ -8,7 +8,7 @@ import numpy as np
 from pathlib import Path
 from typing import List, Union, Tuple
 
-from .utils.utils import pad_list
+from .utils.utils import load_torchscript, pad_list
 from .utils.frontend import WavFrontend
 from .utils.timestamp_utils import time_stamp_lfr6_onnx
 from .utils.postprocess_utils import sentence_postprocess
@@ -77,7 +77,7 @@ class Paraformer:
         self.frontend = WavFrontend(cmvn_file=cmvn_file, **config["frontend_conf"])
         self.device = torch.device("cpu" if int(device_id) == -1 else f"cuda:{int(device_id)}")
         self.has_timestamps = config.get("model") == "BiCifParaformer"
-        self.ort_infer = torch.jit.load(model_file, map_location=self.device).eval()
+        self.ort_infer = load_torchscript(model_file, self.device)
         self.batch_size = batch_size
         self.device_id = device_id
         self.plot_timestamp_to = plot_timestamp_to
@@ -305,8 +305,9 @@ class ContextualParaformer(Paraformer):
         self.tokenizer = CharTokenizer()
         self.frontend = WavFrontend(cmvn_file=cmvn_file, **config["frontend_conf"])
         
-        self.ort_infer_bb = torch.jit.load(model_bb_file)
-        self.ort_infer_eb = torch.jit.load(model_eb_file)
+        self.device = torch.device("cpu" if int(device_id) == -1 else f"cuda:{int(device_id)}")
+        self.ort_infer_bb = load_torchscript(model_bb_file, self.device)
+        self.ort_infer_eb = load_torchscript(model_eb_file, self.device)
         self.device_id = device_id
 
         self.batch_size = batch_size
@@ -321,10 +322,7 @@ class ContextualParaformer(Paraformer):
     ) -> List:
         # make hotword list
         hotwords, hotwords_length = self.proc_hotword(hotwords)
-        if int(self.device_id) != -1:
-            bias_embed = self.eb_infer(hotwords.cuda())
-        else:
-            bias_embed = self.eb_infer(hotwords)
+        bias_embed = self.eb_infer(hotwords.to(self.device))
         # index from bias_embed
         bias_embed = torch.transpose(bias_embed, 0, 1)
         _ind = np.arange(0, len(hotwords)).tolist()
@@ -333,9 +331,9 @@ class ContextualParaformer(Paraformer):
 
         def infer(feats, lengths):
             batch_bias_embed = torch.unsqueeze(bias_embed, 0).repeat(feats.shape[0], 1, 1)
-            if int(self.device_id) != -1:
-                feats, lengths, batch_bias_embed = feats.cuda(), lengths.cuda(), batch_bias_embed.cuda()
-            return self.bb_infer(feats, lengths, batch_bias_embed)[:2]
+            return self.bb_infer(
+                feats.to(self.device), lengths.to(self.device), batch_bias_embed
+            )[:2]
 
         return self._recognize(waveform_list, infer)
 
