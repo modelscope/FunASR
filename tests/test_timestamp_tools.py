@@ -313,3 +313,28 @@ def test_runtime_timestamps_do_not_start_before_the_audio(
     )
 
     assert timestamp == expected
+
+
+@pytest.mark.parametrize("backend", RUNTIME_TIMESTAMP_UTILS)
+@pytest.mark.parametrize(
+    "alphas, tokens",
+    [
+        ([0.25] * 40, ["a", "b", "c"]),  # 10 peaks, most tokens were removed
+        ([0.2] * 10 + [2.0], ["a", "b", "c"]),  # the last frame has to fire twice
+        ([0.0] * 20, ["a", "b", "c"]),
+        ([float("nan")] + [0.0] * 19, ["a", "b", "c"]),
+        ([float("inf")] + [0.0] * 19, ["a", "b", "c"]),
+    ],
+)
+def test_runtime_timestamps_match_the_sdk_when_peaks_do_not_fit(backend, alphas, tokens):
+    path = Path(__file__).resolve().parents[1] / RUNTIME_TIMESTAMP_UTILS[backend]
+    spec = importlib.util.spec_from_file_location(f"{backend}_timestamp_utils", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    alphas = torch.tensor(alphas)
+    peaks = cif_wo_hidden(alphas.unsqueeze(0), threshold=1.0 - 1e-4)[0]
+
+    _, timestamp = module.time_stamp_lfr6_onnx(peaks, list(tokens), us_alphas=alphas)
+
+    _, expected = ts_prediction_lfr6_standard(alphas, peaks, list(tokens))
+    assert timestamp == expected

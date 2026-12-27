@@ -528,6 +528,45 @@ def test_batched_timestamps_ignore_padding(timestamp_fixture, monkeypatch, backe
     assert model(paths, *hotwords) == alone
 
 
+@pytest.mark.parametrize(
+    "backend, wrapper",
+    [
+        ("onnx", "Paraformer"),
+        ("onnx", "ContextualParaformer"),
+        ("onnx", "SeacoParaformer"),
+        ("torch", "Paraformer"),
+    ],
+)
+def test_timestamps_when_a_special_token_was_removed(
+    timestamp_fixture, monkeypatch, backend, wrapper
+):
+    torch = pytest.importorskip("torch")
+    directory, paths = timestamp_fixture
+    location = "libtorch" if backend == "torch" else "onnxruntime"
+    monkeypatch.syspath_prepend(str(ROOT / "runtime/python" / location))
+    module = importlib.import_module("funasr_" + backend + ".paraformer_bin")
+    model = getattr(module, wrapper)(str(directory), batch_size=2, intra_op_num_threads=1)
+
+    def outputs(feats, feats_len):
+        result = timestamp_outputs(feats, feats_len)
+        result[0][0, 1] = result[0][0, 2]  # the first file decodes to 你 </s> </s>
+        return result
+
+    if backend == "torch":
+        model.ort_infer = lambda *inputs: tuple(map(torch.from_numpy, outputs(*inputs)))
+    else:
+        session = "ort_infer" if wrapper == "Paraformer" else "ort_infer_bb"
+        monkeypatch.setattr(model, session, lambda inputs: outputs(*inputs[:2]))
+    first, second = model(paths, *(() if wrapper == "Paraformer" else ("魔搭",)))
+
+    # The three peaks no longer match one token, so its span comes from the alphas. It ends
+    # with the last of the file's 51 frames of 20 ms.
+    assert first["raw_tokens"] == ["你"]
+    assert first["timestamp"] == [[470, 1020]]
+    assert second["raw_tokens"] == ["你", "好"]
+    assert second["timestamp"] == [[70, 670], [1450, 2925]]
+
+
 @pytest.mark.parametrize("extension", ["flac", "ogg", "mp3"])
 def test_onnx_wrappers_read_non_wav_paths(native_fixture, tmp_path, monkeypatch, extension):
     np = pytest.importorskip("numpy")

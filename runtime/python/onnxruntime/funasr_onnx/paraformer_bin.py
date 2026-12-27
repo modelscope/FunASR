@@ -130,10 +130,16 @@ class Paraformer:
                 for row, pred in zip(rows, preds):
                     asr_res[beg_idx + row] = {"preds": postprocess(pred)}
             else:
-                for row, raw_tokens, peaks, feat_len in zip(rows, preds, outputs[3], feats_len):
+                # Peak-only sessions can omit alphas when no refit is needed.
+                for i, (row, raw_tokens, peaks, feat_len) in enumerate(
+                    zip(rows, preds, outputs[3], feats_len)
+                ):
                     index = beg_idx + row
+                    alphas = outputs[2][i] if outputs[2] is not None else None
                     timestamp, timestamp_raw = time_stamp_lfr6_onnx(
-                        peaks[: feat_len * 3], copy.copy(raw_tokens)
+                        peaks[: feat_len * 3],
+                        copy.copy(raw_tokens),
+                        us_alphas=alphas[: feat_len * 3] if alphas is not None else None,
                     )
                     text_proc, timestamp_proc, _ = sentence_postprocess(raw_tokens, timestamp_raw)
                     if self.plot_timestamp_to:
