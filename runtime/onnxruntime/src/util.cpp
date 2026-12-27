@@ -942,6 +942,20 @@ void TimestampOnnx( std::vector<float>& us_alphas,
         timestamp_list.back()[1] = num_frames * TIME_RATE;
     }
 
+    // The shift can move the first boundaries before the audio. Share the time up
+    // to the first positive end so adjacent fires keep distinct spans.
+    if (timestamp_list[0][0] < 0) {
+        for (size_t count = 1; count <= timestamp_list.size(); count++) {
+            float end = timestamp_list[count - 1][1];
+            if (end > 0) {
+                for (size_t i = 0; i < count; i++) {
+                    timestamp_list[i] = {end * i / count, end * (i + 1) / count};
+                }
+                break;
+            }
+        }
+    }
+
     if (begin_time) {  // add offset time in model with vad
         for (auto& timestamp : timestamp_list) {
             timestamp[0] += begin_time / 1000.0;
