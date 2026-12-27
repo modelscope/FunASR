@@ -403,7 +403,9 @@ class FunASRNano(nn.Module):
                         try:
                             time1 = time.perf_counter()
                             data_src = load_audio_text_image_video(
-                                sub_str, **{**kwargs, "fs": frontend.fs}
+                                sub_str,
+                                # `fs` of generate() is the sample rate of the input array.
+                                **{"audio_fs": kwargs.get("fs", 16000), **kwargs, "fs": frontend.fs},
                             )
                             time2 = time.perf_counter()
                             meta_data["load_data"] = f"{time2 - time1:0.3f}"
