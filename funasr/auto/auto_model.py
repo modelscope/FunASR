@@ -470,6 +470,15 @@ def prepare_data_iterator(
     key_list = []
     filelist = [".scp", ".txt", ".json", ".jsonl", ".text"]
 
+    # Normalize audio paths before deriving recording keys and routing to VAD or ASR.
+    if data_type in (None, "sound"):
+        if isinstance(data_in, os.PathLike):
+            data_in = os.fsdecode(data_in)
+        elif isinstance(data_in, (list, tuple)) and any(
+            isinstance(item, os.PathLike) for item in data_in
+        ):
+            data_in = [os.fsdecode(item) if isinstance(item, os.PathLike) else item for item in data_in]
+
     chars = string.ascii_letters + string.digits
     if isinstance(data_in, str):
         if data_in.startswith("http://") or data_in.startswith("https://"):  # url
