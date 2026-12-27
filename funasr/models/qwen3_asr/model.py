@@ -229,6 +229,7 @@ class Qwen3ASR(nn.Module):
             tokenizer: Not used (Qwen3-ASR has internal tokenizer).
             frontend: Not used (Qwen3-ASR has internal audio processing).
             **kwargs: Runtime parameters:
+                - fs (int): Sample rate of numpy array and torch Tensor inputs (default 16000).
                 - language (str): Language hint (e.g. "Chinese", "English") or None for auto-detect.
                 - return_time_stamps (bool): Return character-level timestamps (requires forced_aligner).
                 - output_timestamp (bool): Same as return_time_stamps (for pipeline compatibility).
@@ -256,13 +257,15 @@ class Qwen3ASR(nn.Module):
         return_time_stamps = kwargs.get("return_time_stamps", False) or kwargs.get("output_timestamp", False)
         context = kwargs.get("context", "")
 
+        # Sample rate of the input arrays. qwen-asr resamples them to 16 kHz.
+        fs = kwargs.get("fs", 16000)
         if isinstance(data_in, (list, tuple)):
             audio_inputs = []
             for item in data_in:
                 if isinstance(item, np.ndarray):
-                    audio_inputs.append((item.astype(np.float32), 16000))
+                    audio_inputs.append((item.astype(np.float32), fs))
                 elif isinstance(item, torch.Tensor):
-                    audio_inputs.append((item.cpu().numpy().astype(np.float32), 16000))
+                    audio_inputs.append((item.cpu().numpy().astype(np.float32), fs))
                 else:
                     audio_inputs.append(item)
         elif isinstance(data_in, str):
@@ -270,14 +273,14 @@ class Qwen3ASR(nn.Module):
         elif isinstance(data_in, torch.Tensor):
             audio_np = data_in.cpu().numpy().astype(np.float32)
             if audio_np.ndim == 1:
-                audio_inputs = [(audio_np, 16000)]
+                audio_inputs = [(audio_np, fs)]
             else:
-                audio_inputs = [(audio_np[i], 16000) for i in range(audio_np.shape[0])]
+                audio_inputs = [(audio_np[i], fs) for i in range(audio_np.shape[0])]
         elif isinstance(data_in, np.ndarray):
             if data_in.ndim == 1:
-                audio_inputs = [(data_in.astype(np.float32), 16000)]
+                audio_inputs = [(data_in.astype(np.float32), fs)]
             else:
-                audio_inputs = [(data_in[i].astype(np.float32), 16000) for i in range(data_in.shape[0])]
+                audio_inputs = [(data_in[i].astype(np.float32), fs) for i in range(data_in.shape[0])]
         else:
             audio_inputs = [data_in]
 

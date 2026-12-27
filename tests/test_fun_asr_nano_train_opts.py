@@ -104,7 +104,31 @@ def test_audio_loading(model_class, monkeypatch, options, fail):
     else:
         output = model_class.data_load_speech(*args, meta_data={}, **options)
         assert output["speech"].shape == (1, 4, 80)
-    loader.assert_called_once_with("sample.wav", **{**options, "fs": 16000})
+    source_fs = options.get("fs", 16000)
+    loader.assert_called_once_with("sample.wav", **{"audio_fs": source_fs, **options, "fs": 16000})
+
+
+@pytest.mark.parametrize(
+    "options, samples", [({}, 800), ({"fs": 8000}, 1600), ({"fs": 48000, "audio_fs": 8000}, 1600)]
+)
+def test_audio_tensor_is_resampled_from_its_sample_rate(
+    model_class, monkeypatch, options, samples
+):
+    module = sys.modules[model_class.__module__]
+    extract = Mock(return_value=(torch.zeros(1, 4, 80), torch.tensor([4])))
+    monkeypatch.setattr(module, "extract_fbank", extract)
+    user = ("<|startofspeech|>!!<|endofspeech|>", torch.zeros(800))
+
+    model_class.data_load_speech(
+        types.SimpleNamespace(use_low_frame_rate=False),
+        {"system": [""], "user": [user], "assistant": [""]},
+        types.SimpleNamespace(encode=lambda text: [1]),
+        types.SimpleNamespace(fs=16000, frame_shift=10, lfr_n=1),
+        meta_data={},
+        **options,
+    )
+
+    assert extract.call_args.args[0].shape == (samples,)
 
 
 @pytest.fixture
