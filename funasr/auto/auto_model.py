@@ -604,8 +604,8 @@ class AutoModel:
         try:
             from funasr.utils.version_checker import check_for_update
 
-            check_for_update(disable=kwargs.get("disable_update", False))
-        except:
+            check_for_update(disable=kwargs.get("disable_update", False), once=True)
+        except Exception:
             pass
 
         log_level = getattr(logging, kwargs.get("log_level", "INFO").upper())

@@ -27,7 +27,7 @@ The wrapper accepts `**kwargs`, not a universally validated parameter schema. A 
 | `vad_model_revision`, `punc_model_revision`, `spk_model_revision` | Each hub’s default | Components resolve independently. These options override `model_revision` in the corresponding component dictionary. Components never inherit the ASR revision. |
 | `spk_mode` | `"punc_segment"` | Use `"punc_segment"` or `"vad_segment"`. The validation also accepts legacy `"default"`, but the sentence-building branches do not implement it; do not select it. |
 | `max_num_spks` | `15` | Construction-time positive integer cap on automatically inferred speakers, for both spectral and UMAP/HDBSCAN clustering. An explicit `preset_spk_num` takes precedence. |
-| `disable_update` | `False` | Disables the FunASR package version check only, not model downloading. |
+| `disable_update` | `False` | Skip the PyPI version check. By default, AutoModel checks at most once per process and skips the check in offline mode. Model downloads are configured separately. |
 | `disable_pbar` | `False` | Suppresses wrapper progress bars. |
 | `trust_remote_code` | `False` in hub loaders | Opt-in to model-supplied requirements and code paths. Review the exact files and dependencies first. |
 
