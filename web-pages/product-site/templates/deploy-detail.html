@@ -189,6 +189,13 @@
   {% if realtime %}
   <p>{{ '先看实时初稿，再核对最终转写。本次 CPU 测试得到' if zh else 'Watch the draft update, then check the final transcript. Our CPU run returned' }} <strong>欢迎大家来体验达摩院推出的语音识别模型</strong>{{ '。' if zh else '.' }}</p>
   <p>{{ '在客户端目录的' if zh else 'In the client working directory, open' }} <code>asr_logs/meeting_0_0/events.jsonl</code>{{ ' 中查看' if zh else ' and look for' }} <code>2pass-offline</code>{{ ' 的非空文本。最后的空消息用于确认发送结束。每次运行都会追加日志。完成后在终端 A 按 Ctrl+C 停止服务。' if zh else ' with nonempty text. The final empty message acknowledges the end of input. Runs append to the log. Press Ctrl+C in terminal A when finished.' }}</p>
+  <p>
+    {% if zh %}
+    C++ 服务已经返回全文，客户端还在等待？<a class="text-link" href="/docs/websocket-protocol.html#实时语音识别">用同一段 WAV 测试 C++ 双遍服务</a>。上面的 <code>--mode 2pass</code> 适用于 Python 服务。
+    {% else %}
+    Still waiting after receiving the transcript from C++? <a class="text-link" href="/en/docs/websocket-protocol.html#real-time-speech-recognition">Test the C++ two-pass server with the same WAV</a>. The <code>--mode 2pass</code> command above targets the Python server.
+    {% endif %}
+  </p>
   {% elif jev %}
   <p>{{ '在 JSON 中查找' if zh else 'In the JSON output, look for' }} <code>answers.instrument_family.choice</code>{{ '，这段录音的结果应为' if zh else '. For this clip the expected label is' }} <strong lang="en">bass</strong>{{ '。这是单条样例检查，不能用来估计准确率。' if zh else '. This checks one clip and does not measure accuracy.' }}</p>
   <p>{{ '在上面的在线乐器示例里改过选项？点击' if zh else 'Edited the instrument options in the online demo? Select' }} <strong>Decide with Tiny</strong>{{ '，再展开' if zh else ', then open' }} <strong>Run this Tiny decision locally</strong>{{ '。在当前目录把复制的 JSON 保存为' if zh else '. In the same directory, save the copied JSON as' }} <code>request.json</code>{{ ' 并运行网页给出的命令。可复用刚下载的音频和权重。结果在' if zh else ' and run the command shown in the demo. It uses the audio and weights you just downloaded. Look for' }} <code>answers.q1.choice</code>{{ '。' if zh else '.' }}</p>

@@ -79,7 +79,20 @@ message为（采用json序列化）
 
 ## 实时语音识别
 
-用仓库中的 Python 客户端向 [C++ 双遍服务](SDK_advanced_guide_online_zh.md#快速上手) 发送文件时，使用 `--mode cpp-2pass --audio_in 文件路径`。客户端仍发送 `mode: "2pass"`。中间的 `2pass-offline` 只修正一句话。发送完音频和 `is_speaking: false` 后，等待同一 `wav_name` 的 `is_final: true`。如果录音结尾是静音，最后一条消息可以是空文本且没有 `mode`。C++ 服务不会再单独发 `is_end`。
+### 用 Python 客户端测试 C++ 双遍服务
+
+先按[源码镜像指南](SDK_advanced_guide_online_zh.md#快速上手)启动服务。另开终端，在同一台机器的 FunASR 仓库根目录运行下面的命令。源码示例使用本机端口 10096。如果使用[一键部署脚本](SDK_tutorial_online_zh.md)的默认配置，改用 `--port 10095 --ssl 1`。
+
+```shell
+python3 -m pip install websockets
+python3 runtime/python/websocket/funasr_wss_client.py \
+  --host 127.0.0.1 --port 10096 --ssl 0 --mode cpp-2pass \
+  --audio_in runtime/funasr_api/asr_example.wav --result_timeout 60
+```
+
+先看 `2pass-online` 的实时文字，再核对 `2pass-offline` 的修正结果中是否包含“语音识别模型”。客户端应正常退出。
+
+客户端仍发送 `mode: "2pass"`。中间的 `2pass-offline` 只修正一句话。发送完音频和 `is_speaking: false` 后，等待同一 `wav_name` 的 `is_final: true`。如果录音结尾是静音，最后一条消息可以是空文本且没有 `mode`。C++ 服务不会再单独发 `is_end`。
 
 连接 [Python 服务](../python/websocket/README.md) 时使用 `--mode 2pass`。该服务另发 `is_end: true`，只有同时收到 `is_final: true` 才表示文件处理成功。
 

@@ -230,6 +230,14 @@ def test_realtime_page_checks_both_ends_of_the_local_connection(built_site):
     for relative in ('deploy/realtime.html', 'en/deploy/realtime.html'):
         soup = read_soup(built_site / relative)
         assert soup.select_one('.detail-actions a[href="/go/github"]')
+        prefix, anchor = ('en/', 'real-time-speech-recognition') if relative.startswith('en/') else ('', '实时语音识别')
+        protocol = f'{prefix}docs/websocket-protocol.html'
+        assert soup.select_one(f'a[href="/{protocol}#{anchor}"]')
+        guide = read_soup(built_site / protocol)
+        command = guide.find(id=anchor).find_next('pre').get_text()
+        assert '--mode cpp-2pass' in command
+        assert '--port 10096 --ssl 0' in command
+        assert '--audio_in runtime/funasr_api/asr_example.wav' in command
         for group in ('install', 'launch', 'health', 'smoke'):
             for index, command in enumerate(commands[group], 1):
                 target = f'#realtime-{group}-{index}'
