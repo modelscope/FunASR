@@ -1,7 +1,29 @@
 import numpy as np
 
 
-def time_stamp_lfr6_onnx(us_cif_peak, char_list, begin_time=0.0, total_offset=-1.5):
+def _refit_fires(us_alphas, num_fires, total_offset):
+    """Scale the alphas to num_fires and fire again, as ts_prediction_lfr6_standard does."""
+    threshold = 1.0 - 1e-4
+    alphas = np.asarray(us_alphas, dtype=np.float64).reshape(-1)
+    num_frames = len(alphas)
+    if alphas.sum() <= 0:
+        return np.linspace(0.0, num_frames, num_fires)
+    fires, integrate = [], 0.0
+    for frame, alpha in enumerate(alphas * num_fires / alphas.sum()):
+        integrate += alpha
+        if integrate >= threshold:
+            fires.append(frame + total_offset)
+            integrate -= threshold
+    # A heavy last frame can still owe fires: spread them over the rest of the segment.
+    missing = num_fires - len(fires)
+    if missing > 0:
+        fires.extend(np.linspace(fires[-1], num_frames, missing + 1)[1:])
+    return np.array(fires[:num_fires])
+
+
+def time_stamp_lfr6_onnx(
+    us_cif_peak, char_list, begin_time=0.0, total_offset=-1.5, us_alphas=None
+):
     if not len(char_list):
         return "", []
     START_END_THRESHOLD = 5
@@ -17,6 +39,9 @@ def time_stamp_lfr6_onnx(us_cif_peak, char_list, begin_time=0.0, total_offset=-1
     # for bicif model trained with large data, cif2 actually fires when a character starts
     # so treat the frames between two peaks as the duration of the former token
     fire_place = np.where(cif_peak > 1.0 - 1e-4)[0] + total_offset  # np format
+    if us_alphas is not None and len(fire_place) != len(char_list) + 1:
+        # decoding removed a special token, or one frame had to fire twice
+        fire_place = _refit_fires(us_alphas, len(char_list) + 1, total_offset)
     num_peak = len(fire_place)
     assert num_peak == len(char_list) + 1  # number of peaks is supposed to be number of tokens + 1
     # begin silence

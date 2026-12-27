@@ -126,7 +126,10 @@ class Paraformer:
                     continue
 
                 peaks = outputs[3][i, : lengths[i] * 3]
-                timestamp, raw_timestamp = time_stamp_lfr6_onnx(peaks, copy.copy(tokens))
+                alphas = outputs[2][i, : lengths[i] * 3]
+                timestamp, raw_timestamp = time_stamp_lfr6_onnx(
+                    peaks, copy.copy(tokens), us_alphas=alphas
+                )
                 text, times, _ = sentence_postprocess(tokens, raw_timestamp)
                 if self.plot_timestamp_to:
                     self.plot_wave_timestamp(waveform_list[index], timestamp, self.plot_timestamp_to)
