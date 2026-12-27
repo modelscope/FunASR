@@ -78,6 +78,11 @@ message为（采用json序列化）
 ```
 
 ## 实时语音识别
+
+用仓库中的 Python 客户端向 [C++ 双遍服务](SDK_advanced_guide_online_zh.md#快速上手) 发送文件时，使用 `--mode cpp-2pass --audio_in 文件路径`。客户端仍发送 `mode: "2pass"`。中间的 `2pass-offline` 只修正一句话。发送完音频和 `is_speaking: false` 后，等待同一 `wav_name` 的 `is_final: true`。如果录音结尾是静音，最后一条消息可以是空文本且没有 `mode`。C++ 服务不会再单独发 `is_end`。
+
+连接 [Python 服务](../python/websocket/README.md) 时使用 `--mode 2pass`。该服务另发 `is_end: true`，只有同时收到 `is_final: true` 才表示文件处理成功。
+
 ### 系统架构图
 
 <div align="left"><img src="images/2pass.jpg" width="600" alt="双遍 WebSocket 转写流程"/></div>

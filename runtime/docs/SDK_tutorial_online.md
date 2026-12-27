@@ -33,15 +33,17 @@ Execute the deployment tool and press the Enter key at the prompt to complete th
 ```shell
 sudo bash funasr-runtime-deploy-online-cpu-zh.sh install --workspace ./funasr-runtime-resources
 ```
-Note: If you need to deploy the timestamp model or hotword model, select the corresponding model in step 2 of the installation and deployment process, where 1 is the paraformer-large model, 2 is the paraformer-large timestamp model, and 3 is the paraformer-large hotword model；The server loads the hotword file from: ./funasr-runtime-resources/hotowrds.txt (one hotword per line, formatted as word weight: 阿里巴巴 20).
+Note: If you need to deploy the timestamp model or hotword model, select the corresponding model in step 2 of the installation and deployment process, where 1 is the paraformer-large model, 2 is the paraformer-large timestamp model, and 3 is the paraformer-large hotword model；The server loads the hotword file from: ./funasr-runtime-resources/hotwords.txt (one hotword per line, formatted as word weight: 阿里巴巴 20).
 
 ### Client Testing and Usage
 
-After running the above installation instructions, the client testing tool directory samples will be downloaded in the default installation directory ./funasr-runtime-resources ([download click](https://isv-data.oss-cn-hangzhou.aliyuncs.com/ics/MaaS/ASR/sample/funasr_samples.tar.gz)).
-We take the Python language client as an example to explain that it supports multiple audio format inputs (such as .wav, .pcm, .mp3, etc.), video inputs (.mp4, etc.), and multiple file list wav.scp inputs. For other client versions, please refer to the [documentation](#Detailed-Description-of-Client-Usage).
+Use the repository WAV with the deployment script’s default port and TLS setting. Run from the current FunASR repository root. Match `--port` and `--ssl` to the settings you chose during installation. For the [source image](SDK_advanced_guide_online.md#quick-start), use `--port 10096 --ssl 0`.
 
 ```shell
-python3 funasr_wss_client.py --host "127.0.0.1" --port 10095 --mode 2pass
+python3 -m pip install websockets
+python3 runtime/python/websocket/funasr_wss_client.py \
+  --host 127.0.0.1 --port 10095 --ssl 1 --mode cpp-2pass \
+  --audio_in runtime/funasr_api/asr_example.wav --result_timeout 60
 ```
 
 ## Detailed Description of Client Usage
@@ -53,14 +55,11 @@ After completing the FunASR runtime-SDK service deployment on the server, you ca
 - [html](#html-client)
 - [java](#java-client)
 
-For more client version support, please refer to the [websocket_protocol](./websocket_protocol_zh.md).
+For more client version support, please refer to the [websocket_protocol](./websocket_protocol.md).
 
 ### python-client
-If you want to run the client directly for testing, you can refer to the following simple instructions, using the Python version as an example:
 
-```shell
-python3 funasr_wss_client.py --host "127.0.0.1" --port 10095 --mode offline --audio_in "../audio/asr_example.pcm"
-```
+For files, use the `cpp-2pass` example above. For microphone input, install PyAudio, omit `--audio_in` and use `--mode 2pass`.
 
 Command parameter instructions:
 ```text
@@ -70,7 +69,7 @@ Command parameter instructions:
 --chunk_size: indicates the latency configuration of the streaming model. [5,10,5] indicates that the current audio is 600ms, with a lookback of 300ms and a lookahead of 300ms.
 --audio_in is the audio file that needs to be transcribed, supporting file paths and file list wav.scp
 --thread_num sets the number of concurrent sending threads, default is 1
---ssl sets whether to enable SSL certificate verification, default is 1 to enable, and 0 to disable
+--ssl 1 uses wss and 0 uses ws. This example client skips certificate verification. Use it only with a trusted local server.
 --hotword: Hotword file path, one line for each hotword(e.g.:阿里巴巴 20)
 --use_itn: whether to use itn, the default value is 1 for enabling and 0 for disabling.
 ```
@@ -183,22 +182,3 @@ If you encounter any problems during use, please join our user group for feedbac
 |                                DingDing Group                                |                             Wechat                             |
 |:----------------------------------------------------------------------------:|:--------------------------------------------------------------:|
 | <div align="left"><img src="../../docs/images/dingding.png" width="250"/> | <img src="../../docs/images/wechat.png" width="232"/></div> |
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

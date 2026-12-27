@@ -110,9 +110,29 @@ python funasr_wss_client.py \
 --result_timeout [seconds to wait for the final server acknowledgement]
 ```
 
-When `--audio_in` is set, the client sends `{"is_speaking": false, "is_end": true}` after the last audio frame. The server flushes pending online and offline inference before replying with `{"is_end": true, "is_final": true}`. If inference fails, the acknowledgement contains `{"is_end": true, "is_final": false, "error": "..."}`. The client waits up to `--result_timeout` seconds for this acknowledgement; the default is 300 seconds.
+For the Python server, when `--audio_in` is set, the client sends `{"is_speaking": false, "is_end": true}` after the last audio frame. The server flushes pending online and offline inference before replying with `{"is_end": true, "is_final": true}`. If inference fails, the acknowledgement contains `{"is_end": true, "is_final": false, "error": "..."}`. The client waits up to `--result_timeout` seconds for this acknowledgement; the default is 300 seconds.
 
 In file mode, check the command's exit status before consuming the results: it exits with status 1 if any file worker fails, including a rejected or missing final acknowledgement. With an SCP list, other workers may already have saved successful results. Inspect the failed worker's error before retrying individual files.
+
+#### C++ two-pass server
+
+Use `--mode cpp-2pass` for files sent to `funasr-wss-server-2pass`. The wire
+mode stays `2pass`. The client keeps reading through sentence corrections
+and exits on the matching final file reply, including an empty tail after
+silence. The C++ server does not send another acknowledgement. For the
+[source image](../../docs/SDK_advanced_guide_online.md#quick-start), run
+from the repository root after the server starts.
+
+```shell
+python3 -m pip install websockets
+python3 runtime/python/websocket/funasr_wss_client.py \
+  --host 127.0.0.1 --port 10096 --ssl 0 --mode cpp-2pass \
+  --audio_in runtime/funasr_api/asr_example.wav --result_timeout 60
+```
+
+Use the `2pass-offline` events for corrected text. The event log also
+includes partial results. For the Python server or microphone input, keep
+`--mode 2pass`.
 
 #### C++ offline file server
 

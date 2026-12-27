@@ -234,3 +234,85 @@ def test_cpp_file_reply_is_opt_in(tmp_path, mode, change, success):
         assert "one reply" in output
     if mode == "cpp-offline" and not success:
         assert not output
+
+
+@pytest.mark.parametrize(
+    "client_mode,final,success",
+    [
+        ("cpp-2pass", {"mode": "2pass-offline", "text": "correction"}, True),
+        ("cpp-2pass", {"mode": "2pass-online", "text": "last chunk"}, True),
+        ("cpp-2pass", {}, True),  # trailing silence, no mode in handle_result
+        ("cpp-2pass", {"wav_name": "other", "text": "wrong"}, False),
+        ("cpp-2pass", {"mode": "offline", "text": "wrong"}, False),
+        ("cpp-2pass", {"error": "decode failed"}, False),
+        ("cpp-2pass", {"text": "ERROR. Real-time transcription service ONLY SUPPORT PCM stream."}, False),
+        ("cpp-2pass", {"text": "untyped text"}, False),
+        ("cpp-2pass", {"text": None}, False),
+        ("cpp-2pass", {"is_final": "true"}, False),
+        ("cpp-2pass", {"is_final": False, "mode": "2pass-offline"}, False),
+        ("cpp-2pass", {"is_end": True}, False),
+        ("2pass", {"mode": "2pass-offline", "text": "segment"}, False),
+    ],
+)
+def test_native_two_pass_file_completion(tmp_path, client_mode, final, success):
+    pcm = tmp_path / "clip.pcm"
+    pcm.write_bytes(bytes(640))
+    received = []
+
+    async def peer(ws):
+        init = json.loads(await ws.recv())
+        received.append(init["mode"])
+        data = await ws.recv()
+        received.append(data)
+        meta = {"wav_name": init["wav_name"], "is_final": False}
+        # An offline correction can arrive before the file is over.
+        for mode, text in [("2pass-online", "partial"), ("2pass-offline", "sentence")]:
+            await ws.send(json.dumps({**meta, "mode": mode, "text": text}))
+        end = json.loads(await ws.recv())
+        received.append(end["is_speaking"])
+        await ws.send(json.dumps({**meta, "is_final": True, "text": "", **final}))
+        await ws.wait_closed()
+
+    async def run():
+        async with websockets.serve(peer, "127.0.0.1", 0, subprotocols=["binary"]) as server:
+            proc = await asyncio.create_subprocess_exec(
+                sys.executable, str(CLIENT), "--host", "127.0.0.1",
+                "--port", str(server.sockets[0].getsockname()[1]), "--ssl", "0",
+                "--audio_in", str(pcm), "--mode", client_mode, "--result_timeout", "1",
+                "--log_dir", str(tmp_path / "logs"), "--output_dir", str(tmp_path / "out"),
+                stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
+            )
+            try:
+                _, stderr = await asyncio.wait_for(proc.communicate(), timeout=20)
+            finally:
+                if proc.returncode is None:
+                    proc.kill()
+                    await proc.wait()
+            return proc.returncode, stderr.decode()
+
+    code, stderr = asyncio.run(run())
+    assert received == ["2pass", pcm.read_bytes(), False], stderr
+    assert (code == 0) == success, stderr
+    if success:
+        events = tmp_path / "logs/meeting_0_0/events.jsonl"
+        messages = [json.loads(s) for s in events.read_text(encoding="utf-8").splitlines()]
+        assert [m["is_final"] for m in messages] == [False, False, True]
+        assert [m["text"] for m in messages] == ["partial", "sentence", final.get("text", "")]
+
+
+def test_two_pass_terminal_requires_a_matching_finished_input():
+    # Check an early final reply directly, without relying on socket scheduling.
+    import runpy
+    from unittest.mock import patch
+
+    with patch.object(sys, "argv", [str(CLIENT)]):
+        request = runpy.run_path(str(CLIENT))["CppFileRequest"]("cpp-2pass")
+    request.wav_name = "clip"
+    message = {"mode": "2pass-offline", "text": "sentence", "wav_name": "clip"}
+    assert not request.completes({**message, "is_final": False})
+    with pytest.raises(RuntimeError):
+        request.completes({**message, "is_final": True})
+    request.input_ended = True
+    with pytest.raises(RuntimeError):
+        request.completes({**message, "wav_name": "different", "is_final": True})
+    assert request.completes({**message, "is_final": True})
