@@ -19,6 +19,8 @@ from typing import Iterable, Optional
 import numpy as np
 import soundfile as sf
 
+from funasr.utils.postprocess_utils import _is_unspaced_char
+
 try:
     from fastapi import FastAPI, UploadFile, File, Form, HTTPException
     from fastapi.middleware.cors import CORSMiddleware
@@ -99,16 +101,6 @@ def _split_text_for_openai_segments(text: str, max_chars: int = 80):
         return [text[i : i + max_chars] for i in range(0, len(text), max_chars)]
 
     return parts
-
-
-def _is_unspaced_char(char):
-    """Recognize scripts that normally omit spaces, including halfwidth kana."""
-    if "\uff61" <= char <= "\uff9f" or "\u0e00" <= char <= "\u0e7f":  # Japanese, Thai
-        return True
-    return (
-        unicodedata.east_asian_width(char) in "WF"
-        and not unicodedata.name(char, "").startswith("HANGUL")
-    )
 
 
 def join_segment_texts(texts):
