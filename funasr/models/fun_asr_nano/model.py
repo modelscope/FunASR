@@ -503,6 +503,7 @@ class FunASRNano(nn.Module):
                 break
             if len(input_ids) > kwargs.get("max_token_length", 1500):
                 break
+            audio = None
             if isinstance(user_prompt, (list, tuple)):
                 user_prompt, audio = user_prompt
             if i == 0:
@@ -545,7 +546,7 @@ class FunASRNano(nn.Module):
                     )
                     if sub_str.startswith("!"):
                         sub_str = sub_str[1:]
-                        if sub_str.startswith("!"):  # !!: audio sample point
+                        if sub_str == "!" and audio is not None:  # !!: in-memory audio
                             sub_str = audio
                         try:
                             time1 = time.perf_counter()

@@ -237,3 +237,22 @@ def test_inference_reads_waveforms(model_class, monkeypatch, audio):
     speech = extract.call_args.args[0]
     assert speech.shape == (800,)
     assert torch.all(speech == 0.5)
+
+
+@pytest.mark.parametrize("name", ["!sample.wav", "!"])
+def test_leading_bang_is_a_filename_without_attached_audio(model_class, monkeypatch, name):
+    module = sys.modules[model_class.__module__]
+    loader = Mock(return_value=torch.zeros(160))
+    monkeypatch.setattr(module, "load_audio_text_image_video", loader)
+    monkeypatch.setattr(
+        module, "extract_fbank", Mock(return_value=(torch.zeros(1, 4, 80), torch.tensor([4])))
+    )
+    messages = model_class.generate_chatml(None, "", name)
+    model_class.data_load_speech(
+        types.SimpleNamespace(use_low_frame_rate=False),
+        model_class.data_template(None, messages),
+        types.SimpleNamespace(encode=lambda text: [1]),
+        types.SimpleNamespace(fs=16000, frame_shift=10, lfr_n=1),
+        meta_data={},
+    )
+    assert loader.call_args.args[0] == name

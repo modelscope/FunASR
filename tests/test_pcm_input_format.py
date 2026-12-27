@@ -147,6 +147,21 @@ def test_batch_path_keys_keep_existing_basename_behavior(tmp_path):
     assert values is data
 
 
+@pytest.mark.parametrize("data_type", [None, "sound"])
+def test_audio_pathlike_uses_filename_and_preserves_mixed_inputs(tmp_path, data_type):
+    path = tmp_path / "录音.wav"
+    path.touch()
+    assert prepare_data_iterator(path, data_type=data_type) == (["录音"], [str(path)])
+
+    samples = np.zeros(160, dtype=np.float32)
+    data = [path, samples]
+    keys, values = prepare_data_iterator(data, data_type=data_type)
+    assert keys[0] == "录音" and keys[1].startswith("rand_key_")
+    assert values[0] == str(path) and values[1] is samples
+    assert data[0] is path
+    assert prepare_data_iterator(path, data_type="text")[1][0] is path
+
+
 def test_scp_filelist_skips_blank_lines(tmp_path):
     list_path = tmp_path / "wav.scp"
     list_path.write_text("utt1 /a.wav\n\n \t \nutt2 /b.wav\n", encoding="utf-8")
