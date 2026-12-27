@@ -11,8 +11,6 @@ import time
 import unicodedata
 from contextlib import redirect_stdout
 
-from funasr.utils.postprocess_utils import _is_unspaced_char
-
 MODEL_CONFIGS = {
     "sensevoice": {"model": "iic/SenseVoiceSmall", "vad_model": "fsmn-vad", "vad_kwargs": {"max_single_segment_time": 30000}},
     "paraformer": {"model": "paraformer-zh", "vad_model": "fsmn-vad", "punc_model": "ct-punc"},
@@ -78,6 +76,8 @@ def _join_subtitle_text(left, right):
     right = str(right).lstrip()
     if not (left and right and right[0].isalnum()):
         return left + right
+    from funasr.utils.postprocess_utils import _is_unspaced_char
+
     unspaced = _is_unspaced_char(right[0])
     joins_words = (
         unicodedata.category(left[-1])[0] in "LMN"

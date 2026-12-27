@@ -1,5 +1,6 @@
 import io
 import json
+import subprocess
 import sys
 import types
 from contextlib import redirect_stdout
@@ -8,6 +9,14 @@ from unittest.mock import patch
 import pytest
 
 from funasr import cli
+
+
+def test_cli_help_from_source_without_installed_packages():
+    result = subprocess.run(
+        [sys.executable, "-I", "-S", cli.__file__, "--help"],
+        check=True, capture_output=True, text=True,
+    )
+    assert "--subtitle-segment-mode" in result.stdout
 
 
 class DummyAutoModel:
