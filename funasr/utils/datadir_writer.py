@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 from typing import Union
 import warnings
@@ -22,11 +23,24 @@ class DatadirWriter:
             Args:
                 p: TODO.
             """
-        self.path = Path(p)
+        self.path = Path(p).absolute()
+        self._written_files = set()
         self.chilidren = {}
         self.fd = None
         self.has_children = False
         self.keys = set()
+
+    def for_directory(self, directory):
+        """Reuse the current writer or close it and carry over the file history."""
+        try:
+            if self.path.samefile(directory):
+                return self
+        except FileNotFoundError:
+            pass
+        writer = DatadirWriter(directory)
+        writer._written_files = self._written_files
+        self.close()
+        return writer
 
     def __enter__(self):
         """Internal: enter  ."""
@@ -42,7 +56,8 @@ class DatadirWriter:
             raise RuntimeError("This writer points out a file")
 
         if key not in self.chilidren:
-            w = DatadirWriter((self.path / key))
+            w = DatadirWriter(self.path / key)
+            w._written_files = self._written_files
             self.chilidren[key] = w
             self.has_children = True
 
@@ -63,7 +78,12 @@ class DatadirWriter:
 
         if self.fd is None:
             self.path.parent.mkdir(parents=True, exist_ok=True)
-            self.fd = self.path.open("w", encoding="utf-8")
+            self.fd = self.path.open("a", encoding="utf-8")
+            stat = os.fstat(self.fd.fileno())
+            identity = (stat.st_dev, stat.st_ino)
+            if identity not in self._written_files:
+                self.fd.truncate(0)
+                self._written_files.add(identity)
 
         self.keys.add(key)
         self.fd.write(f"{key} {value}\n")
