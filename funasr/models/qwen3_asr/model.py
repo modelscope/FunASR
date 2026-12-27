@@ -308,7 +308,8 @@ class Qwen3ASR(nn.Module):
                 result_dict["language"] = r.language
             if return_time_stamps and r.time_stamps is not None:
                 result_dict["timestamp"] = [
-                    [int(ts.start_time), int(ts.end_time)]
+                    # qwen-asr reports seconds; FunASR timestamps are milliseconds.
+                    [round(ts.start_time * 1000), round(ts.end_time * 1000)]
                     for ts in r.time_stamps.items
                 ]
             output.append(result_dict)
