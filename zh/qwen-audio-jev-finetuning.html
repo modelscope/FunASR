@@ -147,8 +147,8 @@
 <p>本地运行请从<strong>当前 Jev 仓库</strong>开始，按<a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/finetune/ms_swift/README.md#install">安装说明</a>准备环境和 <code>./jev-tiny</code>。在 Jev 根目录执行下面的 CPU 命令，输出目录须为新目录。</p>
 <pre id="code-0"><code class="language-bash">python finetune/ms_swift/train_cpu.py --model ./jev-tiny --output ./jev-sft
 </code></pre>
-<p>有<a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/finetune/ms_swift/README.md#run-on-one-gpu">原生支持 BF16 的显卡</a>时，安装支持 CUDA 的 PyTorch，改用下面的命令。参数保持 float32，计算使用 BF16 混合精度。把 <code>0</code> 换成实际卡号，第二个检查点位于 <code>jev-gpu/checkpoint-2</code>。</p>
-<pre id="code-1"><code class="language-bash">CUDA_VISIBLE_DEVICES=0 python finetune/ms_swift/train_cpu.py --device cuda --model ./jev-tiny --output ./jev-gpu
+<p>有<a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/finetune/ms_swift/README.md#run-on-one-gpu">原生支持 BF16 的显卡</a>时，安装支持 CUDA 的 PyTorch，改用下面的命令。参数保持 float32，计算使用 BF16 混合精度。请保留调度器或容器分配的 GPU。如果自己管理多卡主机，请先<a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/docs/environment.md#select-one-gpu">选择一张可用的卡</a>。第二个检查点位于 <code>jev-gpu/checkpoint-2</code>。</p>
+<pre id="code-1"><code class="language-bash">python finetune/ms_swift/train_cpu.py --device cuda --model ./jev-tiny --output ./jev-gpu
 </code></pre>
 <p>完整录音示例通过 ms-swift v4 的 <code>qwen_audio_jev</code> 插件和 <code>scoring</code> 同时训练 Choice、Noul、Score，冻结其余参数。内置的 <code>jev</code> 对应另一款模型。下方 FunASR 流程支持每 160 毫秒一次的流式监督，其固定的旧版 Jev 未包含此启动脚本。</p>
 <p>默认保存两份各约 3.8 GB 的完整检查点，可用于续训。只需推理时<a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/finetune/ms_swift/README.md#save-small-inference-heads">加上 <code>--portable</code></a>。示例的三个头及描述文件合计约 151 KiB，推理仍需原来的 Tiny 底座（约 1.9 GB）。</p>
