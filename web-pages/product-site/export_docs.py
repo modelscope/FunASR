@@ -114,6 +114,7 @@ def export_localized_documentation(built: Path, output: Path, legacy: dict) -> N
         soup = BeautifulSoup(template.render(
             **content, entry=entry, language=language,
             canonical='https://modelscope.github.io/FunASR/' + route,
+            favicon=shell.select_one('link[rel=icon]')['href'],
             styles=styles, scripts=scripts, copy_icon=shell.body.get('data-copy-icon', ''),
             peer_href=posixpath.relpath(peer_route, prefix) if peer else None,
             peer_label='한국어' if language == 'ja' else '日本語',

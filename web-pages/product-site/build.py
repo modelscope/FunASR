@@ -101,9 +101,11 @@ def _copy_hashed_assets(stage: Path) -> tuple[dict[str, str], dict[str, str]]:
     }
     for source, key in GUIDE_DOWNLOADS.items():
         sources[Path(key)] = SITE_ROOT.parents[1] / source
+    # The root favicon is a PNG. Keep its fallback URL and publish a cacheable PNG alias.
+    sources[Path('favicon.png')] = SITE_ROOT / 'legacy/favicon.ico'
     for relative, source in sorted(sources.items()):
         digest = sha256(source)
-        destination_name = f'{source.stem}.{digest[:12]}{source.suffix}'
+        destination_name = f'{relative.stem}.{digest[:12]}{relative.suffix}'
         destination_relative = relative.with_name(destination_name)
         destination = stage / 'assets' / destination_relative
         destination.parent.mkdir(parents=True, exist_ok=True)
@@ -417,7 +419,15 @@ def build(output_dir: Path) -> dict[str, Any]:
         for path in sorted(stage.rglob('*.html')):
             soup = BeautifulSoup(path.read_text(encoding='utf-8'), 'html.parser')
             old_nav = soup.select_one('nav[data-product-navigation]')
+            if old_nav is None and soup.select_one('body[data-route]'):
+                continue  # Already rendered by base.html.
+
+            # Standalone recording tools also need the same icon, but keep their own UI.
+            for icon in soup.select('link[rel~="icon" i]'):
+                icon.decompose()
+            soup.head.append(soup.new_tag('link', rel='icon', type='image/png', href=assets['favicon.png']))
             if old_nav is None:
+                path.write_text(str(soup), encoding='utf-8')
                 continue
             relative = path.relative_to(stage)
             language = 'en' if relative.parts[0] == 'en' else 'zh'

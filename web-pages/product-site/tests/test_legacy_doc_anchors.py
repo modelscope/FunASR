@@ -102,6 +102,8 @@ def test_localized_pages_have_owned_sources_and_real_legacy_anchors(localized_ex
     assert page.select_one('.docs-toc a[href^="#"]')
     assets = [(node, attr) for selector, attr in [('link[rel=stylesheet]', 'href'), ('script[src]', 'src')]
               for node in page.select(selector)]
+    icon, = page.head.select('link[rel~="icon"]')
+    assert (path.parent / icon['href']).read_bytes() == (built / 'favicon.ico').read_bytes()
     assert assets and page.body.get('data-copy-icon')
     for node, attr in assets + [(page.body, 'data-copy-icon')]:
         assert not urlsplit(node[attr]).scheme and not node[attr].startswith('/')

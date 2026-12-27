@@ -98,7 +98,7 @@ def _sitemap_routes(root: Path) -> tuple[set[str], list[str]]:
     return set(locations), [f'sitemap.xml: duplicate route {route}' for route in duplicates]
 
 
-def _validate_page(root: Path, path: Path) -> list[str]:
+def _validate_page(root: Path, path: Path, favicon: str) -> list[str]:
     errors: list[str] = []
     route = page_route(root, path)
     label = f'/{path.relative_to(root).as_posix()}'
@@ -106,6 +106,10 @@ def _validate_page(root: Path, path: Path) -> list[str]:
         soup = BeautifulSoup(path.read_text(encoding='utf-8'), 'html.parser')
     except UnicodeDecodeError:
         return [f'{label}: not UTF-8']
+
+    icons = soup.select('head link[rel~="icon" i]')
+    if len(icons) != 1 or icons[0].get('href') != favicon or icons[0].get('type') != 'image/png':
+        errors.append(f'{label}: expected one site favicon pointing to {favicon}')
 
     ids = [str(node['id']) for node in soup.select('[id]')]
     for item, count in sorted(Counter(ids).items()):
@@ -173,8 +177,16 @@ def validate_output(output_dir: Path) -> list[str]:
     except json.JSONDecodeError:
         return ['deployment-manifest.json: invalid JSON']
 
+    fallback = root / 'favicon.ico'
+    if not fallback.is_file():
+        return ['favicon.ico: missing']
+    digest = sha256(fallback)
+    favicon = f'/assets/favicon.{digest[:12]}.png'
+    if manifest.get('assets', {}).get(favicon) != digest:
+        errors.append('deployment-manifest.json: favicon must match the root fallback')
+
     for page in _html_pages(root):
-        errors.extend(_validate_page(root, page))
+        errors.extend(_validate_page(root, page, favicon))
 
     manifest_routes = {str(page['route']) for page in manifest.get('pages', [])}
     for route in sorted(manifest_routes):
