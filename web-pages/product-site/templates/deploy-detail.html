@@ -99,6 +99,7 @@
     <p>{{ '以下命令来自当前验证清单；上线前固定依赖、模型和硬件。' if language == 'zh' else 'These commands come from the current verification registry. Pin dependencies, model, and hardware before rollout.' }}</p>
   </div>
   {% if entry.id == 'llama-cpp' %}
+  <p><a href="https://github.com/modelscope/FunASR/tree/main/runtime/llama.cpp/windows">{{ 'Windows x64 离线字幕工具' if zh else 'Windows x64 offline subtitles' }}</a> · {{ '查看构建和使用说明。打开样例或拖入音频，在本机导出 SRT。' if zh else 'Build and run the desktop app, try the sample or drop in a recording, then save an SRT file locally.' }}</p>
   <p>{{ '以下为 Linux x64 的 SenseVoice F16 示例。在空目录中准备好 Bash、curl、tar 和 sha256sum，按顺序执行。模型下载约 472 MB。' if zh else 'This SenseVoice F16 example targets Linux x64. Start in an empty directory with Bash, curl, tar and sha256sum. Run the commands in order. The models total about 472 MB.' }}</p>
   <p>{{ '已解压运行包？选一个模型直接转写并导出 SRT 字幕。' if zh else 'Already extracted a package? Choose a model to transcribe a sample and save SRT subtitles.' }}</p>
   <div class="detail-actions">
