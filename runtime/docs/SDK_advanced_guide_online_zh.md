@@ -28,59 +28,68 @@ FunASR实时语音听写软件包，集成了实时版本的语音端点检测�
 ## 快速上手
 
 ### docker安装
-如果您已安装docker，忽略本步骤！!
-通过下述命令在服务器上安装docker：
-```shell
-curl -O https://isv-data.oss-cn-hangzhou.aliyuncs.com/ics/MaaS/ASR/shell/install_docker.sh
-sudo bash install_docker.sh
-```
-docker安装失败请参考 [Docker Installation](https://github.com/modelscope/FunASR/blob/main/docs/installation/docker_zh.md)
 
-### 镜像启动
-通过下述命令拉取并启动FunASR软件包的docker镜像：
-
-```shell
-sudo docker pull \
-  registry.cn-hangzhou.aliyuncs.com/funasr_repo/funasr:funasr-runtime-sdk-online-cpu-0.1.13
-mkdir -p ./funasr-runtime-resources/models
-sudo docker run -p 10096:10095 -it --privileged=true \
-  -v $PWD/funasr-runtime-resources/models:/workspace/models \
-  registry.cn-hangzhou.aliyuncs.com/funasr_repo/funasr:funasr-runtime-sdk-online-cpu-0.1.13
-```
+**先用一段 WAV 跑通双遍识别。** 下面的 Linux CPU 示例需要 [Docker](https://docs.docker.com/engine/install/)、Git、Bash、curl、sha256sum 和 Python 3，不需要 GPU、麦克风或 PyAudio。只想用 Python 启动服务时，可直接看[实时识别教程](https://www.funasr.com/deploy/realtime.html)。
 
 ### 从源码构建 online CPU 镜像
 
-长时间运行双遍识别或复用同一个 VAD 实例时，请从当前源码构建。
-16 kHz 音频约在 37 小时 17 分钟后超过 2³¹ 个采样点。当前源码用 64 位记录绝对采样位置，
-并在一段录音结束时重置 VAD 采样计数。仅升级 Python 包不会替换容器中的 C++ 服务。
-
-以下命令会直接启动服务。使用源码镜像时，跳过下方针对预构建镜像的手动启动步骤。
+**终端一。** 构建会下载基础镜像。准备脚本另下载约 790 MB 的量化模型，逐个校验 SHA-256。目录中已有文件会先校验，校验失败时停止。示例使用离线和流式 Paraformer、VAD、标点模型，显式留空 LM 和 ITN 路径可跳过这两个可选模型。容器启动后等待日志出现 `asr model init finished`。
 
 ```shell
 git clone https://github.com/modelscope/FunASR.git
 cd FunASR
 docker build --label "org.opencontainers.image.revision=$(git rev-parse HEAD)" \
-  -f runtime/dockerfile/Dockerfile.online.cpu \
-  -t funasr-online-cpu:local .
-docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' funasr-online-cpu:local
-mkdir -p ./funasr-runtime-resources/models
-docker run --rm -p 10096:10095 \
-  -v "$PWD/funasr-runtime-resources/models:/workspace/models" \
+  -f runtime/dockerfile/Dockerfile.online.cpu -t funasr-online-cpu:local .
+bash runtime/dockerfile/prepare-online-cpu.sh ../funasr-2pass-models
+docker run --rm -p 127.0.0.1:10096:10095 \
+  -v "$PWD/../funasr-2pass-models:/workspace/models:ro" \
+  -e FUNASR_HOTWORD_FILE=/workspace/hotwords.txt \
+  -e FUNASR_MODEL_DIR=/workspace/models/offline \
+  -e FUNASR_ONLINE_MODEL_DIR=/workspace/models/online \
+  -e FUNASR_VAD_DIR=/workspace/models/vad \
+  -e FUNASR_PUNC_DIR=/workspace/models/punc \
+  -e FUNASR_LM_DIR= -e FUNASR_ITN_DIR= \
   funasr-online-cpu:local
 ```
 
-该 Dockerfile 将公开的 0.1.13 多架构镜像按 manifest digest 固定为编译与运行
-工具链，然后复制当前 checkout 并重新编译 `funasr-wss-server-2pass`。构建出的
-容器会直接在 10095 端口启动服务，不依赖预构建镜像中的交互式 daemon 包装。
-可通过 `FUNASR_MODEL_DIR`、`FUNASR_ONLINE_MODEL_DIR`、
-`FUNASR_VAD_DIR`、`FUNASR_PUNC_DIR`、`FUNASR_DECODER_THREAD_NUM`
-和 `FUNASR_PORT` 环境变量覆盖模型、线程数及容器端口。
+### 客户端测试与使用
+
+**终端二。** 在同一台机器的 FunASR 仓库根目录执行。容器内端口为 10095，宿主机只在回环地址发布 10096。
+
+```shell
+python3 -m pip install websockets
+python3 runtime/python/websocket/funasr_wss_client.py \
+  --host 127.0.0.1 --port 10096 --ssl 0 --mode cpp-2pass \
+  --audio_in runtime/funasr_api/asr_example.wav --result_timeout 60
+```
+
+先看 `2pass-online` 实时片段，再看 `2pass-offline` 修正结果。示例应能识别出“语音识别模型”。检查退出码和 `asr_logs/meeting_0_0/events.jsonl` 中本次运行的最后一条消息。日志会追加写入，重跑时可用 `--log_dir` 指定新目录。结束后在终端一按 Ctrl+C。
+
+`cpp-2pass` 是当前仓库客户端的文件输入选项，线上协议仍发送 `2pass`。旧客户端收到文字后可能还会等待结束确认。麦克风输入使用 `--mode 2pass` 并安装 PyAudio。连接 [Python 服务端](../python/websocket/README.md) 时也用 `--mode 2pass`。详见[结束消息约定](websocket_protocol_zh.md#实时语音识别)。
+
+源码镜像基于固定摘要的 0.1.13 工具链，重新编译 `funasr-wss-server-2pass` 并自动启动。16 kHz 音频约在 37 小时 17 分钟后超过 2³¹ 个采样点。当前代码使用 64 位采样位置，并在录音结束时重置计数。仅升级 Python 包不会更新容器中的服务。可用 `FUNASR_DECODER_THREAD_NUM` 设置解码线程数，用 `FUNASR_PORT` 修改容器内端口并相应调整映射。
+
+## 可选的预构建镜像
+
+已有源码容器时请跳过以下步骤。使用预构建镜像时，先停止占用端口的容器，在宿主机保留当前仓库客户端。该镜像中的二进制程序可能早于上述修复。
+
+### 镜像启动
+通过下述命令拉取并启动FunASR软件包的docker镜像：
+
+```shell
+docker pull \
+  registry.cn-hangzhou.aliyuncs.com/funasr_repo/funasr:funasr-runtime-sdk-online-cpu-0.1.13
+mkdir -p ./funasr-runtime-resources/models
+docker run -p 127.0.0.1:10096:10095 -it \
+  -v "$PWD/funasr-runtime-resources/models:/workspace/models" \
+  registry.cn-hangzhou.aliyuncs.com/funasr_repo/funasr:funasr-runtime-sdk-online-cpu-0.1.13
+```
 
 ### 服务端启动
 
-docker启动之后，启动 funasr-wss-server-2pass服务程序：
+仅在预构建容器的交互终端中启动服务。以下命令使用明文 WebSocket，和上面的本机客户端参数一致。
 ```shell
-cd FunASR/runtime
+cd /workspace/FunASR/runtime
 nohup bash run_server_2pass.sh \
   --download-model-dir /workspace/models \
   --vad-dir damo/speech_fsmn_vad_zh-cn-16k-common-onnx \
@@ -88,10 +97,10 @@ nohup bash run_server_2pass.sh \
   --online-model-dir damo/speech_paraformer-large_asr_nat-zh-cn-16k-common-vocab8404-online-onnx  \
   --punc-dir damo/punc_ct-transformer_zh-cn-common-vad_realtime-vocab272727-onnx \
   --lm-dir damo/speech_ngram_lm_zh-cn-ai-wesp-fst \
+  --certfile 0 \
   --itn-dir thuduj12/fst_itn_zh \
   --hotword /workspace/models/hotwords.txt > log.txt 2>&1 &
 
-# 如果您想关闭ssl，增加参数：--certfile 0
 # 如果您想使用SenseVoiceSmall模型、时间戳、nn热词模型进行部署，请设置--model-dir为对应模型：
 #   iic/SenseVoiceSmall-onnx
 #   damo/speech_paraformer-large-vad-punc_asr_nat-zh-cn-16k-common-vocab8404-onnx（时间戳）
@@ -101,29 +110,17 @@ nohup bash run_server_2pass.sh \
 # SenseVoiceSmall-onnx识别结果中“<|zh|><|NEUTRAL|><|Speech|> ”分别为对应的语种、情感、事件信息
 ```
 服务端详细参数介绍可参考[服务端用法详解](#服务端用法详解)
-### 客户端测试与使用
-
-下载客户端测试工具目录samples
-```shell
-wget https://isv-data.oss-cn-hangzhou.aliyuncs.com/ics/MaaS/ASR/sample/funasr_samples.tar.gz
-```
-我们以Python语言客户端为例，进行说明，支持音频格式（.wav, .pcm），以及多文件列表wav.scp输入，其他版本客户端请参考文档（[点击此处](#客户端用法详解)）。
-```shell
-python3 funasr_wss_client.py --host "127.0.0.1" --port 10096 --mode 2pass
-```
-
-------------------
 
 ## 客户端用法详解
 
-在服务器上完成FunASR服务部署以后，可以通过如下的步骤来测试和使用离线文件转写服务。
+在服务器上完成FunASR服务部署以后，可以通过如下的步骤来测试和使用实时双遍转写服务。
 目前分别支持以下几种编程语言客户端
 
 - [Python](./SDK_tutorial_online_zh.md#python-client)
 - [CPP](./SDK_tutorial_online_zh.md#cpp-client)
 - [html网页版本](./SDK_tutorial_online_zh.md#html-client)
 - [Java](./SDK_tutorial_online_zh.md#java-client)
-- [c\#](./SDK_tutorial_online_zh.md#c\#)
+- [c\#](../csharp/ws-client/FunASRWSClient_Online/)
 
 详细用法可以点击进入查看。更多版本客户端支持请参考[websocket/grpc协议](./websocket_protocol_zh.md)
 
@@ -139,9 +136,8 @@ nohup bash run_server_2pass.sh \
   --punc-dir damo/punc_ct-transformer_zh-cn-common-vad_realtime-vocab272727-onnx \
   --lm-dir damo/speech_ngram_lm_zh-cn-ai-wesp-fst \
   --itn-dir thuduj12/fst_itn_zh \
-  --certfile  ../../../ssl_key/server.crt \
-  --keyfile ../../../ssl_key/server.key \
-  --hotword ../../hotwords.txt > log.txt 2>&1 &
+  --certfile 0 \
+  --hotword /workspace/models/hotwords.txt > log.txt 2>&1 &
  ```
 **run_server_2pass.sh命令参数介绍**
 ```text

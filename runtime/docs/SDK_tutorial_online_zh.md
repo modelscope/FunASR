@@ -34,15 +34,17 @@ curl -O https://raw.githubusercontent.com/modelscope/FunASR/main/runtime/deploy_
 ```shell
 sudo bash funasr-runtime-deploy-online-cpu-zh.sh install --workspace ./funasr-runtime-resources
 ```
-**注：如果需要部署时间戳模型或者热词模型，在安装部署步骤2时选择对应模型，其中1为paraformer-large模型，2为paraformer-large 时间戳模型，3为paraformer-large nn热词模型；服务端加载热词文件地址为：./funasr-runtime-resources/hotowrds.txt(每行一个热词，格式为 热词 权重：阿里巴巴 20)**
+**注：如果需要部署时间戳模型或者热词模型，在安装部署步骤2时选择对应模型，其中1为paraformer-large模型，2为paraformer-large 时间戳模型，3为paraformer-large nn热词模型；服务端加载热词文件地址为：./funasr-runtime-resources/hotwords.txt(每行一个热词，格式为 热词 权重：阿里巴巴 20)**
 
 ### 客户端测试与使用
 
-运行上面安装指令后，会在./funasr-runtime-resources（默认安装目录）中下载客户端测试工具目录samples（手动下载，[点击此处](https://isv-data.oss-cn-hangzhou.aliyuncs.com/ics/MaaS/ASR/sample/funasr_samples.tar.gz)），
-我们以Python语言客户端为例，支持麦克风输入，其他版本客户端请参考文档（[点击此处](#客户端用法详解)）
+如果保留部署脚本的默认端口和 TLS 设置，可以用仓库里的 WAV 文件测试。以下命令均在当前 FunASR 仓库根目录执行。自定义过宿主机端口或 TLS 时，同步修改 `--port` 和 `--ssl`。使用[源码镜像](SDK_advanced_guide_online_zh.md#快速上手)时改用 `--port 10096 --ssl 0`。
 
 ```shell
-python3 funasr_wss_client.py --host "127.0.0.1" --port 10096 --mode 2pass
+python3 -m pip install websockets
+python3 runtime/python/websocket/funasr_wss_client.py \
+  --host 127.0.0.1 --port 10095 --ssl 1 --mode cpp-2pass \
+  --audio_in runtime/funasr_api/asr_example.wav --result_timeout 60
 ```
 
 ## 客户端用法详解
@@ -54,28 +56,25 @@ python3 funasr_wss_client.py --host "127.0.0.1" --port 10096 --mode 2pass
 - [CPP](#cpp-client)
 - [html](#html-client)
 - [java](#java-client)
-- [c\#](#c\#)
+- [c\#](../csharp/ws-client/FunASRWSClient_Online/)
 
 更多版本客户端支持请参考[websocket/grpc协议](./websocket_protocol_zh.md)
 
 ### python-client
-若想直接运行client进行测试，可参考如下简易说明，以python版本为例：
 
-```shell
-python3 funasr_wss_client.py --host "127.0.0.1" --port 10096 --mode 2pass
-```
+文件测试使用上面的 `cpp-2pass` 命令。要采集麦克风，请另装 PyAudio，省略 `--audio_in` 并使用 `--mode 2pass`。
 
 命令参数说明：
 ```text
 --host 为FunASR runtime-SDK服务部署机器ip，默认为本机ip（127.0.0.1），如果client与服务不在同一台服务器，
        需要改为部署机器ip
---port 10096 部署端口号
+--port 10095 部署端口号
 --mode：`offline`表示推理模式为一句话识别；`online`表示推理模式为实时语音识别；`2pass`表示为实时语音识别，
        并且说话句尾采用离线模型进行纠错。
 --chunk_size：表示流式模型latency配置`[5,10,5]`，表示当前音频解码片段为600ms，并且回看300ms，右看300ms。
 --audio_in 需要进行转写的音频文件，支持文件路径，文件列表wav.scp
 --thread_num 设置并发发送线程数，默认为1
---ssl 设置是否开启ssl证书校验，默认1开启，设置为0关闭+
+--ssl 1 使用 wss，0 使用 ws。示例客户端不验证服务器证书，请仅用于可信的本机服务。
 --hotword 热词文件，每行一个热词，格式(热词 权重)：阿里巴巴 20
 --use_itn 设置是否使用itn，默认1开启，设置为0关闭
 ```
@@ -83,7 +82,7 @@ python3 funasr_wss_client.py --host "127.0.0.1" --port 10096 --mode 2pass
 ### cpp-client
 进入samples/cpp目录后，可以用cpp进行测试，指令如下：
 ```shell
-./funasr-wss-client-2pass --server-ip 127.0.0.1 --port 10096 --mode 2pass \
+./funasr-wss-client-2pass --server-ip 127.0.0.1 --port 10095 --mode 2pass \
    --wav-path ../audio/asr_example.pcm
 ```
 
@@ -92,7 +91,7 @@ python3 funasr_wss_client.py --host "127.0.0.1" --port 10096 --mode 2pass
 ```text
 --server-ip 为FunASR runtime-SDK服务部署机器ip，默认为本机ip（127.0.0.1），如果client与服务不在同一台服务器，
             需要改为部署机器ip
---port 10096 部署端口号
+--port 10095 部署端口号
 --mode：`offline`表示推理模式为一句话识别；`online`表示推理模式为实时语音识别；`2pass`表示为实时语音识别，
         并且说话句尾采用离线模型进行纠错。
 --chunk-size：表示流式模型latency配置`[5,10,5]`，表示当前音频解码片段为600ms，并且回看300ms，右看300ms。
@@ -114,7 +113,7 @@ python3 funasr_wss_client.py --host "127.0.0.1" --port 10096 --mode 2pass
 ### java-client
 
 ```shell
-FunasrWsClient --host localhost --port 10096 --mode 2pass
+FunasrWsClient --host localhost --port 10095 --mode 2pass
 ```
 详细可以参考文档（[点击此处](../java/readme.md)）
 
@@ -194,18 +193,3 @@ sudo bash funasr-runtime-deploy-online-cpu-zh.sh update --ssl 0
 ## 视频demo
 
 [点击此处]()
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

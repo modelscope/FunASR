@@ -7,6 +7,8 @@ on:
       - "runtime/dockerfile/Dockerfile.online.cpu"
       - "runtime/dockerfile/Dockerfile.online.cpu.dockerignore"
       - "runtime/dockerfile/online-cpu-entrypoint.sh"
+      - "runtime/dockerfile/prepare-online-cpu.sh"
+      - "runtime/python/websocket/funasr_wss_client.py"
       - "runtime/docs/SDK_advanced_guide_online.md"
       - "runtime/docs/SDK_advanced_guide_online_zh.md"
       - "runtime/onnxruntime/**"
@@ -17,6 +19,7 @@ on:
     paths:
       - ".github/workflows/test-online-cpu-docker.yml"
       - "runtime/dockerfile/**"
+      - "runtime/python/websocket/funasr_wss_client.py"
       - "runtime/onnxruntime/**"
       - "runtime/websocket/**"
   workflow_dispatch:
@@ -34,6 +37,8 @@ jobs:
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Validate entrypoint
         run: bash -n runtime/dockerfile/online-cpu-entrypoint.sh
@@ -73,3 +78,45 @@ jobs:
             "$ctest_bin" -R "^funasr-vad-reset-test$" --no-tests=error --output-on-failure
             "$ctest_bin" -R "^funasr-sensevoice-tokens-test$" --no-tests=error --output-on-failure
           '
+
+      - name: Verify CPU two-pass models
+        run: bash runtime/dockerfile/prepare-online-cpu.sh "$RUNNER_TEMP/models"
+
+      - name: Transcribe a WAV and finish on the native two-pass reply
+        timeout-minutes: 6
+        run: |
+          set -euo pipefail
+          docker run -d --name two-pass --network none \
+            -v "$RUNNER_TEMP/models:/workspace/models:ro" \
+            -e FUNASR_HOTWORD_FILE=/workspace/hotwords.txt \
+            -e FUNASR_MODEL_DIR=/workspace/models/offline \
+            -e FUNASR_ONLINE_MODEL_DIR=/workspace/models/online \
+            -e FUNASR_VAD_DIR=/workspace/models/vad \
+            -e FUNASR_PUNC_DIR=/workspace/models/punc \
+            -e FUNASR_LM_DIR= -e FUNASR_ITN_DIR= \
+            funasr-online-cpu:test
+          trap 'docker logs two-pass; docker rm -f two-pass' EXIT
+          for attempt in {1..180}; do
+            test "$(docker inspect -f '{{.State.Running}}' two-pass)" = true
+            if docker logs two-pass 2>&1 | grep -F 'asr model init finished'; then
+              break
+            fi
+            sleep 1
+          done
+          docker logs two-pass 2>&1 | grep -F 'asr model init finished'
+          timeout 90 docker exec two-pass python ./python/websocket/funasr_wss_client.py \
+            --host 127.0.0.1 --port 10095 --ssl 0 --mode cpp-2pass \
+            --audio_in ./funasr_api/asr_example.wav --result_timeout 60 --log_dir ./check
+          docker exec two-pass cat ./check/meeting_0_0/events.jsonl > "$RUNNER_TEMP/events.jsonl"
+          python3 - "$RUNNER_TEMP/events.jsonl" <<'PY'
+          import json
+          import sys
+          with open(sys.argv[1], encoding="utf-8") as stream:
+              events = [json.loads(line) for line in stream]
+          assert events and events[-1]["is_final"], events
+          assert not any(e["is_final"] for e in events[:-1]), events
+          assert any(e["mode"] == "2pass-online" and e["text"] for e in events), events
+          text = "".join(e["text"] for e in events if e["mode"] == "2pass-offline")
+          print("Two-pass correction", text)
+          assert "语音识别模型" in text, events
+          PY

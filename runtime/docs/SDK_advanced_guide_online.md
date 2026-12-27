@@ -21,58 +21,66 @@ FunASR Real-time Speech Recognition Software Package integrates real-time versio
 | 2023.08.07 | 1.0 released                                                                        | funasr-runtime-sdk-online-cpu-0.1.0 | bdbdd0b27dee |
 
 ## Quick Start
-### Docker install
-If you have already installed Docker, ignore this step!
-```shell
-curl -O https://isv-data.oss-cn-hangzhou.aliyuncs.com/ics/MaaS/ASR/shell/install_docker.sh;
-sudo bash install_docker.sh
-```
-If you do not have Docker installed, please refer to [Docker Installation](https://github.com/modelscope/FunASR/blob/main/docs/installation/docker.md)
 
-### Pull Docker Image
-Use the following command to pull and start the FunASR software package docker image:
-```shell
-sudo docker pull registry.cn-hangzhou.aliyuncs.com/funasr_repo/funasr:funasr-runtime-sdk-online-cpu-0.1.13
-mkdir -p ./funasr-runtime-resources/models
-sudo docker run -p 10096:10095 -it --privileged=true -v $PWD/funasr-runtime-resources/models:/workspace/models registry.cn-hangzhou.aliyuncs.com/funasr_repo/funasr:funasr-runtime-sdk-online-cpu-0.1.13
-```
+### Docker install
+
+**Try a WAV file on a Linux CPU.** Have [Docker](https://docs.docker.com/engine/install/), Git, Bash, curl, sha256sum and Python 3 available. You can skip the microphone, PyAudio and GPU. For a Python-only server, see [real-time recognition](https://www.funasr.com/en/deploy/realtime.html).
 
 ### Build the online CPU image from source
 
-For long two-pass streams or repeated recordings on one VAD instance, build from the current source.
-At 16 kHz, audio crosses 2³¹ samples after about 37 hours and 17 minutes. The current server tracks
-absolute sample positions in 64 bits and resets VAD sample counters at the end of each recording.
-Upgrading the Python package alone leaves the C++ server in the container unchanged.
-
-This image starts the server automatically. Skip the manual launch steps for the prebuilt image below.
+**Terminal 1.** The build downloads a base image. The preparation script downloads about 790 MB of quantized weights and checks each SHA-256 digest, including files already on disk. It stops on a mismatch. This example runs streaming and offline Paraformer, VAD and punctuation. Empty LM and ITN paths skip those optional models. Wait for `asr model init finished` in the logs.
 
 ```shell
 git clone https://github.com/modelscope/FunASR.git
 cd FunASR
 docker build --label "org.opencontainers.image.revision=$(git rev-parse HEAD)" \
-  -f runtime/dockerfile/Dockerfile.online.cpu \
-  -t funasr-online-cpu:local .
-docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' funasr-online-cpu:local
-mkdir -p ./funasr-runtime-resources/models
-docker run --rm -p 10096:10095 \
-  -v "$PWD/funasr-runtime-resources/models:/workspace/models" \
+  -f runtime/dockerfile/Dockerfile.online.cpu -t funasr-online-cpu:local .
+bash runtime/dockerfile/prepare-online-cpu.sh ../funasr-2pass-models
+docker run --rm -p 127.0.0.1:10096:10095 \
+  -v "$PWD/../funasr-2pass-models:/workspace/models:ro" \
+  -e FUNASR_HOTWORD_FILE=/workspace/hotwords.txt \
+  -e FUNASR_MODEL_DIR=/workspace/models/offline \
+  -e FUNASR_ONLINE_MODEL_DIR=/workspace/models/online \
+  -e FUNASR_VAD_DIR=/workspace/models/vad \
+  -e FUNASR_PUNC_DIR=/workspace/models/punc \
+  -e FUNASR_LM_DIR= -e FUNASR_ITN_DIR= \
   funasr-online-cpu:local
 ```
 
-This Dockerfile pins the public 0.1.13 multi-architecture image by manifest
-digest as its compiler/runtime toolchain, copies the current checkout, and
-rebuilds `funasr-wss-server-2pass`. The resulting container starts the server
-directly on port 10095 without the prebuilt image's interactive daemon wrapper.
-Model IDs, thread counts, and the container port can be overridden with the
-`FUNASR_MODEL_DIR`, `FUNASR_ONLINE_MODEL_DIR`, `FUNASR_VAD_DIR`,
-`FUNASR_PUNC_DIR`, `FUNASR_DECODER_THREAD_NUM`, and `FUNASR_PORT`
-environment variables.
+### Client Testing and Usage
+
+**Terminal 2.** Run from the FunASR repository root on the same machine. Docker maps container port 10095 to host port 10096 on loopback.
+
+```shell
+python3 -m pip install websockets
+python3 runtime/python/websocket/funasr_wss_client.py \
+  --host 127.0.0.1 --port 10096 --ssl 0 --mode cpp-2pass \
+  --audio_in runtime/funasr_api/asr_example.wav --result_timeout 60
+```
+
+Look for `2pass-online` partial text and a `2pass-offline` correction containing “语音识别模型”. Check the exit code and the last event in `asr_logs/meeting_0_0/events.jsonl`. The client appends events, so use a fresh `--log_dir` to isolate each run. Stop the server with Ctrl+C in terminal 1.
+
+`cpp-2pass` is a file option in the current repository client. It sends `2pass` on the wire. Older clients may wait for another acknowledgement after printing the transcript. For microphone input, install PyAudio and use `--mode 2pass`. Also use `--mode 2pass` for the [Python server](../python/websocket/README.md). See the [completion rules](websocket_protocol.md#real-time-speech-recognition).
+
+The source image rebuilds `funasr-wss-server-2pass` with the digest-pinned 0.1.13 toolchain and starts it automatically. At 16 kHz, audio crosses 2³¹ samples after about 37 hours and 17 minutes. Current code uses 64-bit sample positions and resets VAD counters after each recording. A Python package update alone leaves the container binary unchanged. Set `FUNASR_DECODER_THREAD_NUM` to tune decoder threads. If you change `FUNASR_PORT`, update the container side of the port mapping too.
+
+## Optional prebuilt image
+
+Skip this section if the source container is running. To try the prebuilt binary, stop any container using the same port and keep the current repository client on your host. The prebuilt binary may predate the fixes above.
+
+### Pull Docker Image
+Use the following command to pull and start the FunASR software package docker image:
+```shell
+docker pull registry.cn-hangzhou.aliyuncs.com/funasr_repo/funasr:funasr-runtime-sdk-online-cpu-0.1.13
+mkdir -p ./funasr-runtime-resources/models
+docker run -p 127.0.0.1:10096:10095 -it -v "$PWD/funasr-runtime-resources/models:/workspace/models" registry.cn-hangzhou.aliyuncs.com/funasr_repo/funasr:funasr-runtime-sdk-online-cpu-0.1.13
+```
 
 ### Launching the Server
 
-After Docker is launched, start the funasr-wss-server-2pass service program:
+Run this only in the interactive prebuilt container. The command uses plain WebSocket to match the local client above.
 ```shell
-cd FunASR/runtime
+cd /workspace/FunASR/runtime
 nohup bash run_server_2pass.sh \
   --download-model-dir /workspace/models \
   --vad-dir damo/speech_fsmn_vad_zh-cn-16k-common-onnx \
@@ -80,36 +88,23 @@ nohup bash run_server_2pass.sh \
   --online-model-dir damo/speech_paraformer-large_asr_nat-zh-cn-16k-common-vocab8404-online-onnx  \
   --punc-dir damo/punc_ct-transformer_zh-cn-common-vad_realtime-vocab272727-onnx \
   --lm-dir damo/speech_ngram_lm_zh-cn-ai-wesp-fst \
+  --certfile 0 \
   --itn-dir thuduj12/fst_itn_zh > log.txt 2>&1 &
 
-# If you want to close ssl，please add：--certfile 0
 ```
 For a more detailed description of server parameters, please refer to Server Introduction
-### Client Testing and Usage
-
-Download the client testing tool directory `samples`:
-```shell
-wget https://isv-data.oss-cn-hangzhou.aliyuncs.com/ics/MaaS/ASR/sample/funasr_samples.tar.gz
-```
-For illustration, we will use the Python language client, which supports audio formats (.wav, .pcm) and a multi-file list wav.scp input.
-
-```shell
-python3 funasr_wss_client.py --host "127.0.0.1" --port 10096 --mode 2pass
-```
-
-------------------
 
 ## Client Usage Details
 
-After completing the FunASR service deployment on the server, you can test and use the offline file transcription service by following these steps. Currently, the following programming language client versions are supported:
+After completing the FunASR service deployment on the server, you can test and use the real-time two-pass service by following these steps. Currently, the following programming language client versions are supported:
 
 - [Python](./SDK_tutorial_online.md#python-client)
 - [CPP](./SDK_tutorial_online.md#cpp-client)
 - [Html](./SDK_tutorial_online.md#html-client)
 - [Java](./SDK_tutorial_online.md#java-client)
-- [C\#](./SDK_tutorial_online.md#c\#)
+- [C\#](../csharp/ws-client/FunASRWSClient_Online/)
 
-For more detailed usage, please click on the links above. For more client version support, please refer to [WebSocket/GRPC Protocol](./websocket_protocol_zh.md).
+For more detailed usage, please click on the links above. For more client version support, please refer to [WebSocket/GRPC Protocol](./websocket_protocol.md).
 
 
 ## Server Introduction
@@ -124,11 +119,9 @@ nohup bash run_server_2pass.sh \
   --punc-dir damo/punc_ct-transformer_zh-cn-common-vad_realtime-vocab272727-onnx \
   --lm-dir damo/speech_ngram_lm_zh-cn-ai-wesp-fst \
   --itn-dir thuduj12/fst_itn_zh \
-  --certfile  ../../../ssl_key/server.crt \
-  --keyfile ../../../ssl_key/server.key \
-  --hotword ../../hotwords.txt > log.txt 2>&1 &
+  --certfile 0 \
+  --hotword /workspace/models/hotwords.txt > log.txt 2>&1 &
 
-# If you want to close ssl，please add：--certfile 0
 # If you want to deploy the SenseVoiceSmall, timestamp or nn hotword model, please set --model-dir to the corresponding model:
 #   iic/SenseVoiceSmall-onnx
 #   speech_paraformer-large-vad-punc_asr_nat-zh-cn-16k-common-vocab8404-onnx（timestamp）

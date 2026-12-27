@@ -74,6 +74,11 @@ Parameter explanation:
 ```
 
 ## Real-time Speech Recognition
+
+When sending a file to the [C++ two-pass server](SDK_advanced_guide_online.md#quick-start), use `--mode cpp-2pass --audio_in FILE` in the repository Python client. The wire mode is `2pass`. A `2pass-offline` correction can end a sentence while audio is still streaming. After sending all frames and `is_speaking: false`, wait for `is_final: true` with the same `wav_name`. With trailing silence, the final reply can have empty text and no `mode`. The C++ server sends no separate `is_end` acknowledgement.
+
+For the [Python server](../python/websocket/README.md), use `--mode 2pass`. Its separate `is_end: true` message must also have `is_final: true` for success.
+
 ### System Architecture Diagram
 
 <div align="left"><img src="images/2pass.jpg" width="600" alt="Two-pass WebSocket transcription flow"/></div>
