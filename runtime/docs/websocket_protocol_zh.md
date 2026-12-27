@@ -4,6 +4,20 @@
 本协议为FunASR软件包通信协议，分为离线文件转写（[部署文档](./SDK_tutorial_zh.md)），实时语音识别（[部署文档](./SDK_tutorial_online_zh.md)）
 
 ## 离线文件转写
+
+### 用 Python 连接 C++ 文件服务
+
+先启动 [C++ 离线文件服务](./SDK_advanced_guide_offline_zh.md)。如果服务在本机 10095 端口使用明文 WebSocket，从仓库根目录发送示例录音。
+
+```shell
+python -m pip install websockets
+python runtime/python/websocket/funasr_wss_client.py --host 127.0.0.1 --port 10095 \
+  --ssl 0 --mode cpp-offline --audio_in runtime/funasr_api/asr_example.wav \
+  --result_timeout 60
+```
+
+`cpp-offline` 是客户端选项，发给服务端的 `mode` 仍是 `offline`。发送 `is_speaking: false` 后，`funasr-wss-server` 返回一条同名结果，静音时文字可以为空。收到结果即可结束，无需等待第二条消息。连接 [Python 服务](../python/websocket/README.md) 时请用 `--mode offline`，它会另发结束确认。
+
 ### 从客户端往服务端发送数据
 #### 消息格式
 配置参数与meta信息用json，音频数据采用bytes
@@ -51,14 +65,14 @@ pcm直接将音频数据，其他格式音频数据，连同头部信息与音�
 #### 发送识别结果
 message为（采用json序列化）
 ```json
-{"mode": "offline", "wav_name": "wav_name", "text": "asr output", "is_final": true,"timestamp":"[[100,200], [200,500]]","stamp_sents":[]}
+{"mode": "offline", "wav_name": "wav_name", "text": "asr output", "is_final": false,"timestamp":"[[100,200], [200,500]]","stamp_sents":[]}
 ```
 参数介绍：
 ```text
 `mode`：`offline`，表示推理模式为离线文件转写
 `wav_name`：表示需要推理音频文件名
 `text`：表示语音识别输出文本
-`is_final`：表示识别结束，在 offline 模式下这个字段永远为 False，服务端 websocket 只会返回一次识别结果
+`is_final`：C++ 离线文件服务的单条结果为 false，收到即表示处理完该文件。
 `timestamp`：如果AM为时间戳模型，会返回此字段，表示时间戳，格式为 "[[100,200], [200,500]]"(ms)
 `stamp_sents`：如果AM为时间戳模型，会返回此字段，表示句子级别时间戳，格式为 [{"text_seg":"正 是 因 为","punc":",","start":430,"end":1130,"ts_list":[[430,670],[670,810],[810,1030],[1030,1130]]}]
 ```

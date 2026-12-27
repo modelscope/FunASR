@@ -114,6 +114,13 @@ When `--audio_in` is set, the client sends `{"is_speaking": false, "is_end": tru
 
 In file mode, check the command's exit status before consuming the results: it exits with status 1 if any file worker fails, including a rejected or missing final acknowledgement. With an SCP list, other workers may already have saved successful results. Inspect the failed worker's error before retrying individual files.
 
+#### C++ offline file server
+
+Use `--mode cpp-offline` with `--audio_in` for the C++ `funasr-wss-server`.
+Its one matching `offline` result completes the file, even when the text is empty
+and `is_final` is false. See the [sample command](../../docs/websocket_protocol.md#python-client-for-the-c-file-server).
+The Python server still requires its separate end acknowledgement in file mode.
+
 #### Usage examples
 
 **Send one WAV file.** Use a recording you have permission to send, in
