@@ -1,10 +1,12 @@
-name: Validate realtime benchmark
+name: Validate realtime and vLLM benchmarks
 
 on:
   pull_request:
     paths:
       - "examples/industrial_data_pretraining/fun_asr_nano/realtime_ws_benchmark.py"
       - "tests/test_realtime_ws_benchmark.py"
+      - "benchmark_vllm.py"
+      - "tests/test_benchmark_vllm.py"
       - "docs/benchmark/realtime_ws_benchmark.md"
       - ".github/workflows/test-realtime-benchmark.yml"
   push:
@@ -13,6 +15,8 @@ on:
     paths:
       - "examples/industrial_data_pretraining/fun_asr_nano/realtime_ws_benchmark.py"
       - "tests/test_realtime_ws_benchmark.py"
+      - "benchmark_vllm.py"
+      - "tests/test_benchmark_vllm.py"
       - "docs/benchmark/realtime_ws_benchmark.md"
       - ".github/workflows/test-realtime-benchmark.yml"
 
@@ -30,6 +34,6 @@ jobs:
           python-version: "3.11"
           cache: pip
       - name: Install benchmark test dependencies
-        run: python -m pip install pytest websockets
+        run: python -m pip install pytest websockets numpy soundfile
       - name: Run CPU-only benchmark tests
-        run: python -m pytest -q tests/test_realtime_ws_benchmark.py
+        run: python -m pytest -q tests/test_realtime_ws_benchmark.py tests/test_benchmark_vllm.py
