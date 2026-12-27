@@ -182,6 +182,11 @@
 <td>Rich labels and tokenizer special tokens matter. The script expects user-prepared <code>data/train_example.jsonl</code> and <code>data/val_example.jsonl</code>; it does not create them.</td>
 </tr>
 <tr>
+<td>Fun-ASR-Nano-2512-hf</td>
+<td><a href="native-transformers.html#nano-ms-swift">Fine-tune with ms-swift LoRA on CPU</a></td>
+<td>Use the Transformers checkpoint and JSONL pairs of <code>audio</code> and <code>text</code> to train a language model adapter.</td>
+</tr>
+<tr>
 <td>FunASRNano</td>
 <td><a href="https://github.com/modelscope/FunASR/blob/main/examples/industrial_data_pretraining/fun_asr_nano/finetune.sh">finetune.sh</a>, <a href="https://github.com/modelscope/FunASR/blob/main/examples/industrial_data_pretraining/fun_asr_nano/lora_finetune.sh">LoRA script</a>, <a href="https://github.com/modelscope/FunASR/blob/main/examples/industrial_data_pretraining/fun_asr_nano/docs/finetune.md">fine-tuning guide</a></td>
 <td>Default script freezes audio encoder/adaptor and unfreezes the LLM; it is not an all-parameter recipe. Pure LoRA additionally uses <code>llm_conf.use_lora=true</code>, <code>lora_only=true</code>, <code>llm_conf.freeze=true</code>. Audit trainable parameters, including any CTC component.</td>

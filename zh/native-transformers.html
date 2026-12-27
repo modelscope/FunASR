@@ -140,10 +140,11 @@
 <p>简体中文 | <a href="../native-transformers.html">English</a></p>
 <p>用 <code>AutoProcessor</code> 和 <code>AutoModelForSpeechSeq2Seq</code> 转写中、英、日语音。
 <strong>原生 Fun-ASR-Nano 支持需要 Transformers 5.17.0 或更高版本。</strong>
-不需要克隆源码、安装 FunASR 工具库，也不需要执行模型仓库的远程 Python 代码。</p>
+运行转写示例无需克隆源码、安装 FunASR 工具库或执行模型仓库的远程 Python 代码。</p>
 <p><a href="https://huggingface.co/spaces/FunAudioLLM/Fun-ASR-Nano">在线 Space</a> ·
 <a href="https://colab.research.google.com/github/QwenAudio/Fun-ASR/blob/main/examples/colab/fun_asr_nano_transformers.ipynb">打开 Notebook</a> ·
-<a href="https://github.com/QwenAudio/Fun-ASR/tree/main/examples/transformers">可运行示例</a></p>
+<a href="https://github.com/QwenAudio/Fun-ASR/tree/main/examples/transformers">可运行示例</a> ·
+<a href="#nano-ms-swift">用 ms-swift 微调</a></p>
 <h2 id="先得到第一条转写">先得到第一条转写</h2>
 <p>已有匹配的 torch 和 torchaudio 时，跳过下面的环境创建和 CPU 安装步骤，
 直接从安装 Transformers 的命令开始。满足要求的包会保留。原生特征提取器使用
@@ -226,6 +227,20 @@ BF16 也会检查设备支持，不会静默回退 CPU。模型和输入一起�
 token ID 转成浮点数；输出记录实际设备与精度。测试中出现过 attention 分派警告，
 功能通过不代表每个组件的内核已验证，也不意味着 Flash Attention 性能已验证。
 这些本地检查不覆盖托管 GPU Space 或 Colab 的实际运行。</p>
+<p><a id="nano-ms-swift"></a></p>
+<h2 id="用-ms-swift-在-cpu-上微调-nano">用 ms-swift 在 CPU 上微调 Nano</h2>
+<p>在全新的 Python 3.12 环境中运行 <a href="https://github.com/QwenAudio/Fun-ASR/tree/main/examples/ms_swift">LoRA 示例</a>。</p>
+<pre id="code-4"><code class="language-bash">git clone https://github.com/QwenAudio/Fun-ASR.git
+cd Fun-ASR
+python -m pip install -r examples/ms_swift/requirements.txt
+python examples/ms_swift/train.py --output ./nano-lora
+</code></pre>
+<p>首次运行会从 Hugging Face 下载 <code>FunAudioLLM/Fun-ASR-Nano-2512-hf</code>，从魔搭下载四段中英文示例 WAV。
+脚本默认在 CPU 上训练两步，保存语言模型的 LoRA 适配器，再自动重载并转写录音。请用独立测试集评估识别效果。</p>
+<p>使用<a href="https://github.com/QwenAudio/Fun-ASR/blob/main/examples/ms_swift/README_zh.md">自己的录音</a>时，
+在训练命令末尾加上 <code>--train train.jsonl --validation val.jsonl</code>。
+每行写一组录音和转写，例如 <code>{"audio":"clips/001.wav","text":"你好"}</code>，相对路径以清单所在目录为准。
+使用 16 kHz 单声道 WAV，每段 0.1–30 秒。训练集和验证集不得共用录音。</p>
 <h2 id="从示例走向服务">从示例走向服务</h2>
 <table>
 <thead>
@@ -269,7 +284,7 @@ SRT、WebVTT 或带时间的 JSON。请勿将本页的 <code>-hf</code> 权重�
 原生类位于 <code>transformers.models.fun_asr_nano</code>。</p>
 <p>下面是可选的合成静音预处理检查，只下载 processor，不加载模型权重：</p>
 <!-- native-example: processor -->
-<pre id="code-4"><code class="language-python">import numpy as np
+<pre id="code-5"><code class="language-python">import numpy as np
 from transformers import AutoProcessor
 
 model_id = "FunAudioLLM/Fun-ASR-Nano-2512-hf"
@@ -315,6 +330,7 @@ SHA256：<code>1bbb6dcc5d8b75084a399d48c4d4b0f3aa1d3f09f2616ae40ed2c4fba03d89c9<
 <li><a href="#先得到第一条转写">先得到第一条转写</a></li>
 <li><a href="#换成自己的录音再做批处理">换成自己的录音，再做批处理</a></li>
 <li><a href="#用-cuda-运行-cli">用 CUDA 运行 CLI</a></li>
+<li><a href="#用-ms-swift-在-cpu-上微调-nano">用 ms-swift 在 CPU 上微调 Nano</a></li>
 <li><a href="#从示例走向服务">从示例走向服务</a></li>
 <li><a href="#不加载权重的排查方法">不加载权重的排查方法</a></li>
 <li><a href="#复现记录与来源">复现记录与来源</a></li>

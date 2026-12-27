@@ -140,10 +140,11 @@
 <p><a href="zh/native-transformers.html">简体中文</a> | English</p>
 <p>Transcribe Chinese, English and Japanese with <code>AutoProcessor</code> and
 <code>AutoModelForSpeechSeq2Seq</code>. <strong>Use Transformers 5.17.0 or later for native Fun-ASR-Nano support.</strong>
-No source checkout, FunASR toolkit or checkpoint-provided Python code is needed.</p>
+The transcription example needs no source checkout, FunASR toolkit or checkpoint-provided Python code.</p>
 <p><a href="https://huggingface.co/spaces/FunAudioLLM/Fun-ASR-Nano">Try the Space</a> ·
 <a href="https://colab.research.google.com/github/QwenAudio/Fun-ASR/blob/main/examples/colab/fun_asr_nano_transformers.ipynb">Open the notebook</a> ·
-<a href="https://github.com/QwenAudio/Fun-ASR/tree/main/examples/transformers">Runnable examples</a></p>
+<a href="https://github.com/QwenAudio/Fun-ASR/tree/main/examples/transformers">Runnable examples</a> ·
+<a href="#nano-ms-swift">Fine-tune with ms-swift</a></p>
 <h2 id="get-your-first-transcript">Get your first transcript</h2>
 <p>Already have matching torch and torchaudio builds? Skip environment creation
 and the CPU wheel step. Start with the Transformers command to keep compatible
@@ -237,6 +238,21 @@ move together without casting integer token IDs. Output records device and dtype
 An attention-dispatch warning was observed; successful inference does not verify
 every component's kernel or imply Flash Attention performance. Hosted GPU
 Space/Colab execution has not been verified by these local checks.</p>
+<p><a id="nano-ms-swift"></a></p>
+<h2 id="fine-tune-nano-on-cpu-with-ms-swift">Fine-tune Nano on CPU with ms-swift</h2>
+<p>Run the <a href="https://github.com/QwenAudio/Fun-ASR/tree/main/examples/ms_swift">LoRA example</a> in a fresh Python 3.12 environment.</p>
+<pre id="code-4"><code class="language-bash">git clone https://github.com/QwenAudio/Fun-ASR.git
+cd Fun-ASR
+python -m pip install -r examples/ms_swift/requirements.txt
+python examples/ms_swift/train.py --output ./nano-lora
+</code></pre>
+<p>The first run downloads <code>FunAudioLLM/Fun-ASR-Nano-2512-hf</code> from Hugging Face and four Chinese and English WAV clips from ModelScope.
+The script runs two training steps on CPU by default. It saves the language model’s LoRA adapter and reloads it to transcribe audio.
+Measure accuracy on a separate test set.</p>
+<p>For <a href="https://github.com/QwenAudio/Fun-ASR/blob/main/examples/ms_swift/README.md">your own recordings</a>,
+append <code>--train train.jsonl --validation val.jsonl</code> to the training command.
+Each line pairs a path relative to the manifest with its transcript, for example <code>{"audio":"clips/001.wav","text":"hello"}</code>.
+Use 16 kHz mono WAV clips lasting 0.1–30 seconds. Keep the training and validation recordings separate.</p>
 <h2 id="from-an-example-to-a-service">From an example to a service</h2>
 <table>
 <thead>
@@ -284,7 +300,7 @@ upgrade in the new environment, not an unrelated running service. The native
 classes live in <code>transformers.models.fun_asr_nano</code>.</p>
 <p>This optional synthetic-silence check downloads the processor, not model weights:</p>
 <!-- native-example: processor -->
-<pre id="code-4"><code class="language-python">import numpy as np
+<pre id="code-5"><code class="language-python">import numpy as np
 from transformers import AutoProcessor
 
 model_id = "FunAudioLLM/Fun-ASR-Nano-2512-hf"
@@ -335,6 +351,7 @@ Never attach private recordings or credentials to a public issue.</p></article>
 <li><a href="#get-your-first-transcript">Get your first transcript</a></li>
 <li><a href="#your-files-keywords-and-batches">Your files, keywords and batches</a></li>
 <li><a href="#run-the-cli-on-cuda">Run the CLI on CUDA</a></li>
+<li><a href="#fine-tune-nano-on-cpu-with-ms-swift">Fine-tune Nano on CPU with ms-swift</a></li>
 <li><a href="#from-an-example-to-a-service">From an example to a service</a></li>
 <li><a href="#troubleshooting-without-loading-weights">Troubleshooting without loading weights</a></li>
 <li><a href="#reproducibility-and-sources">Reproducibility and sources</a></li>

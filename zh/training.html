@@ -182,6 +182,11 @@
 <td>需要正确的富标签与特殊 token。脚本使用用户准备的 <code>data/train_example.jsonl</code>、<code>data/val_example.jsonl</code>，不会自动创建这些文件。</td>
 </tr>
 <tr>
+<td>Fun-ASR-Nano-2512-hf</td>
+<td><a href="native-transformers.html#nano-ms-swift">用 ms-swift 在 CPU 上做 LoRA 微调</a></td>
+<td>使用 Transformers 权重，在语言模型上训练适配器。每行 JSONL 包含 <code>audio</code> 和 <code>text</code>。</td>
+</tr>
+<tr>
 <td>FunASRNano</td>
 <td><a href="https://github.com/modelscope/FunASR/blob/main/examples/industrial_data_pretraining/fun_asr_nano/finetune.sh">finetune.sh</a>、<a href="https://github.com/modelscope/FunASR/blob/main/examples/industrial_data_pretraining/fun_asr_nano/lora_finetune.sh">LoRA 脚本</a>、<a href="https://github.com/modelscope/FunASR/blob/main/examples/industrial_data_pretraining/fun_asr_nano/docs/finetune_zh.md">微调指南</a></td>
 <td>默认冻结音频编码器和适配模块、解冻 LLM，并非全参数方案。纯 LoRA 另设 <code>llm_conf.use_lora=true</code>、<code>lora_only=true</code>、<code>llm_conf.freeze=true</code>。应检查实际可训练参数，包括可能存在的 CTC 组件。</td>
