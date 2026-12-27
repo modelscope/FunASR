@@ -2,6 +2,7 @@ import asyncio
 import importlib.util
 import json
 import sys
+from contextlib import asynccontextmanager
 from pathlib import Path
 from types import SimpleNamespace
 import wave
@@ -120,6 +121,55 @@ def test_client_ping_settings_are_forwarded_to_websocket_connect(monkeypatch):
     assert result["client_ping_timeout"] == 11.0
     assert connect_call["ping_interval"] == 7.0
     assert connect_call["ping_timeout"] == 11.0
+
+
+@pytest.mark.parametrize(
+    "accepted_chunks,expected_seconds",
+    [(0, 0.0), (1, 0.1), (3, 0.25), (4, 0.35), (6, 0.5)],
+)
+def test_failed_replay_counts_only_completed_sends(monkeypatch, accepted_chunks, expected_seconds):
+    module = load_benchmark_module()
+    args = module.parse_args(["audio.wav", "--no-pace", "--loops", "2", "--chunk-ms", "100"])
+
+    class InterruptedReplay:
+        sent = 0
+        started = False
+
+        async def send(self, message):
+            if message == "START":
+                return
+            if self.sent == accepted_chunks:
+                await asyncio.sleep(0)  # Let the receiver start waiting.
+                raise OSError("replay failed")
+            self.sent += 1
+
+        async def recv(self):
+            if self.started:
+                await asyncio.Event().wait()
+            self.started = True
+            return json.dumps({"event": "started"})
+
+    @asynccontextmanager
+    async def connect(*args, **kwargs):
+        if not accepted_chunks:
+            raise ConnectionRefusedError("replay failed")
+        yield InterruptedReplay()
+
+    async def replay():
+        # Two 250 ms loops, each with a short final chunk (100 + 100 + 50).
+        result = await module.run_client(0, args, bytes(8000), 0.25)
+        assert result["errors"] == ["replay failed"]
+        if not accepted_chunks:
+            assert result["audio_per_wall"] == 0.0
+        assert result["audio_seconds"] == expected_seconds
+        assert not (asyncio.all_tasks() - {asyncio.current_task()})
+        return result
+
+    monkeypatch.setattr(module.websockets, "connect", connect)
+    result = asyncio.run(replay())
+    summary = module.summarize([result], 2.0)
+    assert summary["total_audio_seconds"] == expected_seconds
+    assert summary["aggregate_audio_per_wall"] == expected_seconds / 2
 
 
 def test_client_ping_timeout_zero_disables_timeout():

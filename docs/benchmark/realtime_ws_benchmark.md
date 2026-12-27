@@ -73,7 +73,7 @@ stress signal, not as user-facing realtime latency.
 
 | Metric | Meaning |
 |--------|---------|
-| `aggregate_audio_per_wall` | Total input audio seconds across all clients divided by benchmark wall time |
+| `aggregate_audio_per_wall` | Audio seconds sent by all clients divided by benchmark wall time |
 | `first_update_ms_p50/p95` | Time from first audio frame to first result message with `sentences`, `partial`, or `is_final` |
 | `first_text_ms_p50/p95` | Time from first audio frame to first result containing non-blank `partial` or sentence `text`, including final-only text |
 | `clients_with_text` | Number of clients that received non-blank text; compare with `clients` when interpreting first-text percentiles |
@@ -82,6 +82,10 @@ stress signal, not as user-facing realtime latency.
 | `partial_messages` | Count of non-final result messages with a non-empty `partial` |
 | `final_messages` | Count of final result messages |
 | `errors` | Connection, timeout, protocol, or client-side validation errors |
+
+If a replay fails, its `audio_seconds` counts only PCM chunks whose WebSocket
+send completed. A failed connection contributes zero seconds. This measures
+what the client sent. It does not confirm that the server decoded those chunks.
 
 `first_update_ms` is unchanged: an empty result message can set it before any
 transcript arrives. Use `first_text_ms` for the first client-visible transcript,
