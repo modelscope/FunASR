@@ -7,7 +7,7 @@
 <p align="center">
   <strong>Open-source speech recognition toolkit for offline, streaming and edge deployment.</strong><br>
   <em>ASR · VAD · punctuation · speaker pipelines · emotion and audio-event models · OpenAI-compatible serving</em><br>
-  <a href="https://www.funasr.com/en/models.html#try-online"><strong>Try three models in your browser</strong></a> · Transcribe speech, recognize emotion and identify an instrument.
+  <a href="https://funaudiollm-sensevoice-web.static.hf.space/?demo=video"><strong>Edit captions on a 9-second video</strong></a> · Export SRT or VTT without a model download · <a href="https://www.funasr.com/en/models.html#try-online">Try three models online</a>
 </p>
 
 <p align="center">
@@ -40,7 +40,7 @@
 
 ## Quick Start
 
-**[Transcribe audio in your browser](https://funaudiollm-sensevoice-web.static.hf.space/)** with SenseVoice. Try the sample or open a WAV or MP3 file (up to 5 minutes and 32 MB), then download a TXT transcript or SRT subtitles. No installation or audio upload is needed. The first run downloads about 256 MB.
+**[Transcribe your own recording or video in the browser](https://funaudiollm-sensevoice-web.static.hf.space/)** with SenseVoice. Choose a WAV, MP3, M4A, MP4 or WebM file (0.25 seconds to 5 minutes, up to 32 MB). Codec support varies by browser. Files stay on your device. The first transcription downloads about 256 MB. Edit the text and save TXT, SRT or VTT.
 
 Found FunASR useful? [Star the project](https://github.com/modelscope/FunASR) so more builders can find it.
 
@@ -319,10 +319,11 @@ CPU service before reusing port 8000. For Nano GPU serving, follow the
 [pinned split-engine guide](./docs/vllm_guide.md) and inspect the actual backend logs;
 selecting a model does not by itself prove that vLLM was loaded.
 
-```bash
-# Docker streaming service
-docker pull registry.cn-hangzhou.aliyuncs.com/funasr_repo/funasr:funasr-runtime-sdk-online-cpu-0.1.12
-```
+### Live transcription with WebSocket
+
+[Run two-pass recognition on a local CPU](https://www.funasr.com/en/deploy/realtime.html). Send the sample WAV to see live text and a correction after each pause. No GPU or microphone is required. The first run downloads several GB of models. If you already have a FunASR checkout, run the commands from its parent directory and skip the clone step.
+
+For the C++ server in Docker, follow the [real-time service guide](./runtime/docs/SDK_advanced_guide_online.md#quick-start) to start the container and test the client.
 
 ### CPU / Edge — llama.cpp / GGUF (no GPU, no Python)
 
