@@ -94,7 +94,7 @@ def test_parse_context_length_skips_blank_and_whitespace_lines(module_name):
     }
 
 
-@pytest.mark.parametrize("module_name", ["scp2jsonl", "scp2len"])
+@pytest.mark.parametrize("module_name", ["scp2jsonl", "scp2len", "sensevoice2jsonl"])
 def test_parse_context_length_preserves_audio_length_with_blank_lines(
     module_name, tmp_path, monkeypatch
 ):
@@ -126,6 +126,27 @@ def test_parse_context_length_preserves_audio_length_with_blank_lines(
         "utt2": {"source": str(wav2), "source_len": 30},
     }
     assert loaded == [(str(wav1), 16000), (str(wav2), 16000)]
+
+
+@pytest.mark.parametrize("module_name", ["scp2jsonl", "sensevoice2jsonl"])
+def test_transcript_matching_a_local_path_is_not_loaded_as_audio(
+    module_name, tmp_path, monkeypatch
+):
+    module = _load_scp_module(module_name)
+    # e.g. Speech Commands keeps the recordings of "yes" in a directory named "yes".
+    (tmp_path / "yes").mkdir()
+    monkeypatch.chdir(tmp_path)
+
+    def fail_load(path, sr=16000):
+        raise AssertionError(f"transcript opened as audio: {path}")
+
+    monkeypatch.setattr(module.librosa, "load", fail_load)
+
+    result = module.parse_context_length(["utt1 yes\n"], "target")
+
+    assert list(result) == ["utt1"]
+    assert result["utt1"]["target"] == "yes"
+    assert result["utt1"]["target_len"] == 3
 
 
 def test_parse_context_length_preserves_source_key_only_behavior():
