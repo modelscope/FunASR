@@ -1,0 +1,77 @@
+name: Test offline CPU Docker image
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/test-offline-cpu-docker.yml"
+      - "runtime/dockerfile/Dockerfile.offline.cpu*"
+      - "runtime/dockerfile/prepare-offline-cpu.sh"
+      - "runtime/funasr_api/asr_example.wav"
+      - "runtime/websocket/bin/funasr-wss-server.cpp"
+      - "runtime/websocket/bin/funasr-wss-client.cpp"
+      - "runtime/onnxruntime/src/sensevoice-small.cpp"
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/test-offline-cpu-docker.yml"
+      - "runtime/dockerfile/Dockerfile.offline.cpu*"
+      - "runtime/dockerfile/prepare-offline-cpu.sh"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: offline-cpu-docker-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  transcribe-amd64:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@v3
+      - name: Build offline server and client
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: runtime/dockerfile/Dockerfile.offline.cpu
+          platforms: linux/amd64
+          load: true
+          tags: funasr-offline-cpu:test
+          cache-from: type=gha,scope=offline-cpu-amd64
+          cache-to: type=gha,mode=max,scope=offline-cpu-amd64
+      - name: Prepare and verify SenseVoiceSmall
+        run: bash runtime/dockerfile/prepare-offline-cpu.sh "$RUNNER_TEMP/model"
+      - name: Transcribe a known WAV without network access
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          docker run -d --name asr --network none \
+            -v "$RUNNER_TEMP/model:/workspace/models/SenseVoiceSmall-onnx:ro" \
+            funasr-offline-cpu:test
+          trap 'docker logs asr; docker rm -f asr' EXIT
+          for attempt in {1..120}; do
+            test "$(docker inspect -f '{{.State.Running}}' asr)" = true
+            if docker logs asr 2>&1 | grep -F 'asr model init finished'; then
+              break
+            fi
+            sleep 1
+          done
+          docker logs asr 2>&1 | grep -F 'asr model init finished'
+          timeout 90 docker exec asr ./websocket/build/bin/funasr-wss-client \
+            --server-ip 127.0.0.1 --port 10095 --is-ssl 0 --thread-num 1 \
+            --wav-path ./funasr_api/asr_example.wav 2>&1 | tee "$RUNNER_TEMP/client.log"
+          python3 - "$RUNNER_TEMP/client.log" <<'PY'
+          import json
+          import sys
+
+          with open(sys.argv[1], encoding="utf-8") as log:
+              replies = [json.loads(line.split("on_message = ", 1)[1])
+                         for line in log if "on_message = " in line]
+          expected = "欢迎大家来体验达摩院推出的语音识别模型"
+          assert any(r["mode"] == "offline" and expected in r["text"] for r in replies), replies
+          PY

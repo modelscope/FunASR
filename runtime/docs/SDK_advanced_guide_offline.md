@@ -25,27 +25,55 @@ This document serves as a development guide for the FunASR offline file transcri
 
 
 ## Quick start
-### Docker install
-If you have already installed Docker, ignore this step!
-```shell
-curl -O https://isv-data.oss-cn-hangzhou.aliyuncs.com/ics/MaaS/ASR/shell/install_docker.sh;
-sudo bash install_docker.sh
-```
-If you do not have Docker installed, please refer to [Docker Installation](https://github.com/modelscope/FunASR/blob/main/docs/installation/docker.md)
+### Build the offline CPU service from source
 
-### Pulling and launching images
-Use the following command to pull and launch the Docker image for the FunASR runtime-SDK:
+For a short file on Linux x86-64, start in a clean checkout of the repository
+with Docker BuildKit, Bash, curl and sha256sum. The [Dockerfile](../dockerfile/Dockerfile.offline.cpu)
+uses the pinned online SDK image for build dependencies and compiles the **file**
+server and client from your checkout. The historical 0.4.7 image is a separate
+option below.
+
+The build and first model download need network access. The [preparation script](../dockerfile/prepare-offline-cpu.sh)
+verifies the four SenseVoiceSmall ONNX files (about 241 MB) and reuses valid files.
+The server reads the mounted directory and runs in the foreground inside the container.
+
+```bash
+docker build -f runtime/dockerfile/Dockerfile.offline.cpu -t funasr-offline-cpu .
+model_dir="$HOME/funasr-models/SenseVoiceSmall-onnx"
+bash runtime/dockerfile/prepare-offline-cpu.sh "$model_dir"
+docker run -d --name funasr-file -p 127.0.0.1:10095:10095 \
+  -v "$model_dir:/workspace/models/SenseVoiceSmall-onnx:ro" funasr-offline-cpu
+docker logs -f funasr-file
+```
+
+When you see `asr model init finished`, press Ctrl+C to leave the log viewer.
+Send the bundled WAV to the running container.
+
+```bash
+docker exec funasr-file ./websocket/build/bin/funasr-wss-client \
+  --server-ip 127.0.0.1 --port 10095 --is-ssl 0 --thread-num 1 \
+  --wav-path ./funasr_api/asr_example.wav
+```
+
+Look for `mode` set to `offline` and `欢迎大家来体验达摩院推出的语音识别模型`
+in the response. To test with networking disabled, replace
+`-p 127.0.0.1:10095:10095` with `--network none`. The same client runs inside the
+container. The default uses plain WebSocket for local testing. Keep the port
+on loopback or add TLS and access controls before remote use.
+
+Remove the test container with `docker rm -f funasr-file`. This completes the
+source build example. The remaining server setup is for the prebuilt image.
+
+### Alternative – run the prebuilt CPU image
+
+Use a dedicated model directory. Start the service inside the container in the next step.
+
 ```shell
 sudo docker pull registry.cn-hangzhou.aliyuncs.com/funasr_repo/funasr:funasr-runtime-sdk-cpu-0.4.7
-
-sudo docker run -p 10095:10095 -it --privileged=true -v /root:/workspace/models registry.cn-hangzhou.aliyuncs.com/funasr_repo/funasr:funasr-runtime-sdk-cpu-0.4.7
-```
-
-Introduction to command parameters: 
-```text
--p <host port>:<mapped docker port>: In the example, host machine (ECS) port 10095 is mapped to port 10095 in the Docker container. Make sure that port 10095 is open in the ECS security rules.
-
--v <host path>:<mounted Docker path>: In the example, the host machine path /root is mounted to the Docker path /workspace/models.
+mkdir -p ./funasr-runtime-resources/models
+sudo docker run -p 127.0.0.1:10095:10095 -it \
+  -v "$PWD/funasr-runtime-resources/models:/workspace/models" \
+  registry.cn-hangzhou.aliyuncs.com/funasr_repo/funasr:funasr-runtime-sdk-cpu-0.4.7
 ```
 
 ### Starting the server

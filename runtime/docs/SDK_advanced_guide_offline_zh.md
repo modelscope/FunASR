@@ -35,25 +35,47 @@ FunASR离线文件转写软件包，提供了一款功能强大的语音离线�
 
 ## 快速上手
 
-### docker安装
-如果您已安装docker，忽略本步骤！!
-通过下述命令在服务器上安装docker：
-```shell
-curl -O https://isv-data.oss-cn-hangzhou.aliyuncs.com/ics/MaaS/ASR/shell/install_docker.sh；
-sudo bash install_docker.sh
+### 从源码构建离线 CPU 文件转写服务
+
+在 Linux x86-64 上准备好 Docker BuildKit、Bash、curl 和 sha256sum，从干净的仓库根目录运行以下命令。
+[Dockerfile](../dockerfile/Dockerfile.offline.cpu) 复用固定版本的在线 SDK 镜像中的编译依赖，
+从当前源码编译**离线文件**服务端和客户端。历史预构建镜像 0.4.7 的启动方式见下一节。
+
+构建和首次下载模型需要联网。[准备脚本](../dockerfile/prepare-offline-cpu.sh) 会校验并复用已有的
+4 个 SenseVoiceSmall ONNX 模型文件（约 241 MB）。服务端以只读方式加载挂载目录，在容器内前台运行。
+
+```bash
+docker build -f runtime/dockerfile/Dockerfile.offline.cpu -t funasr-offline-cpu .
+model_dir="$HOME/funasr-models/SenseVoiceSmall-onnx"
+bash runtime/dockerfile/prepare-offline-cpu.sh "$model_dir"
+docker run -d --name funasr-file -p 127.0.0.1:10095:10095 \
+  -v "$model_dir:/workspace/models/SenseVoiceSmall-onnx:ro" funasr-offline-cpu
+docker logs -f funasr-file
 ```
-docker安装失败请参考 [Docker Installation](https://github.com/modelscope/FunASR/blob/main/docs/installation/docker_zh.md)
 
-### 镜像启动
+看到 `asr model init finished` 后按 Ctrl+C 退出日志查看，再用容器内的客户端发送示例短音频。
 
-通过下述命令拉取并启动FunASR软件包的docker镜像：
+```bash
+docker exec funasr-file ./websocket/build/bin/funasr-wss-client \
+  --server-ip 127.0.0.1 --port 10095 --is-ssl 0 --thread-num 1 \
+  --wav-path ./funasr_api/asr_example.wav
+```
+
+检查返回的 `mode` 是否为 `offline`，文字应包含“欢迎大家来体验达摩院推出的语音识别模型”。
+如需断网测试，把启动命令中的 `-p 127.0.0.1:10095:10095` 换成 `--network none`，仍可在容器内运行同一条客户端命令。
+示例使用明文 WebSocket，仅供本机测试。远程使用前请配置 TLS 和访问控制。
+
+测试结束后运行 `docker rm -f funasr-file` 清理容器。源码构建流程到此结束，后面的服务端启动步骤供预构建镜像使用。
+
+### 另一种方式：使用预构建 CPU 镜像
+
+单独挂载模型目录，进入容器后按下一节启动服务。
 
 ```shell
-sudo docker pull \
-  registry.cn-hangzhou.aliyuncs.com/funasr_repo/funasr:funasr-runtime-sdk-cpu-0.4.7
+sudo docker pull registry.cn-hangzhou.aliyuncs.com/funasr_repo/funasr:funasr-runtime-sdk-cpu-0.4.7
 mkdir -p ./funasr-runtime-resources/models
-sudo docker run -p 10095:10095 -it --privileged=true \
-  -v $PWD/funasr-runtime-resources/models:/workspace/models \
+sudo docker run -p 127.0.0.1:10095:10095 -it \
+  -v "$PWD/funasr-runtime-resources/models:/workspace/models" \
   registry.cn-hangzhou.aliyuncs.com/funasr_repo/funasr:funasr-runtime-sdk-cpu-0.4.7
 ```
 
