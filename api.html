@@ -23297,7 +23297,7 @@
     # may be missing timestamps; guessing alignment would silently shift words.
     if time_stamp is not None:
 </code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/postprocess_utils.py#L170" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e423" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>sentence_postprocess_sentencepiece(words)</code></h2><div class="dmod">funasr.utils.postprocess_utils · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/postprocess_utils.py#L318" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Sentence postprocess sentencepiece.</p>
+<div class="api-detail" id="e423" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>sentence_postprocess_sentencepiece(words)</code></h2><div class="dmod">funasr.utils.postprocess_utils · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/postprocess_utils.py#L319" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Sentence postprocess sentencepiece.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>words</code> — TODO.</li>
@@ -23332,8 +23332,8 @@
             word_item = ""
             word = ch.replace("\u2581", "")
             word_item += word
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/postprocess_utils.py#L318" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e424" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>sentencepiece_word_timestamps(tokens: Union[str, List[str]], time_stamp: List[List]) -&gt; List[List]</code></h2><div class="dmod">funasr.utils.postprocess_utils · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/postprocess_utils.py#L376" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Merge per-piece timestamps into one [start, end] per word.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/postprocess_utils.py#L319" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
+<div class="api-detail" id="e424" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>sentencepiece_word_timestamps(tokens: Union[str, List[str]], time_stamp: List[List]) -&gt; List[List]</code></h2><div class="dmod">funasr.utils.postprocess_utils · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/postprocess_utils.py#L377" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Merge per-piece timestamps into one [start, end] per word.</p>
 <p>A piece starting with the SentencePiece marker "▁" begins a new word, the same</p>
 <p>way DecodePieces joins pieces into text, so the result lines up with text.split().</p>
 </div><details class="src-block"><summary>Source code</summary><pre><code>def sentencepiece_word_timestamps(
@@ -23366,7 +23366,7 @@
         new_word = False
     return word_time_stamp
 </code></pre></details></div>
-<div class="api-detail" id="e425" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>format_str_v2(s)</code></h2><div class="dmod">funasr.utils.postprocess_utils · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/postprocess_utils.py#L480" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Format str v2.</p>
+<div class="api-detail" id="e425" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>format_str_v2(s)</code></h2><div class="dmod">funasr.utils.postprocess_utils · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/postprocess_utils.py#L481" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Format str v2.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>s</code> — TODO.</li>
@@ -23395,7 +23395,7 @@
         s = s.replace(emoji + " ", emoji)
     return s.strip()
 </code></pre></details></div>
-<div class="api-detail" id="e426" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>rich_transcription_postprocess(s)</code></h2><div class="dmod">funasr.utils.postprocess_utils · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/postprocess_utils.py#L520" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Rich transcription postprocess.</p>
+<div class="api-detail" id="e426" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>rich_transcription_postprocess(s)</code></h2><div class="dmod">funasr.utils.postprocess_utils · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/postprocess_utils.py#L521" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Rich transcription postprocess.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>s</code> — TODO.</li>
@@ -23430,7 +23430,7 @@
     cur_ent_event = get_event(new_s)
     for i in range(1, len(s_list)):
         if len(s_list[i]) == 0:
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/postprocess_utils.py#L520" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/postprocess_utils.py#L521" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
 <div class="api-detail" id="e427" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>check_audio_list(audio: list)</code></h2><div class="dmod">funasr.utils.speaker_utils · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/speaker_utils.py#L18" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Check audio list.</p>
 <h4>Args:</h4>
 <ul>
