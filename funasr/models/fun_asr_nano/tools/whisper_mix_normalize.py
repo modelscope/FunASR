@@ -86,7 +86,7 @@ def normalize_text(srcfn, dstfn, kana=False):
             dstfn: TODO.
             kana: TODO.
         """
-    with open(srcfn, "r") as f_read, open(dstfn, "w") as f_write:
+    with open(srcfn, encoding="utf-8") as f_read, open(dstfn, "w", encoding="utf-8") as f_write:
         all_lines = f_read.readlines()
         for line in all_lines:
             line = line.strip()

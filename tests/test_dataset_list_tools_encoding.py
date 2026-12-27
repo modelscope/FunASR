@@ -8,6 +8,10 @@ or was rewritten in GBK (cp936), which the loader could not read back.
 
 import builtins
 import json
+import runpy
+import sys
+from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -104,3 +108,34 @@ def test_jsonl2scp_writes_utf8(tmp_path, gbk_locale):
 
     assert wav_scp.read_text(encoding="utf-8") == "utt1\t/data/utt1.wav\n"
     assert text.read_text(encoding="utf-8") == f"utt1\t{TEXT}\n"
+
+
+@pytest.mark.parametrize(
+    "tools_dir",
+    [
+        "examples/industrial_data_pretraining/fun_asr_nano/tools",
+        "funasr/models/fun_asr_nano/tools",
+    ],
+)
+def test_nano_normalize_reads_and_writes_utf8(tools_dir, tmp_path, monkeypatch, gbk_locale):
+    tools = Path(__file__).resolve().parents[1] / tools_dir
+    monkeypatch.syspath_prepend(str(tools))
+    for name in ("cn_tn", "format5res"):  # both copies import their own siblings
+        monkeypatch.delitem(sys.modules, name, raising=False)
+    # Optional third-party normalizers; none of them changes this transcript.
+    for name, stub in {
+        "pyopenjtalk": SimpleNamespace(),
+        "zhconv": SimpleNamespace(convert=lambda text, locale: text),
+        "whisper_normalizer": SimpleNamespace(),
+        "whisper_normalizer.basic": SimpleNamespace(BasicTextNormalizer=lambda: str),
+        "whisper_normalizer.english": SimpleNamespace(EnglishTextNormalizer=lambda: str),
+    }.items():
+        monkeypatch.setitem(sys.modules, name, stub)
+    src = tmp_path / "output.txt"
+    src.write_text(f"utt1\t{TEXT}\n", encoding="utf-8")
+    dst = tmp_path / "output_norm.txt"
+
+    runpy.run_path(str(tools / "whisper_mix_normalize.py"))["normalize_text"](str(src), str(dst))
+
+    # Chinese characters are space-separated for CER scoring.
+    assert dst.read_text(encoding="utf-8") == f"utt1\t{' '.join(TEXT)}\n"
