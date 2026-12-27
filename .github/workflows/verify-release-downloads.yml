@@ -1,0 +1,47 @@
+name: Public release downloads
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Python or Windows subtitle release tag
+        required: true
+        default: latest
+  pull_request:
+    paths: &paths
+      - '.github/workflows/verify-release-downloads.yml'
+      - '.github/workflows/release-on-tag.yml'
+      - 'scripts/verify_release_downloads.py'
+      - 'tests/test_verify_release_downloads.py'
+  push:
+    branches: [main]
+    paths: *paths
+
+permissions:
+  contents: read
+
+jobs:
+  release-downloads:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check integrity and upload safeguards
+        run: |
+          python -m pip install pytest
+          python -m pytest -q tests/test_verify_release_downloads.py
+      - name: Verify public downloads against the release inventory
+        if: github.repository == 'modelscope/FunASR'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag || 'latest' }}
+        run: |
+          python scripts/verify_release_downloads.py -- "$TAG"
+          if [ "$GITHUB_EVENT_NAME" != workflow_dispatch ]; then
+            python scripts/verify_release_downloads.py windows-subtitles-v1.0.0
+          fi
