@@ -73,10 +73,11 @@ def _model_calls(server, audio_fs=None, **options):
 
         return SimpleNamespace(generate=generate)
 
-    embedding = SimpleNamespace(cpu=lambda: SimpleNamespace(numpy=lambda: None))
+    embedding = SimpleNamespace(cpu=lambda: SimpleNamespace(numpy=lambda: [1.0, 0.0]))
     server.model_vad = model("vad", {"value": []})
     server.model_asr_streaming = model("online", {"text": "online"})
     server.model_asr = model("offline", {"text": "offline"})
+    server.get_speaker_db_cached = lambda *args, **kwargs: {"demo": [1.0, 0.0]}
     server.model_sv = model("speaker", {"spk_embedding": [embedding]})
     server.model_punc = None
     config = {
@@ -170,3 +171,59 @@ def test_itn_reaches_only_asr_in_both_passes(server, itn):
 def test_missing_or_non_boolean_itn_leaves_model_defaults(server, options):
     calls = _model_calls(server, **options)
     assert all("use_itn" not in kw for group in calls.values() for kw in group)
+
+
+def test_speaker_model_follows_database_reload(server, tmp_path, monkeypatch):
+    database = tmp_path / "speaker_db.json"
+    server.SPEAKER_DB_PATH = database
+    assert server.model_sv is None
+    now = 100
+    monkeypatch.setattr(server, "time", SimpleNamespace(time=lambda: now))
+    calls = []
+
+    def load(**kwargs):
+        calls.append(kwargs["model"])
+        embedding = SimpleNamespace(cpu=lambda: SimpleNamespace(numpy=lambda: [1.0, 0.0]))
+        return SimpleNamespace(generate=lambda **kw: [{"spk_embedding": [embedding]}])
+
+    monkeypatch.setattr(server, "AutoModel", load)
+    match = server._sv_and_match_sync
+    assert match(b"audio", 5) == ("unknown", 0.0)
+    database.write_text("{}")
+    now += 5
+    assert match(b"audio", 5) == ("unknown", 0.0)
+    assert calls == []
+
+    database.write_text(json.dumps({"demo": [1.0, 0.0]}))
+    now += 5
+    assert match(b"audio", 5) == ("demo", 1.0)
+    assert match(b"audio", 5) == ("demo", 1.0)
+    assert calls == ["iic/speech_campplus_sv_zh-cn_16k-common"]
+
+    database.unlink()
+    now += 5
+    assert match(b"audio", 5) == ("unknown", 0.0)
+
+
+def test_concurrent_speaker_requests_share_initialization(server, monkeypatch):
+    import threading
+    import time
+
+    calls = []
+    server.get_speaker_db_cached = lambda *args, **kwargs: {"demo": [1.0, 0.0]}
+    start = threading.Barrier(2, timeout=5)
+
+    def load(**kwargs):
+        calls.append(kwargs["model"])
+        time.sleep(0.05)
+        embedding = SimpleNamespace(cpu=lambda: SimpleNamespace(numpy=lambda: [1.0, 0.0]))
+        return SimpleNamespace(generate=lambda **kw: [{"spk_embedding": [embedding]}])
+
+    def match():
+        start.wait()
+        return server._sv_and_match_sync(b"audio", 5)
+
+    monkeypatch.setattr(server, "AutoModel", load)
+    jobs = [server.EXECUTOR.submit(match) for _ in range(2)]
+    assert [job.result(timeout=10) for job in jobs] == [("demo", 1.0)] * 2
+    assert len(calls) == 1

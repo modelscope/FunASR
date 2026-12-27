@@ -8,6 +8,7 @@ import ssl
 import os
 import wave
 import functools
+import threading
 from concurrent.futures import ThreadPoolExecutor
 from scipy.spatial.distance import cosine
 
@@ -316,14 +317,24 @@ if args.punc_model != "":
 else:
     model_punc = None
 
-# sv
-model_sv = AutoModel(
-    model="iic/speech_campplus_sv_zh-cn_16k-common",
-    ngpu=args.ngpu,
-    device=args.device,
-    disable_pbar=True,
-    disable_log=True,
-)
+# CAM++ is only useful when there are enrolled speakers.
+model_sv = None
+_sv_lock = threading.Lock()
+
+
+def _get_speaker_model():
+    global model_sv
+    with _sv_lock:
+        if model_sv is None:
+            model_sv = AutoModel(
+                model="iic/speech_campplus_sv_zh-cn_16k-common",
+                ngpu=args.ngpu,
+                device=args.device,
+                disable_pbar=True,
+                disable_log=True,
+            )
+        return model_sv
+
 
 print("model loaded! (now supports multi-client with non-blocking inference)")
 
@@ -785,21 +796,22 @@ def _sv_and_match_sync(audio_in: bytes, reload_sec: int, fs: int = 16000):
     spk_name = "unknown"
     best_score = 0.0
 
-    sv_out = model_sv.generate(input=audio_in, embedding=True, fs=fs)[0]
+    local_speaker_db = get_speaker_db_cached(time.time(), reload_sec=reload_sec)
+    if not local_speaker_db:
+        return spk_name, best_score
+
+    sv_out = _get_speaker_model().generate(input=audio_in, embedding=True, fs=fs)[0]
     embedding = sv_out["spk_embedding"][0].cpu().numpy()
 
-    now_ts = time.time()
-    local_speaker_db = get_speaker_db_cached(now_ts, reload_sec=reload_sec)
-    if local_speaker_db:
-        for name, ref_embedding in local_speaker_db.items():
-            if ref_embedding is None:
-                continue
-            arr = np.array(ref_embedding, dtype=np.float32)
-            similarity = 1.0 - cosine(embedding, arr)
-            print("sv similarity with {}: {}".format(name, similarity))
-            if similarity > best_score and similarity > 0.2:
-                best_score = similarity
-                spk_name = name
+    for name, ref_embedding in local_speaker_db.items():
+        if ref_embedding is None:
+            continue
+        arr = np.array(ref_embedding, dtype=np.float32)
+        similarity = 1.0 - cosine(embedding, arr)
+        print("sv similarity with {}: {}".format(name, similarity))
+        if similarity > best_score and similarity > 0.2:
+            best_score = similarity
+            spk_name = name
 
     return spk_name, float(best_score)
 
