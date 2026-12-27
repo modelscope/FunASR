@@ -142,10 +142,13 @@
 <p>ESC-10 示例用十类环境音微调 Choice 决策头。用第 1–3 折的 240 段录音训练，在第 4 折的 80 段录音上选择检查点，再用留出的第 5 折 80 段录音对比微调模型和原版 Tiny。<a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/finetune/esc10.ipynb">运行 Notebook</a> · <a href="https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny-ESC10">下载微调权重</a> · <a href="https://funaudiollm-qwen-audio-jev.hf.space/?demo=esc10-waves">试听五秒环境音</a>，点击 <strong>Classify sound</strong>，查看模型能否识别出海浪声。</p>
 <p>训练前先<a href="https://www.funasr.com/deploy/qwen-audio-jev.html">在 CPU 上运行 Jev-Tiny</a>，用原始权重确认环境能读入音频。导出后，用同一组留出样本、问题 ID 和选项顺序比较两个模型。</p>
 <p><a id="jev-ms-swift"></a></p>
-<h2 id="用-ms-swift-在-cpu-上微调三个决策头">用 ms-swift 在 CPU 上微调三个决策头</h2>
+<h2 id="用-ms-swift-在-cpu-或单卡上微调三个决策头">用 ms-swift 在 CPU 或单卡上微调三个决策头</h2>
 <p><a href="https://colab.research.google.com/github/QwenAudio/Qwen-Audio-Jev/blob/main/finetune/ms_swift/quickstart.ipynb">在 Colab 上用 CPU 训练并下载决策头</a>。选 CPU 运行时并运行全部单元格。听完样音后，训练两步，下载 Choice ZIP。打开<a href="https://huggingface.co/spaces/FunAudioLLM/Qwen-Audio-Jev?demo=portable-head">在线对比</a>，上传 ZIP，再说一句 <code>up</code>、<code>down</code> 或 <code>go</code>。</p>
-<p>本地运行请从<strong>当前 Jev 仓库</strong>开始，按<a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/finetune/ms_swift/README.md#install">安装说明</a>准备环境和 <code>./jev-tiny</code>。以下命令在 Jev 根目录执行，输出目录须为新目录。</p>
+<p>本地运行请从<strong>当前 Jev 仓库</strong>开始，按<a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/finetune/ms_swift/README.md#install">安装说明</a>准备环境和 <code>./jev-tiny</code>。在 Jev 根目录执行下面的 CPU 命令，输出目录须为新目录。</p>
 <pre id="code-0"><code class="language-bash">python finetune/ms_swift/train_cpu.py --model ./jev-tiny --output ./jev-sft
+</code></pre>
+<p>有<a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/finetune/ms_swift/README.md#run-on-one-gpu">原生支持 BF16 的显卡</a>时，安装支持 CUDA 的 PyTorch，改用下面的命令。参数保持 float32，计算使用 BF16 混合精度。把 <code>0</code> 换成实际卡号，第二个检查点位于 <code>jev-gpu/checkpoint-2</code>。</p>
+<pre id="code-1"><code class="language-bash">CUDA_VISIBLE_DEVICES=0 python finetune/ms_swift/train_cpu.py --device cuda --model ./jev-tiny --output ./jev-gpu
 </code></pre>
 <p>完整录音示例通过 ms-swift v4 的 <code>qwen_audio_jev</code> 插件和 <code>scoring</code> 同时训练 Choice、Noul、Score，冻结其余参数。内置的 <code>jev</code> 对应另一款模型。下方 FunASR 流程支持每 160 毫秒一次的流式监督，其固定的旧版 Jev 未包含此启动脚本。</p>
 <p>默认保存两份各约 3.8 GB 的完整检查点，可用于续训。只需推理时<a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/finetune/ms_swift/README.md#save-small-inference-heads">加上 <code>--portable</code></a>。示例的三个头及描述文件合计约 151 KiB，推理仍需原来的 Tiny 底座（约 1.9 GB）。</p>
@@ -159,18 +162,18 @@
 </ul>
 <h2 id="准备源码和权重">准备源码和权重</h2>
 <p>使用 Bash 和 Python 3.10–3.12，从新的工作目录开始。如果已有包含这份配方的 FunASR 源码，请进入其根目录并跳过第一组命令。</p>
-<pre id="code-1"><code class="language-bash">git clone --depth 1 https://github.com/modelscope/FunASR.git
+<pre id="code-2"><code class="language-bash">git clone --depth 1 https://github.com/modelscope/FunASR.git
 cd FunASR
 </code></pre>
 <p>获取训练器使用的 Jev 源码。如果已有下方版本的 Jev 源码，可直接将 <code>JEV_SOURCE</code> 设为其绝对路径。后续命令都在同一 Bash 会话中运行。</p>
-<pre id="code-2"><code class="language-bash">git clone https://github.com/QwenAudio/Qwen-Audio-Jev.git ../Qwen-Audio-Jev
+<pre id="code-3"><code class="language-bash">git clone https://github.com/QwenAudio/Qwen-Audio-Jev.git ../Qwen-Audio-Jev
 export JEV_SOURCE="$(cd ../Qwen-Audio-Jev &amp;&amp; pwd)"
 git -C "$JEV_SOURCE" switch --detach 951c24d9e3ee7ff4ab3aec2007a37af77a20f3f8
 </code></pre>
 <p>选择一种数据准备方式。可以生成下面的测试音，也可以直接用 CSV 里的六段录音、多题 ChatML 标注、Fun-ASR-Nano 索引或 Hugging Face 数据集。每组命令都会设置 <code>WORK</code> 和训练参数。</p>
 <h3 id="校验数据">校验数据</h3>
 <p>安装训练依赖和下载权重之前，就可以在 CPU 上校验数据。生成器为训练集和验证集各创建一段低音和一段高音，两组使用不同频率。训练器按每份清单所在目录解析音频路径。校验成功会打印 <code>{"status": "VALID", "active_heads": ["choice"]}</code>。</p>
-<pre id="code-3"><code class="language-bash">export RECIPE="$PWD/examples/qwen_audio_jev/finetune"
+<pre id="code-4"><code class="language-bash">export RECIPE="$PWD/examples/qwen_audio_jev/finetune"
 mkdir -p runs
 export WORK="$(mktemp -d "$PWD/runs/jev.XXXXXXXX")"
 python "$RECIPE/make_smoke_data.py" "$WORK/data"
@@ -182,7 +185,7 @@ python "$RECIPE/train.py" "${args[@]}" --validate-only
 <p>如果只有一份训练数据，可以用 <code>wav.scp</code> 和 <code>--utt2spk</code> 或 Parquet 的说话人列，<a href="https://github.com/modelscope/FunASR/blob/main/examples/qwen_audio_jev/finetune/task-guide_zh.md#从一份训练清单按说话人留出验证集">按说话人留出验证集</a>，再在 CPU 上检查两份清单。</p>
 <h3 id="用-csv-里的六段录音训练">用 CSV 里的六段录音训练</h3>
 <p>在 FunASR 根目录运行下面的命令。Jev 仓库已包含录音，无需下载数据集或模型权重就能校验。<a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/951c24d9e3ee7ff4ab3aec2007a37af77a20f3f8/finetune/commands-train.csv">训练表</a>和<a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/951c24d9e3ee7ff4ab3aec2007a37af77a20f3f8/finetune/commands-validation.csv">验证表</a>各有三位说话人，两个集合没有重复的说话人。每个集合都包含 <code>down</code>、<code>go</code>、<code>up</code> 各一段。</p>
-<pre id="code-4"><code class="language-bash">export RECIPE="$PWD/examples/qwen_audio_jev/finetune"
+<pre id="code-5"><code class="language-bash">export RECIPE="$PWD/examples/qwen_audio_jev/finetune"
 mkdir -p runs
 export WORK="$(mktemp -d "$PWD/runs/jev-commands.XXXXXXXX")"
 for split in train validation; do
@@ -200,7 +203,7 @@ python "$RECIPE/train.py" "${args[@]}" --validate-only
 <p>如果用旧版导入过多题数据，请从原始标注重新生成训练和验证清单。旧版可能只保留第一道题，改任务名也无法选中后面的题目。</p>
 <p>例如，同一段录音既标了“说了哪个词”，又标了“说了几个词”。训练词数评分时，两个分区的 <code>questions</code> 和 <code>answers</code> 都用 <code>words</code> 作为题目编号。Score 的三个等级为 <code>["none", "one", "two or more"]</code> 时，一个词的目标值为 <code>1</code>。消息和音频字段见<a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/951c24d9e3ee7ff4ab3aec2007a37af77a20f3f8/finetune/README.md#select-a-question-from-labelled-chatml">完整 ChatML 示例</a>。</p>
 <p>把两份标注放在 FunASR 根目录下的 <code>annotations/train.jsonl</code> 和 <code>annotations/validation.jsonl</code>。音频路径相对各自的标注文件解析。同一说话人、同一段录音上的所有问题都要放在同一个分区。安装 FFmpeg 后，把下面的 <code>words</code> 换成你的题目编号。<code>--task</code> 用于命名数据集中的任务。</p>
-<pre id="code-5"><code class="language-bash">export RECIPE="$PWD/examples/qwen_audio_jev/finetune"
+<pre id="code-6"><code class="language-bash">export RECIPE="$PWD/examples/qwen_audio_jev/finetune"
 mkdir -p runs
 export WORK="$(mktemp -d "$PWD/runs/jev-chatml.XXXXXXXX")"
 QUESTION_ID=words
@@ -216,7 +219,7 @@ python "$RECIPE/train.py" "${args[@]}" --validate-only
 <p>本例应显示 <code>VALID</code> 和 <code>["score"]</code>，随后可直接安装训练依赖并获取 Tiny 权重。使用 <code>--trainable heads</code> 时，验证集必须覆盖至少一个参与训练的决策头。只用冻结的分类头验证，无法比较评分头在不同轮次的表现。校验只比较决策头类型，仍需核对题目、标签含义和候选项顺序。</p>
 <h3 id="复用-fun-asr-nano-的录音索引">复用 Fun-ASR-Nano 的录音索引</h3>
 <p>设置好 <code>JEV_SOURCE</code> 后，可以在 FunASR 根目录运行下面这段命令，直接用语音训练。示例读取 Nano 已发布的录音索引，按录音 ID 附上英语或中文标签。首次运行会下载 20 条训练录音和 10 条验证录音。两个集合中有相同的说话人，这个示例适合跑通训练流程。要评估对新说话人的泛化能力，请按说话人划分数据集。</p>
-<pre id="code-6"><code class="language-bash">export RECIPE="$PWD/examples/qwen_audio_jev/finetune"
+<pre id="code-7"><code class="language-bash">export RECIPE="$PWD/examples/qwen_audio_jev/finetune"
 mkdir -p runs
 export WORK="$(mktemp -d "$PWD/runs/jev-nano.XXXXXXXX")"
 nano="$PWD/examples/industrial_data_pretraining/fun_asr_nano/data"
@@ -234,7 +237,7 @@ python "$RECIPE/train.py" "${args[@]}" --validate-only
 <p>双录音任务可传入 <code>--wav-scp reference.scp comparison.scp</code>，在请求中设置 <code>"audio_roles": ["reference", "comparison"]</code>，同一对录音使用相同的试验 ID。Choice 的目标值是完整候选名，Noul 接受 <code>[0, 1]</code> 范围内的概率，Score 接受从 <code>0</code> 到 <code>K-1</code> 的连续档位索引，其中 <code>K</code> 为档位数。固定类别的分类任务应在训练、验证和推理时复用同一份请求模板，保留候选顺序、描述和问题 ID。<a href="https://github.com/modelscope/FunASR/blob/main/examples/qwen_audio_jev/finetune/nano_language">示例请求和标签</a></p>
 <h3 id="导入-hugging-face-audio-数据集">导入 Hugging Face Audio 数据集</h3>
 <p>如果已下载的 Parquet 分片每行内嵌一段音频，可直接导入。准备一份训练和推理共用的 <code>request.json</code>，按推理时的顺序填写任务、问题和候选项，省略 <code>audio</code>。将命令中的 <code>id</code> 和 <code>label</code> 换成自己数据的顶层列名。音频列默认是 <code>audio</code>，可用 <code>--audio-column</code> 指定其他列。训练集、验证集分别传入各自的分片。</p>
-<pre id="code-7"><code class="language-bash">export RECIPE="$PWD/examples/qwen_audio_jev/finetune"
+<pre id="code-8"><code class="language-bash">export RECIPE="$PWD/examples/qwen_audio_jev/finetune"
 export WORK="$PWD/runs/jev-parquet"
 python -m pip install pyarrow
 prep=(--jev-source "$JEV_SOURCE" --id-column id --target-column label --request request.json)
@@ -250,26 +253,26 @@ python "$RECIPE/train.py" "${args[@]}" --validate-only
 <p>Choice 会读取各分片的 Hugging Face <code>ClassLabel</code> 元数据，将编号还原为候选名称。例如 <a href="https://huggingface.co/datasets/PolyAI/minds14/tree/40ce77cb32a384e4d50a568e1ec39ac804019d33/en-US">MINDS-14 英语分片</a> 对应 <code>--id-column path --target-column intent_class</code>，编号 11 表示 <code>joint_account</code>。纯文本标签需与候选名称一致，Noul 和 Score 沿用普通 Jev 清单的数值目标。如果音频列只存放路径，请使用上一节的录音索引。安装权重后可执行 <code>python "$RECIPE/train.py" "${args[@]}" --checkpoint "$JEV_CHECKPOINT" --check-inputs</code>，在训练前逐条解码检查。<a href="https://huggingface.co/docs/datasets/audio_load">Hugging Face Audio 格式</a></p>
 <h3 id="安装训练依赖并获取-tiny-权重">安装训练依赖并获取 Tiny 权重</h3>
 <p>Jev 训练优先使用 <code>PATH</code> 中的 FFmpeg。若环境中没有 FFmpeg 可执行文件，可运行 <code>python -m pip install imageio-ffmpeg</code> 安装可选解码器。请安装版本匹配的 PyTorch 和 torchaudio。Tiny 的决策头可以在 CPU 上以 FP32 训练。已有匹配版本时可跳过安装。在新的 Linux CPU 环境中可先安装以下两个包。</p>
-<pre id="code-8"><code class="language-bash">python -m pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+<pre id="code-9"><code class="language-bash">python -m pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu
 </code></pre>
 <p>GPU 训练默认使用一张支持原生 BF16 的 CUDA 显卡，请为该环境安装匹配的 CUDA 版 PyTorch 和 torchaudio。两种环境都从 FunASR 根目录安装剩余依赖。</p>
-<pre id="code-9"><code class="language-bash">python -m pip install -e '.[train]' -r "$JEV_SOURCE/requirements/hf.txt" openai-whisper
+<pre id="code-10"><code class="language-bash">python -m pip install -e '.[train]' -r "$JEV_SOURCE/requirements/hf.txt" openai-whisper
 python -m pip check
 </code></pre>
 <p>下载包含权重、分词器和前端文件的<a href="https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny/tree/63057b786f90c0faf5a98ffaa285e05c9bb76a5d">官方 Tiny 快照</a>。Hub 会复用本地缓存。如果已备好该版本的完整快照，可将 <code>JEV_CHECKPOINT</code> 设为其绝对路径并跳过下载命令。</p>
-<pre id="code-10"><code class="language-bash">JEV_CHECKPOINT=$(python -c 'from huggingface_hub import snapshot_download; print(snapshot_download("FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny", revision="63057b786f90c0faf5a98ffaa285e05c9bb76a5d"))')
+<pre id="code-11"><code class="language-bash">JEV_CHECKPOINT=$(python -c 'from huggingface_hub import snapshot_download; print(snapshot_download("FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny", revision="63057b786f90c0faf5a98ffaa285e05c9bb76a5d"))')
 </code></pre>
 <p>在启动优化器前，校验权重目录以及模型版本与任务的兼容性。</p>
-<pre id="code-11"><code class="language-bash">export JEV_CHECKPOINT
+<pre id="code-12"><code class="language-bash">export JEV_CHECKPOINT
 args+=(--checkpoint "$JEV_CHECKPOINT")
 python "$RECIPE/train.py" "${args[@]}" --validate-only
 </code></pre>
 <h2 id="训练续训和导出">训练、续训和导出</h2>
 <p>在 CPU 上微调 Tiny 时，在同一终端选定设备。下文的训练、续训和评测命令都会读取这个变量。GPU 用户使用默认设备，保留调度器分配的单卡可见范围。</p>
-<pre id="code-12"><code class="language-bash"># Tiny CPU
+<pre id="code-13"><code class="language-bash"># Tiny CPU
 export JEV_TRAIN_DEVICE=cpu
 </code></pre>
-<pre id="code-13"><code class="language-bash">args+=(--device "${JEV_TRAIN_DEVICE:-cuda}")
+<pre id="code-14"><code class="language-bash">args+=(--device "${JEV_TRAIN_DEVICE:-cuda}")
 python "$RECIPE/train.py" "${args[@]}" --trainable heads --output "$WORK/run" --epochs 1
 python "$RECIPE/train.py" "${args[@]}" --trainable heads --output "$WORK/run" --epochs 2 --resume
 python "$RECIPE/export.py" --run "$WORK/run" --weights model.pt.best --output "$WORK/export"
@@ -304,7 +307,7 @@ python "$RECIPE/export.py" --run "$WORK/run" --weights model.pt.best --output "$
 </table>
 <h2 id="导出单个轻量决策头">导出单个轻量决策头</h2>
 <p>使用 <code>--trainable heads</code> 并且只启用一个任务时，可以一起导出两个张量和一个 JSON 描述文件。Choice、Noul 和 Score 均支持此方式。下面使用前文训练得到的决策头对第一条验证录音打分。将请求写在清单所在的目录，即可沿用相对音频路径。</p>
-<pre id="code-14"><code class="language-bash">python "$RECIPE/export.py" --run "$WORK/run" --weights model.pt.best \
+<pre id="code-15"><code class="language-bash">python "$RECIPE/export.py" --run "$WORK/run" --weights model.pt.best \
   --decision-head --output "$WORK/compact"
 python - "$WORK/data/validation.jsonl" &lt;&lt;'PY'
 import json
@@ -325,7 +328,7 @@ PYTHONPATH="$JEV_SOURCE/src" python -m qwen_audio_jev.cli --gpus 0 \
 <p>新的单任务训练会在 <code>config.yaml</code> 中记录核验过的基座回执 SHA-256。旧训练还需要原始基座文件，并通过 <code>--base-receipt-sha256</code> 提供独立记录的训练版本对应回执哈希。训练指纹缺失或回执冲突会终止导出。如果原训练源码路径已不可用，<code>--jev-source</code> 可指向 SDK 0.3.0 源码。两个文件均通过 SDK 核验后才会发布到新目录。中断后可以使用原先尚未生成的目标路径重试。</p>
 <h2 id="在监督微调后校准概率">在监督微调后校准概率</h2>
 <p>从已导出的监督微调权重开始，继续使用原有标签和监督掩码。<code>rlcd</code> 模式对每个问题只运行一次模型，混入 5% 的均匀探索后抽取 32 个决策。下例只训练决策头。学习率和训练轮数用独立验证集选择。<a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/2379a53f6a5fdb6923d1a557ffa0df808fd963b3/finetune/README.md#calibrate-a-supervised-checkpoint">训练目标和标签约定</a></p>
-<pre id="code-15"><code class="language-bash">rlcd=(--jev-source "$JEV_SOURCE" --checkpoint "$WORK/export" --objective rlcd --device "${JEV_TRAIN_DEVICE:-cuda}"
+<pre id="code-16"><code class="language-bash">rlcd=(--jev-source "$JEV_SOURCE" --checkpoint "$WORK/export" --objective rlcd --device "${JEV_TRAIN_DEVICE:-cuda}"
       --train "$WORK/data/train.jsonl" --validation "$WORK/data/validation.jsonl"
       --trainable heads --learning-rate 0.00005 --output "$WORK/rlcd")
 python "$RECIPE/train.py" "${rlcd[@]}" --epochs 1
@@ -335,7 +338,7 @@ python "$RECIPE/export.py" --run "$WORK/rlcd" --weights model.pt.best --output "
 <p>训练日志显示采样策略梯度损失，该值可以为负。验证按确定性的 Brier 差异选取 <code>model.pt.best</code>，Score 任务还计入归一化的有序概率误差。保留 RLCD 的运行目录即可恢复优化器并接续上次的采样序列。用同一批留出录音对比 SFT 和 RLCD 的导出模型。Choice 评测传入 <code>--choice-calibration</code> 后会同时报告准确率、Brier 和期望校准误差。</p>
 <h2 id="对比原模型与导出模型">对比原模型与导出模型</h2>
 <p>用同一份验证清单里的录音和问题分别运行两个模型。官方评测脚本按录音 ID 写出预测，并为每个模型生成指标文件。再次运行时换一组新的输出文件名。</p>
-<pre id="code-16"><code class="language-bash">gpus=1
+<pre id="code-17"><code class="language-bash">gpus=1
 if [[ "${JEV_TRAIN_DEVICE:-cuda}" == cpu ]]; then gpus=0; fi
 for tag in original tuned; do
   ckpt="$JEV_CHECKPOINT"
@@ -380,7 +383,7 @@ done
 <aside class="docs-toc"><strong>本页目录</strong><div class="toc">
 <ul>
 <li><a href="#用-funasr-微调-qwen-audio-jev">用 FunASR 微调 Qwen-Audio-Jev</a><ul>
-<li><a href="#用-ms-swift-在-cpu-上微调三个决策头">用 ms-swift 在 CPU 上微调三个决策头</a></li>
+<li><a href="#用-ms-swift-在-cpu-或单卡上微调三个决策头">用 ms-swift 在 CPU 或单卡上微调三个决策头</a></li>
 <li><a href="#按标签选择训练任务">按标签选择训练任务</a></li>
 <li><a href="#准备源码和权重">准备源码和权重</a><ul>
 <li><a href="#校验数据">校验数据</a></li>
