@@ -36,6 +36,8 @@ speech-to-speech serve --stt sense-voice \
 3. 完成设置后，点进空白笔记，按住 Handy 显示的快捷键说话，松开后查看文字。如果使用切换模式，按一次开始，再按一次停止。文字没贴上时，可以从 **历史记录** 复制。
 4. 也可以选择英语，保存[这段 7 秒的英文 MP3](https://modelscope.cn/models/FunAudioLLM/Fun-ASR-Nano-2512/resolve/master/example/en.mp3)，在 **历史记录 → 转录文件** 中打开它。查看末尾是否有 “pieces of gold”。
 
+遇到[不支持的语言（状态码 10）](https://github.com/handy-computer/transcribe.cpp/issues/339#issuecomment-8124808768)时，先核对当前模型的语言列表。例如，MLT-Nano 在不指定语种时可以转写部分西班牙语样本，但会拒绝 `es`。需要明确指定西班牙语时，可切换到 **Whisper Small** 并选择 **Spanish**。
+
 保持 **后处理** 关闭，可避免把文本发送给远程润色服务。Handy 会把录音和文字保存在本机 **历史记录** 中，你可以在那里删除它们。
 
 三款默认 Q8_0 模型均已用 Handy 同版的 [transcribe.cpp 0.6.0 引擎](https://github.com/cjpais/Handy/blob/v0.10.3/src-tauri/Cargo.lock#L7344-L7368) 在 CPU 上实测。桌面操作步骤依据发布版源码核对，未实测快捷键和粘贴操作。

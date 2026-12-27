@@ -23,17 +23,23 @@ CLI does not accept an audio URL as its positional input.
 
 ## Multilingual transcription on CPU
 
-For a short Arabic recording, save `clip.wav` and check `funasr --help` for
-`fun-asr-mlt-nano`. If your installed package lacks the preset, use a current
-[FunASR checkout](https://github.com/modelscope/FunASR) with matching PyTorch
-and torchaudio builds. From the repository root, run the following. The second
-install is only for the HTTP server. The first run downloads MLT-Nano (about
-2 GB) and FSMN-VAD. No vLLM setup is needed.
+Save a short Arabic recording as `clip.wav`. In the same directory, run the
+following to create **`subs/clip.srt`**. Skip the first install if you already
+have compatible PyTorch and torchaudio builds. The first run downloads
+MLT-Nano (about 2 GB) and FSMN-VAD. You can use the published package on CPU
+without a source checkout or vLLM.
 
 ```bash
-python -m pip install -e .
+python -m pip install torch torchaudio
+python -m pip install -U funasr
+funasr clip.wav --device cpu --hub hf --model fun-asr-mlt-nano --language ar -f srt -o ./subs
+```
+
+**Optional local API.** To transcribe multiple requests with the same loaded
+model, start the server in that environment.
+
+```bash
 python -m pip install fastapi uvicorn python-multipart
-funasr clip.wav --device cpu --hub hf --model fun-asr-mlt-nano --language ar -f srt
 funasr-server --host 127.0.0.1 --device cpu --hub hf --model fun-asr-mlt-nano
 ```
 
@@ -48,7 +54,11 @@ Replace `ar` in both commands with a language code from this list.
 
 `zh en yue ja ko vi id th ms fil ar hi bg hr cs da nl et fi el hu ga lv lt mt pl pt ro sk sl sv`
 
-Omit the hint or use `auto` for automatic recognition. `tl` is also accepted
+Spanish, French, German, Italian and Russian are outside this checkpoint's
+31 published languages. Automatic recognition on a particular clip does
+not establish support for that language.
+
+In the FunASR CLI and packaged server, omit the hint or use `auto` for automatic recognition. `tl` is also accepted
 for `fil`. Unsupported codes produce a CLI usage error or HTTP 400.
 The packaged server uses this preset for `/asr`, `whisper-1` and omitted
 `model` when started as above. The separate example server has its own models.
@@ -93,8 +103,9 @@ Without `-o`, the CLI writes results to stdout. It directs Python diagnostics
 from model loading and transcription to stderr. `--verbose` adds loading and
 timing details there. Keep stderr separate when piping a result to another program.
 
-The pipe example below uses the latest source checkout. If FunASR 1.4.29
-prints a version line before the JSON, use the `-o` example to read the file instead.
+If a package or audio backend prints a notice before the JSON or the first
+subtitle cue, use `-o` and read the generated file. This also avoids shell
+encoding changes when saving multilingual subtitles.
 
 ### json
 

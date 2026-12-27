@@ -1,5 +1,6 @@
 import os
 import shutil
+import sys
 import torch
 import json
 from io import BytesIO
@@ -18,7 +19,7 @@ from torch.nn.utils.rnn import pad_sequence
 try:
     from funasr.download.file import download_from_url
 except:
-    print("urllib is not installed, if you infer from url, please install it first.")
+    print("URL download support is unavailable. Use a local file.", file=sys.stderr)
 import subprocess
 from subprocess import CalledProcessError, run
 
@@ -37,15 +38,12 @@ def is_ffmpeg_installed():
         return False
 
 
-use_ffmpeg = False
-if is_ffmpeg_installed():
-    use_ffmpeg = True
-else:
+use_ffmpeg = is_ffmpeg_installed()
+if not use_ffmpeg:
+    # Package discovery imports this module before the CLI can redirect diagnostics.
     print(
-        "Notice: ffmpeg is not installed. torchaudio is used to load audio\n"
-        "If you want to use ffmpeg backend to load audio, please install it by:"
-        "\n\tsudo apt install ffmpeg # ubuntu"
-        "\n\t# brew install ffmpeg # mac"
+        "FFmpeg is unavailable. Install ffmpeg to enable the FFmpeg audio backend.",
+        file=sys.stderr,
     )
 
 

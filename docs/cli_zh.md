@@ -28,15 +28,21 @@ funasr audio.wav --device cpu
 
 ## 在 CPU 上转写多语种音频
 
-以阿拉伯语短录音 `clip.wav` 为例。先运行 `funasr --help`，如果还没有
-`fun-asr-mlt-nano`，请使用 [FunASR 最新源码](https://github.com/modelscope/FunASR)，
-准备好相互兼容的 PyTorch 和 torchaudio。在仓库根目录执行以下命令。第二条安装命令
-仅供 HTTP 服务使用。首次运行会下载约 2 GB 的 MLT-Nano 和 FSMN-VAD，无需 vLLM。
+把一段阿拉伯语短录音保存为 `clip.wav`，在录音所在目录执行下列命令，字幕会写入
+**`subs/clip.srt`**。已装好相互兼容的 PyTorch 和 torchaudio 时可跳过第一条命令。
+首次运行会下载约 2 GB 的 MLT-Nano 和 FSMN-VAD。使用 PyPI 发布包即可在 CPU 上转写，
+无需下载仓库源码或安装 vLLM。
 
 ```bash
-python -m pip install -e .
+python -m pip install torch torchaudio
+python -m pip install -U funasr
+funasr clip.wav --device cpu --hub hf --model fun-asr-mlt-nano --language ar -f srt -o ./subs
+```
+
+**可选的本地 API**。如果要让多次请求共用一次模型加载，可在同一环境中启动服务。
+
+```bash
 python -m pip install fastapi uvicorn python-multipart
-funasr clip.wav --device cpu --hub hf --model fun-asr-mlt-nano --language ar -f srt
 funasr-server --host 127.0.0.1 --device cpu --hub hf --model fun-asr-mlt-nano
 ```
 
@@ -50,7 +56,10 @@ curl -sS http://127.0.0.1:8000/v1/audio/transcriptions -F file=@clip.wav -F mode
 
 `zh en yue ja ko vi id th ms fil ar hi bg hr cs da nl et fi el hu ga lv lt mt pl pt ro sk sl sv`
 
-省略语言提示或使用 `auto` 即可自动识别。`fil` 也可写作 `tl`。代码不受支持时，
+西班牙语、法语、德语、意大利语和俄语不在该模型公布的 31 种语言中。
+自动识别能转写个别样本，不能据此认定模型支持该语言。
+
+在 FunASR 命令行和随包服务中，省略语言提示或使用 `auto` 即可自动识别。`fil` 也可写作 `tl`。代码不受支持时，
 命令行会提示用法，服务端返回 HTTP 400。按上面的命令启动后，`/asr`、`whisper-1`
 和省略 `model` 的转写请求均使用多语版。独立示例服务另有自己的模型列表。
 
@@ -95,8 +104,8 @@ funasr audio.wav -f text -o ./transcripts
 写到标准错误。`--verbose` 会在标准错误中补充加载与计时信息。用管道处理结果时，
 请保持这两个输出流分离。
 
-下面的管道示例适用于最新源码。如果 FunASR 1.4.29 在 JSON 前打印版本号，
-请使用下方带 `-o` 的命令，再读取生成的文件。
+如果 JSON 或第一条字幕前出现版本或音频后端提示，请使用 `-o` 写文件，
+再读取生成的文件。保存多语种字幕时，这样也能避免终端重定向改变文本编码。
 
 <span id="json"></span>
 
