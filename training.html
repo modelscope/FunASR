@@ -178,7 +178,7 @@
 <tbody>
 <tr>
 <td>SenseVoice</td>
-<td><a href="https://github.com/modelscope/FunASR/blob/main/examples/industrial_data_pretraining/sense_voice/finetune.sh">finetune.sh</a>, <a href="https://github.com/modelscope/FunASR/blob/main/examples/industrial_data_pretraining/sense_voice/README.md">English README</a>, <a href="https://github.com/modelscope/FunASR/blob/main/examples/industrial_data_pretraining/sense_voice/CONTINUAL_FINETUNING.md">continual adaptation</a></td>
+<td><a href="#sensevoice-ms-swift">Train LoRA on CPU</a> · <a href="https://colab.research.google.com/github/QwenAudio/SenseVoice/blob/main/examples/ms_swift/quickstart.ipynb">Colab</a> · <a href="https://github.com/modelscope/FunASR/blob/main/examples/industrial_data_pretraining/sense_voice/finetune.sh">finetune.sh</a>, <a href="https://github.com/modelscope/FunASR/blob/main/examples/industrial_data_pretraining/sense_voice/README.md">English README</a>, <a href="https://github.com/modelscope/FunASR/blob/main/examples/industrial_data_pretraining/sense_voice/CONTINUAL_FINETUNING.md">continual adaptation</a></td>
 <td>Rich labels and tokenizer special tokens matter. The script expects user-prepared <code>data/train_example.jsonl</code> and <code>data/val_example.jsonl</code>; it does not create them.</td>
 </tr>
 <tr>
@@ -227,20 +227,33 @@ python -m funasr.datasets.audio_datasets.scp2jsonl \
   ++jsonl_file_out=data/list/val.jsonl
 </code></pre>
 <p>The converter can skip missing audio and emit incomplete records when transcripts are missing. Compare input/output counts and reject incomplete rows; a successful process exit is insufficient. Use trusted CLI configuration only: this historical converter has an <code>eval</code> fallback for string-valued lists.</p>
+<p><a id="sensevoice-ms-swift"></a></p>
+<h3 id="train-sensevoicesmall-with-ms-swift-on-cpu">Train SenseVoiceSmall with ms-swift on CPU</h3>
+<p><a href="https://colab.research.google.com/github/QwenAudio/SenseVoice/blob/main/examples/ms_swift/quickstart.ipynb">Open in Colab</a> and choose <strong>Runtime → Run all</strong>, or start in a fresh Python 3.12 environment below. The four recordings come with the checkpoint. Use the CPU install line only if you need CPU wheels. Keep a compatible CUDA installation. ms-swift 4.6.2 uses <code>torch.jit.script</code>, which is absent in PyTorch 2.16.</p>
+<pre id="code-2"><code class="language-bash">git clone --depth 1 https://github.com/QwenAudio/SenseVoice.git
+cd SenseVoice
+python -m pip install "torch&lt;2.16" torchaudio --index-url https://download.pytorch.org/whl/cpu
+python -m pip install -r examples/ms_swift/requirements.txt
+hf download FunAudioLLM/SenseVoiceSmall --local-dir ./SenseVoiceSmall
+python examples/ms_swift/train.py --model ./SenseVoiceSmall --output ./sense-lora
+python examples/ms_swift/compare.py --model ./SenseVoiceSmall --adapter ./sense-lora
+</code></pre>
+<p>The <a href="https://github.com/QwenAudio/SenseVoice/blob/main/examples/ms_swift/README.md">SenseVoice recipe</a> uses ms-swift's Python API for LoRA and FunASR's CTC and rich-label losses. It trains on Mandarin and English, validates on Cantonese and Korean, then reloads the final adapter to transcribe the same clip with both models. These are model-generated labels for testing the workflow. Identical transcripts are normal.</p>
+<p>For your own data, add <code>--train train.jsonl --validation val.jsonl --check-only</code> to the training command. Remove <code>--check-only</code> to train. For one visible GPU, add <code>--device cuda</code>. Choose a new output folder for every run. The separate FunASR shell recipe below uses your own manifests.</p>
 <span data-legacy-doc-anchor="sensevoice-preserve-rich-labels" id="sensevoice"></span><h3 id="sensevoice-preserve-rich-labels">SenseVoice: Preserve Rich Labels</h3>
 <p>For the <code>SenseVoiceCTCDataset</code> path, add explicit supervision fields to the audio/text schema:</p>
-<pre id="code-2"><code class="language-json">{"key":"utt001","source":"data/audio/utt001.wav","source_len":200,"target":"你好","target_len":2,"text_language":"&lt;|zh|&gt;","emo_target":"&lt;|NEUTRAL|&gt;","event_target":"&lt;|Speech|&gt;","with_or_wo_itn":"&lt;|woitn|&gt;"}
+<pre id="code-3"><code class="language-json">{"key":"utt001","source":"data/audio/utt001.wav","source_len":200,"target":"你好","target_len":2,"text_language":"&lt;|zh|&gt;","emo_target":"&lt;|NEUTRAL|&gt;","event_target":"&lt;|Speech|&gt;","with_or_wo_itn":"&lt;|woitn|&gt;"}
 </code></pre>
 <p>These strings must be appropriate labels for the recording, not placeholders applied indiscriminately. The <a href="https://github.com/modelscope/FunASR/blob/main/funasr/datasets/sense_voice_datasets/datasets.py">CTC dataset implementation</a> defaults missing fields to the values above; defaults are not validated ground truth. The older <code>SenseVoiceDataset</code> is a different dataset implementation. Keep the dataset class consistent with the selected model configuration.</p>
 <p><a href="https://github.com/modelscope/FunASR/blob/main/funasr/datasets/audio_datasets/sensevoice2jsonl.py">sensevoice2jsonl.py</a> accepts aligned source/target/language/emotion/event files via <code>scp_file_list</code> and <code>data_type_list</code>. If language, emotion or event labels are missing, it invokes SenseVoice to generate pseudo-labels, which can download/run a model. Its ITN flag uses a punctuation heuristic. Review labels and normalization before training. Do not invent a new language tag without coordinated tokenizer/model changes; see the <a href="https://github.com/modelscope/FunASR/blob/main/examples/industrial_data_pretraining/sense_voice/CONTINUAL_FINETUNING.md">continual fine-tuning guide</a>.</p>
 <span data-legacy-doc-anchor="funasrnano-chatml-jsonl" id="nano"></span><h3 id="funasrnano-chatml-jsonl">FunASRNano: ChatML JSONL</h3>
 <p>Nano does not consume the plain Paraformer schema in its provided recipe. See the actual <a href="https://github.com/modelscope/FunASR/blob/main/examples/industrial_data_pretraining/fun_asr_nano/data/train_example.jsonl">training sample</a> and <a href="https://github.com/modelscope/FunASR/blob/main/examples/industrial_data_pretraining/fun_asr_nano/data/val_example.jsonl">validation sample</a>. A structural example, whose lengths must be recomputed for real data:</p>
-<pre id="code-3"><code class="language-json">{"messages":[{"role":"system","content":"You are a helpful assistant."},{"role":"user","content":"语音转写：&lt;|startofspeech|&gt;!data/audio/utt001.wav&lt;|endofspeech|&gt;"},{"role":"assistant","content":"你好"}],"speech_length":198,"text_length":1}
+<pre id="code-4"><code class="language-json">{"messages":[{"role":"system","content":"You are a helpful assistant."},{"role":"user","content":"语音转写：&lt;|startofspeech|&gt;!data/audio/utt001.wav&lt;|endofspeech|&gt;"},{"role":"assistant","content":"你好"}],"speech_length":198,"text_length":1}
 </code></pre>
 <p>The <code>assistant</code> message contains the reference transcript. The <a href="https://github.com/modelscope/FunASR/blob/main/examples/industrial_data_pretraining/fun_asr_nano/tools/scp2jsonl.py">Nano converter</a> matches audio and transcripts by the unique ID in the first column. Both files must contain the same IDs. Blank lines are ignored. Transcript rows can be in any order, and the JSONL follows the audio list.</p>
 <p>The converter computes <code>speech_length = int((duration * 1000 - 25) // 10 + 1)</code> and counts transcript tokens with <code>Qwen/Qwen3-0.6B</code> for <code>text_length</code>. It may download the tokenizer and any audio referenced by URL.</p>
 <p>Prepare <code>train_wav.scp</code>, <code>train_text.txt</code>, <code>val_wav.scp</code> and <code>val_text.txt</code> under <code>data/list/</code>. <strong>Use absolute paths for local recordings</strong> because the training scripts run from the Nano directory. Start in the repository root and keep the same Bash session for both steps.</p>
-<pre id="code-4"><code class="language-bash">nano=examples/industrial_data_pretraining/fun_asr_nano
+<pre id="code-5"><code class="language-bash">nano=examples/industrial_data_pretraining/fun_asr_nano
 nano_ready=no
 prepare_nano() {
   python "$nano/tools/scp2jsonl.py" \
@@ -252,7 +265,7 @@ prepare_nano train &amp;&amp; prepare_nano val &amp;&amp; nano_ready=yes
 </code></pre>
 <p><strong>Stop if either conversion fails.</strong> Missing or duplicate IDs, malformed rows and unreadable audio cause an error. Each conversion replaces its own JSONL only on success. A previous file may still exist after a failure. Fix the input and rerun the entire preparation block.</p>
 <p>Check both record counts and a few audio and transcript pairs. The next block sets both absolute paths before changing directories. Run it as shown for standard fine-tuning. For LoRA, replace <code>bash finetune.sh</code> with <code>bash lora_finetune.sh</code>. Both scripts default to the bundled examples when the variables are unset.</p>
-<pre id="code-5"><code class="language-bash">(
+<pre id="code-6"><code class="language-bash">(
   test "$nano_ready" = yes || exit 1
   export TRAIN_DATA="$PWD/data/list/nano_train.jsonl"
   export VAL_DATA="$PWD/data/list/nano_val.jsonl"
@@ -267,7 +280,7 @@ prepare_nano train &amp;&amp; prepare_nano val &amp;&amp; nano_ready=yes
 <li>Run a short training/validation/checkpoint cycle before scaling. Do not run the historical shell scripts blindly: they set GPU IDs, output paths and working-directory-dependent paths internally and do not generally forward appended CLI overrides.</li>
 </ol>
 <p>Here is a root-relative Paraformer smoke-run template derived from the industrial recipe. It requires a compatible GPU, installed training dependencies, the two prepared JSONL files, and a reviewed complete model directory at <code>models/paraformer</code>. The token budget <code>2000</code> is a starting value for short clips, not a memory guarantee; reduce it only while ensuring individual samples still fit. One epoch is only small if the input dataset is small.</p>
-<pre id="code-6"><code class="language-bash">CUDA_VISIBLE_DEVICES=0 torchrun --nnodes=1 --nproc_per_node=1 \
+<pre id="code-7"><code class="language-bash">CUDA_VISIBLE_DEVICES=0 torchrun --nnodes=1 --nproc_per_node=1 \
   --master_addr=127.0.0.1 --master_port=29619 \
   funasr/bin/train_ds.py \
   ++model=./models/paraformer \
@@ -290,7 +303,7 @@ prepare_nano train &amp;&amp; prepare_nano val &amp;&amp; nano_ready=yes
 <p>Non-DeepSpeed saves include <code>model.pt</code>, <code>model.pt.ep{epoch}</code> or <code>model.pt.ep{epoch}.{step}</code>; <code>model.pt.best</code> depends on validation ranking. DeepSpeed saves use checkpoint directories/tags and require its corresponding restore/conversion path. Do not treat those directories or incomplete/adaptor-only state as ordinary standalone weights. Preserve configuration, tokenizer/frontend assets and base-model provenance; inspect save exclusions and LoRA settings. A checkpoint file alone is not necessarily a loadable model directory.</p>
 <span data-legacy-doc-anchor="evaluate-and-export" id="inference-after"></span><h2 id="evaluate-and-export">Evaluate and Export</h2>
 <p>Load a prepared Paraformer model directory and a real selected checkpoint for a one-file sanity check:</p>
-<pre id="code-7"><code class="language-python">from pathlib import Path
+<pre id="code-8"><code class="language-python">from pathlib import Path
 from funasr import AutoModel
 
 checkpoint = Path("outputs/paraformer-smoke/model.pt")
@@ -315,6 +328,7 @@ print(model.generate(input="data/audio/heldout.wav"))
 <li><a href="#choose-the-work">Choose the Work</a></li>
 <li><a href="#prepare-the-dataset">Prepare the Dataset</a><ul>
 <li><a href="#paraformer-audio-and-text-jsonl">Paraformer: Audio and Text JSONL</a></li>
+<li><a href="#train-sensevoicesmall-with-ms-swift-on-cpu">Train SenseVoiceSmall with ms-swift on CPU</a></li>
 <li><a href="#sensevoice-preserve-rich-labels">SenseVoice: Preserve Rich Labels</a></li>
 <li><a href="#funasrnano-chatml-jsonl">FunASRNano: ChatML JSONL</a></li>
 </ul>
