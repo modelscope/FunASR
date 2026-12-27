@@ -70,6 +70,30 @@ class TestAutoModel(unittest.TestCase):
             self.assertEqual(keys(text), ["first", "second", "last"])
             self.assertEqual(keys(b / "1best_recog/text"), ["other"])
 
+    def test_vad_does_not_write_segments_to_asr_output(self):
+        from unittest.mock import Mock
+
+        for vad_options in ({}, {"output_dir": "segments"}):
+            with self.subTest(vad_options=vad_options):
+                model = AutoModel.__new__(AutoModel)
+                model.kwargs = {"frontend": None, "device": "cpu", "disable_pbar": True}
+                model.vad_kwargs = vad_options.copy()
+                model.spk_model = model.punc_model = None
+                model.vad_model = torch.nn.Linear(1, 1)
+                model.model = torch.nn.Linear(1, 1)
+                model.vad_model.inference = Mock(
+                    return_value=([{"key": "utt", "value": [[0, 500]]}], {})
+                )
+                model.model.inference = Mock(return_value=([{"text": "hello"}], {}))
+
+                model.generate(input=np.zeros(16000, dtype=np.float32), output_dir="asr")
+
+                self.assertEqual(model.model.inference.call_args.kwargs["output_dir"], "asr")
+                self.assertEqual(
+                    model.vad_model.inference.call_args.kwargs.get("output_dir"),
+                    vad_options.get("output_dir"),
+                )
+
     def test_output_alias_reuses_writer(self):
         from funasr.utils.datadir_writer import DatadirWriter
 
