@@ -51,12 +51,15 @@ class LineProcessor:
                     if response.status != 200:
                         return {"error": f"WAV not found: {wav_path}"}
                     audio_file = BytesIO(response.read())
-                duration = sf.info(audio_file).duration
+                info = sf.info(audio_file)
             else:
                 if not os.path.exists(wav_path):
                     return {"error": f"WAV not found: {wav_path}"}
-                duration = sf.info(wav_path).duration
+                info = sf.info(wav_path)
 
+            # Count complete 25 ms frames at a 10 ms shift in sample units.
+            remaining = 1000 * info.frames - 25 * info.samplerate
+            speech_length = max(0, 1 + remaining // (10 * info.samplerate))
             data = {
                 "messages": [
                     {"role": "system", "content": "You are a helpful assistant."},
@@ -66,7 +69,7 @@ class LineProcessor:
                     },
                     {"role": "assistant", "content": text},
                 ],
-                "speech_length": int((duration * 1000 - 25) // 10 + 1),
+                "speech_length": speech_length,
                 "text_length": len(self.tokenizer.tokenize(text)),
             }
             return {"success": data, "utt": utt1}

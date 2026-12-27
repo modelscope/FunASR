@@ -53,11 +53,26 @@ def convert(tmp_path, monkeypatch, request, audio_request):
     return run, tokenizer.from_pretrained
 
 
-def _wav(path, samples):
+def _wav(path, samples, rate=16000):
     with wave.open(str(path), "wb") as stream:
-        stream.setparams((1, 2, 16000, samples, "NONE", ""))
+        stream.setparams((1, 2, rate, samples, "NONE", ""))
         stream.writeframes(b"\0\0" * samples)
     return path
+
+
+@pytest.mark.parametrize("rate", [8000, 16000, 44100, 48000])
+def test_complete_frame_boundaries(tmp_path, convert, rate):
+    run, _ = convert
+    # The 99th 25 ms window ends at 1.005 s, including a fractional
+    # sample boundary at 44.1 kHz.
+    boundary = (rate * 1005 + 999) // 1000
+    samples = [rate // 100, boundary - 1, boundary, boundary + 1]
+    paths = [_wav(tmp_path / f"{n}.wav", n, rate) for n in samples]
+    scp = "".join(f"u{i} {path}\n" for i, path in enumerate(paths))
+    text = "".join(f"u{i} sample\n" for i in range(len(paths)))
+    run(scp, text)
+    rows = (tmp_path / "output.jsonl").read_text(encoding="utf-8").splitlines()
+    assert [json.loads(row)["speech_length"] for row in rows] == [0, 98, 99, 99]
 
 
 def test_http_prefix_can_be_a_local_filename(tmp_path, monkeypatch, convert, audio_request):
