@@ -16,7 +16,7 @@ Full-parameter fine-tuning is not training from scratch. The historical AISHELL 
 
 | Family | Real recipe and companion material | Important boundary |
 | --- | --- | --- |
-| SenseVoice | [finetune.sh](../examples/industrial_data_pretraining/sense_voice/finetune.sh), [English README](../examples/industrial_data_pretraining/sense_voice/README.md), [continual adaptation](../examples/industrial_data_pretraining/sense_voice/CONTINUAL_FINETUNING.md) | Rich labels and tokenizer special tokens matter. The script expects user-prepared `data/train_example.jsonl` and `data/val_example.jsonl`; it does not create them. |
+| SenseVoice | [Train LoRA on CPU](#sensevoice-ms-swift) · [Colab](https://colab.research.google.com/github/QwenAudio/SenseVoice/blob/main/examples/ms_swift/quickstart.ipynb) · [finetune.sh](../examples/industrial_data_pretraining/sense_voice/finetune.sh), [English README](../examples/industrial_data_pretraining/sense_voice/README.md), [continual adaptation](../examples/industrial_data_pretraining/sense_voice/CONTINUAL_FINETUNING.md) | Rich labels and tokenizer special tokens matter. The script expects user-prepared `data/train_example.jsonl` and `data/val_example.jsonl`; it does not create them. |
 | Fun-ASR-Nano-2512-hf | [Train in Colab](https://colab.research.google.com/github/QwenAudio/Fun-ASR/blob/main/examples/ms_swift/quickstart.ipynb) · [Fine-tune with ms-swift LoRA on CPU](./transformers_native.md#nano-ms-swift) | Use the Transformers checkpoint and JSONL pairs of `audio` and `text` to train a language model adapter. |
 | FunASRNano | [finetune.sh](../examples/industrial_data_pretraining/fun_asr_nano/finetune.sh), [LoRA script](../examples/industrial_data_pretraining/fun_asr_nano/lora_finetune.sh), [fine-tuning guide](../examples/industrial_data_pretraining/fun_asr_nano/docs/finetune.md) | Default script freezes audio encoder/adaptor and unfreezes the LLM; it is not an all-parameter recipe. Pure LoRA additionally uses `llm_conf.use_lora=true`, `lora_only=true`, `llm_conf.freeze=true`. Audit trainable parameters, including any CTC component. |
 | Paraformer | [finetune.sh](../examples/industrial_data_pretraining/paraformer/finetune.sh), [README](../examples/industrial_data_pretraining/paraformer/README.md), [LoRA guide](../examples/industrial_data_pretraining/paraformer/README_LoRA_zh.md) | The industrial recipe explicitly selects `AudioDataset` / `IndexDSJsonl`. Paraformer LoRA is a separate recipe, not Nano's adapter configuration. |
@@ -53,6 +53,26 @@ python -m funasr.datasets.audio_datasets.scp2jsonl \
 ```
 
 The converter can skip missing audio and emit incomplete records when transcripts are missing. Compare input/output counts and reject incomplete rows; a successful process exit is insufficient. Use trusted CLI configuration only: this historical converter has an `eval` fallback for string-valued lists.
+
+<a id="sensevoice-ms-swift"></a>
+
+### Train SenseVoiceSmall with ms-swift on CPU
+
+[Open in Colab](https://colab.research.google.com/github/QwenAudio/SenseVoice/blob/main/examples/ms_swift/quickstart.ipynb) and choose **Runtime → Run all**, or start in a fresh Python 3.12 environment below. The four recordings come with the checkpoint. Use the CPU install line only if you need CPU wheels. Keep a compatible CUDA installation. ms-swift 4.6.2 uses `torch.jit.script`, which is absent in PyTorch 2.16.
+
+```bash
+git clone --depth 1 https://github.com/QwenAudio/SenseVoice.git
+cd SenseVoice
+python -m pip install "torch<2.16" torchaudio --index-url https://download.pytorch.org/whl/cpu
+python -m pip install -r examples/ms_swift/requirements.txt
+hf download FunAudioLLM/SenseVoiceSmall --local-dir ./SenseVoiceSmall
+python examples/ms_swift/train.py --model ./SenseVoiceSmall --output ./sense-lora
+python examples/ms_swift/compare.py --model ./SenseVoiceSmall --adapter ./sense-lora
+```
+
+The [SenseVoice recipe](https://github.com/QwenAudio/SenseVoice/blob/main/examples/ms_swift/README.md) uses ms-swift's Python API for LoRA and FunASR's CTC and rich-label losses. It trains on Mandarin and English, validates on Cantonese and Korean, then reloads the final adapter to transcribe the same clip with both models. These are model-generated labels for testing the workflow. Identical transcripts are normal.
+
+For your own data, add `--train train.jsonl --validation val.jsonl --check-only` to the training command. Remove `--check-only` to train. For one visible GPU, add `--device cuda`. Choose a new output folder for every run. The separate FunASR shell recipe below uses your own manifests.
 
 ### SenseVoice: Preserve Rich Labels
 
