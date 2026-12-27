@@ -127,6 +127,7 @@ SEARCH_STARTS = {
     '/docs/buzz.html': ['buzz', 'buzz subtitles', 'buzz 字幕'],
     '/docs/agent-integration.html': [
         'open webui', 'openwebui', 'chatbox', 'airi', 'hermes agent', 'openclaw', 'openclaw 语音', 'pipecat', 'funasrsttservice',
+        'langchain', 'langchain audio', 'audio search', '录音搜索', '录音检索',
         'livekit', 'livekit agents', 'jev livekit', 'turn detection', '语音接话',
         'hermes gguf', 'hermes 粤语', 'hermes voice notes',
         'whispering', 'linux dictation', 'linux 听写', 'videocaptioner',

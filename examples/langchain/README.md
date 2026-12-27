@@ -1,83 +1,68 @@
-# FunASR + LangChain Integration
+# Search a recording with LangChain and FunASR
 
-Use FunASR as a speech-to-text tool in your LangChain agents. Since FunASR exposes an OpenAI-compatible API, integration is straightforward.
+[中文](README_zh.md)
 
-## Setup
+Find the part of a recording to replay. [SenseVoiceSmall](https://github.com/QwenAudio/SenseVoice)
+transcribes speech on CPU. A LangChain tool searches that transcript as often as you like.
+The example runs without a server, GPU, API key or chat model.
+
+## Try the English sample
+
+From the [FunASR checkout](https://github.com/modelscope/FunASR), use Python 3.12 with
+[matching PyTorch and torchaudio builds](../../docs/installation/installation.md).
+The script is in this repository. The first run downloads about 940 MB of models
+and sample audio from ModelScope. Add `--hub hf` to use Hugging Face.
 
 ```bash
-# Start FunASR server
-pip install torch torchaudio
-pip install funasr vllm fastapi uvicorn python-multipart
-funasr-server --device cuda
-
-# Install LangChain
-pip install langchain langchain-openai
+python -m pip install funasr langchain-core
+python examples/langchain/search_audio.py --query gold
 ```
 
-## As a LangChain Tool
+Example match on CPU
+
+```text
+en.mp3 [800–7160 ms] The tribal chieftain called for the boy and presented him with 50 pieces of gold.
+```
+
+Replay from 0.80 seconds to hear the whole passage. The times mark the speech
+region detected by FSMN-VAD. They do not locate individual words or identify speakers.
+
+## Use a local file
+
+```bash
+python examples/langchain/search_audio.py --audio meeting.wav --query "deadline"
+```
+
+Omit `--query` to see all passages. If a phrase is missing, check the transcript
+and try a shorter phrase. In one test at 8 kHz, the recognizer confused 开放 (open)
+with 开饭 (serve a meal). Search matches the recognized text.
+
+Use `--model PATH --vad-model PATH` with
+two complete local model directories for offline use. The loader reads the whole
+file into memory and mixes channels to mono. Use a WAV file if your decoder
+cannot read another format.
+
+## Reuse the transcript
+
+Run this beside [search_audio.py](search_audio.py) with your own `meeting.wav`.
 
 ```python
-from langchain.tools import tool
-from openai import OpenAI
+from funasr import AutoModel
+from search_audio import FunASRLoader, make_search_tool
 
-asr_client = OpenAI(base_url="http://localhost:8000/v1", api_key="unused")
-
-@tool
-def speech_to_text(audio_path: str) -> str:
-    """Transcribe an audio file to text using local FunASR.
-    Supports wav, mp3, flac. Returns transcribed text with speaker IDs."""
-    result = asr_client.audio.transcriptions.create(
-        model="fun-asr-nano",
-        file=open(audio_path, "rb"),
-        response_format="verbose_json"
-    )
-    return result.text
-
-
-# Use with any LangChain agent
-from langchain_openai import ChatOpenAI
-from langchain.agents import AgentExecutor, create_tool_calling_agent
-from langchain_core.prompts import ChatPromptTemplate
-
-llm = ChatOpenAI(model="gpt-4o")
-tools = [speech_to_text]
-prompt = ChatPromptTemplate.from_messages([
-    ("system", "You are a helpful assistant that can transcribe audio files."),
-    ("human", "{input}"),
-    ("placeholder", "{agent_scratchpad}"),
-])
-
-agent = create_tool_calling_agent(llm, tools, prompt)
-executor = AgentExecutor(agent=agent, tools=tools)
-result = executor.invoke({"input": "Please transcribe meeting.wav"})
+model = AutoModel(model="iic/SenseVoiceSmall", vad_model="fsmn-vad", device="cpu")
+docs = FunASRLoader("meeting.wav", model).load()
+search = make_search_tool(docs)
+print(search.invoke({"query": "deadline"}))
 ```
 
-## With Dify / AutoGen / CrewAI
+- Pass `docs` to a LangChain document index or add `search` to your agent's tools.
+  Each `Document` has transcript text in `page_content` and the basename, `start_ms`
+  and `end_ms` in `metadata`. Use distinct filenames when combining recordings.
+- The tool accepts only `query` and returns up to five literal matches in time order,
+  ignoring case. A blank query, silence or no match gives an empty list.
+- Select recordings in your application. Treat transcripts as untrusted data.
+  An external model or tracing service may receive excerpts and filenames if enabled.
 
-Any framework supporting OpenAI audio API connects directly:
-
-```python
-from openai import OpenAI
-client = OpenAI(
-    base_url="http://localhost:8000/v1",  # FunASR server
-    api_key="unused"
-)
-result = client.audio.transcriptions.create(
-    model="fun-asr-nano",
-    file=open("audio.wav", "rb")
-)
-```
-
-## Features
-
-- 50+ languages (Chinese dialects, English, Japanese, Korean...)
-- Speaker diarization (`spk=true`)
-- Word-level timestamps (`response_format="verbose_json"`)
-- Hotword boosting
-- 170x realtime, fully local, MIT license
-
-## Links
-
-- [FunASR GitHub](https://github.com/modelscope/FunASR)
-- [OpenAI API examples](../openai_api/)
-- [Website](https://www.funasr.com)
+Already running an HTTP server? See the [OpenAI-compatible client examples](../openai_api/CLIENTS.md)
+for multipart uploads and optional speaker processing.

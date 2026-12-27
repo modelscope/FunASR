@@ -133,7 +133,7 @@ results = model.generate(["audio1.wav", "audio2.wav"], language="auto")
 
 > **部署为 API 服务：** [本地 SenseVoice CPU 配方](#部署) · [Nano GPU 服务与固定版本 vLLM 环境](./docs/vllm_guide_zh.md)
 >
-> **接入 AI Agent：** [在 Open WebUI 里用语音问 Ollama](./docs/agent_integration_zh.md#open-webui) · [MCP 服务](examples/mcp_server/) 支持 Claude/Cursor · [OpenAI API](examples/openai_api/README_zh.md) 支持 LangChain/Dify/AutoGen
+> **接入 AI Agent：** [在 Open WebUI 里用语音问 Ollama](./docs/agent_integration_zh.md#open-webui) · [MCP 服务](examples/mcp_server/) 支持 Claude/Cursor · [用 LangChain 搜索录音并定位原文](./docs/agent_integration_zh.md#langchain) · [OpenAI API](examples/openai_api/README_zh.md) 支持 Dify/AutoGen
 >
 > **接入语音 Agent：** [OpenClaw 语音消息](./docs/agent_integration_zh.md#openclaw) · [OpenClaw 实时转写插件](integrations/openclaw/#compatibility)（实验性，已用正式版网关和本地服务验证）· [Hugging Face speech-to-speech + SenseVoice](./docs/community_projects_zh.md#speech-to-speech)（已合入源码，v1.0.0 尚未包含）
 

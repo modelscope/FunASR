@@ -14,6 +14,8 @@
 
 在 Python 里开发语音助手时，可以[直接用 Pipecat 做本地转写](#pipecat)，无需启动 HTTP 服务。 [用 LiveKit Agents 判断何时接话](#livekit-agents)。
 
+[用 LangChain 搜索录音并定位原文](#langchain)
+
 [用 SenseVoice 给 Home Assistant Assist 做本地语音识别](home_assistant_zh.md)，可选 Whisper 应用或 Linux CPU 服务。
 
 [用 VideoCaptioner 给 MP4 添加可开关的字幕轨](#videocaptioner)。
@@ -238,6 +240,17 @@ funasr "voice note.ogg" -m sensevoice --device cpu -f text
 ```
 
 **验证范围。** 两种配置均通过 OpenClaw 2026.12.21 校验。其音频处理模块在 Linux CPU 上转写了普通话 Ogg/Opus 和英语 WAV 文件。测试直接使用本地文件，未连接聊天账号。配置其他候选服务时，失败回退可能向它们发送音频。转写文本也可能传给助手使用的语言模型。
+
+## LangChain
+
+在 CPU 上按关键词查找录音片段。先准备 Python 3.12 和[配套的 PyTorch、torchaudio](installation/installation_zh.md)，在 [FunASR 仓库](https://github.com/modelscope/FunASR)根目录运行英文示例。首次运行从 ModelScope 下载约 940 MB，无需 API 密钥或服务器。
+
+```bash
+python -m pip install funasr langchain-core
+python examples/langchain/search_audio.py --query gold
+```
+
+CPU 实测，`gold` 命中的语音段为 0.80 到 7.16 秒。加上 `--audio meeting.wav` 并替换关键词即可搜索自己的录音。[复用 LangChain 文档和搜索工具](https://github.com/modelscope/FunASR/blob/main/examples/langchain/README_zh.md)，后续查询无需重复转写。起止时间覆盖整个语音段，不提供单词级定位。
 
 ## LiveKit Agents
 

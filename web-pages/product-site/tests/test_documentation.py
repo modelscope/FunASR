@@ -408,6 +408,7 @@ def test_search_starting_pages_have_examples_in_both_languages(output):
         assert starts['buzz'] == starts['buzz 字幕'] == prefix + '/docs/buzz.html'
         assert starts['funasr'] == prefix + '/docs/quickstart.html'
         for client in ('open webui', 'openwebui', 'chatbox', 'airi', 'hermes agent', 'pipecat',
+                       'langchain', 'langchain audio', 'audio search', '录音搜索', '录音检索',
                        'livekit', 'livekit agents', 'jev livekit', 'turn detection', '语音接话',
                        'funasrsttservice', 'whispering', 'linux dictation', 'linux 听写', 'videocaptioner'):
             assert starts[client] == prefix + '/docs/agent-integration.html'
@@ -525,19 +526,24 @@ def test_github_pages_hubs_have_task_navigation_and_search_handoff():
     ('zh', '', '_zh', '/en/docs/agent-integration.html'),
     ('en', 'en/', '', '/docs/agent-integration.html'),
 ])
-def test_agent_guide_has_shared_sources_discovery_and_nine_sections(output, language, prefix, suffix, peer):
+def test_agent_guide_has_shared_sources_discovery_and_ten_sections(output, language, prefix, suffix, peer):
     route = '/' + prefix + 'docs/agent-integration.html'
     path = output / route.lstrip('/')
     assert path.is_file(), route
     page = BeautifulSoup(path.read_text(), 'html.parser')
     article = page.select_one('.docs-article')
-    assert len(article.select('h2')) == 9
+    assert len(article.select('h2')) == 10
     assert article.select_one('h2#openclaw').get_text(strip=True) == 'OpenClaw'
     assert 'openclaw config validate' in article.get_text(' ', strip=True)
     assert article.select_one('a[href="#pipecat"]')
     assert article.select_one('h2#pipecat').get_text(strip=True) == 'Pipecat'
     ecosystem = BeautifulSoup((output / prefix / 'ecosystem.html').read_text(), 'html.parser')
     assert ecosystem.select_one(f'a[href="{route}#pipecat"]')
+    assert article.select_one('a[href="#langchain"]')
+    search = article.select_one('h2#langchain')
+    assert search.get_text(strip=True) == 'LangChain'
+    assert 'search_audio.py --query gold' in search.find_next_sibling('pre').get_text()
+    assert ecosystem.select_one(f'a[href="{route}#langchain"]')
     assert article.select_one('a[href="#livekit-agents"]')
     livekit = article.select_one('h2#livekit-agents')
     assert livekit.get_text(strip=True) == 'LiveKit Agents'
@@ -727,7 +733,8 @@ def test_agent_recipes_are_bilingual_and_use_existing_script_options():
                     assert token in options, (script, token)
             if script.name == 'funasr_input.py':
                 assert '--lang' not in command
-        assert set(scripts) == {'examples/mcp_server/funasr_mcp.py',
+        assert set(scripts) == {'examples/langchain/search_audio.py',
+                                'examples/mcp_server/funasr_mcp.py',
                                 'examples/voice_input/funasr_input.py',
                                 'examples/subtitle/generate_subtitle.py'}
     assert recipes[0] == recipes[1]
