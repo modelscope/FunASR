@@ -5,6 +5,7 @@
 
 #include "precomp.h"
 #include "sensevoice-small.h"
+#include "sensevoice-tokens.h"
 #include <cstddef>
 
 using namespace std;
@@ -304,11 +305,9 @@ void SenseVoiceSmall::LoadCmvn(const char *filename)
 
 string SenseVoiceSmall::CTCSearch(float * in, std::vector<int32_t> paraformer_length, std::vector<int64_t> outputShape)
 {
-    std::string unicodeChar = "▁";
     int32_t vocab_size = outputShape[2];
 
     std::vector<int64_t> tokens;
-    std::string text="";
     int32_t prev_id = -1;
     for (int32_t t = 0; t != paraformer_length[0]; ++t) {
         auto y = std::distance(
@@ -323,35 +322,7 @@ string SenseVoiceSmall::CTCSearch(float * in, std::vector<int32_t> paraformer_le
         }
         prev_id = y;
     }
-    string str_lang = "";
-    string str_emo = "";
-    string str_event = "";
-    string str_itn = "";
-    if(tokens.size() >=3){
-        str_lang  = vocab->Id2String(tokens[0]);
-        str_emo   = vocab->Id2String(tokens[1]);
-        str_event = vocab->Id2String(tokens[2]);
-        str_itn = vocab->Id2String(tokens[3]);
-    }
-
-    for(int32_t i = 4; i < tokens.size(); ++i){
-        string word = vocab->Id2String(tokens[i]);
-        size_t found = word.find(unicodeChar);
-        if(found != std::string::npos){
-            text += " " + word.substr(3);
-        }else{
-            text += word;
-        }
-    }
-    if(str_itn == "<|withitn|>"){
-        if(str_lang == "<|zh|>"){
-            text += "。";
-        }else{
-            text += ".";
-        }
-    }
-
-    return str_lang + str_emo + str_event + " " + text;
+    return FormatSenseVoiceTokens(tokens, *vocab);
 }
 
 string SenseVoiceSmall::GreedySearch(float * in, int n_len,  int64_t token_nums, bool is_stamp, std::vector<float> us_alphas, std::vector<float> us_cif_peak)
