@@ -27,6 +27,19 @@ speech-to-speech serve --stt sense-voice \
 
 本地 STT 不等于整条语音 Agent 流水线都离线：LLM/TTS 后端及网络、API key 要求需要单独配置。上游 `--log_transcripts` 控制应用日志，不控制终端对话显示；终端输出仍可能包含转写文本。实现边界见固定版本的 [handler](https://github.com/huggingface/speech-to-speech/blob/9e2ed1099190a4e4bc8a972b4a3488949ff1b9f6/src/speech_to_speech/STT/sense_voice_handler.py) 和[日志契约](https://github.com/huggingface/speech-to-speech/blob/9e2ed1099190a4e4bc8a972b4a3488949ff1b9f6/src/speech_to_speech/pipeline/transcript_logging.py)。本条目不宣称完成了新的模型、GPU 或完整语音对话验证。
 
+## Handy
+
+[Handy v0.10.3](https://github.com/cjpais/Handy/releases/tag/v0.10.3) 是社区独立维护的桌面听写工具，支持 Windows、macOS 和 Linux。语音识别在本机完成，无需安装 Python、启动服务或申请 API 密钥。
+
+1. 选择要说的语言，在 **选择语音模型** 页面点击 **显示全部 … 个模型**。已完成设置的用户可以直接在 **模型** 中搜索。
+2. 只需下载一个模型。普通话、英语或日语可选 [Fun-ASR Nano](https://github.com/cjpais/Handy/blob/v0.10.3/src-tauri/src/catalog/catalog.json#L999-L1030)，阿拉伯语、粤语或韩语可选 [Fun-ASR Nano Multilingual](https://github.com/cjpais/Handy/blob/v0.10.3/src-tauri/src/catalog/catalog.json#L741-L800)，每个约 850 MiB。想节省空间可选约 241 MiB 的 [SenseVoice Small](https://github.com/cjpais/Handy/blob/v0.10.3/src-tauri/src/catalog/catalog.json#L1365-L1397)，支持上面除阿拉伯语以外的五种语言。
+3. 完成设置后，点进空白笔记，按住 Handy 显示的快捷键说话，松开后查看文字。如果使用切换模式，按一次开始，再按一次停止。文字没贴上时，可以从 **历史记录** 复制。
+4. 也可以选择英语，保存[这段 7 秒的英文 MP3](https://modelscope.cn/models/FunAudioLLM/Fun-ASR-Nano-2512/resolve/master/example/en.mp3)，在 **历史记录 → 转录文件** 中打开它。查看末尾是否有 “pieces of gold”。
+
+保持 **后处理** 关闭，可避免把文本发送给远程润色服务。Handy 会把录音和文字保存在本机 **历史记录** 中，你可以在那里删除它们。
+
+三款默认 Q8_0 模型均已用 Handy 同版的 [transcribe.cpp 0.6.0 引擎](https://github.com/cjpais/Handy/blob/v0.10.3/src-tauri/Cargo.lock#L7344-L7368) 在 CPU 上实测。桌面操作步骤依据发布版源码核对，未实测快捷键和粘贴操作。
+
 ## CapsWriter-Offline
 
 在 Windows 10 或更高版本（x64）上，可用这款由第三方独立维护的应用，通过 Fun-ASR-Nano 在本机生成字幕。
