@@ -48,6 +48,12 @@ acknowledgement is separate. Stop the server with Ctrl+C in terminal A.
 
 ## Server options
 
+The example works without a speaker database. The server skips the CAM++
+download and returns `spk_name: "unknown"` and `spk_score: 0.0` for offline
+segments. If you add a nonempty `speaker_db.json` next to the server script,
+the first offline segment after the database refresh loads CAM++ for speaker
+matching. Use `--speaker_db_reload_sec` to set the refresh interval.
+
 Run the following commands from `runtime/python/websocket` inside your checkout.
 
 ### Server arguments
