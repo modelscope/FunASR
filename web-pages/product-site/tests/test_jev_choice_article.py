@@ -38,7 +38,7 @@ def test_jev_instrument_experiment(site, prefix):
     )
     assert page.select_one('a[href="https://creativecommons.org/licenses/by/4.0/"]')
     assert page.select_one('a[href$="/examples/choice_candidates.jsonl"]')
-    assert page.select_one('a[href$="?demo=tiny-instrument"]')
+    assert page.select_one('a[href="https://funaudiollm-qwen-audio-jev.hf.space/?demo=tiny-instrument"]')
     assert page.select_one('a[href="https://github.com/QwenAudio/Qwen-Audio-Jev"]')
     assert page.select_one("article details:not([open]) > summary")
     for key, rows in {

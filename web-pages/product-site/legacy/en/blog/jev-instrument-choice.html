@@ -66,7 +66,7 @@
 <p>With instrument_family, guitar leads at 58.22% after bass is removed. The ID is part of the prompt. Keep it fixed when you test a change to the choices.</p>
 </details>
 <h2>Try the same edit online</h2>
-<p><a href="https://huggingface.co/spaces/FunAudioLLM/qwen-audio-jev?demo=tiny-instrument">Open the Tiny demo</a> and run the preloaded example. In Options, delete only the first label. Keep the other nine in order and run it again. Compare both results with the q1 panel above.</p>
+<p><a href="https://funaudiollm-qwen-audio-jev.hf.space/?demo=tiny-instrument">Open the Tiny demo</a> and run the preloaded example. In Options, delete only the first label. Keep the other nine in order and run it again. Compare both results with the q1 panel above.</p>
 <p>Choice assigns probabilities across the labels you supply. Even when none fits, one still ranks first. For an instrument tagger, keep a test set of sounds outside your list and check which ones need human review. A single clip cannot establish accuracy or a review threshold.</p>
 <h2>Reproduce all four runs on CPU</h2>
 <p><a href="https://github.com/QwenAudio/Qwen-Audio-Jev#try-tiny-on-cpu">Install Jev and download Tiny</a>, then run this command from the repository root with a fresh output filename. The <a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/81a243e5750121b557b38aa12695d47154dfdae8/examples/choice_candidates.jsonl">four requests</a> use instrument_family on lines 1–2 and q1 on lines 3–4. Match outputs by line number because the IDs repeat.</p>

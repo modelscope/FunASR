@@ -241,7 +241,7 @@ def test_jev_news_opens_the_instrument_example(name):
     links = {a["href"] for a in render(item).select("a[href]")}
     prefix = "" if name == "README_zh.md" else "en/"
     guide = "README_zh.md" if name == "README_zh.md" else "README.md"
-    assert "https://huggingface.co/spaces/FunAudioLLM/qwen-audio-jev?demo=tiny-instrument" in links
+    assert "https://funaudiollm-qwen-audio-jev.hf.space/?demo=tiny-instrument" in links
     assert f"https://www.funasr.com/{prefix}blog/jev-instrument-choice.html" in links
     assert "https://github.com/QwenAudio/Qwen-Audio-Jev" in links
     assert f"./examples/qwen_audio_jev/{guide}" in links

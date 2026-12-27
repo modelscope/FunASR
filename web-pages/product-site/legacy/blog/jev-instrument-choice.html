@@ -66,7 +66,7 @@
 <p>改用 instrument_family，去掉 bass 后，guitar 以 58.22% 排在第一。编号会写进提示词，比较两个候选列表时要固定编号。</p>
 </details>
 <h2>在线改一次选项</h2>
-<p><a href="https://huggingface.co/spaces/FunAudioLLM/qwen-audio-jev?demo=tiny-instrument">打开 Tiny 在线演示</a>，运行预填样例。在 Options 里只删掉第一个标签，保留其余九项的顺序，再运行一次。对照上方 q1 的两组结果。</p>
+<p><a href="https://funaudiollm-qwen-audio-jev.hf.space/?demo=tiny-instrument">打开 Tiny 在线演示</a>，运行预填样例。在 Options 里只删掉第一个标签，保留其余九项的顺序，再运行一次。对照上方 q1 的两组结果。</p>
 <p>Choice 在给定的标签间分配概率。即使没有合适的答案，也会有一项排在第一。给音乐库自动打标时，建议留一批候选范围外的声音做测试，看看哪些需要人工复核。单条录音无法衡量准确率，也不能用来确定复核阈值。</p>
 <h2>用 CPU 复现四次推理</h2>
 <p><a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/README.zh-CN.md#在-cpu-上试用-tiny">安装 Jev 并下载 Tiny</a>。在仓库根目录执行以下命令，每次使用新的输出文件名。<a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/81a243e5750121b557b38aa12695d47154dfdae8/examples/choice_candidates.jsonl">四条请求</a>的前两行使用 instrument_family，后两行使用 q1。每个编号重复两次，请按行号核对输出。</p>
