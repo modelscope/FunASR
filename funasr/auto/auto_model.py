@@ -897,6 +897,8 @@ class AutoModel:
                 - input_format (str): "auto" (default) or "pcm_s16le" to bypass
                   container detection for mono little-endian PCM16 byte inputs.
                   Use fs for the source sample rate.
+                - output_dir (str): Save recognition results. To also save VAD segments,
+                  set a separate output_dir in vad_kwargs when constructing AutoModel.
                 - hotword (str/list): Keywords to boost recognition accuracy.
                 - postprocess_hotwords (str/list/dict): Text-level hotword correction after
                   decoding. Unlike model-level ``hotword``, this runs on the final text.
@@ -1096,6 +1098,8 @@ class AutoModel:
             "fs": kwargs.get("fs", 16000),
             **cfg,
         }
+        # VAD and ASR both write 1best_recog/text. Keep the VAD's own output_dir.
+        vad_cfg.pop("output_dir", None)
         # FSMN keeps state for one recording, even when ASR accepts a larger batch.
         if self.vad_kwargs.get("model") == "FsmnVADStreaming":
             vad_cfg["batch_size"] = 1
