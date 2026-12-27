@@ -19,6 +19,8 @@ Building a voice agent in Python? [Run Pipecat locally](#pipecat) without starti
 
 [Add a selectable subtitle track to an MP4 with VideoCaptioner](#videocaptioner).
 
+[Transcribe short voice notes with Hermes Agent and SenseVoice GGUF](#gguf-voice-notes) on a Linux CPU.
+
 ## HTTP server
 
 **Terminal 1 · Install the HTTP server.** Start in an empty directory in a POSIX shell.
@@ -480,6 +482,35 @@ It [overrides the provider selection](https://github.com/NousResearch/hermes-age
 Keep [live transcription](https://github.com/NousResearch/hermes-agent/blob/53720f7b72ac521dec0d24e3320e955a7ef800cc/apps/docs/content/en/user-guide/features/voice-mode.md#L233-L254) off for this file endpoint.
 An empty language setting still inherits `HERMES_LOCAL_STT_LANGUAGE` if set.
 Local transcription only covers the audio step. Hermes may send the resulting text to its configured language model.
+
+#### GGUF voice notes
+
+For occasional voice notes, Hermes Agent can run SenseVoice directly on a Linux x64 CPU.
+Each clip starts a process. For frequent requests, the HTTP setup above keeps the model loaded.
+
+1. Put `llama-funasr-sensevoice` from the [Linux x64 archive](https://github.com/modelscope/FunASR/releases/tag/runtime-llamacpp-v0.2.6) in `~/bin/` and [`sensevoice-small-q8.gguf`](https://huggingface.co/FunAudioLLM/SenseVoiceSmall-GGUF) in `~/models/`.
+2. Check that the account running Hermes can execute both the binary and `ffmpeg`.
+3. Merge this [command provider](https://github.com/NousResearch/hermes-agent/blob/4f19896848cf7d09d934ec99c12f1c2e6c7de6ec/speech/transcription/command.py#L89-L137) into the active profile’s `config.yaml`, remove any `stt.use_gateway: true` override and restart the gateway.
+
+```yaml
+stt:
+  enabled: true
+  provider: sv-gguf
+  streaming: false
+  providers:
+    sv-gguf:
+      type: command
+      command: >-
+        ffmpeg -nostdin -loglevel error -i {input_path} -vn -ac 1 -ar 16000 {output_dir}/voice.wav &&
+        "$HOME/bin/llama-funasr-sensevoice" -m "$HOME/models/sensevoice-small-q8.gguf"
+        -a {output_dir}/voice.wav
+voice:
+  streaming_stt: "off"
+```
+
+Try a short Cantonese voice note. For Ogg or WebM with Opus audio, FFmpeg decodes a
+temporary WAV before recognition. If you see `read audio failed`, check that `-a` points
+to the WAV. Hermes reads the transcript from standard output and can send the text to your configured language model.
 
 ## Subtitle generation
 
