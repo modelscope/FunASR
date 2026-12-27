@@ -97,6 +97,7 @@ def export_localized_documentation(built: Path, output: Path, legacy: dict) -> N
         return
     # Reuse this build's hashed assets, including the copy icon used by the JS.
     shell = BeautifulSoup((built / 'en/docs/agent-integration.html').read_text(), 'html.parser')
+    favicon = shell.select_one('link[rel~="icon"][href]')
     styles = [node['href'] for node in shell.select('link[rel=stylesheet]')]
     scripts = [node['src'] for node in shell.select('script[src]')]
     environment = Environment(loader=FileSystemLoader(Path(__file__).parent / 'templates'),
@@ -114,7 +115,7 @@ def export_localized_documentation(built: Path, output: Path, legacy: dict) -> N
         soup = BeautifulSoup(template.render(
             **content, entry=entry, language=language,
             canonical='https://modelscope.github.io/FunASR/' + route,
-            favicon=shell.select_one('link[rel=icon]')['href'],
+            favicon=favicon['href'] if favicon else None,
             styles=styles, scripts=scripts, copy_icon=shell.body.get('data-copy-icon', ''),
             peer_href=posixpath.relpath(peer_route, prefix) if peer else None,
             peer_label='한국어' if language == 'ja' else '日本語',
