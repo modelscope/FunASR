@@ -7,6 +7,7 @@ import time
 import traceback
 from typing import Union
 
+import numpy as np
 import torch
 import torch.nn as nn
 
@@ -769,7 +770,7 @@ class FunASRNano(nn.Module):
             prompt += "，不进行文本规整"
         return prompt + "："
 
-    def generate_chatml(self, prompt: str, data: Union[str, torch.Tensor]):
+    def generate_chatml(self, prompt: str, data: Union[str, np.ndarray, torch.Tensor]):
         """Generate chatml.
         
             Args:
@@ -782,7 +783,7 @@ class FunASRNano(nn.Module):
                 {"role": "user", "content": f"{prompt}<|startofspeech|>!{data}<|endofspeech|>"},
                 {"role": "assistant", "content": "null"},
             ]
-        elif isinstance(data, torch.Tensor):
+        elif isinstance(data, (np.ndarray, torch.Tensor)):
             return [
                 {"role": "system", "content": "You are a helpful assistant."},
                 {
