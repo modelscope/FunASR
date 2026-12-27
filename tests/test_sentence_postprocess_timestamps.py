@@ -24,6 +24,22 @@ def _load_sentence_postprocess(relative_path):
 
 
 class MixedTokenTest(unittest.TestCase):
+    def test_explicit_spaces_do_not_shift_word_timestamps(self):
+        for path in POSTPROCESS_UTILS:
+            postprocess = _load_sentence_postprocess(path)
+            for tokens, words, spans in (
+                (["hello", " ", "world"], ["hello", "world"], [[0, 10], [20, 30]]),
+                ([" ", "你", " ", "好"], ["你", "好"], [[10, 20], [30, 40]]),
+                (["<s>", " ", "a", "b", " "], ["AB"], [[20, 40]]),
+                (["hel@@", " ", "wor@@", "ld"], ["hel", "world"], [[0, 10], [20, 40]]),
+            ):
+                with self.subTest(path=path, tokens=tokens):
+                    timestamps = [[10 * i, 10 * (i + 1)] for i in range(len(tokens))]
+                    _, actual_spans, actual_words = postprocess(tokens, timestamps)
+                    self.assertEqual(actual_words, words)
+                    self.assertEqual(actual_spans, spans)
+                    self.assertEqual(postprocess(tokens)[1], words)
+
     def test_classification_checks_every_character(self):
         for path in POSTPROCESS_UTILS:
             module = _load_postprocess_module(path)

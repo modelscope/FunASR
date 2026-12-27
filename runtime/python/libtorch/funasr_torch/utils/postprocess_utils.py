@@ -254,7 +254,8 @@ def sentence_postprocess(words: List[Any], time_stamp: List[List] = None):
                 alpha_blank = mixed_letters and not isChinese(ch[-1])
                 if alpha_blank:
                     word_lists.append(" ")
-                if time_stamp is not None:
+                # abbr_dispose consumes timestamps only for non-space words.
+                if time_stamp is not None and ch != " ":
                     ts_lists.append([time_stamp[i][0], time_stamp[i][1]])
 
     # a trailing "@@" piece (e.g. a streaming chunk ending inside a word) is still a word
