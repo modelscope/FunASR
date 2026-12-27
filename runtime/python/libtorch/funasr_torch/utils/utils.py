@@ -1,5 +1,6 @@
 # -*- encoding: utf-8 -*-
 import yaml
+import torch
 import logging
 import functools
 import numpy as np
@@ -8,6 +9,19 @@ from typing import Any, Dict, Iterable, List, NamedTuple, Set, Tuple, Union
 
 root_dir = Path(__file__).resolve().parent
 logger_initialized = {}
+
+
+def load_torchscript(model_file, device):
+    """Load a traced model on device, whichever device it was exported on."""
+    model = torch.jit.load(model_file, map_location=device).eval()
+    # Tracing also stores the export device in the graph, and map_location moves only the weights.
+    for module in model.modules():
+        for name in module._c._method_names():
+            for node in module._c._get_method(name).graph.findAllNodes("prim::Constant"):
+                if node.output().type().kind() == "DeviceObjType":
+                    node.s_("value", str(device))
+    return model
+
 
 def pad_list(xs, pad_value, max_len=None):
     n_batch = len(xs)

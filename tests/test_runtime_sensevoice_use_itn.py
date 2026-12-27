@@ -32,6 +32,7 @@ def sensevoice_fixture(tmp_path_factory):
 
     class QueryEcho(torch.nn.Module):
         def forward(self, speech, speech_lengths, language, textnorm):
+            language = language.to(speech.device)  # as the SenseVoice export does
             # Three frames: the language query, blank and the textnorm query.
             queries = torch.stack([language, torch.zeros_like(language), textnorm], dim=1)
             logits = torch.nn.functional.one_hot(queries.long(), 16).float()
@@ -126,6 +127,16 @@ def test_sensevoice_use_itn_selects_textnorm(
     model = module.SenseVoiceSmall(str(directory), batch_size=batch_size, intra_op_num_threads=1)
     # Two files, so with batch_size=1 the second file is decoded in a batch of its own.
     assert model(paths, **kwargs) == [expected, expected]
+
+
+def test_sensevoice_torch_runs_a_cpu_export_on_cuda(sensevoice_fixture, monkeypatch):
+    if not pytest.importorskip("torch").cuda.is_available():
+        pytest.skip("needs a CUDA device")
+    directory, paths = sensevoice_fixture
+    monkeypatch.syspath_prepend(str(ROOT / "runtime/python/libtorch"))
+    module = importlib.import_module("funasr_torch")
+    model = module.SenseVoiceSmall(str(directory), device="cuda")
+    assert model(paths, language="en") == ["<|en|><|woitn|>"] * 2
 
 
 @pytest.mark.parametrize("backend", ["onnx", "torch"])
