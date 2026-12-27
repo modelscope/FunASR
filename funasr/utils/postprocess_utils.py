@@ -2,6 +2,7 @@
 
 import string
 import logging
+import unicodedata
 from typing import Any, List, Union
 
 
@@ -504,6 +505,16 @@ def format_str_v2(s):
 def _is_spaced_char(ch):
     """Latin and Hangul text separates words with spaces; CJK text does not."""
     return (ch.isascii() and not ch.isspace()) or "\uac00" <= ch <= "\ud7a3"
+
+
+def _is_unspaced_char(char):
+    """Recognize scripts that normally omit spaces, including halfwidth kana."""
+    if "\uff61" <= char <= "\uff9f" or "\u0e00" <= char <= "\u0e7f":  # Japanese, Thai
+        return True
+    return (
+        unicodedata.east_asian_width(char) in "WF"
+        and not unicodedata.name(char, "").startswith("HANGUL")
+    )
 
 
 def rich_transcription_postprocess(s):

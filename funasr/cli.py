@@ -11,6 +11,8 @@ import time
 import unicodedata
 from contextlib import redirect_stdout
 
+from funasr.utils.postprocess_utils import _is_unspaced_char
+
 MODEL_CONFIGS = {
     "sensevoice": {"model": "iic/SenseVoiceSmall", "vad_model": "fsmn-vad", "vad_kwargs": {"max_single_segment_time": 30000}},
     "paraformer": {"model": "paraformer-zh", "vad_model": "fsmn-vad", "punc_model": "ct-punc"},
@@ -76,14 +78,15 @@ def _join_subtitle_text(left, right):
     right = str(right).lstrip()
     if not (left and right and right[0].isalnum()):
         return left + right
+    unspaced = _is_unspaced_char(right[0])
     joins_words = (
-        left[-1].isascii()
-        and left[-1].isalnum()
-        and right[0].isascii()
+        unicodedata.category(left[-1])[0] in "LMN"
+        and not _is_unspaced_char(left[-1])
+        and not unspaced
     )
     # ASCII punctuation, unlike its full-width form, carries no spacing of its own.
-    follows_punctuation = left[-1] in ",.;:!?" and not _is_supported_subtitle_character(
-        right[0]
+    follows_punctuation = left[-1] in ",.;:!?" and not (
+        unspaced and _is_supported_subtitle_character(right[0])
     )
     if joins_words or follows_punctuation:
         return f"{left} {right}"
