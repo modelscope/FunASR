@@ -993,6 +993,15 @@
     key_list = []
     filelist = [".scp", ".txt", ".json", ".jsonl", ".text"]
 
+    # Normalize audio paths before deriving recording keys and routing to VAD or ASR.
+    if data_type in (None, "sound"):
+        if isinstance(data_in, os.PathLike):
+            data_in = os.fsdecode(data_in)
+        elif isinstance(data_in, (list, tuple)) and any(
+            isinstance(item, os.PathLike) for item in data_in
+        ):
+            data_in = [os.fsdecode(item) if isinstance(item, os.PathLike) else item for item in data_in]
+
     chars = string.ascii_letters + string.digits
     if isinstance(data_in, str):
         if data_in.startswith("http://") or data_in.startswith("https://"):  # url
@@ -1006,17 +1015,8 @@
         if file_extension in filelist:  # filelist: wav.scp, file.jsonl;text.txt;
             with open(data_in, encoding="utf-8-sig") as fin:
                 for line in fin:
-                    if not line.strip():
-                        continue
-                    key = "rand_key_" + "".join(random.choice(chars) for _ in range(13))
-                    if file_extension == ".jsonl":  # file.jsonl: json.dumps({"source": data})
-                        lines = json.loads(line.strip())
-                        data = lines["source"]
-                        key = lines.get("key", key)
-                    else:  # filelist, wav.scp, text.txt: id \t data or data
-                        lines = line.strip().split(maxsplit=1)
 </code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L465" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e3" tabindex="-1"><span class="dtag badge-c">class</span><h2><code>AutoModel(**kwargs)</code></h2><div class="dmod">funasr.auto.auto_model · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L556" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p class="muted">No documentation yet.</p></div><details class="src-block"><summary>Source code</summary><pre><code>class AutoModel:
+<div class="api-detail" id="e3" tabindex="-1"><span class="dtag badge-c">class</span><h2><code>AutoModel(**kwargs)</code></h2><div class="dmod">funasr.auto.auto_model · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L565" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p class="muted">No documentation yet.</p></div><details class="src-block"><summary>Source code</summary><pre><code>class AutoModel:
 
     def __init__(self, **kwargs):
         """Initialize AutoModel with ASR model and optional sub-models.
@@ -1046,7 +1046,7 @@
             **kwargs: Additional model-specific parameters (passed to config.yaml overrides).
 
         Examples:
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L556" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details><h3 class="mt">Constructor</h3><div class="mblk"><a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L558">L558</a><p>Initialize AutoModel with ASR model and optional sub-models.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L565" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details><h3 class="mt">Constructor</h3><div class="mblk"><a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L567">L567</a><p>Initialize AutoModel with ASR model and optional sub-models.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>model (str)</code> — Model name (hub alias or full ID) or local path.</li>
@@ -1076,7 +1076,7 @@
 <p>&gt;&gt;&gt; model = AutoModel(model="paraformer-zh", vad_model="fsmn-vad", punc_model="ct-punc")</p>
 <p>&gt;&gt;&gt; model = AutoModel(model="FunAudioLLM/Fun-ASR-Nano-2512", trust_remote_code=True,</p>
 <p>...                   remote_code="./model.py", vad_model="fsmn-vad", spk_model="cam++", hub="hf")</p>
-</div><h3 class="mt">Methods</h3><div class="mblk"><code>.build_model(**kwargs)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L683" rel="noopener noreferrer" target="_blank">L683</a><div class="mdoc"><p>Download model from hub, build all components, and load pretrained weights.</p>
+</div><h3 class="mt">Methods</h3><div class="mblk"><code>.build_model(**kwargs)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L692" rel="noopener noreferrer" target="_blank">L692</a><div class="mdoc"><p>Download model from hub, build all components, and load pretrained weights.</p>
 <p>This method handles the full model construction pipeline:</p>
 <p>1. Download model files from ModelScope/HuggingFace (if not local)</p>
 <p>2. Parse config.yaml to determine model class, tokenizer, frontend</p>
@@ -1121,7 +1121,7 @@
         if kwargs["model"] in {
             "MOSS-Transcribe-Diarize",
             "OpenMOSS-Team/MOSS-Transcribe-Diarize",
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L683" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.generate(input, input_len=None, progress_callback=None, **cfg)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L877" rel="noopener noreferrer" target="_blank">L877</a><div class="mdoc"><p>Run speech recognition on input audio.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L692" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.generate(input, input_len=None, progress_callback=None, **cfg)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L886" rel="noopener noreferrer" target="_blank">L886</a><div class="mdoc"><p>Run speech recognition on input audio.</p>
 <p>This is the primary user-facing method. It automatically routes to:</p>
 <ul>
 <li>inference() if no vad_model is configured (single utterance)</li>
@@ -1200,7 +1200,7 @@
                   decoding. Unlike model-level ``hotword``, this runs on the final text.
                 - postprocess_hotword_file (str): Hotword file path. Each line is a target
                   word or an explicit mapping like ``错误词=&gt;目标词``.
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L877" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.inference(input, input_len=None, model=None, kwargs=None, key=None, progress_callback=None, **cfg)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L946" rel="noopener noreferrer" target="_blank">L946</a><div class="mdoc"><p>Run model inference on input data (internal method).</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L886" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.inference(input, input_len=None, model=None, kwargs=None, key=None, progress_callback=None, **cfg)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L955" rel="noopener noreferrer" target="_blank">L955</a><div class="mdoc"><p>Run model inference on input data (internal method).</p>
 <p>Handles batching, timing, and progress reporting. Called by generate()</p>
 <p>and inference_with_vad(). Typically not called directly by users.</p>
 <h4>Args:</h4>
@@ -1245,7 +1245,7 @@
         if kwargs is None:
             self._reset_runtime_configs()
         kwargs = self.kwargs if kwargs is None else kwargs
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L946" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.inference_with_vad(input, input_len=None, **cfg)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L1071" rel="noopener noreferrer" target="_blank">L1071</a><div class="mdoc"><p>Run ASR with VAD segmentation, punctuation, and optional speaker diarization.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L955" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.inference_with_vad(input, input_len=None, **cfg)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L1080" rel="noopener noreferrer" target="_blank">L1080</a><div class="mdoc"><p>Run ASR with VAD segmentation, punctuation, and optional speaker diarization.</p>
 <p>Pipeline:</p>
 <p>1. VAD: Segment audio into speech regions</p>
 <p>2. ASR: Recognize each segment (sorted by length for efficient batching)</p>
@@ -1290,7 +1290,7 @@
             "fs": kwargs.get("fs", 16000),
             **cfg,
         }
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L1071" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.export(input=None, **cfg)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L1539" rel="noopener noreferrer" target="_blank">L1539</a><div class="mdoc"><p>Export model to ONNX format.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L1080" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.export(input=None, **cfg)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L1548" rel="noopener noreferrer" target="_blank">L1548</a><div class="mdoc"><p>Export model to ONNX format.</p>
 <p>Creates a deep copy of the model to isolate ONNX operator monkey-patching,</p>
 <p>then runs torch.onnx.export. The original model remains usable after export.</p>
 <h4>Args:</h4>
@@ -1335,8 +1335,8 @@
 
         device = cfg.get("device", "cpu")
         
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L1539" rel="noopener noreferrer" target="_blank">View full source →</a></details></div></div>
-<div class="api-detail" id="e4" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>AutoModel.build_model(**kwargs)</code></h2><div class="dmod">funasr.auto.auto_model.AutoModel · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L683" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Download model from hub, build all components, and load pretrained weights.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L1548" rel="noopener noreferrer" target="_blank">View full source →</a></details></div></div>
+<div class="api-detail" id="e4" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>AutoModel.build_model(**kwargs)</code></h2><div class="dmod">funasr.auto.auto_model.AutoModel · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L692" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Download model from hub, build all components, and load pretrained weights.</p>
 <p>This method handles the full model construction pipeline:</p>
 <p>1. Download model files from ModelScope/HuggingFace (if not local)</p>
 <p>2. Parse config.yaml to determine model class, tokenizer, frontend</p>
@@ -1381,8 +1381,8 @@
         if kwargs["model"] in {
             "MOSS-Transcribe-Diarize",
             "OpenMOSS-Team/MOSS-Transcribe-Diarize",
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L683" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e5" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>AutoModel.generate(input, input_len=None, progress_callback=None, **cfg)</code></h2><div class="dmod">funasr.auto.auto_model.AutoModel · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L877" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Run speech recognition on input audio.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L692" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
+<div class="api-detail" id="e5" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>AutoModel.generate(input, input_len=None, progress_callback=None, **cfg)</code></h2><div class="dmod">funasr.auto.auto_model.AutoModel · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L886" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Run speech recognition on input audio.</p>
 <p>This is the primary user-facing method. It automatically routes to:</p>
 <ul>
 <li>inference() if no vad_model is configured (single utterance)</li>
@@ -1461,8 +1461,8 @@
                   decoding. Unlike model-level ``hotword``, this runs on the final text.
                 - postprocess_hotword_file (str): Hotword file path. Each line is a target
                   word or an explicit mapping like ``错误词=&gt;目标词``.
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L877" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e6" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>AutoModel.inference(input, input_len=None, model=None, kwargs=None, key=None, progress_callback=None, **cfg)</code></h2><div class="dmod">funasr.auto.auto_model.AutoModel · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L946" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Run model inference on input data (internal method).</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L886" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
+<div class="api-detail" id="e6" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>AutoModel.inference(input, input_len=None, model=None, kwargs=None, key=None, progress_callback=None, **cfg)</code></h2><div class="dmod">funasr.auto.auto_model.AutoModel · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L955" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Run model inference on input data (internal method).</p>
 <p>Handles batching, timing, and progress reporting. Called by generate()</p>
 <p>and inference_with_vad(). Typically not called directly by users.</p>
 <h4>Args:</h4>
@@ -1507,8 +1507,8 @@
         if kwargs is None:
             self._reset_runtime_configs()
         kwargs = self.kwargs if kwargs is None else kwargs
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L946" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e7" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>AutoModel.inference_with_vad(input, input_len=None, **cfg)</code></h2><div class="dmod">funasr.auto.auto_model.AutoModel · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L1071" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Run ASR with VAD segmentation, punctuation, and optional speaker diarization.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L955" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
+<div class="api-detail" id="e7" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>AutoModel.inference_with_vad(input, input_len=None, **cfg)</code></h2><div class="dmod">funasr.auto.auto_model.AutoModel · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L1080" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Run ASR with VAD segmentation, punctuation, and optional speaker diarization.</p>
 <p>Pipeline:</p>
 <p>1. VAD: Segment audio into speech regions</p>
 <p>2. ASR: Recognize each segment (sorted by length for efficient batching)</p>
@@ -1553,8 +1553,8 @@
             "fs": kwargs.get("fs", 16000),
             **cfg,
         }
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L1071" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e8" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>AutoModel.export(input=None, **cfg)</code></h2><div class="dmod">funasr.auto.auto_model.AutoModel · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L1539" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Export model to ONNX format.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L1080" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
+<div class="api-detail" id="e8" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>AutoModel.export(input=None, **cfg)</code></h2><div class="dmod">funasr.auto.auto_model.AutoModel · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L1548" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Export model to ONNX format.</p>
 <p>Creates a deep copy of the model to isolate ONNX operator monkey-patching,</p>
 <p>then runs torch.onnx.export. The original model remains usable after export.</p>
 <h4>Args:</h4>
@@ -1599,7 +1599,7 @@
 
         device = cfg.get("device", "cpu")
         
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L1539" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L1548" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
 <div class="api-detail" id="e671" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>check_vllm_applicable(model_name: str) -&gt; bool</code></h2><div class="dmod">funasr.auto.auto_model_vllm · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model_vllm.py#L70" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Check if a model can use vLLM inference.</p>
 <h4>Args:</h4>
 <ul>
@@ -7483,7 +7483,7 @@
             [],
         )
         input_source_ids = []
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/fun_asr_nano/model.py#L471" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.inference_prepare(data_in, data_lengths=None, key: list = None, tokenizer=None, frontend=None, **kwargs)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/fun_asr_nano/model.py#L652" rel="noopener noreferrer" target="_blank">L652</a><div class="mdoc"><p>Inference prepare.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/fun_asr_nano/model.py#L471" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.inference_prepare(data_in, data_lengths=None, key: list = None, tokenizer=None, frontend=None, **kwargs)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/fun_asr_nano/model.py#L653" rel="noopener noreferrer" target="_blank">L653</a><div class="mdoc"><p>Inference prepare.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>data_in</code> — Input data (audio samples, file paths, or text).</li>
@@ -7523,7 +7523,7 @@
 
         # audio encoder
         speech = batch["speech"]
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/fun_asr_nano/model.py#L652" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.get_prompt(hotwords: list[str], language: str = None, itn: bool = True)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/fun_asr_nano/model.py#L751" rel="noopener noreferrer" target="_blank">L751</a><div class="mdoc"><p>Get prompt.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/fun_asr_nano/model.py#L653" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.get_prompt(hotwords: list[str], language: str = None, itn: bool = True)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/fun_asr_nano/model.py#L752" rel="noopener noreferrer" target="_blank">L752</a><div class="mdoc"><p>Get prompt.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>hotwords</code> — TODO.</li>
@@ -7551,7 +7551,7 @@
         if not itn:
             prompt += "，不进行文本规整"
         return prompt + "："
-</code></pre></details></div><div class="mblk"><code>.generate_chatml(prompt: str, data: Union[str, np.ndarray, torch.Tensor])</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/fun_asr_nano/model.py#L773" rel="noopener noreferrer" target="_blank">L773</a><div class="mdoc"><p>Generate chatml.</p>
+</code></pre></details></div><div class="mblk"><code>.generate_chatml(prompt: str, data: Union[str, np.ndarray, torch.Tensor])</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/fun_asr_nano/model.py#L774" rel="noopener noreferrer" target="_blank">L774</a><div class="mdoc"><p>Generate chatml.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>prompt</code> — TODO.</li>
@@ -7580,7 +7580,7 @@
                 },
                 {"role": "assistant", "content": "null"},
             ]
-</code></pre></details></div><div class="mblk"><code>.inference(data_in, data_lengths=None, key: list = None, tokenizer=None, frontend=None, **kwargs)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/fun_asr_nano/model.py#L797" rel="noopener noreferrer" target="_blank">L797</a><div class="mdoc"><p>Run inference on input data.</p>
+</code></pre></details></div><div class="mblk"><code>.inference(data_in, data_lengths=None, key: list = None, tokenizer=None, frontend=None, **kwargs)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/fun_asr_nano/model.py#L798" rel="noopener noreferrer" target="_blank">L798</a><div class="mdoc"><p>Run inference on input data.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>data_in</code> — Input data (audio samples, file paths, or text).</li>
@@ -7620,7 +7620,7 @@
                 chars = string.ascii_letters + string.digits
                 key.append("rand_key_" + "".join(random.choice(chars) for _ in range(13)))
 
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/fun_asr_nano/model.py#L797" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.inference_llm(data_in, data_lengths=None, key: list = None, tokenizer=None, frontend=None, **kwargs)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/fun_asr_nano/model.py#L957" rel="noopener noreferrer" target="_blank">L957</a><div class="mdoc"><p>Inference llm.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/fun_asr_nano/model.py#L798" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.inference_llm(data_in, data_lengths=None, key: list = None, tokenizer=None, frontend=None, **kwargs)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/fun_asr_nano/model.py#L958" rel="noopener noreferrer" target="_blank">L958</a><div class="mdoc"><p>Inference llm.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>data_in</code> — Input data (audio samples, file paths, or text).</li>
@@ -7660,7 +7660,7 @@
             return self._inference_llm_ctc_sequential(
                 data_in, data_lengths, key, tokenizer, frontend, **kwargs
             )
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/fun_asr_nano/model.py#L957" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.from_pretrained(model: str = None, **kwargs)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/fun_asr_nano/model.py#L1118" rel="noopener noreferrer" target="_blank">L1118</a><div class="mdoc"><p>From pretrained.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/fun_asr_nano/model.py#L958" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.from_pretrained(model: str = None, **kwargs)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/fun_asr_nano/model.py#L1119" rel="noopener noreferrer" target="_blank">L1119</a><div class="mdoc"><p>From pretrained.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>model</code> — Model instance or model name.</li>
@@ -7840,7 +7840,7 @@
         )
         input_source_ids = []
 </code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/fun_asr_nano/model.py#L471" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e113" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>FunASRNano.inference_prepare(data_in, data_lengths=None, key: list = None, tokenizer=None, frontend=None, **kwargs)</code></h2><div class="dmod">funasr.models.fun_asr_nano.FunASRNano · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/models/fun_asr_nano/model.py#L652" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Inference prepare.</p>
+<div class="api-detail" id="e113" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>FunASRNano.inference_prepare(data_in, data_lengths=None, key: list = None, tokenizer=None, frontend=None, **kwargs)</code></h2><div class="dmod">funasr.models.fun_asr_nano.FunASRNano · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/models/fun_asr_nano/model.py#L653" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Inference prepare.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>data_in</code> — Input data (audio samples, file paths, or text).</li>
@@ -7880,8 +7880,8 @@
 
         # audio encoder
         speech = batch["speech"]
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/fun_asr_nano/model.py#L652" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e114" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>FunASRNano.get_prompt(hotwords: list[str], language: str = None, itn: bool = True)</code></h2><div class="dmod">funasr.models.fun_asr_nano.FunASRNano · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/models/fun_asr_nano/model.py#L751" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Get prompt.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/fun_asr_nano/model.py#L653" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
+<div class="api-detail" id="e114" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>FunASRNano.get_prompt(hotwords: list[str], language: str = None, itn: bool = True)</code></h2><div class="dmod">funasr.models.fun_asr_nano.FunASRNano · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/models/fun_asr_nano/model.py#L752" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Get prompt.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>hotwords</code> — TODO.</li>
@@ -7910,7 +7910,7 @@
             prompt += "，不进行文本规整"
         return prompt + "："
 </code></pre></details></div>
-<div class="api-detail" id="e115" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>FunASRNano.generate_chatml(prompt: str, data: Union[str, np.ndarray, torch.Tensor])</code></h2><div class="dmod">funasr.models.fun_asr_nano.FunASRNano · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/models/fun_asr_nano/model.py#L773" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Generate chatml.</p>
+<div class="api-detail" id="e115" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>FunASRNano.generate_chatml(prompt: str, data: Union[str, np.ndarray, torch.Tensor])</code></h2><div class="dmod">funasr.models.fun_asr_nano.FunASRNano · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/models/fun_asr_nano/model.py#L774" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Generate chatml.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>prompt</code> — TODO.</li>
@@ -7940,7 +7940,7 @@
                 {"role": "assistant", "content": "null"},
             ]
 </code></pre></details></div>
-<div class="api-detail" id="e116" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>FunASRNano.inference(data_in, data_lengths=None, key: list = None, tokenizer=None, frontend=None, **kwargs)</code></h2><div class="dmod">funasr.models.fun_asr_nano.FunASRNano · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/models/fun_asr_nano/model.py#L797" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Run inference on input data.</p>
+<div class="api-detail" id="e116" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>FunASRNano.inference(data_in, data_lengths=None, key: list = None, tokenizer=None, frontend=None, **kwargs)</code></h2><div class="dmod">funasr.models.fun_asr_nano.FunASRNano · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/models/fun_asr_nano/model.py#L798" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Run inference on input data.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>data_in</code> — Input data (audio samples, file paths, or text).</li>
@@ -7980,8 +7980,8 @@
                 chars = string.ascii_letters + string.digits
                 key.append("rand_key_" + "".join(random.choice(chars) for _ in range(13)))
 
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/fun_asr_nano/model.py#L797" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e117" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>FunASRNano.inference_llm(data_in, data_lengths=None, key: list = None, tokenizer=None, frontend=None, **kwargs)</code></h2><div class="dmod">funasr.models.fun_asr_nano.FunASRNano · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/models/fun_asr_nano/model.py#L957" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Inference llm.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/fun_asr_nano/model.py#L798" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
+<div class="api-detail" id="e117" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>FunASRNano.inference_llm(data_in, data_lengths=None, key: list = None, tokenizer=None, frontend=None, **kwargs)</code></h2><div class="dmod">funasr.models.fun_asr_nano.FunASRNano · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/models/fun_asr_nano/model.py#L958" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Inference llm.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>data_in</code> — Input data (audio samples, file paths, or text).</li>
@@ -8021,8 +8021,8 @@
             return self._inference_llm_ctc_sequential(
                 data_in, data_lengths, key, tokenizer, frontend, **kwargs
             )
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/fun_asr_nano/model.py#L957" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e118" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>FunASRNano.from_pretrained(model: str = None, **kwargs)</code></h2><div class="dmod">funasr.models.fun_asr_nano.FunASRNano · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/models/fun_asr_nano/model.py#L1118" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>From pretrained.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/fun_asr_nano/model.py#L958" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
+<div class="api-detail" id="e118" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>FunASRNano.from_pretrained(model: str = None, **kwargs)</code></h2><div class="dmod">funasr.models.fun_asr_nano.FunASRNano · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/models/fun_asr_nano/model.py#L1119" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>From pretrained.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>model</code> — Model instance or model name.</li>
