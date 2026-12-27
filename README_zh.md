@@ -291,7 +291,7 @@ funasr audio.wav --model paraformer --language zh
 funasr *.wav --output-format srt --output-dir ./output
 ```
 
-可用模型：`sensevoice`（默认）、`paraformer`、`paraformer-en`、`fun-asr-nano`
+可用模型：`sensevoice`（默认）、`paraformer`、`paraformer-en`、`fun-asr-nano`、[`fun-asr-mlt-nano`（31 种语言）](docs/cli_zh.md#multilingual-transcription-on-cpu)
 
 
 ---

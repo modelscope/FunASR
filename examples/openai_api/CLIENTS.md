@@ -6,7 +6,7 @@ For local dictation in Open WebUI, follow the [SenseVoice CPU setup](../../docs/
 
 ## API Contract
 
-The [example server](server.py) defaults to `sensevoice` at startup and when multipart `model` is omitted. The packaged [CLI](../../funasr/bin/server.py) defaults to `--model auto`: its [app](../../funasr/bin/_server_app.py) selects `fun-asr-nano` for device strings starting with `cuda`, otherwise `sensevoice`. The packaged transcription form defaults to `fun-asr-nano`, independently of startup preloading. Always specify `model` explicitly and check the deployed `/v1/models` and `/openapi.json`. The checked-in OpenAPI spec describes the example, not every packaged-server field.
+The [example server](server.py) defaults to `sensevoice` at startup and when multipart `model` is omitted. The packaged [CLI](../../funasr/bin/server.py) defaults to `--model auto`: its [app](../../funasr/bin/_server_app.py) selects `fun-asr-nano` for device strings starting with `cuda`, otherwise `sensevoice`. The packaged transcription form defaults to `fun-asr-nano` unless you explicitly preload `fun-asr-mlt-nano`. Always specify `model` explicitly and check the deployed `/v1/models` and `/openapi.json`. The checked-in OpenAPI spec describes the example, not every packaged-server field.
 
 `response_format=verbose_json` selects a response format; **it does not enable diarization or force timestamp generation**. The example copies model-provided `sentence_info` to `segments`, otherwise returns `segments=[]`, and has no `spk` form field. In the packaged server, `spk=true` opts into external speaker processing for non-native diarization models (default `False`). MOSS has native anonymous labels and should not be combined with external VAD or speaker models. Labels are not verified identities or stable IDs across recordings.
 
@@ -40,6 +40,7 @@ If the server is on another machine, replace `localhost` with the reachable host
 | `paraformer` | Mandarin production transcription | Includes VAD and punctuation. |
 | `paraformer-en` | English transcription | Registered in the example, not a built-in alias of packaged `funasr-server`. |
 | `fun-asr-nano` | LLM-based ASR experiments | The packaged app tries vLLM and can fall back to AutoModel; the example uses AutoModel. Validate dependencies and checkpoint contents for the chosen route. |
+| `fun-asr-mlt-nano` | Arabic and other multilingual recordings | [Packaged server only](../../docs/cli.md#multilingual-transcription-on-cpu). Uses AutoModel and FSMN-VAD for timed speech intervals. |
 | `moss-transcribe-diarize` | Offline multi-speaker long-form audio | Returns timestamps and anonymous speaker labels in `verbose_json`; do not add external VAD or diarization. |
 
 For MOSS server, Docker, Kubernetes, vLLM, SGLang Omni, LocalAI, and FunClip

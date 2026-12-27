@@ -328,6 +328,8 @@ def create_app(
     app.state.model_path = model_path
     app.state.hub = hub
     app.state.openai_transcription_model = "custom" if model_path else preload_model
+    # Keep legacy form and /asr defaults unless the multilingual preset was selected.
+    use_mlt = app.state.openai_transcription_model == "fun-asr-mlt-nano"
 
     normalized_origins = []
     for origin in cors_origins or []:
@@ -343,7 +345,7 @@ def create_app(
             allow_headers=["Authorization", "Content-Type"],
         )
 
-    # Non-LLM model configs (use AutoModel, no vLLM)
+    # AutoModel presets that bypass vLLM.
     FALLBACK_CONFIGS = {
         "sensevoice": {
             "model": "iic/SenseVoiceSmall",
@@ -354,6 +356,12 @@ def create_app(
             "model": "paraformer-zh",
             "vad_model": "fsmn-vad",
             "punc_model": "ct-punc",
+        },
+        "fun-asr-mlt-nano": {
+            "model": "FunAudioLLM/Fun-ASR-MLT-Nano-2512",
+            "vad_model": "fsmn-vad",
+            "vad_kwargs": {"max_single_segment_time": 30000},
+            "trust_remote_code": False,
         },
         "moss-transcribe-diarize": {
             "model": "OpenMOSS-Team/MOSS-Transcribe-Diarize",
@@ -429,7 +437,7 @@ def create_app(
             logger.info(f"Fallback AutoModel loaded for fun-asr-nano with model={cfg['model']}, hub={cfg['hub']}.")
 
     def _load_fallback(name: str):
-        """Load non-LLM model via AutoModel."""
+        """Load a preset via AutoModel."""
         if name in app.state.fallback_models:
             return app.state.fallback_models[name]
         if name not in FALLBACK_CONFIGS and not app.state.model_path:
@@ -511,7 +519,17 @@ def create_app(
         }
 
     def _process_fallback(model_name, audio_path, language=None, use_spk=False, hotwords=None):
-        """Process with non-LLM model (SenseVoice/Paraformer)."""
+        """Process one recording via AutoModel."""
+        kwargs = {"input": audio_path, "batch_size": 1}
+        if model_name == "fun-asr-mlt-nano":
+            from funasr._mlt import mlt_options
+
+            try:
+                kwargs.update(mlt_options(language))
+            except ValueError as exc:
+                raise HTTPException(400, str(exc)) from exc
+        elif language:
+            kwargs["language"] = language
         model = _load_fallback(model_name)
         decoded = None
         try:
@@ -522,9 +540,6 @@ def create_app(
                 duration = len(decoded[0]) / decoded[1]
             except Exception:
                 duration = 0.0
-        kwargs = {"input": audio_path, "batch_size": 1}
-        if language:
-            kwargs["language"] = language
         if hotwords:
             kwargs["hotwords"] = hotwords
         result = model.generate(**kwargs)
@@ -581,7 +596,7 @@ def create_app(
     @app.post("/v1/audio/transcriptions")
     async def transcribe(
         file: UploadFile = File(...),
-        model: str = Form(default="fun-asr-nano"),
+        model: str = Form(default="fun-asr-mlt-nano" if use_mlt else "fun-asr-nano"),
         language: Optional[str] = Form(default=None),
         response_format: Optional[str] = Form(default="json"),
         spk: bool = Form(default=False),
@@ -641,11 +656,12 @@ def create_app(
     ):
         """Full-featured ASR endpoint with timestamps and speaker diarization."""
         content = await file.read()
-        _load_vllm_engine()
+        if not use_mlt:
+            _load_vllm_engine()
         hw_list = [w.strip() for w in hotwords.split(",") if w.strip()] if hotwords else None
 
         t0 = time.perf_counter()
-        if app.state.use_vllm:
+        if not use_mlt and app.state.use_vllm:
             audio_data, sr = read_audio(content)
             result = _process_vllm(audio_data, sr, language=language, hotwords=hw_list, use_spk=spk)
         else:
@@ -655,7 +671,8 @@ def create_app(
                 tmp_path = tmp.name
             try:
                 result = _process_fallback(
-                    "fun-asr-nano", tmp_path, language=language, use_spk=spk, hotwords=hw_list
+                    "fun-asr-mlt-nano" if use_mlt else "fun-asr-nano",
+                    tmp_path, language=language, use_spk=spk, hotwords=hw_list
                 )
             finally:
                 os.unlink(tmp_path)
