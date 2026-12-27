@@ -768,3 +768,25 @@ def test_caption_and_listening_examples_are_localized_and_searchable(output, lan
         assert query in models['start_for']
     for term in ('SenseVoice', 'SRT', 'VTT', 'Jev'):
         assert term in models['text']
+
+
+@pytest.mark.parametrize(
+    ('lang', 'prefix', 'query', 'use'),
+    [('en', 'en/', 'sensevoice commercial use', 'paid apps'),
+     ('zh', '', 'sensevoice 商用', '付费应用')],
+)
+def test_sensevoice_weight_license_is_findable(output, lang, prefix, query, use):
+    route = f'/{prefix}blog/sensevoice-deployment-guide.html'
+    home = BeautifulSoup((output / prefix / 'index.html').read_text(), 'html.parser')
+    assert home.find('a', href=route + '#commercial-use')
+    rows = json.loads((output / f'search-{lang}.json').read_text())
+    result, = [r for r in rows if query in r.get('start_for', [])]
+    assert result['url'] == route
+    article = BeautifulSoup((output / route.lstrip('/')).read_text(), 'html.parser')
+    note = article.select_one('#commercial-use')
+    assert use in note.get_text(' ', strip=True)
+    assert 'SenseVoiceSmall' in note.blockquote.get_text()
+    assert 'FunAudioLLM / FunASR' in note.blockquote.get_text()
+    assert note.blockquote.find('a', href='https://huggingface.co/FunAudioLLM/SenseVoiceSmall')
+    assert note.blockquote.find('a', href='https://github.com/QwenAudio/SenseVoice/blob/main/MODEL_LICENSE.md')
+    assert not article.find('a', href='https://github.com/QwenAudio/SenseVoice/issues/334#issuecomment-5463240506')

@@ -224,3 +224,4 @@ Windows GPU では、[runtime-llamacpp-v0.2.6](https://github.com/modelscope/Fun
 
 - このリポジトリの FunASR ツールキットのソースコード: [MIT License](./LICENSE)。
 - 事前学習済みモデルの重みは個別にライセンスされます。各モデルカードに記載されたライセンスを確認してください。モデルカードがこのリポジトリの [FunASR Model Open Source License Agreement](./MODEL_LICENSE) を参照している場合、その条件が適用されます。
+- [SenseVoiceSmall は商用利用が可能です](https://github.com/QwenAudio/SenseVoice/blob/main/MODEL_LICENSE.md)。有料アプリでの利用や変換済みの重みの再配布もできます。モデル名を残し、出典と作者を明記してください。

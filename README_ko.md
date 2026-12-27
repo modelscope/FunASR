@@ -223,3 +223,4 @@ Windows GPU에서는 [runtime-llamacpp-v0.2.6](https://github.com/modelscope/Fun
 
 - 이 저장소의 FunASR 툴킷 소스 코드: [MIT License](./LICENSE).
 - 사전 학습된 모델 가중치는 별도로 라이선스됩니다. 각 모델 카드에 표시된 라이선스를 확인하세요. 모델 카드가 이 저장소의 [FunASR Model Open Source License Agreement](./MODEL_LICENSE)를 가리키는 경우 해당 조건이 적용됩니다.
+- [SenseVoiceSmall은 상업적으로 사용할 수 있습니다](https://github.com/QwenAudio/SenseVoice/blob/main/MODEL_LICENSE.md). 유료 앱에서 사용하거나 변환한 가중치를 배포할 수 있습니다. 모델 이름을 유지하고 출처와 저자를 명시하세요.
