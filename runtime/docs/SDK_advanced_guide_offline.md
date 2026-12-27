@@ -167,9 +167,14 @@ If you wish to deploy your fine-tuned model (e.g., 10epoch.pb), you need to manu
 After completing the deployment of FunASR offline file transcription service on the server, you can test and use the service by following these steps. Currently, FunASR-bin supports multiple ways to start the client. The following are command-line examples based on python-client, c++-client, and custom client Websocket communication protocol: 
 
 ### python-client
+
+Run from the repository root. This example assumes TLS on the prebuilt server. Add `--ssl 0` for the local plain WebSocket example above.
+
 ```shell
-python funasr_wss_client.py --host "127.0.0.1" --port 10095 --mode offline --audio_in "./data/wav.scp" --send_without_sleep --output_dir "./results"
+python -m pip install websockets
+python runtime/python/websocket/funasr_wss_client.py --host 127.0.0.1 --port 10095 --mode cpp-offline --audio_in runtime/funasr_api/asr_example.wav --output_dir ./results
 ```
+
 Introduction to command parameters:
 ```text
 --host: the IP address of the server. It can be set to 127.0.0.1 for local testing.
@@ -177,14 +182,14 @@ Introduction to command parameters:
 --audio_in: the audio input. Input can be a path to a wav file or a wav.scp file (a Kaldi-formatted wav list in which each line includes a wav_id followed by a tab and a wav_path).
 --output_dir: the path to the recognition result output.
 --ssl: whether to use SSL encryption. The default is to use SSL.
---mode: offline mode.
+--mode cpp-offline: finish on the matching C++ file result.
 --hotword: Hotword file path, one line for each hotword(e.g.:阿里巴巴 20)
 --use_itn: whether to use itn, the default value is 1 for enabling and 0 for disabling.
 ```
 
 ### c++-client
 ```shell
-. /funasr-wss-client --server-ip 127.0.0.1 --port 10095 --wav-path test.wav --thread-num 1 --is-ssl 1
+./funasr-wss-client --server-ip 127.0.0.1 --port 10095 --wav-path test.wav --thread-num 1 --is-ssl 1
 ```
 
 Introduction to command parameters:

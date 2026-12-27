@@ -121,14 +121,7 @@ nohup bash run_server.sh \
 
 ### 客户端测试与使用
 
-下载客户端测试工具目录samples
-```shell
-wget https://isv-data.oss-cn-hangzhou.aliyuncs.com/ics/MaaS/ASR/sample/funasr_samples.tar.gz
-```
-我们以Python语言客户端为例，进行说明，支持多种音频格式输入（.wav, .pcm, .mp3等），也支持视频输入(.mp4等)，以及多文件列表wav.scp输入，其他版本客户端请参考文档（[点击此处](#客户端用法详解)），定制服务部署请参考[如何定制服务部署](#如何定制服务部署)
-```shell
-python3 funasr_wss_client.py --host "127.0.0.1" --port 10095 --mode offline --audio_in "../audio/asr_example.wav"
-```
+见下方 [Python 客户端](#python-client) 或 [C++ 客户端](#cpp-client)。
 
 ## 客户端用法详解
 
@@ -141,11 +134,12 @@ python3 funasr_wss_client.py --host "127.0.0.1" --port 10095 --mode offline --au
 - [Java](#Java-client)
 
 ### python-client
-若想直接运行client进行测试，可参考如下简易说明，以python版本为例：
+
+在仓库根目录执行。下例连接预构建镜像的 TLS 端口。如果启动的是上面的本机明文服务，增加参数 `--ssl 0`。
 
 ```shell
-python3 funasr_wss_client.py --host "127.0.0.1" --port 10095 --mode offline \
-        --audio_in "../audio/asr_example.wav" --output_dir "./results"
+python -m pip install websockets
+python runtime/python/websocket/funasr_wss_client.py --host 127.0.0.1 --port 10095 --mode cpp-offline --audio_in runtime/funasr_api/asr_example.wav --output_dir ./results
 ```
 
 命令参数说明：
@@ -153,7 +147,7 @@ python3 funasr_wss_client.py --host "127.0.0.1" --port 10095 --mode offline \
 --host 为FunASR runtime-SDK服务部署机器ip，默认为本机ip（127.0.0.1），如果client与服务不在同一台服务器，
        需要改为部署机器ip
 --port 10095 部署端口号
---mode offline表示离线文件转写
+--mode cpp-offline 用于 C++ 离线文件服务，收到对应文件的单条结果后结束。
 --audio_in 需要进行转写的音频文件，支持文件路径，文件列表wav.scp
 --thread_num 设置并发发送线程数，默认为1
 --ssl 设置是否开启ssl证书校验，默认1开启，设置为0关闭

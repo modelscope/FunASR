@@ -501,12 +501,18 @@ class Trainer:
                 # Execute an optimization step (update model parameters)
                 if self.use_ddp or self.use_fsdp:
                     dist.barrier()
+                scale_before = None
                 if use_scaler:
+                    # Clipping already checks for non-finite gradients above.
+                    if self.grad_clip <= 0:
+                        scale_before = scaler.get_scale()
                     scaler.step(optim)
                     scaler.update()
                 else:
                     optim.step()
-                scheduler.step()
+                # A lower scale means GradScaler skipped the optimizer update.
+                if scale_before is None or scaler.get_scale() >= scale_before:
+                    scheduler.step()
                 # Clear gradients for the next accumulation stage
                 optim.zero_grad(set_to_none=True)
 

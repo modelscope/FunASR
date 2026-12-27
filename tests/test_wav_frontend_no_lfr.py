@@ -146,3 +146,31 @@ def test_offline_split_fbank_matches_forward(samples, scale, snip):
     split, split_frames = frontend.forward_fbank(wave[None], lengths)
     torch.testing.assert_close(split_frames, frames, rtol=0, atol=0)
     torch.testing.assert_close(split, features, rtol=0, atol=0)
+
+
+@pytest.mark.parametrize("lfr_m,lfr_n", [(1, 1), (7, 6)])
+def test_offline_empty_recording_keeps_its_batch_position(lfr_m, lfr_n):
+    frontend = WavFrontend(lfr_m=lfr_m, lfr_n=lfr_n, dither=0.0)
+    wave = torch.sin(torch.arange(1600) * (2 * torch.pi * 440 / 16000))
+    lengths = torch.tensor([0, len(wave)])
+    batch = torch.stack([torch.ones_like(wave), wave])
+    expected, expected_lengths = frontend(wave[None], lengths[1:])
+
+    features, frames = frontend(batch, lengths)
+    assert frames.tolist() == [0, expected_lengths.item()]
+    assert torch.count_nonzero(features[0]) == 0
+    torch.testing.assert_close(features[1:], expected, rtol=0, atol=0)
+
+    banks, bank_lengths = frontend.forward_fbank(batch, lengths)
+    assert bank_lengths[0].item() == 0
+    split, split_frames = frontend.forward_lfr_cmvn(banks, bank_lengths)
+    torch.testing.assert_close(split_frames, frames)
+    torch.testing.assert_close(split, features, rtol=0, atol=0)
+
+
+def test_offline_lfr_preserves_feature_width_without_frames():
+    frontend = WavFrontend(n_mels=40, lfr_m=7, lfr_n=6)
+    lengths = torch.zeros(2, dtype=torch.long)
+    features, frames = frontend.forward_lfr_cmvn(torch.empty(2, 0, 40), lengths)
+    assert features.shape == (2, 0, frontend.output_size())
+    assert frames.tolist() == [0, 0]

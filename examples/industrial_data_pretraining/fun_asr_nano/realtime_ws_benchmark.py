@@ -129,10 +129,9 @@ async def recv_results(ws, metrics, audio_started_at, stop_sent_at_ref, timeout)
 
 async def run_client(client_id, args, audio_bytes, audio_seconds):
     chunk_bytes = max(1, int(SAMPLE_RATE * args.chunk_ms / 1000.0)) * SAMPLE_WIDTH_BYTES
-    total_audio_seconds = audio_seconds * args.loops
     metrics = {
         "client_id": client_id,
-        "audio_seconds": total_audio_seconds,
+        "audio_seconds": audio_seconds * args.loops,
         "chunk_ms": args.chunk_ms,
         "client_ping_interval": args.client_ping_interval,
         "client_ping_timeout": args.client_ping_timeout,
@@ -152,6 +151,8 @@ async def run_client(client_id, args, audio_bytes, audio_seconds):
 
     wall_started_at = time.perf_counter()
     stop_sent_at_ref = {"value": None}
+    sent_bytes = 0
+    recv_task = None
 
     try:
         async with websockets.connect(
@@ -172,14 +173,13 @@ async def run_client(client_id, args, audio_bytes, audio_seconds):
                 recv_results(ws, metrics, audio_started_at, stop_sent_at_ref, args.recv_timeout)
             )
 
-            sent_audio_seconds = 0.0
             for _ in range(args.loops):
                 for offset in range(0, len(audio_bytes), chunk_bytes):
                     chunk = audio_bytes[offset : offset + chunk_bytes]
                     await ws.send(chunk)
-                    sent_audio_seconds += len(chunk) / (SAMPLE_RATE * SAMPLE_WIDTH_BYTES)
+                    sent_bytes += len(chunk)
                     if args.pace:
-                        target_elapsed = sent_audio_seconds
+                        target_elapsed = sent_bytes / (SAMPLE_RATE * SAMPLE_WIDTH_BYTES)
                         elapsed = time.perf_counter() - audio_started_at
                         delay = target_elapsed - elapsed
                         if delay > 0:
@@ -189,14 +189,22 @@ async def run_client(client_id, args, audio_bytes, audio_seconds):
             metrics["send_seconds"] = stop_sent_at_ref["value"] - audio_started_at
             await ws.send("STOP")
             await recv_task
+            recv_task = None
     except Exception as exc:
         metrics["errors"].append(str(exc))
+        # A failed connection or send must not count the rest of the planned replay.
+        metrics["audio_seconds"] = sent_bytes / (SAMPLE_RATE * SAMPLE_WIDTH_BYTES)
+    finally:
+        # On a failed send the receiver can still be waiting and updating metrics.
+        if recv_task is not None:
+            recv_task.cancel()
+            await asyncio.gather(recv_task, return_exceptions=True)
 
     wall_seconds = time.perf_counter() - wall_started_at
     lags = metrics.pop("response_lag_ms")
     send_seconds = metrics.get("send_seconds")
-    audio_per_wall = total_audio_seconds / wall_seconds if wall_seconds else None
-    send_audio_per_wall = total_audio_seconds / send_seconds if send_seconds else None
+    audio_per_wall = metrics["audio_seconds"] / wall_seconds if wall_seconds else None
+    send_audio_per_wall = metrics["audio_seconds"] / send_seconds if send_seconds else None
     response_lag_ms_max = max(lags) if lags else None
     response_lag_ms_p95 = percentile(lags, 95)
     metrics.update(

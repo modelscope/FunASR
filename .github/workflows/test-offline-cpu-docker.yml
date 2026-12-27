@@ -42,7 +42,9 @@ jobs:
           platforms: linux/amd64
           load: true
           tags: funasr-offline-cpu:test
-          cache-from: type=gha,scope=offline-cpu-amd64
+          cache-from: |
+            type=gha,scope=offline-cpu-amd64
+            type=gha,scope=online-cpu-amd64
           cache-to: type=gha,mode=max,scope=offline-cpu-amd64
       - name: Prepare and verify SenseVoiceSmall
         run: bash runtime/dockerfile/prepare-offline-cpu.sh "$RUNNER_TEMP/model"
@@ -75,3 +77,8 @@ jobs:
           expected = "欢迎大家来体验达摩院推出的语音识别模型"
           assert any(r["mode"] == "offline" and expected in r["text"] for r in replies), replies
           PY
+          timeout 90 docker exec asr python ./python/websocket/funasr_wss_client.py \
+            --host 127.0.0.1 --port 10095 --ssl 0 --mode cpp-offline \
+            --audio_in ./funasr_api/asr_example.wav --result_timeout 60 \
+            --output_dir ./results
+          docker exec asr cat ./results/text.0_0 | grep -F '欢迎大家来体验达摩院推出的语音识别模型'

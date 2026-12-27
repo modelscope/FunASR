@@ -49,7 +49,7 @@ parser.add_argument("--words_max_print", type=int, default=10000, help="chunk")
 parser.add_argument("--output_dir", type=str, default=None, help="output_dir")
 parser.add_argument("--ssl", type=int, default=1, help="1 for ssl connect, 0 for no ssl")
 parser.add_argument("--use_itn", type=int, default=1, help="1 for using itn, 0 for not itn")
-parser.add_argument("--mode", type=str, default="2pass", help="offline, online, 2pass")
+parser.add_argument("--mode", type=str, default="2pass", help="offline, online, 2pass, cpp-offline (C++ file server)")
 parser.add_argument(
     "--result_timeout",
     type=float,
@@ -62,6 +62,8 @@ parser.add_argument("--log_dir", type=str, default="./asr_logs", help="验收日
 parser.add_argument("--log_flush_every", type=int, default=1, help="events.jsonl 每写N行flush一次（默认1更安全）")
 
 args = parser.parse_args()
+if args.mode == "cpp-offline" and args.audio_in is None:
+    parser.error("--mode cpp-offline requires --audio_in")
 args.chunk_size = [int(x) for x in args.chunk_size.split(",")]
 print(args)
 
@@ -191,7 +193,7 @@ async def record_microphone():
         await asyncio.sleep(0.01)
 
 
-async def record_from_scp(chunk_begin, chunk_size, completion_queue):
+async def record_from_scp(chunk_begin, chunk_size, completion_queue, cpp_request=None):
     """从 wav/scp 文件读取音频分片发送，用于压测和延迟测试"""
     global voices, latency_first_audio_time, latency_last_audio_time
     if args.audio_in.endswith(".scp"):
@@ -275,7 +277,7 @@ async def record_from_scp(chunk_begin, chunk_size, completion_queue):
         # send first control message
         message = json.dumps(
             {
-                "mode": args.mode,
+                "mode": "offline" if cpp_request is not None else args.mode,
                 "chunk_size": args.chunk_size,
                 "chunk_interval": args.chunk_interval,
                 "encoder_chunk_look_back": args.encoder_chunk_look_back,
@@ -314,11 +316,13 @@ async def record_from_scp(chunk_begin, chunk_size, completion_queue):
             else:
                 sleep_duration = (
                     0.001
-                    if args.mode == "offline"
+                    if args.mode in ("offline", "cpp-offline")
                     else 60 * args.chunk_size[1] / args.chunk_interval / 1000
                 )
             await asyncio.sleep(sleep_duration)
 
+        if cpp_request is not None:
+            cpp_request.set_result(wav_name)
         await websocket.send(
             json.dumps({"is_speaking": False, "is_end": True}, ensure_ascii=False)
         )
@@ -342,7 +346,7 @@ async def record_from_scp(chunk_begin, chunk_size, completion_queue):
     await websocket.close()
 
 
-async def message(id, writer: MeetingWriter, completion_queue):
+async def message(id, writer: MeetingWriter, completion_queue, cpp_request=None):
     """接收服务端识别结果 + 打印实时文本 + 打印延迟 + 写验收日志(events.jsonl)"""
     import websockets
     global websocket, voices, offline_msg_done
@@ -371,6 +375,20 @@ async def message(id, writer: MeetingWriter, completion_queue):
         while True:
             meg = await websocket.recv()
             meg = json.loads(meg)
+
+            if cpp_request is not None:
+                # The C++ file server sends one result, including for silence.
+                # Check it before recording any text under this file's name.
+                if (
+                    not cpp_request.done()
+                    or meg.get("mode") != "offline"
+                    or meg.get("wav_name") != cpp_request.result()
+                    or not isinstance(meg.get("text"), str)
+                    or meg.get("is_final") is not False
+                    or meg.get("is_end")
+                    or meg.get("error")
+                ):
+                    raise RuntimeError("unexpected C++ offline file reply")
 
             wav_name = meg.get("wav_name", "demo")
             text = meg.get("text", "")
@@ -439,6 +457,12 @@ async def message(id, writer: MeetingWriter, completion_queue):
                 else:
                     text_write_line = "{}\t{}\n".format(wav_name, text)
                 ibest_writer.write(text_write_line)
+
+            if cpp_request is not None:
+                # This is a local completion signal. The event above keeps the
+                # server's original is_final=false for the saved transcript.
+                end_ack_received = True
+                completion_queue.put_nowait({"is_final": True})
 
             if "mode" not in meg:
                 continue
@@ -539,13 +563,16 @@ async def ws_client(id, chunk_begin, chunk_size):
             meeting_tag = f"{id}_{i}"
             writer = MeetingWriter(args.log_dir, meeting_id=meeting_tag, flush_every=args.log_flush_every)
             completion_queue = asyncio.Queue() if args.audio_in is not None else None
+            cpp_request = (
+                asyncio.get_running_loop().create_future() if args.mode == "cpp-offline" else None
+            )
             try:
                 if args.audio_in is not None:
-                    task = asyncio.create_task(record_from_scp(i, 1, completion_queue))
+                    task = asyncio.create_task(record_from_scp(i, 1, completion_queue, cpp_request))
                 else:
                     task = asyncio.create_task(record_microphone())
                 task3 = asyncio.create_task(
-                    message(str(id) + "_" + str(i), writer, completion_queue)
+                    message(str(id) + "_" + str(i), writer, completion_queue, cpp_request)
                 )  # processid+fileid
                 await asyncio.gather(task, task3)
             finally:

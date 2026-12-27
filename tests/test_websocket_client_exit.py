@@ -171,3 +171,66 @@ def test_wav_frames_hold_whole_samples(tmp_path, rate, chunk_interval, frame_byt
     assert code == 0, stderr
     assert {len(frame) for frame in sent[:-1]} == {frame_bytes}
     assert b"".join(sent) == samples
+
+
+@pytest.mark.parametrize(
+    "mode,change,success",
+    [
+        ("cpp-offline", {}, True),
+        ("cpp-offline", {"text": ""}, True),
+        ("cpp-offline", {"wav_name": "other"}, False),
+        ("cpp-offline", {"error": "decode failed"}, False),
+        ("cpp-offline", {"text": None}, False),
+        ("cpp-offline", {"is_final": True}, False),
+        ("cpp-offline", {"is_end": True}, False),
+        ("cpp-offline", {"mode": "2pass-offline"}, False),
+        ("offline", {}, False),
+    ],
+)
+def test_cpp_file_reply_is_opt_in(tmp_path, mode, change, success):
+    pcm = tmp_path / "clip.pcm"
+    pcm.write_bytes(bytes(640))
+    received = []
+
+    async def peer(ws):
+        init = json.loads(await ws.recv())
+        received.append(init["mode"])
+        async for frame in ws:
+            if isinstance(frame, bytes):
+                received.append(frame)
+            elif json.loads(frame).get("is_speaking") is False:
+                result = {
+                    "wav_name": init["wav_name"], "mode": "offline",
+                    "text": "one reply", "is_final": False, **change,
+                }
+                await ws.send(json.dumps(result))
+                # The C++ file server keeps the connection open without an end ACK.
+                await ws.wait_closed()
+                return
+
+    async def run():
+        async with websockets.serve(peer, "127.0.0.1", 0, subprotocols=["binary"]) as server:
+            port = server.sockets[0].getsockname()[1]
+            proc = await asyncio.create_subprocess_exec(
+                sys.executable, str(CLIENT), "--host", "127.0.0.1", "--port", str(port),
+                "--ssl", "0", "--audio_in", str(pcm), "--mode", mode,
+                "--result_timeout", "1", "--send_without_sleep",
+                "--log_dir", str(tmp_path / "logs"), "--output_dir", str(tmp_path / "out"),
+                stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
+            )
+            try:
+                _, stderr = await asyncio.wait_for(proc.communicate(), timeout=20)
+            finally:
+                if proc.returncode is None:
+                    proc.kill()
+                    await proc.wait()
+            return proc.returncode, stderr.decode()
+
+    code, stderr = asyncio.run(run())
+    assert received[0] == "offline" and b"".join(received[1:]) == pcm.read_bytes()
+    assert (code == 0) == success, stderr
+    output = (tmp_path / "out" / "text.0_0").read_text(encoding="utf-8")
+    if success and not change:
+        assert "one reply" in output
+    if mode == "cpp-offline" and not success:
+        assert not output

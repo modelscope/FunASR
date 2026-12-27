@@ -4,6 +4,20 @@
 This protocol is the communication protocol for the FunASR software package, which includes offline file transcription ([deployment document](./SDK_tutorial.md)) and real-time speech recognition ([deployment document](./SDK_tutorial_online.md)).
 
 ## Offline File Transcription
+
+### Python client for the C++ file server
+
+Start the [C++ file server](./SDK_advanced_guide_offline.md) first. For a local server using plain WebSocket on port 10095, run this from the repository root.
+
+```shell
+python -m pip install websockets
+python runtime/python/websocket/funasr_wss_client.py --host 127.0.0.1 --port 10095 \
+  --ssl 0 --mode cpp-offline --audio_in runtime/funasr_api/asr_example.wav \
+  --result_timeout 60
+```
+
+`cpp-offline` is a client option. The wire mode stays `offline`. After `is_speaking: false`, `funasr-wss-server` returns one result with the same `wav_name`. Silence can produce empty text. Finish on that result. For the [Python server](../python/websocket/README.md), use `--mode offline` to wait for its separate end acknowledgement.
+
 ### Sending Data from Client to Server
 #### Message Format
 Configuration parameters and meta information are in JSON format, while audio data is in bytes.
@@ -47,14 +61,14 @@ After sending the audio data, an end-of-audio flag needs to be sent (which needs
 #### Sending Recognition Results
 The message (serialized in JSON) is:
 ```json
-{"mode": "offline", "wav_name": "wav_name", "text": "asr output", "is_final": true, "timestamp":"[[100,200], [200,500]]", "stamp_sents":[]}
+{"mode": "offline", "wav_name": "wav_name", "text": "asr output", "is_final": false, "timestamp":"[[100,200], [200,500]]", "stamp_sents":[]}
 ```
 Parameter explanation:
 ```text
 `mode`: `offline`, indicating the inference mode for offline file transcription
 `wav_name`: the name of the audio file to be transcribed
 `text`: the text output of speech recognition
-`is_final`: indicating the end of recognition
+`is_final`: false in the single C++ file reply. The reply completes this file.
 `timestamp`：If AM is a timestamp model, it will return this field, indicating the timestamp, in the format of "[[100,200], [200,500]]"
 `stamp_sents`：If AM is a timestamp model, it will return this field, indicating the stamp_sents, in the format of [{"text_seg":"正 是 因 为","punc":",","start":430,"end":1130,"ts_list":[[430,670],[670,810],[810,1030],[1030,1130]]}]
 ```
