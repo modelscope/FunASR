@@ -56,8 +56,8 @@ def gen_jsonl_from_wav_text_list(
                         for i in range(task_num)
                     ]
 
-                    for future in concurrent.futures.as_completed(futures):
-
+                    # Merge in input order so later duplicate keys win as in the serial path.
+                    for future in futures:
                         json_dict[data_type].update(future.result())
             else:
                 res = parse_context_length(data_file_lists, data_type)

@@ -176,3 +176,45 @@ def test_gen_jsonl_and_len_skip_blank_lines(tmp_path, monkeypatch):
         jsonl_file_out=str(len_out),
     )
     assert len_out.read_text(encoding="utf-8") == "utt1 10\n"
+
+
+@pytest.mark.parametrize("module_name", ["scp2jsonl", "scp2len", "sensevoice2jsonl"])
+def test_parallel_chunks_preserve_scp_order_and_last_value(module_name, tmp_path, monkeypatch):
+    module = _load_scp_module(module_name)
+    short = tmp_path / "short.wav"
+    long = tmp_path / "long.wav"
+    short.touch()
+    long.touch()
+
+    def load(path, sr):
+        return [0.0] * (3200 if Path(path) == long else 1600), sr
+
+    monkeypatch.setattr(module.librosa, "load", load)
+    scp = tmp_path / "wav.scp"
+    # The second occurrence of z is in the other worker's chunk.
+    scp.write_text(f"z {short}\na {short}\nz {long}\nb {short}\n", encoding="utf-8")
+    labels = {
+        "target": "text",
+        "text_language": "<|en|>",
+        "emo_target": "<|NEUTRAL|>",
+        "event_target": "<|Speech|>",
+    }
+    paths = [scp]
+    for name, value in labels.items():
+        path = tmp_path / name
+        path.write_text("".join(f"{key} {value}\n" for key in ("z", "a", "b")), encoding="utf-8")
+        paths.append(path)
+
+    monkeypatch.setattr(module.os, "cpu_count", lambda: 2)
+    # Force one legal completion order without sleeps or reliance on thread timing.
+    monkeypatch.setattr(module.concurrent.futures, "as_completed", reversed)
+    output = tmp_path / "manifest"
+    if module_name == "scp2len":
+        module.gen_jsonl_from_wav_text_list(scp, jsonl_file_out=output)
+        assert output.read_text(encoding="utf-8") == "z 20\na 10\nb 10\n"
+    else:
+        module.gen_jsonl_from_wav_text_list(paths, ["source", *labels], jsonl_file_out=output)
+        rows = [json.loads(line) for line in output.read_text(encoding="utf-8").splitlines()]
+        assert [row["key"] for row in rows] == ["z", "a", "b"]
+        assert rows[0]["source"] == str(long)
+        assert rows[0]["source_len"] == 20
