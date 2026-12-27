@@ -12,6 +12,7 @@
     <div><dt>{{ '最近验证' if language == 'zh' else 'Latest check' }}</dt><dd>{{ verified }}</dd></div>
   </dl>
 </section>
+{% include "windows-subtitles.html" %}
 <section class="section deploy-grid" aria-label="{{ '部署路径' if language == 'zh' else 'Deployment paths' }}">
   {% for item in deployments %}
   <article class="deployment-card">

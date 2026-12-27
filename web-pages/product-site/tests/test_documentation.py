@@ -297,7 +297,10 @@ def test_search_uses_canonical_content_even_when_an_alias_sorts_first(tmp_path, 
     rows = json.loads((tmp_path / f'search-{language}.json').read_text())
     assert rows == [{
         'url': route, 'title': 'Current', 'text': 'Current download',
-        'start_for': ['sensevoice cpu', 'sensevoice gguf'],
+        'start_for': [
+            'sensevoice cpu', 'sensevoice gguf', 'windows subtitles', 'windows srt',
+            'windows 字幕', 'windows字幕', 'windows 离线字幕',
+        ],
     }]
 
 

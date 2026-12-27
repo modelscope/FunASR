@@ -6,6 +6,7 @@
 
 | 路径 | 适合场景 | 从这里开始 | 运维提示 |
 |---|---|---|---|
+| Windows 10/11 x64 | 将 WAV、MP3 或 FLAC 离线转成 SRT 字幕，无需 Python | [下载 ZIP，246 MiB](https://github.com/modelscope/FunASR/releases/download/windows-subtitles-v1.0.0/FunASR-windows-x64.zip) · [SHA-256](https://github.com/modelscope/FunASR/releases/download/windows-subtitles-v1.0.0/SHA256SUMS) · [使用说明](../runtime/llama.cpp/windows/README.md) | 核对 ZIP 校验值后完整解压，打开 `FunASR.exe`。内含 SenseVoiceSmall Q8 和 FSMN-VAD，需 .NET Framework 4.8。 |
 | 原生 Transformers | Nano 首次转写、Notebook 与 Hugging Face Python 应用 | [原生 Fun-ASR-Nano 指南](./transformers_native_zh.md) | Transformers **5.17.0 或更高版本**，官方 `-hf` checkpoint，CPU 与批处理示例。是 Python 推理入口，不是 HTTP 或实时服务器。 |
 | Colab Notebook | 浏览器 smoke test、首次评估、可分享 demo | [Colab 快速体验](../examples/colab/README_zh.md) | 不需要本地环境；首次运行会下载模型，GPU runtime 更快。 |
 | Python API | Notebook、离线任务、首次模型评测 | [README 快速开始](../README_zh.md#快速开始) | 最简单；调用方自己负责批处理、重试和文件管理。 |

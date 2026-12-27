@@ -995,3 +995,21 @@ def test_jev_edited_demo_uses_its_own_question_id(built_site, prefix):
     assert 'answers.q1.choice' in deploy.get_text()
     assert 'answers.instrument_family.choice' in deploy.get_text()
     assert 'examples/audios/choice.wav' in deploy.get_text()
+
+
+@pytest.mark.parametrize(('prefix', 'query'), [('', 'windows 字幕'), ('en/', 'windows subtitles')])
+def test_windows_subtitles_download(built_site, prefix, query):
+    release = 'https://github.com/modelscope/FunASR/releases/download/windows-subtitles-v1.0.0/'
+    for path in ('deploy/index.html', 'deploy/llama-cpp.html', 'docs/deployment-matrix.html'):
+        page = read_soup(built_site / prefix / path)
+        links = page.select(f'a[href="{release}FunASR-windows-x64.zip"]')
+        assert len(links) == 1, path
+        block = links[0].find_parent(['section', 'tr'])
+        assert block.select_one(f'a[href="{release}SHA256SUMS"]')
+        text = block.get_text(' ', strip=True)
+        for term in ('Windows 10/11 x64', '.NET Framework 4.8', 'Python', 'SRT',
+                     'FunASR.exe', 'SenseVoiceSmall Q8', 'FSMN-VAD'):
+            assert term in text, path
+    language = 'en' if prefix else 'zh'
+    pages = json.loads((built_site / f'search-{language}.json').read_text())
+    assert query in next(row for row in pages if row['url'] == f'/{prefix}deploy/llama-cpp.html')['start_for']

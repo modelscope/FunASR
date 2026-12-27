@@ -7,6 +7,12 @@ Whisper: it lets the models run where there is no GPU and no Python (laptops,
 phones, edge boxes, embedded C/C++ apps), complementing the PyTorch / ONNX / vLLM
 paths used for GPU serving.
 
+**Offline subtitles on Windows 10/11 x64** · [Download ZIP, 246 MiB](https://github.com/modelscope/FunASR/releases/download/windows-subtitles-v1.0.0/FunASR-windows-x64.zip) · [SHA-256](https://github.com/modelscope/FunASR/releases/download/windows-subtitles-v1.0.0/SHA256SUMS) · [Setup and requirements](windows/)
+
+Check the ZIP, extract it in full and open `FunASR.exe`. Drop in a WAV, MP3 or
+FLAC and choose **Save SRT…**. The app includes SenseVoiceSmall Q8 and FSMN-VAD
+and runs on CPU without Python.
+
 ## Models
 
 | model | architecture | runtime | status |
