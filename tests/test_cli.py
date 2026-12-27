@@ -988,3 +988,56 @@ def test_subtitle_break_weights_warns_once_without_jieba(monkeypatch):
     assert first == second == {len(token_spans): 0.0}
     assert warning.call_count == 1
     assert "jieba" in warning.call_args[0][0]
+
+
+@pytest.mark.parametrize("hint, prompt", [
+    ("ar", "阿拉伯语"), ("ko", "韩文"), ("tl", "菲律宾语"), ("auto", None)
+])
+def test_mlt_cli_language_and_vad(tmp_path, monkeypatch, capsys, hint, prompt):
+    audio = tmp_path / "sample.wav"
+    audio.touch()
+    monkeypatch.setattr(sys, "argv", [
+        "funasr", str(audio), "--model", "fun-asr-mlt-nano", "--hub", "hf",
+        "--device", "cpu", "--language", hint, "-f", "json",
+    ])
+    with patch("funasr.AutoModel", DummyAutoModel):
+        cli.main()
+    model = DummyAutoModel.instances[-1]
+    assert model.kwargs["model"] == "FunAudioLLM/Fun-ASR-MLT-Nano-2512"
+    assert model.kwargs["vad_model"] == "fsmn-vad"
+    assert model.kwargs["vad_kwargs"]["max_single_segment_time"] == 30000
+    assert "punc_model" not in model.kwargs
+    assert model.generate_kwargs.get("language") == prompt
+    assert model.generate_kwargs["sentence_timestamp"] == "vad"
+    assert model.generate_kwargs["llm_kwargs"] == {"do_sample": False}
+    assert json.loads(capsys.readouterr().out)["language"] == hint
+
+
+def test_mlt_cli_rejects_unsupported_language_before_loading(tmp_path, monkeypatch, capsys):
+    audio = tmp_path / "clip.wav"
+    audio.touch()
+    monkeypatch.setattr(sys, "argv", [
+        "funasr", str(audio), "-m", "fun-asr-mlt-nano", "-l", "ru",
+    ])
+    with patch("funasr.AutoModel") as model, pytest.raises(SystemExit) as stop:
+        cli.main()
+    assert stop.value.code == 2
+    model.assert_not_called()
+    assert "Unsupported language" in capsys.readouterr().err
+
+
+def test_mlt_subtitles_use_speech_intervals(tmp_path, monkeypatch, capsys):
+    audio = tmp_path / "ar.wav"
+    audio.touch()
+    monkeypatch.setattr(sys, "argv", [
+        "funasr", str(audio), "-m", "fun-asr-mlt-nano", "-l", "ar", "-f", "srt",
+    ])
+    with patch("funasr.AutoModel") as load:
+        model = load.return_value
+        model.generate.return_value = [{"text": "أهلاً، كيف حالك؟", "sentence_info": [
+            {"start": 120, "end": 1420, "text": "أهلاً، كيف حالك؟"},
+        ]}]
+        cli.main()
+        assert model.generate.call_args.kwargs["sentence_timestamp"] == "vad"
+    assert "00:00:00,120 --> 00:00:01,420\nأهلاً، كيف حالك؟" in capsys.readouterr().out
+    assert cli._format_output("", [], [], "srt", str(audio), "fun-asr-mlt-nano", "ar", 0) == ""

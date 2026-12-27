@@ -21,6 +21,44 @@ Choose the next task: [structured JSON](#json), [multiple files](#advanced-examp
 Inputs must be existing local files. Download remote audio yourself first; the
 CLI does not accept an audio URL as its positional input.
 
+## Multilingual transcription on CPU
+
+For a short Arabic recording, save `clip.wav` and check `funasr --help` for
+`fun-asr-mlt-nano`. If your installed package lacks the preset, use a current
+[FunASR checkout](https://github.com/modelscope/FunASR) with matching PyTorch
+and torchaudio builds. From the repository root, run the following. The second
+install is only for the HTTP server. The first run downloads MLT-Nano (about
+2 GB) and FSMN-VAD. No vLLM setup is needed.
+
+```bash
+python -m pip install -e .
+python -m pip install fastapi uvicorn python-multipart
+funasr clip.wav --device cpu --hub hf --model fun-asr-mlt-nano --language ar -f srt
+funasr-server --host 127.0.0.1 --device cpu --hub hf --model fun-asr-mlt-nano
+```
+
+In another terminal, run the following in the directory containing `clip.wav`.
+Keep this unauthenticated server on loopback.
+
+```bash
+curl -sS http://127.0.0.1:8000/v1/audio/transcriptions -F file=@clip.wav -F model=fun-asr-mlt-nano -F language=ar -F response_format=verbose_json
+```
+
+Replace `ar` in both commands with a language code from this list.
+
+`zh en yue ja ko vi id th ms fil ar hi bg hr cs da nl et fi el hu ga lv lt mt pl pt ro sk sl sv`
+
+Omit the hint or use `auto` for automatic recognition. `tl` is also accepted
+for `fil`. Unsupported codes produce a CLI usage error or HTTP 400.
+The packaged server uses this preset for `/asr`, `whisper-1` and omitted
+`model` when started as above. The separate example server has its own models.
+
+MLT-Nano generates punctuation. FSMN-VAD provides speech intervals for
+subtitles and JSON segments. These intervals do not supply word alignment.
+Try clean Modern Standard Arabic first. Check short replies, names, numbers
+and room noise on your own audio. See the
+[Arabic examples and limitations](https://github.com/QwenAudio/Fun-ASR/blob/main/docs/arabic.md).
+
 ## Installation
 
 Install FunASR in your chosen Python environment, following the
@@ -178,14 +216,14 @@ boundaries, but the CLI's text/SRT/TSV formatters do not print speaker labels.
 Hotwords are comma-separated, trimmed, and empty items discarded. The
 `paraformer` alias forwards a space-joined `hotword` string; other aliases forward
 a `hotwords` list. Recognition support depends on the model, not merely the
-parser accepting the option. `--language` is also a model-specific hint: the
-parser accepts any string and does not validate model language coverage.
+parser accepting the option. Only `fun-asr-mlt-nano` checks `--language` against
+its supported codes before loading the model.
 
 ## Limits
 
 - This is a local-file SDK wrapper, not streaming, a network service, or native
   vLLM serving. See the [deployment matrix](deployment_matrix.md) for those paths.
-- The four aliases below are the entire `--model` choice set. Arbitrary hub IDs,
+- The five aliases below are the entire `--model` choice set. Arbitrary hub IDs,
   local model directories, and backend-selection flags are not supported here.
 - `moss-transcribe-diarize` is **not** a CLI choice. Use the separate `AutoModel`
   adapter or `funasr-server` path in the [MOSS guide](moss_transcribe_diarize.md),
@@ -203,7 +241,7 @@ not a string to supply on the command line.
 
 | Option | Short | Parser default | Meaning / choices |
 |--------|-------|----------------|-------------------|
-| `--model` | `-m` | `sensevoice` | `sensevoice`, `paraformer`, `paraformer-en`, `fun-asr-nano`. |
+| `--model` | `-m` | `sensevoice` | `sensevoice`, `paraformer`, `paraformer-en`, `fun-asr-nano`, `fun-asr-mlt-nano`. |
 | `--hub` | `-H` | `ms` | `ms` (ModelScope) or `hf` (Hugging Face). |
 | `--language` | `-l` | `None` | Omitted: no language argument is forwarded. Explicit hints such as `zh`, `en`, `ja`, `ko`, `yue`, `auto` depend on the model. |
 | `--device` | | `None` | Automatically `cuda:0` if CUDA is available, otherwise `cpu`; explicit device string overrides this. |
@@ -225,8 +263,9 @@ not a string to supply on the command line.
 | `paraformer` | `paraformer-zh` | Chinese recognition with VAD and punctuation. |
 | `paraformer-en` | `paraformer-en` | English recognition; the CLI also adds punctuation. |
 | `fun-asr-nano` | `FunAudioLLM/Fun-ASR-Nano-2512` | Chinese, English, Japanese and Chinese dialects/accents; additional model dependencies apply. |
+| `fun-asr-mlt-nano` | `FunAudioLLM/Fun-ASR-MLT-Nano-2512` | 31 languages including Arabic, Cantonese and Korean. Speech-level timestamps. |
 
-All four configurations include `fsmn-vad`; speaker and punctuation additions
+All five configurations include `fsmn-vad`; speaker and punctuation additions
 follow the selected options described above. These mappings do not pin a hub
 revision. The separate Fun-ASR-MLT-Nano checkpoint is not selected by the
 `fun-asr-nano` alias. For other checkpoints use the [Python SDK](python_api.md)

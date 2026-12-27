@@ -1,6 +1,7 @@
 """FunASR CLI - Agent-friendly speech recognition from the command line."""
 
 import argparse
+from copy import deepcopy
 import json
 import logging
 import os
@@ -15,7 +16,15 @@ MODEL_CONFIGS = {
     "paraformer": {"model": "paraformer-zh", "vad_model": "fsmn-vad", "punc_model": "ct-punc"},
     "paraformer-en": {"model": "paraformer-en", "vad_model": "fsmn-vad"},
     "fun-asr-nano": {"model": "FunAudioLLM/Fun-ASR-Nano-2512", "vad_model": "fsmn-vad"},
+    "fun-asr-mlt-nano": {
+        "model": "FunAudioLLM/Fun-ASR-MLT-Nano-2512",
+        "vad_model": "fsmn-vad",
+        "vad_kwargs": {"max_single_segment_time": 30000},
+        "trust_remote_code": False,
+    },
 }
+
+NANO_MODELS = {"fun-asr-nano", "fun-asr-mlt-nano"}
 
 SUBTITLE_CONTINUATION_PUNCTUATION = (
     "，",
@@ -670,7 +679,7 @@ def _format_output(text, segments, timestamps, fmt, audio_path, model_name, lang
             audio_dur = None
         obj.update({"file": os.path.basename(audio_path), "model": model_name, "language": language or "auto", "audio_duration_s": audio_dur, "processing_s": round(elapsed, 3)})
         return json.dumps(obj, ensure_ascii=False, indent=2)
-    elif model_name == "fun-asr-nano" and not text and not segments:
+    elif model_name in NANO_MODELS and not text and not segments:
         # VAD found no speech. Do not invent a cue for the whole recording.
         return format_tsv([]) if fmt == "tsv" else ""
     elif fmt == "srt":
@@ -715,7 +724,7 @@ def main():
     p.add_argument("audio", nargs="+", help="Audio file(s) to transcribe")
     p.add_argument("--model", "-m", default="sensevoice", choices=list(MODEL_CONFIGS), help="Model (default: sensevoice)")
     p.add_argument("--hub", "-H", default="ms", choices=["ms", "hf"], help="Model hub: ms (ModelScope) or hf (Hugging Face). Default: ms")
-    p.add_argument("--language", "-l", default=None, help="Language: zh, en, ja, ko, yue, auto")
+    p.add_argument("--language", "-l", default=None, help="Language hint, e.g. zh, en, ja, ko, yue, auto, or ar with fun-asr-mlt-nano")
     p.add_argument("--device", default=None, help="Device: cuda:0, cpu (default: auto)")
     p.add_argument("--output-format", "-f", default="text", choices=["text", "json", "srt", "tsv"], help="Output format (default: text)")
     p.add_argument(
@@ -733,6 +742,13 @@ def main():
         version = _get_version()
     p.add_argument("--version", action="version", version=f"%(prog)s {version}")
     args = p.parse_args()
+    if args.model == "fun-asr-mlt-nano":
+        from funasr._mlt import mlt_options
+
+        try:
+            args.mlt_options = mlt_options(args.language)
+        except ValueError as exc:
+            p.error(str(exc))
 
     for audio_path in args.audio:
         if not os.path.isfile(audio_path):
@@ -753,7 +769,7 @@ def _transcribe(args, output_stream):
     from funasr import AutoModel
 
     device = args.device or ("cuda:0" if torch.cuda.is_available() else "cpu")
-    config = MODEL_CONFIGS[args.model].copy()
+    config = deepcopy(MODEL_CONFIGS[args.model])
     config["hub"] = args.hub
     if args.spk and "spk_model" not in config:
         config["spk_model"] = "cam++"
@@ -765,7 +781,7 @@ def _transcribe(args, output_stream):
     if args.model == "sensevoice":
         if args.output_format in ("srt", "tsv") and not korean_subtitles:
             config.setdefault("punc_model", "ct-punc")
-    elif args.model != "fun-asr-nano":
+    elif args.model not in NANO_MODELS:
         config.setdefault("punc_model", "ct-punc")
 
     t_load = time.time()
@@ -782,7 +798,9 @@ def _transcribe(args, output_stream):
 
         t0 = time.time()
         gen_kw = {"input": audio_path, "batch_size": 1}
-        if args.language:
+        if args.model == "fun-asr-mlt-nano":
+            gen_kw.update(deepcopy(args.mlt_options))
+        elif args.language:
             gen_kw["language"] = args.language
         if args.hotwords:
             hotwords = [
@@ -795,7 +813,10 @@ def _transcribe(args, output_stream):
 
         if args.output_format in ("srt", "tsv"):
             # Nano supplies punctuation. Speaker mode already uses full VAD turns.
-            use_vad = korean_subtitles or (args.model == "fun-asr-nano" and not args.spk)
+            use_vad = (
+                korean_subtitles or args.model == "fun-asr-mlt-nano"
+                or (args.model == "fun-asr-nano" and not args.spk)
+            )
             gen_kw.update(
                 {
                     "sentence_timestamp": "vad" if use_vad else True,

@@ -40,6 +40,7 @@ Other model/device examples require their own prepared environment.
 Examples:
   funasr-server --host 127.0.0.1 --model sensevoice --device cpu
   funasr-server --host 127.0.0.1 --model fun-asr-nano --device cuda  # Inspect backend logs
+  funasr-server --host 127.0.0.1 --model fun-asr-mlt-nano --device cpu --hub hf
   funasr-server --host 127.0.0.1 --model paraformer
   funasr-server --host 127.0.0.1 --model moss-transcribe-diarize --device cuda:0
   funasr-server --host 127.0.0.1 --port 9000  # Custom port
@@ -65,7 +66,7 @@ Then run Python (api_key is a placeholder, not authentication):
         default="auto",
         help=(
             "Pre-load model: auto (GPU=fun-asr-nano, CPU=sensevoice), "
-            "sensevoice, paraformer, fun-asr-nano, moss-transcribe-diarize"
+            "sensevoice, paraformer, fun-asr-nano, fun-asr-mlt-nano, moss-transcribe-diarize"
         ),
     )
     parser.add_argument("--model-path", default=None, help="Local model path or model ID (overrides --model)")

@@ -63,12 +63,15 @@ def function(path, name):
                 and node.name == name)
 
 
-def form_defaults(node):
+def form_defaults(node, *, use_mlt=False):
     defaults = {}
     for arg, value in zip(node.args.args[-len(node.args.defaults):], node.args.defaults):
         if isinstance(value, ast.Call) and isinstance(value.func, ast.Name) and value.func.id == "Form":
-            defaults[arg.arg] = ast.literal_eval(next(
-                keyword.value for keyword in value.keywords if keyword.arg == "default"))
+            default = next(keyword.value for keyword in value.keywords if keyword.arg == "default")
+            if isinstance(default, ast.IfExp):
+                assert isinstance(default.test, ast.Name) and default.test.id == "use_mlt"
+                default = default.body if use_mlt else default.orelse
+            defaults[arg.arg] = ast.literal_eval(default)
     return defaults
 
 
@@ -237,6 +240,8 @@ class ServiceDocsContract(unittest.TestCase):
         self.assertNotIn("spk", example)
         self.assertEqual(packaged["model"], "fun-asr-nano")
         self.assertIs(packaged["spk"], False)
+        mlt = form_defaults(function(PACKAGED, "transcribe"), use_mlt=True)
+        self.assertEqual(mlt["model"], "fun-asr-mlt-nano")
         for path, name, expected in ((EXAMPLE / "server.py", "MODEL_CONFIGS", True),
                                      (PACKAGED, "FALLBACK_CONFIGS", False)):
             assignment = next(node for node in ast.walk(tree(path))
@@ -244,6 +249,7 @@ class ServiceDocsContract(unittest.TestCase):
                                   isinstance(target, ast.Name) and target.id == name for target in node.targets))
             aliases = [ast.literal_eval(key) for key in assignment.value.keys]
             self.assertEqual("paraformer-en" in aliases, expected)
+            self.assertEqual("fun-asr-mlt-nano" in aliases, path == PACKAGED)
 
     def test_example_serializes_sentence_info_not_raw_sdk_timestamps(self):
         handler = function(EXAMPLE / "server.py", "transcribe")

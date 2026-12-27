@@ -24,6 +24,40 @@ funasr audio.wav --device cpu
 [字幕](#srt)或[说话人与热词](#speakers-and-hotwords)。
 输入必须是已存在的本地文件。远程音频需先自行下载；CLI 的位置参数不接受音频 URL。
 
+<span id="multilingual-transcription-on-cpu"></span>
+
+## 在 CPU 上转写多语种音频
+
+以阿拉伯语短录音 `clip.wav` 为例。先运行 `funasr --help`，如果还没有
+`fun-asr-mlt-nano`，请使用 [FunASR 最新源码](https://github.com/modelscope/FunASR)，
+准备好相互兼容的 PyTorch 和 torchaudio。在仓库根目录执行以下命令。第二条安装命令
+仅供 HTTP 服务使用。首次运行会下载约 2 GB 的 MLT-Nano 和 FSMN-VAD，无需 vLLM。
+
+```bash
+python -m pip install -e .
+python -m pip install fastapi uvicorn python-multipart
+funasr clip.wav --device cpu --hub hf --model fun-asr-mlt-nano --language ar -f srt
+funasr-server --host 127.0.0.1 --device cpu --hub hf --model fun-asr-mlt-nano
+```
+
+在另一个终端进入 `clip.wav` 所在的目录，发送以下请求。服务没有内置鉴权，请只监听本机。
+
+```bash
+curl -sS http://127.0.0.1:8000/v1/audio/transcriptions -F file=@clip.wav -F model=fun-asr-mlt-nano -F language=ar -F response_format=verbose_json
+```
+
+将两处 `ar` 替换为以下语言代码即可切换语种。
+
+`zh en yue ja ko vi id th ms fil ar hi bg hr cs da nl et fi el hu ga lv lt mt pl pt ro sk sl sv`
+
+省略语言提示或使用 `auto` 即可自动识别。`fil` 也可写作 `tl`。代码不受支持时，
+命令行会提示用法，服务端返回 HTTP 400。按上面的命令启动后，`/asr`、`whisper-1`
+和省略 `model` 的转写请求均使用多语版。独立示例服务另有自己的模型列表。
+
+标点由 MLT-Nano 生成。字幕和 JSON 分段采用 FSMN-VAD 的语音区间，不提供逐词对齐。
+阿拉伯语建议先用清晰的现代标准阿拉伯语短句，再用自己的录音检查简短应答、人名、
+数字和环境底噪。参见[阿语样例和适用范围](https://github.com/QwenAudio/Fun-ASR/blob/main/docs/arabic.md)。
+
 <span id="installation"></span>
 
 ## 安装与前提
@@ -181,13 +215,13 @@ SRT 分组会遵守已有的说话人边界，但 CLI 的纯文本、SRT、TSV �
 
 热词使用逗号分隔，去除前后空白并丢弃空项。`paraformer` 别名向 SDK 传入以空格连接的
 `hotword` 字符串；其他别名传入 `hotwords` 列表。是否生效取决于模型，而不只是解析器
-接受了该参数。`--language` 也属于模型相关提示：解析器接受任意字符串，不校验模型语言覆盖。
+接受了该参数。只有 `fun-asr-mlt-nano` 会在加载模型前校验 `--language` 代码。
 
 ## 使用边界
 
 - 这是本地文件 SDK 包装命令，不是流式推理、网络服务或原生 vLLM 服务。其他路径见
   [部署矩阵](deployment_matrix_zh.md)。
-- 下表的四个别名就是 `--model` 的全部选项。不能在这里传任意模型源 ID、本地模型目录
+- 下表的五个别名就是 `--model` 的全部选项。不能在这里传任意模型源 ID、本地模型目录
   或后端选择参数。
 - `moss-transcribe-diarize` **不是 CLI 模型选项**。请按 [MOSS 指南](moss_transcribe_diarize_zh.md)
   使用独立的 `AutoModel` 适配器或 `funasr-server` 路径，并遵守其依赖与限制；不要将它传给 `--model`。
@@ -203,7 +237,7 @@ SRT 分组会遵守已有的说话人边界，但 CLI 的纯文本、SRT、TSV �
 
 | 参数 | 短参数 | 解析器默认值 | 含义 / 可选值 |
 |------|--------|--------------|---------------|
-| `--model` | `-m` | `sensevoice` | `sensevoice`、`paraformer`、`paraformer-en`、`fun-asr-nano`。 |
+| `--model` | `-m` | `sensevoice` | `sensevoice`、`paraformer`、`paraformer-en`、`fun-asr-nano`、`fun-asr-mlt-nano`。 |
 | `--hub` | `-H` | `ms` | `ms`（ModelScope）或 `hf`（Hugging Face）。 |
 | `--language` | `-l` | `None` | 省略时不向模型传语言参数。`zh`、`en`、`ja`、`ko`、`yue`、`auto` 等显式提示是否支持取决于模型。 |
 | `--device` | | `None` | CUDA 可用时自动选择 `cuda:0`，否则 `cpu`；显式设备字符串覆盖自动选择。 |
@@ -227,8 +261,9 @@ SRT 分组会遵守已有的说话人边界，但 CLI 的纯文本、SRT、TSV �
 | `paraformer` | `paraformer-zh` | 中文识别，带 VAD 和标点。 |
 | `paraformer-en` | `paraformer-en` | 英语识别，CLI 还会增加标点模型。 |
 | `fun-asr-nano` | `FunAudioLLM/Fun-ASR-Nano-2512` | 中文、英语、日语及中文方言/口音；需要额外模型依赖。 |
+| `fun-asr-mlt-nano` | `FunAudioLLM/Fun-ASR-MLT-Nano-2512` | 31 种语言，包括阿拉伯语、粤语和韩语。提供语音段时间戳。 |
 
-四种配置均包含 `fsmn-vad`；说话人和标点组件按上文选项逻辑添加。这些映射没有固定模型源
+五种配置均包含 `fsmn-vad`；说话人和标点组件按上文选项逻辑添加。这些映射没有固定模型源
 修订号。`fun-asr-nano` 别名不选择独立的 Fun-ASR-MLT-Nano 检查点。
 其他检查点请使用 [Python SDK](python_api_zh.md)并参考[模型选择指南](model_selection_zh.md)。
 

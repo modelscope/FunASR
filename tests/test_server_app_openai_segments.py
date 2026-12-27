@@ -934,3 +934,49 @@ def test_custom_model_path_fallback_uses_empty_config_and_requested_hub(monkeypa
     assert DummyAutoModel.instances[0]["model"] == "org/custom-sensevoice"
     assert DummyAutoModel.instances[0]["hub"] == "hf"
     assert app.state.fallback_models["custom"] is not None
+
+
+def test_mlt_preload_routes_both_endpoints_without_loading_nano(monkeypatch):
+    module = load_server_app(monkeypatch)
+    monkeypatch.setattr(module, "Form", lambda default=None: default)
+    monkeypatch.setattr(module.sf, "info", lambda _: types.SimpleNamespace(duration=2.0))
+    import funasr._mlt  # Load before replacing the package with the model stub.
+
+    models = install_dummy_funasr(monkeypatch, generated_result={
+        "text": "نعم، شكراً.", "sentence_info": [
+            {"start": 120, "end": 1540, "text": "نعم، شكراً."}
+        ],
+    })
+    app = module.create_app(device="cpu", preload_model="fun-asr-mlt-nano", hub="hf")
+    transcribe = app.routes[("POST", "/v1/audio/transcriptions")]
+    for options in ({}, {"model": "whisper-1"}, {"model": "fun-asr-mlt-nano"}):
+        result = asyncio.run(transcribe(file=DummyUpload(), language="ar",
+                                        response_format="verbose_json", **options))
+        assert result["language"] == "ar"
+        assert result["segments"][0]["start"] == 0.12
+        assert result["text"] == "نعم، شكراً."
+        assert models.generate_calls[-1]["language"] == "阿拉伯语"
+    asr = app.routes[("POST", "/asr")]
+    asyncio.run(asr(file=DummyUpload(), language="auto", hotwords="App, Test"))
+    assert models.generate_calls[-1].get("language") is None
+    assert models.generate_calls[-1]["hotwords"] == ["App", "Test"]
+    assert all(call["sentence_timestamp"] == "vad" for call in models.generate_calls)
+    assert len(models.instances) == 1
+    config = models.instances[0]
+    assert config["model"] == "FunAudioLLM/Fun-ASR-MLT-Nano-2512"
+    assert config["vad_model"] == "fsmn-vad" and "punc_model" not in config
+    assert config["hub"] == "hf"
+
+
+def test_mlt_lazy_route_rejects_unknown_language_before_load(monkeypatch):
+    module = load_server_app(monkeypatch)
+    import funasr._mlt
+
+    models = install_dummy_funasr(monkeypatch)
+    app = module.create_app(device="cpu", preload_model="sensevoice")
+    transcribe = app.routes[("POST", "/v1/audio/transcriptions")]
+    with pytest.raises(module.HTTPException, match="Unsupported language") as error:
+        asyncio.run(transcribe(file=DummyUpload(), model="fun-asr-mlt-nano", language="ru"))
+    assert error.value.args[0] == 400
+    assert len(models.instances) == 1
+    assert not models.generate_calls

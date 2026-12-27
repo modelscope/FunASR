@@ -11,7 +11,7 @@ For the maintained packaged-service route, start with [Agent integration](../../
 ## API Contract
 
 - **Example `python server.py` in this directory:** startup and omitted multipart `model` both default to `sensevoice`. There is no `spk` form field; the example only preserves speaker labels already returned by the model.
-- **Packaged `funasr-server`:** startup `--model auto` selects `fun-asr-nano` for a device string starting with `cuda`, otherwise `sensevoice`. Omitted multipart `model` independently defaults to `fun-asr-nano`. `spk=true` requests the separate speaker pipeline for non-native diarization models; default is `False`.
+- **Packaged `funasr-server`:** startup `--model auto` selects `fun-asr-nano` for a device string starting with `cuda`, otherwise `sensevoice`. Omitted multipart `model` defaults to `fun-asr-nano` unless you explicitly preload `fun-asr-mlt-nano`. `spk=true` requests the separate speaker pipeline for non-native diarization models; default is `False`.
 
 Specify `model` explicitly in requests: startup preloading and the request default are different settings. Query the deployed `/v1/models`; for example, `paraformer-en` is registered by this example but is not a built-in alias of the packaged server. Verify fields with the running `/openapi.json`, not just the checked-in [example schema](OPENAPI.md).
 
@@ -120,7 +120,7 @@ These are aliases in this example's `MODEL_CONFIGS`, not a universal SDK or serv
 
 For checkpoint-specific language and license information, use [model selection](../../docs/model_selection.md) and the model's own license. FunASR software's MIT license is not a license for every model weight. Benchmark the selected route on your own workload; these aliases do not define universal speed or capacity.
 
-Fun-ASR-MLT-Nano is a separate multilingual checkpoint, not a built-in alias in either service; base Nano does not establish Korean support. For a custom checkpoint, the packaged route uses `--model-path` and `--hub` with request `model="custom"`; these are not example-server options. Follow the model-selection and Agent guides for checkpoint-specific setup.
+For Arabic or Korean, use the packaged [Fun-ASR-MLT-Nano preset](../../docs/cli.md#multilingual-transcription-on-cpu). Set `--model fun-asr-mlt-nano` and send `model=fun-asr-mlt-nano` with `language=ar` or `language=ko`. The standalone example server does not register this alias. For a custom checkpoint, the packaged route uses `--model-path` and `--hub` with request `model="custom"`; these are not example-server options. Follow the model-selection and Agent guides for checkpoint-specific setup.
 
 MOSS uses a pinned third-party HF revision and must not be combined with an
 external VAD or speaker model. See the [complete MOSS deployment guide](../../docs/moss_transcribe_diarize.md)
