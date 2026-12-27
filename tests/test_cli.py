@@ -300,6 +300,89 @@ def test_nano_subtitles_use_separate_vad_cues_with_token_timestamps(tmp_path, mo
         ]
 
 
+@pytest.mark.parametrize("mode, count", [("readable", 3), ("sentence", 1)])
+def test_nano_subtitle_pauses_within_one_vad_segment(tmp_path, monkeypatch, mode, count):
+    class PausedNano(DummyAutoModel):
+        def generate(self, **kwargs):
+            tokens = ["一", "，", "二", "，", "三", "。"]
+            times = [[100, 250], [250, 250], [1250, 1500], [1500, 1500], [3100, 3400], [3400, 3500]]
+            return [
+                {
+                    "text": "".join(tokens),
+                    "timestamps": [
+                        {"token": t, "start_time": a / 1000, "end_time": b / 1000}
+                        for t, (a, b) in zip(tokens, times)
+                    ],
+                    "sentence_info": [
+                        {"text": "".join(tokens), "start": 100, "end": 3500, "timestamp": times}
+                    ],
+                }
+            ]
+
+    audio = tmp_path / "speech.wav"
+    audio.touch()
+    argv = ["funasr", str(audio), "-m", "fun-asr-nano", "-f", "srt", "-o", str(tmp_path)]
+    monkeypatch.setattr(sys, "argv", argv + ["--subtitle-segment-mode", mode])
+    with patch("funasr.AutoModel", PausedNano):
+        cli.main()
+    srt = (tmp_path / "speech.srt").read_text(encoding="utf-8")
+    assert srt.count("-->") == count
+    if mode == "readable":
+        assert "00:00:00,100 --> 00:00:00,250\n一，" in srt
+        assert "00:00:01,250 --> 00:00:01,500\n二，" in srt
+        assert "00:00:03,100 --> 00:00:03,500\n三。" in srt
+    else:
+        assert "00:00:00,100 --> 00:00:03,500\n一，二，三。" in srt
+
+
+@pytest.mark.parametrize(
+    "left,right,expected",
+    [
+        ("Hello,", " world", ["Hello,", "world"]),
+        ("你", "好", ["你", "好"]),
+        ("Fun", "ASR", ["FunASR"]),
+        ("오", "늘입니다", ["오늘입니다"]),
+        ("3.", "14", ["3.14"]),
+        ("yes", "!", ["yes!"]),
+        ("，", "好", ["，好"]),
+    ],
+)
+def test_nano_pauses_respect_text_boundaries(left, right, expected):
+    segment = {"text": left + right, "start": 0, "end": 1500, "timestamp": [[0, 250], [1250, 1500]]}
+    tokens = [
+        {"token": left, "start_time": 0, "end_time": 0.25},
+        {"token": right, "start_time": 1.25, "end_time": 1.5},
+    ]
+    original = json.dumps([segment, tokens])
+    assert [s["text"] for s in cli._nano_subtitle_segments([segment], tokens)] == expected
+    assert json.dumps([segment, tokens]) == original
+
+
+def test_nano_pauses_require_exact_alignment_within_each_vad_segment():
+    first = {"text": "ONE", "start": 0, "end": 500, "timestamp": [[0, 500]]}
+    second = {"text": "二三", "start": 1000, "end": 2750, "timestamp": [[1000, 1250], [2500, 2750]]}
+    segments = [first, second]
+    tokens = [
+        {"token": "one", "start_time": 0, "end_time": 0.5},
+        {"token": "二", "start_time": 1, "end_time": 1.25},
+        {"token": "三", "start_time": 2.5, "end_time": 2.75},
+    ]
+    cues = cli._nano_subtitle_segments(segments, tokens)
+    assert [(s["text"], s["start"], s["end"]) for s in cues] == [
+        ("ONE", 0, 500),
+        ("二", 1000, 1250),
+        ("三", 2500, 2750),
+    ]
+    for bad in (None, tokens[:-1], tokens + [tokens[0]], tokens[:2] + [None]):
+        assert cli._nano_subtitle_segments(segments, bad) == segments
+    for patch in ({"token": "四"}, {"start_time": 2.6}, {"end_time": float("nan")}):
+        bad = tokens[:2] + [dict(tokens[-1], **patch)]
+        assert cli._nano_subtitle_segments(segments, bad) == segments
+    second["timestamp"][1][0] = 1100
+    tokens[2]["start_time"] = 1.1
+    assert cli._nano_subtitle_segments(segments, tokens) == segments
+
+
 def test_nano_speaker_subtitles_keep_full_speaker_turns(tmp_path, monkeypatch):
     audio = tmp_path / "turns.wav"
     audio.touch()

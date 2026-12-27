@@ -143,6 +143,11 @@ not a guarantee that every cue fits: unalignable or indivisible text can remain
 over the limits. The CLI does not invent evenly spaced word timestamps.
 `sentence` mode keeps raw model sentence boundaries. JSON and TSV are not grouped.
 
+For `--model fun-asr-nano` without `--spk`, readable SRT can also split a single
+speech segment at pauses of at least one second. This requires a safe text
+boundary and token times that match the segment. Use
+`--subtitle-segment-mode sentence` to keep the original segment intact.
+
 Without sentence segments, SRT falls back to one cue using available timestamp
 bounds, then audio duration. If neither is available, the fallback can have zero
 duration; inspect timing before publishing subtitles.

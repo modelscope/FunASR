@@ -376,6 +376,88 @@ def _sentence_timestamp_words(result):
     return mapped_words
 
 
+def _split_nano_pauses(segment, pieces):
+    """Trust a pause only if Nano's tokens reproduce the VAD text and timing."""
+    try:
+        words = [piece["token"] for piece in pieces]
+        times = [
+            [int(piece["start_time"] * 1000), int(piece["end_time"] * 1000)] for piece in pieces
+        ]
+        text = "".join(words).strip()
+    except (KeyError, TypeError, ValueError, OverflowError):
+        return [segment]
+    if (
+        not times
+        or text != segment["text"]
+        or times != segment["timestamp"]
+        or times[0][0] != segment["start"]
+        or times[-1][1] != segment["end"]
+        or segment.get("words")
+    ):
+        return [segment]
+
+    # Punctuation may be instantaneous at the end of the preceding word.
+    cuts = [0]
+    for i, (start, end) in enumerate(times):
+        word = words[i]
+        if not word or start < 0 or end < start:
+            return [segment]
+        if start == end and any(c.isalnum() for c in word):
+            return [segment]
+        if not i:
+            continue
+        gap = start - times[i - 1][1]
+        if gap < 0:
+            return [segment]
+        if gap < 1000 or not word.strip() or not word.lstrip()[0].isalnum():
+            continue
+        left, right = words[i - 1][-1], word[0]
+        if (
+            left.isspace()
+            or right.isspace()
+            or left in "，。！？、；："
+            or all(
+                unicodedata.name(c, "").startswith("CJK UNIFIED IDEOGRAPH") for c in (left, right)
+            )
+        ):
+            cuts.append(i)
+
+    if len(cuts) == 1:
+        return [segment]
+    cues = []
+    cuts.append(len(words))
+    for a, b in zip(cuts, cuts[1:]):
+        part = "".join(words[a:b]).strip()
+        if not any(c.isalnum() for c in part) or times[a][0] >= times[b - 1][1]:
+            return [segment]
+        cues.append(
+            dict(
+                segment,
+                text=part,
+                timestamp=times[a:b],
+                start=times[a][0],
+                end=times[b - 1][1],
+            )
+        )
+    return cues
+
+
+def _nano_subtitle_segments(segments, tokens):
+    if not isinstance(tokens, list):
+        return segments
+
+    cursor = 0
+    cues = []
+    for segment in segments:
+        times = segment.get("timestamp")
+        if not isinstance(times, list):
+            return segments
+        end = cursor + len(times)
+        cues.extend(_split_nano_pauses(segment, tokens[cursor:end]))
+        cursor = end
+    return cues if cursor == len(tokens) else segments
+
+
 def _korean_subtitle_segments(segments):
     """Keep VAD boundaries and split long Korean cues only at spaces in the transcript."""
     cues = []
@@ -752,6 +834,8 @@ def _transcribe(args, output_stream):
             if korean_subtitles:
                 segments = _korean_subtitle_segments(segments)
             else:
+                if args.model == "fun-asr-nano" and not args.spk:
+                    segments = _nano_subtitle_segments(segments, result[0].get("timestamps"))
                 segments = merge_subtitle_segments(segments)
 
         timestamps = result[0].get("timestamps") or result[0].get("timestamp")
