@@ -7,7 +7,7 @@
 <p align="center">
   <strong>面向离线、流式与边缘部署的开源语音识别工具箱。</strong><br>
   <em>ASR · VAD · 标点 · 说话人 pipeline · 情感与音频事件模型 · OpenAI 兼容服务</em><br>
-  <a href="https://www.funasr.com/models.html#try-online"><strong>免安装在线试用三款模型</strong></a> · 语音转写、情感识别和乐器分类。
+  <a href="https://funaudiollm-sensevoice-web.static.hf.space/?demo=video&amp;lang=zh"><strong>给 9 秒样片改字幕</strong></a> · 无需下载模型，可导出 SRT 或 VTT · <a href="https://www.funasr.com/models.html#try-online">在线试用三款模型</a>
 </p>
 
 <p align="center">
@@ -39,7 +39,7 @@
 
 ## 快速开始
 
-**[在浏览器中用 SenseVoice 转写录音](https://funaudiollm-sensevoice-web.static.hf.space/?lang=zh)**。点击「转写示例」，或选择不超过 5 分钟且不超过 32 MB 的 WAV 或 MP3 文件，即可下载 TXT 文稿或 SRT 字幕。无需安装，音频留在本机。首次使用需下载约 256 MB。
+**[用 SenseVoice 在浏览器中转写自己的录音或视频](https://funaudiollm-sensevoice-web.static.hf.space/?lang=zh)**。选择 WAV、MP3、M4A、MP4 或 WebM 文件（0.25 秒至 5 分钟，最大 32 MB，需浏览器支持相应编码）。文件留在本机，首次转写需下载约 256 MB。校对后可导出 TXT、SRT 或 VTT。
 
 FunASR 对你有帮助？欢迎 [Star 项目](https://github.com/modelscope/FunASR)，让更多开发者找到它。
 
@@ -328,10 +328,11 @@ curl --fail-with-body http://127.0.0.1:8000/v1/audio/transcriptions \
 端口前先停止 CPU 服务。Nano GPU 服务请遵循[固定版本的分离引擎指南](./docs/vllm_guide_zh.md)，
 并检查实际后端加载日志，不能仅凭模型选择就认定已启用 vLLM。
 
-```bash
-# Docker 流式服务
-docker pull registry.cn-hangzhou.aliyuncs.com/funasr_repo/funasr:funasr-runtime-sdk-online-cpu-0.1.12
-```
+### WebSocket 实时转写
+
+[在本机 CPU 上试用两遍识别](https://www.funasr.com/deploy/realtime.html)。用示例 WAV 先看实时文字，再看停顿后的修正结果。无需 GPU 或麦克风，首次启动需下载数 GB 模型。使用已有的 FunASR 仓库时，从其上级目录运行命令并跳过克隆步骤。
+
+需要在 Docker 中部署 C++ 服务时，按[实时服务指南](./runtime/docs/SDK_advanced_guide_online_zh.md#快速上手)启动容器并运行客户端测试。
 
 ### CPU / 边缘部署 - llama.cpp / GGUF（无需 GPU、无需 Python）
 
