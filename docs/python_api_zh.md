@@ -120,7 +120,7 @@ result = model.generate(input=pcm_bytes, input_format="pcm_s16le", fs=16000)
 
 如果通话双方各占一个声道，分别读出两路音频，把文件的实际采样率传给 `generate`。这样音量较小一侧的简短回应就能单独送入模型。L 和 R 表示声道。两人混在同一路时，请看下文的说话人区分示例。
 
-[用 SenseVoice Web 预览分声道字幕](https://funaudiollm-sensevoice-web.static.hf.space/?demo=stereo&lang=zh)，或将 [8 kHz 双声道 WAV](https://funaudiollm-sensevoice-web.static.hf.space/example/alternating.wav) 保存为 `call.wav`。[样例](https://github.com/QwenAudio/SenseVoice/blob/main/web/README.md#sample-credits)把同一个人的三句话依次放在左、右、左声道。网页预览使用预存字幕。下面用 Fun-ASR-Nano 在 CPU 上转写，首次运行会下载模型。请按[源码安装指南](installation/installation_zh.md)安装包含 [#4322](https://github.com/modelscope/FunASR/pull/4322) 的代码，以便正确处理数组采样率。如缺少 `soundfile`，请先安装。
+[用 SenseVoice Web 预览分声道字幕](https://funaudiollm-sensevoice-web.static.hf.space/?demo=stereo&lang=zh)，或将 [8 kHz 双声道 WAV](https://funaudiollm-sensevoice-web.static.hf.space/example/alternating.wav) 保存为 `call.wav`。[样例](https://github.com/QwenAudio/SenseVoice/blob/main/web/README.md#sample-credits)把同一个人的三句话依次放在左、右、左声道。网页预览使用预存字幕。下面用 Fun-ASR-Nano 在 CPU 上转写，首次运行会下载模型。按[安装指南](installation/installation_zh.md)配好 PyTorch 和 torchaudio 后，运行 `python -m pip install -U funasr soundfile`。PyPI 发布包已包含[数组采样率修复](https://github.com/modelscope/FunASR/pull/4322)。
 
 ```python
 import soundfile as sf

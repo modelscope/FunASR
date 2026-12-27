@@ -279,6 +279,23 @@ def test_online_examples_and_docs_use_the_readme_language(name):
     assert badge.find_parent("a")["href"] == site + "docs/"
 
 
+@pytest.mark.parametrize(("name", "heading"), [
+    ("README.md", "Quick Start"),
+    ("README_zh.md", "快速开始"),
+    ("README_ja.md", "クイックスタート"),
+    ("README_ko.md", "빠른 시작"),
+    ("README_ar.md", "البدء السريع"),
+])
+def test_windows_quickstart_uses_the_maintained_download_page(name, heading):
+    prefix = "" if name == "README_zh.md" else "en/"
+    url = f"https://www.funasr.com/{prefix}deploy/llama-cpp.html#windows-subtitles"
+    # Parse just the section so the Arabic README's outer RTL div stays outside.
+    body = read(name).split(f"\n## {heading}\n", 1)[1].split("\n## ", 1)[0]
+    link, = render(body).find_all("a", href=url)
+    assert "SRT" in link.get_text()
+    assert "FunASR.exe" in link.find_parent("p").get_text()
+
+
 @pytest.mark.parametrize(("name", "heading", "query"), [
     ("README.md", "Quick Start", ""),
     ("README_zh.md", "快速开始", "?lang=zh"),

@@ -41,6 +41,8 @@
 
 ## クイックスタート
 
+**[Windows 10/11 x64 でオフラインで SRT 字幕を作成](https://www.funasr.com/en/deploy/llama-cpp.html#windows-subtitles)**。ZIP のハッシュを確認し、すべて展開して `FunASR.exe` を起動します。WAV、MP3、FLAC をドロップしてください。SenseVoiceSmall を同梱し、Python なしで CPU 上で動作します。
+
 ### ネイティブ Transformers
 
 Hugging Face API で Fun-ASR-Nano を使う場合は [Transformers 5.17.0 以降の CPU ガイド（英語）](./docs/transformers_native.md) から開始できます。FunASR toolkit とリモート Python コードは不要です。
