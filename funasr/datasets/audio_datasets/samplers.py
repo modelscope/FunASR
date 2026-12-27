@@ -48,6 +48,14 @@ def CustomDistributedBatchSampler_fn(dataset, **kwargs):
 
 
 class _FixedExampleSampler(Sampler):
+    def __len__(self):
+        return max(0, self.num_samples // self.batch_size - self.start_step)
+
+    def _remaining_batches(self, batches):
+        # Checkpoint offsets count local batches, after filtering, sharding and sorting.
+        del batches[:self.start_step]
+        return iter(batches)
+
     def _prepare_example_pool(self):
         # All ranks must pad or truncate the same eligible examples before sharding.
         self._eligible = None
@@ -122,6 +130,7 @@ class CustomDistributedBatchSampler(_FixedExampleSampler):
         self.num_replicas = num_replicas
         self.dataset = dataset
         self.batch_size = batch_size
+        self.start_step = max(0, kwargs.get("start_step", 0))
         self.is_training = is_training
         self.shuffle = shuffle and is_training
         self.drop_last = drop_last
@@ -142,12 +151,7 @@ class CustomDistributedBatchSampler(_FixedExampleSampler):
         if self.drop_last and batches and len(batches[-1]) != self.batch_size:
             batches = batches[:-1]
 
-        return iter(batches)
-
-    def __len__(self):
-
-        """Internal: len  ."""
-        return self.num_samples // self.batch_size
+        return self._remaining_batches(batches)
 
 
 class CustomDistributedBufferBatchSampler(_FixedExampleSampler):
@@ -187,6 +191,7 @@ class CustomDistributedBufferBatchSampler(_FixedExampleSampler):
         self.num_replicas = num_replicas
         self.dataset = dataset
         self.batch_size = batch_size
+        self.start_step = max(0, kwargs.get("start_step", 0))
         self.is_training = is_training
         self.shuffle = shuffle and is_training
         self.drop_last = drop_last
@@ -206,7 +211,8 @@ class CustomDistributedBufferBatchSampler(_FixedExampleSampler):
             indices[start : start + size] = sorted(
                 indices[start : start + size], key=self.dataset.get_source_len
             )
-        return iter(self._create_batches_from_buffer(indices)) if indices else iter(())
+        batches = self._create_batches_from_buffer(indices) if indices else []
+        return self._remaining_batches(batches)
 
     def _create_batches_from_buffer(self, buffer):
         # Function to convert the sorted buffer into batches
@@ -221,11 +227,6 @@ class CustomDistributedBufferBatchSampler(_FixedExampleSampler):
         if self.drop_last and len(batched_buffer[-1]) != self.batch_size:
             batched_buffer = batched_buffer[:-1]
         return batched_buffer
-
-    def __len__(self):
-
-        """Internal: len  ."""
-        return self.num_samples // self.batch_size
 
 
 class CustomDistributedDynamicBatchSampler(DistributedSampler):
@@ -263,6 +264,8 @@ class CustomDistributedDynamicBatchSampler(DistributedSampler):
         self.num_replicas = num_replicas
         self.dataset = dataset
         self.batch_size = batch_size
+        self.start_step = max(0, kwargs.get("start_step", 0))
+        self.batch_num = 1
         self.is_training = is_training
         self.shuffle = shuffle and is_training
         self.drop_last = drop_last
@@ -313,12 +316,14 @@ class CustomDistributedDynamicBatchSampler(DistributedSampler):
         if batch and (not self.drop_last or len(batch) * max_len_in_batch == self.batch_size):
             batches.append(batch)
 
+        del batches[:self.start_step]
+        self.batch_num = len(batches)
         return iter(batches)
 
     def __len__(self):
 
         """Internal: len  ."""
-        return 1
+        return self.batch_num
 
     def set_epoch(self, epoch):
         """Set epoch.
