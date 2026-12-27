@@ -47,6 +47,14 @@ def time_stamp_lfr6_onnx(us_cif_peak, char_list, begin_time=0.0, total_offset=-1
         new_char_list.append("<sil>")
     else:
         timestamp_list[-1][1] = num_frames * TIME_RATE
+    # The shift can move the first boundaries before the audio. Share the time up
+    # to the first positive end so adjacent fires keep distinct spans.
+    if timestamp_list[0][0] < 0:
+        for count, (_, end) in enumerate(timestamp_list, 1):
+            if end > 0:
+                edges = np.linspace(0.0, end, count + 1)
+                timestamp_list[:count] = [[a, b] for a, b in zip(edges, edges[1:])]
+                break
     if begin_time:  # add offset time in model with vad
         for i in range(len(timestamp_list)):
             timestamp_list[i][0] = timestamp_list[i][0] + begin_time / 1000.0

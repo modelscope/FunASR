@@ -1,3 +1,6 @@
+import importlib.util
+from pathlib import Path
+
 import pytest
 import torch
 
@@ -278,3 +281,35 @@ def test_ts_prediction_keeps_short_single_token_end_and_trailing_silence():
     _, timestamp = ts_prediction_lfr6_standard(peaks, peaks, ["嗯"])
 
     assert timestamp == [[0, 45]]
+
+
+RUNTIME_TIMESTAMP_UTILS = {
+    "onnx": "runtime/python/onnxruntime/funasr_onnx/utils/timestamp_utils.py",
+    "torch": "runtime/python/libtorch/funasr_torch/utils/timestamp_utils.py",
+}
+
+
+@pytest.mark.parametrize("backend", RUNTIME_TIMESTAMP_UTILS)
+@pytest.mark.parametrize(
+    "fires, tokens, begin_time, expected",
+    [
+        ([0, 10, 20], ["a", "b"], 0.0, [[0, 170], [170, 485]]),
+        ([0, 1, 2, 10], ["a", "b", "c"], 0.0, [[0, 5], [5, 10], [10, 385]]),
+        ([0, 10, 20], ["a", "b"], 3000.0, [[3000, 3170], [3170, 3485]]),
+    ],
+)
+def test_runtime_timestamps_do_not_start_before_the_audio(
+    backend, fires, tokens, begin_time, expected
+):
+    path = Path(__file__).resolve().parents[1] / RUNTIME_TIMESTAMP_UTILS[backend]
+    spec = importlib.util.spec_from_file_location(f"{backend}_timestamp_utils", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    peaks = torch.zeros(30)
+    peaks[fires] = 1.0
+
+    _, timestamp = module.time_stamp_lfr6_onnx(
+        peaks.numpy() if backend == "onnx" else peaks, list(tokens), begin_time=begin_time
+    )
+
+    assert timestamp == expected
