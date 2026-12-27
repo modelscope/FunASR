@@ -43,6 +43,8 @@
 
 FunASR 对你有帮助？欢迎 [Star 项目](https://github.com/modelscope/FunASR)，让更多开发者找到它。
 
+**[在 Windows 10/11 x64 上离线生成 SRT 字幕](https://www.funasr.com/deploy/llama-cpp.html#windows-subtitles)**。核对 ZIP 校验值，完整解压后打开 `FunASR.exe`，拖入 WAV、MP3 或 FLAC 即可。内含 SenseVoiceSmall，用 CPU 就能运行，无需安装 Python。
+
 ### 原生 Transformers
 
 使用 Hugging Face API 转写 Fun-ASR-Nano，先看 [CPU 快速开始（Transformers 5.17.0 或更高版本）](./docs/transformers_native_zh.md)，不需要安装 FunASR 工具库或执行远程 Python 代码。

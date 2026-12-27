@@ -41,6 +41,8 @@
 
 ## 빠른 시작
 
+**[Windows 10/11 x64에서 오프라인으로 SRT 자막 만들기](https://www.funasr.com/en/deploy/llama-cpp.html#windows-subtitles)**. ZIP 파일의 해시를 확인하고 전체 압축을 푼 뒤 `FunASR.exe`를 열어 WAV, MP3 또는 FLAC 파일을 끌어다 놓으세요. SenseVoiceSmall이 포함되어 있어 Python 없이 CPU에서 실행됩니다.
+
 ### 네이티브 Transformers
 
 Hugging Face API로 Fun-ASR-Nano를 사용하려면 [Transformers 5.17.0 이상 버전용 CPU 가이드(영문)](./docs/transformers_native.md)에서 시작하세요. FunASR toolkit이나 원격 Python 코드가 필요 없습니다.

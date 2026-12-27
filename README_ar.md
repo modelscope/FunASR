@@ -51,6 +51,8 @@
 <a id="quick-start"></a>
 ## البدء السريع
 
+**[أنشئ ترجمات SRT دون اتصال على Windows 10/11 x64](https://www.funasr.com/en/deploy/llama-cpp.html#windows-subtitles)**. تحقّق من بصمة ملف ZIP وفكّ ضغطه بالكامل، ثم افتح `FunASR.exe` واسحب إليه ملف WAV أو MP3 أو FLAC. يتضمن التطبيق نموذج SenseVoiceSmall ويعمل على المعالج المركزي دون تثبيت Python.
+
 هل وجدت FunASR مفيدًا؟ [امنح المشروع نجمة](https://github.com/modelscope/FunASR) ليصل إليه مزيد من المطورين.
 
 ### Transformers الأصلي

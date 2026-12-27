@@ -133,7 +133,12 @@ def test_jev_cpu_example_validates_before_download_and_links_to_gpu_and_training
     assert '-m venv' in create and 'torch torchaudio' in pytorch
     assert 'qwen-audio-jev[hf] @ ' in sdk and 'pip check' in sdk
     assert 'transformers' not in sdk and 'numpy' not in sdk
-    assert re.search(r'/sdk-v([0-9.]+)/qwen_audio_jev-\1-py3-none-any\.whl#sha256=', sdk)
+    match = re.search(r'/sdk-v([0-9.]+)/qwen_audio_jev-\1-py3-none-any\.whl#sha256=', sdk)
+    assert match is not None
+    version = match.group(1)
+    release = f'https://github.com/QwenAudio/Qwen-Audio-Jev/releases/tag/sdk-v{version}'
+    evidence = page.find('a', href=release)
+    assert evidence and f'SDK {version}' in evidence.get_text()
     assert '==' not in commands and 'torchaudio' not in sdk
     assert 'examples/audios/choice.wav' in commands
     validate = commands.index('qwen-audio-jev --validate-only --input examples/choice.json')
