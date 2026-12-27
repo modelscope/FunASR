@@ -222,8 +222,10 @@ def test_jev_finetuning_is_reachable_from_training_and_search(output, language, 
     launcher = 'python finetune/ms_swift/train_cpu.py --model ./jev-tiny --output ./jev-sft'
     assert commands.count(launcher) == 1
     assert recipe.select_one(f'.docs-article a[href="{plugin}#run-on-one-gpu"]')
-    gpu = 'CUDA_VISIBLE_DEVICES=0 python finetune/ms_swift/train_cpu.py --device cuda --model ./jev-tiny --output ./jev-gpu'
+    gpu = 'python finetune/ms_swift/train_cpu.py --device cuda --model ./jev-tiny --output ./jev-gpu'
     assert commands.count(gpu) == 1
+    assert 'CUDA_VISIBLE_DEVICES=' not in commands
+    assert recipe.select_one('a[href$="docs/environment.md#select-one-gpu"]')
     assert 'BF16' in recipe.select_one('.docs-article').get_text()
     assert 'jev-sft/checkpoint-2' in recipe.select_one('.docs-article').get_text()
     assert 'ms-swift' in next(row['start_for'] for row in search if row['url'] == route)
@@ -378,6 +380,7 @@ def test_search_starting_pages_have_examples_in_both_languages(output):
         assert starts['buzz'] == starts['buzz 字幕'] == prefix + '/docs/buzz.html'
         assert starts['funasr'] == prefix + '/docs/quickstart.html'
         for client in ('open webui', 'openwebui', 'chatbox', 'airi', 'hermes agent', 'pipecat',
+                       'livekit', 'livekit agents', 'jev livekit', 'turn detection', '语音接话',
                        'funasrsttservice', 'whispering', 'linux dictation', 'linux 听写', 'videocaptioner'):
             assert starts[client] == prefix + '/docs/agent-integration.html'
         for term in ('ascend', 'ascend npu', '昇腾', '昇腾 npu', 'torch_npu'):
@@ -494,19 +497,25 @@ def test_github_pages_hubs_have_task_navigation_and_search_handoff():
     ('zh', '', '_zh', '/en/docs/agent-integration.html'),
     ('en', 'en/', '', '/docs/agent-integration.html'),
 ])
-def test_agent_guide_has_shared_sources_discovery_and_eight_sections(output, language, prefix, suffix, peer):
+def test_agent_guide_has_shared_sources_discovery_and_nine_sections(output, language, prefix, suffix, peer):
     route = '/' + prefix + 'docs/agent-integration.html'
     path = output / route.lstrip('/')
     assert path.is_file(), route
     page = BeautifulSoup(path.read_text(), 'html.parser')
     article = page.select_one('.docs-article')
-    assert len(article.select('h2')) == 8
+    assert len(article.select('h2')) == 9
     assert article.select_one('h2#openclaw').get_text(strip=True) == 'OpenClaw'
     assert 'openclaw config validate' in article.get_text(' ', strip=True)
     assert article.select_one('a[href="#pipecat"]')
     assert article.select_one('h2#pipecat').get_text(strip=True) == 'Pipecat'
     ecosystem = BeautifulSoup((output / prefix / 'ecosystem.html').read_text(), 'html.parser')
     assert ecosystem.select_one(f'a[href="{route}#pipecat"]')
+    assert article.select_one('a[href="#livekit-agents"]')
+    livekit = article.select_one('h2#livekit-agents')
+    assert livekit.get_text(strip=True) == 'LiveKit Agents'
+    assert 'livekit_turn.py --checkpoint checkpoints/jev-tiny' in livekit.find_next_sibling('pre').get_text()
+    assert article.select_one('a[href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/examples/tasks/turn_completion/README.md#livekit-agents"]')
+    assert ecosystem.select_one(f'a[href="{route}#livekit-agents"]')
     voice = article.find('h3', string=lambda value: value and 'Chatbox' in value)
     assert voice is not None
     setup = voice.find_next_sibling('ol')
@@ -592,6 +601,20 @@ def test_agent_http_quickstart_uses_one_sample_in_all_four_languages():
     assert all(blocks == recipes[0] for blocks in recipes[1:])
 
 
+def test_livekit_replay_runs_from_the_jev_checkout_in_four_languages():
+    docs = SITE_ROOT.parents[1] / 'docs'
+    for suffix in ('', '_zh', '_ja', '_ko'):
+        path = docs / f'agent_integration{suffix}.md'
+        section = path.read_text().split('## LiveKit Agents\n', 1)[1].split('\n## ', 1)[0]
+        assert 'https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/examples/tasks/turn_completion/README.md#livekit-agents' in section
+        assert '0.124' in section and '0.998' in section
+        block, = re.findall(r'^```bash\n(.*?)^```', section, re.M | re.S)
+        assert block.splitlines() == [
+            "python -m pip install '.[hf]' livekit-agents livekit-plugins-silero",
+            "python examples/tasks/turn_completion/livekit_turn.py --checkpoint checkpoints/jev-tiny",
+        ]
+
+
 def test_pipecat_examples_match_in_all_four_languages():
     docs = SITE_ROOT.parents[1] / 'docs'
     recipes = []
@@ -657,6 +680,9 @@ def test_agent_recipes_are_bilingual_and_use_existing_script_options():
                 assert command[command.index('--host') + 1] == '127.0.0.1'
                 assert command[command.index('--model') + 1] == 'sensevoice'
                 script = root / 'funasr/bin/server.py'
+            elif command[:2] == ['python', 'examples/tasks/turn_completion/livekit_turn.py']:
+                # This command runs in the separate Jev checkout, tested above.
+                continue
             elif command[0] == 'python' and command[1].startswith('examples/'):
                 script = root / command[1]
                 scripts.append(command[1])

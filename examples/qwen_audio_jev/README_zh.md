@@ -187,6 +187,7 @@ qwen-audio-jev --backend vllm --gpu-memory-utilization 0.30 --input "$JEV_SOURCE
 
 **语音助手该接话了吗？** 下面的示例每 160 毫秒检测一次人声。说话人可能只是在句中停顿。
 [试听两段末尾都补了 512 毫秒静音的录音](https://qwenaudio.github.io/qwen-audio-jev/turn-completion/?lang=zh)，猜猜谁已经说完。
+[用 Jev-Tiny 判断 LiveKit Agents 何时接话](../../docs/agent_integration_zh.md#livekit-agents)。
 
 在 [Hugging Face 上试用 Jev-Tiny](https://funaudiollm-qwen-audio-jev.hf.space/?demo=turn-completion) 时，选择文件或录音就会上传音频（0.1–30 秒）。
 点击 **Check turn**，查看录音结束时说话人已经说完的概率。私密录音可[用本机 CPU 判断](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/examples/tasks/turn_completion/README.md#try-your-own-wav-on-cpu)。

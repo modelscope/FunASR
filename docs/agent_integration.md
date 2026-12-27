@@ -13,7 +13,7 @@ Already using Ollama? [Dictate a message in Open WebUI](#open-webui).
 
 [Dictate in Mandarin or Cantonese on Linux with Whispering](#whispering).
 
-Building a voice agent in Python? [Run Pipecat locally](#pipecat) without starting the HTTP server.
+Building a voice agent in Python? [Run Pipecat locally](#pipecat) without starting the HTTP server. [Decide when a LiveKit agent should reply](#livekit-agents).
 
 [Use SenseVoice for Home Assistant Assist](home_assistant.md) with the Whisper app or a Linux CPU server.
 
@@ -272,6 +272,21 @@ Its media runtime transcribed a Mandarin Ogg/Opus file and an English WAV on
 Linux CPU. We tested local files without connecting a messaging account.
 Other configured providers may receive audio on fallback. Transcripts can go
 to the agent's language model.
+
+## LiveKit Agents
+
+A pause can happen in the middle of a sentence. Use Jev-Tiny on CPU to decide how long a [LiveKit Agents](https://github.com/livekit/agents) session should wait. The detector only needs audio. Keep your speech recognizer.
+
+[Set up Tiny on CPU](https://github.com/QwenAudio/Qwen-Audio-Jev#try-tiny-on-cpu), then run these commands from the **Qwen-Audio-Jev** checkout. The replay needs no room, microphone or API key.
+
+```bash
+python -m pip install '.[hf]' livekit-agents livekit-plugins-silero
+python examples/tasks/turn_completion/livekit_turn.py --checkpoint checkpoints/jev-tiny
+```
+
+With the same 200 ms of silence added, sample 4 scored 0.124 (`wait`) and sample 1 scored 0.998 (`reply`) in a CPU run. Add `--audio my.wav` for a 16 kHz mono PCM16 WAV up to 7.8 seconds.
+
+[Connect the detector to AgentSession](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/examples/tasks/turn_completion/README.md#livekit-agents). With local voice activity detection, a low score allows a longer pause. The session uses its normal silence timing if prediction fails or times out.
 
 ## Pipecat
 

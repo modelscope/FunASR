@@ -7,7 +7,7 @@
 オプション、出力フィールドが異なります。プロセス内で直接推論する場合は
 [Python SDK（英語）](python_api.md)を参照してください。
 
-Python で音声エージェントを開発する場合は、HTTP サーバーを起動せずに [Pipecat でローカル実行](#pipecat)できます。
+Python で音声エージェントを開発する場合は、HTTP サーバーを起動せずに [Pipecat でローカル実行](#pipecat)できます。 [LiveKit Agents で応答のタイミングを決める](#livekit-agents)。
 
 ## HTTP サーバー
 
@@ -193,6 +193,21 @@ HTTP の応答オブジェクトではありません。トップレベルの転
 `FUNASR_DEVICE` のデフォルトは `cpu`、`FUNASR_MODEL` は `iic/SenseVoiceSmall` です。
 [MCP のソースとコンテナ設定](../examples/mcp_server/README.md)でクライアント設定とマウント方法を確認してください。
 アシスタントとサーバーがアクセスできるファイルを制限してください。ローカルツール自体はファイルシステムの権限境界ではありません。
+
+## LiveKit Agents
+
+話し手が文の途中で言葉を探している間は、応答を少し待つことができます。[LiveKit Agents](https://github.com/livekit/agents) と Jev-Tiny を組み合わせ、CPU 上で音声だけから発話の完了を判定します。既存の音声認識サービスをそのまま使えます。
+
+[Tiny の CPU 環境と重みを準備](https://github.com/QwenAudio/Qwen-Audio-Jev#try-tiny-on-cpu)し、**Qwen-Audio-Jev** リポジトリのルートで実行します。ルーム、マイク、API キーは不要です。
+
+```bash
+python -m pip install '.[hf]' livekit-agents livekit-plugins-silero
+python examples/tasks/turn_completion/livekit_turn.py --checkpoint checkpoints/jev-tiny
+```
+
+末尾に同じ 200 ミリ秒の無音を加えた CPU での実行例では、サンプル 4 は 0.124（`wait`）、サンプル 1 は 0.998（`reply`）でした。`--audio my.wav` で 7.8 秒以内の 16 kHz モノラル PCM16 WAV を試せます。
+
+[AgentSession への組み込み例](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/examples/tasks/turn_completion/README.md#livekit-agents)では、ローカル VAD で休止を検出し、スコアが低い場合は長めに待ちます。失敗時やタイムアウト時は通常の VAD 設定で動作します。
 
 ## Pipecat
 

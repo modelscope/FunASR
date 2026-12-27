@@ -20,10 +20,10 @@ To run locally, follow the [setup steps](https://github.com/QwenAudio/Qwen-Audio
 python finetune/ms_swift/train_cpu.py --model ./jev-tiny --output ./jev-sft
 ```
 
-For [one GPU with native BF16 support](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/finetune/ms_swift/README.md#run-on-one-gpu), install CUDA-enabled PyTorch and use this command instead. It keeps the weights in float32 and uses BF16 mixed precision. Replace `0` with your GPU index. The second checkpoint will be in `jev-gpu/checkpoint-2`.
+For [one GPU with native BF16 support](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/finetune/ms_swift/README.md#run-on-one-gpu), install CUDA-enabled PyTorch and use this command instead. It keeps the weights in float32 and uses BF16 mixed precision. Keep the GPU assigned by your scheduler or container. If several GPUs are visible on your own machine, [select one](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/docs/environment.md#select-one-gpu) before launching. The second checkpoint will be in `jev-gpu/checkpoint-2`.
 
 ```bash
-CUDA_VISIBLE_DEVICES=0 python finetune/ms_swift/train_cpu.py --device cuda --model ./jev-tiny --output ./jev-gpu
+python finetune/ms_swift/train_cpu.py --device cuda --model ./jev-tiny --output ./jev-gpu
 ```
 
 The ms-swift v4 plugin trains Choice, Noul and Score on complete recordings with `qwen_audio_jev` and `scoring`. Other parameters stay frozen. The built-in `jev` selects a different model. For streaming supervision every 160 ms, use the FunASR recipe below. Its older Jev checkout predates this launcher.
