@@ -131,6 +131,8 @@ Space/Colab execution has not been verified by these local checks.
 
 ## Fine-tune Nano on CPU with ms-swift
 
+[Run the CPU notebook in Colab](https://colab.research.google.com/github/QwenAudio/Fun-ASR/blob/main/examples/ms_swift/quickstart.ipynb) to listen to two validation clips, compare transcripts and download the adapter. Select **Run all**. For private audio, train locally using the commands below.
+
 Run the [LoRA example](https://github.com/QwenAudio/Fun-ASR/tree/main/examples/ms_swift) in a fresh Python 3.12 environment.
 
 ```bash

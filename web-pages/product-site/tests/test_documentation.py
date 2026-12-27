@@ -233,6 +233,9 @@ def test_nano_ms_swift_is_reachable_from_training_and_search(output, language, p
     native = BeautifulSoup((output / route.lstrip('/')).read_text(), 'html.parser')
     article = native.select_one('.docs-article')
     assert article.select_one('a[href$="#nano-ms-swift"]') and article.select_one('#nano-ms-swift')
+    notebook = 'https://colab.research.google.com/github/QwenAudio/Fun-ASR/blob/main/examples/ms_swift/quickstart.ipynb'
+    for page in (native, training):
+        assert page.select_one(f'.docs-article a[href="{notebook}"]')
     repo = 'https://github.com/QwenAudio/Fun-ASR'
     assert article.select_one(f'a[href="{repo}/tree/main/examples/ms_swift"]')
     assert article.select_one(f'a[href="{repo}/blob/main/examples/ms_swift/README{suffix}.md"]')
