@@ -265,6 +265,42 @@ def test_first_text_summary_excludes_missing_text_but_counts_coverage(
     assert summary["first_update_ms_p50"] == 0.0
 
 
+def test_server_error_fails_replay_even_when_stopped_follows(tmp_path, monkeypatch):
+    module = load_benchmark_module()
+    output_path = tmp_path / "metrics.jsonl"
+    monkeypatch.setattr(module, "load_pcm16_wav", lambda path: (bytes(3200), 0.1))
+
+    async def replay_server(ws, *_args):
+        assert await ws.recv() == "START"
+        await ws.send(json.dumps({"event": "started"}))
+        assert isinstance(await ws.recv(), bytes)
+        assert await ws.recv() == "STOP"
+        await ws.send(json.dumps({"event": "error", "error": "decode failed"}))
+        await ws.send(json.dumps({"event": "stopped"}))
+
+    async def run():
+        async with module.websockets.serve(replay_server, "127.0.0.1", 0) as server:
+            port = server.sockets[0].getsockname()[1]
+            args = module.parse_args(
+                [
+                    "audio.wav",
+                    "--server",
+                    f"ws://127.0.0.1:{port}",
+                    "--no-pace",
+                    "--output-jsonl",
+                    str(output_path),
+                ]
+            )
+            return await asyncio.wait_for(module.async_main(args), timeout=5)
+
+    assert asyncio.run(run()) == 1
+    client, summary = [json.loads(line) for line in output_path.read_text().splitlines()]
+    assert client["errors"] == ["server error: decode failed"]
+    assert client["stopped"] is True
+    assert client["events"] == {"error": 1, "stopped": 1}
+    assert summary["errors"] == 1
+
+
 def test_first_text_round_trip_exports_client_and_summary_jsonl(tmp_path, capsys):
     module = load_benchmark_module()
     wav_path = tmp_path / "silence.wav"

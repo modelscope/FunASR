@@ -83,6 +83,9 @@ stress signal, not as user-facing realtime latency.
 | `final_messages` | Count of final result messages |
 | `errors` | Connection, timeout, protocol, or client-side validation errors |
 
+A server `error` event is recorded in the client's `errors` list and makes the
+benchmark exit with status 1, even if the server later sends `stopped`.
+
 If a replay fails, its `audio_seconds` counts only PCM chunks whose WebSocket
 send completed. A failed connection contributes zero seconds. This measures
 what the client sent. It does not confirm that the server decoded those chunks.
