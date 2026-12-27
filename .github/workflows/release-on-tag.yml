@@ -57,3 +57,7 @@ jobs:
         run: |
           RUNTIME_TAG="$(cat runtime/llama.cpp/current-release.txt)"
           python scripts/update_release_runtime_downloads.py "${{ github.ref_name }}" --runtime-tag "$RUNTIME_TAG"
+      - name: Verify public downloads and attach SHA256SUMS
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/verify_release_downloads.py --publish-checksums -- "$GITHUB_REF_NAME"
