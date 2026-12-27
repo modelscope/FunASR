@@ -320,6 +320,15 @@ def default_cluster(word):
     return unicode_names[0]
 
 
+def parse_bool(value):
+    value = value.lower()
+    if value in ("y", "yes", "t", "true", "on", "1"):
+        return True
+    if value in ("n", "no", "f", "false", "off", "0"):
+        return False
+    raise argparse.ArgumentTypeError("expected a boolean value")
+
+
 def get_args():
     parser = argparse.ArgumentParser(description="wer cal")
     parser.add_argument("--ref", type=str, help="Text input path")
@@ -330,7 +339,9 @@ def get_args():
         "--verbose", type=int, default=1,
         help="0 for summary only, 1 for alignments, 2 to include IDs",
     )
-    parser.add_argument("--char", type=bool, default=True, help="show")
+    parser.add_argument(
+        "--char", type=parse_bool, default=True, help="score characters instead of words"
+    )
     args = parser.parse_args()
     return args
 
