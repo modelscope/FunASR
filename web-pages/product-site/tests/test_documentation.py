@@ -790,3 +790,22 @@ def test_sensevoice_weight_license_is_findable(output, lang, prefix, query, use)
     assert note.blockquote.find('a', href='https://huggingface.co/FunAudioLLM/SenseVoiceSmall')
     assert note.blockquote.find('a', href='https://github.com/QwenAudio/SenseVoice/blob/main/MODEL_LICENSE.md')
     assert not article.find('a', href='https://github.com/QwenAudio/SenseVoice/issues/334#issuecomment-5463240506')
+
+@pytest.mark.parametrize(('lang', 'prefix', 'anchor', 'query'), [
+    ('en', 'en/', 'gguf-voice-notes', 'hermes gguf'),
+    ('zh', '', 'gguf-语音消息', 'hermes 粤语'),
+])
+def test_hermes_voice_notes_decode_opus_before_running_sensevoice(output, lang, prefix, anchor, query):
+    route = f'/{prefix}docs/agent-integration.html'
+    page = BeautifulSoup((output / route.lstrip('/')).read_text(), 'html.parser')
+    assert any(unquote(a['href']) == '#' + anchor for a in page.select('a[href]'))
+    snippet = page.find(id=anchor).find_next_sibling('pre').get_text()
+    assert '  provider: sv-gguf' in snippet and '    sv-gguf:' in snippet
+    assert '      type: command' in snippet and '  streaming_stt: "off"' in snippet
+    decode, transcribe = snippet.split('&&')
+    assert 'ffmpeg ' in decode and '-i {input_path}' in decode
+    assert '-ac 1 -ar 16000 {output_dir}/voice.wav' in decode
+    assert 'llama-funasr-sensevoice' in transcribe and 'sensevoice-small-q8.gguf' in transcribe
+    assert '-a {output_dir}/voice.wav' in transcribe
+    rows = json.loads((output / f'search-{lang}.json').read_text())
+    assert [r['url'] for r in rows if query in r.get('start_for', [])] == [route]

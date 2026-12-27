@@ -18,6 +18,8 @@
 
 [用 VideoCaptioner 给 MP4 添加可开关的字幕轨](#videocaptioner)。
 
+[在 Linux CPU 上用 Hermes Agent 和 SenseVoice GGUF 转写粤语短语音](#gguf-语音消息)。
+
 ## HTTP 服务
 
 **终端 1 · 安装 HTTP 服务。** 在空目录中打开 POSIX shell。PyPI 包自带 `funasr-server`。
@@ -428,6 +430,35 @@ voice:
 文件转写需要关闭[实时听写](https://github.com/NousResearch/hermes-agent/blob/53720f7b72ac521dec0d24e3320e955a7ef800cc/apps/docs/content/en/user-guide/features/voice-mode.md#L233-L254)。
 语言选项留空时，已设置的环境变量 `HERMES_LOCAL_STT_LANGUAGE` 仍会生效。
 这套配置只让语音转写在本机运行。Hermes 仍可能把转写文字发送给配置的语言模型。
+
+#### GGUF 语音消息
+
+偶尔转写短语音时，Hermes Agent 可以在 Linux x64 的 CPU 上直接运行 SenseVoice。
+每条语音启动一个进程。频繁转写时可用上方的 HTTP 服务，让模型常驻内存。
+
+1. 将 [Linux x64 压缩包](https://github.com/modelscope/FunASR/releases/tag/runtime-llamacpp-v0.2.6) 中的 `llama-funasr-sensevoice` 放入 `~/bin/`，将 [`sensevoice-small-q8.gguf`](https://huggingface.co/FunAudioLLM/SenseVoiceSmall-GGUF) 放入 `~/models/`。
+2. 确认运行 Hermes 的账号能执行该程序和 `ffmpeg`。
+3. 将以下[命令行配置](https://github.com/NousResearch/hermes-agent/blob/4f19896848cf7d09d934ec99c12f1c2e6c7de6ec/speech/transcription/command.py#L89-L137)合并到当前配置目录的 `config.yaml`，移除已有的 `stt.use_gateway: true`，再重启网关。
+
+```yaml
+stt:
+  enabled: true
+  provider: sv-gguf
+  streaming: false
+  providers:
+    sv-gguf:
+      type: command
+      command: >-
+        ffmpeg -nostdin -loglevel error -i {input_path} -vn -ac 1 -ar 16000 {output_dir}/voice.wav &&
+        "$HOME/bin/llama-funasr-sensevoice" -m "$HOME/models/sensevoice-small-q8.gguf"
+        -a {output_dir}/voice.wav
+voice:
+  streaming_stt: "off"
+```
+
+可以先发一条粤语短语音。对于采用 Opus 编码的 Ogg 或 WebM，FFmpeg 会先解码为临时 WAV 文件。
+如果出现 `read audio failed`，检查 `-a` 指向的是否是转换后的 WAV。
+Hermes 从标准输出读取转写文字，仍可能将文字发送给配置的语言模型。
 
 ## 字幕生成
 
