@@ -52,6 +52,71 @@ def test_long_samples_do_not_create_empty_batches(monkeypatch, sort_size):
     assert list(batch_sampler) == [[0], [1]]
 
 
+@pytest.mark.parametrize("batch_type", ["token", "length"])
+def test_espnet_style_sampler_long_samples_do_not_create_empty_batches(
+    monkeypatch, batch_type
+):
+    _load(monkeypatch, "funasr.register", "funasr/register.py")
+    espnet_samplers = _load(
+        monkeypatch,
+        "espnet_samplers_under_test",
+        "funasr/datasets/audio_datasets/espnet_samplers.py",
+    )
+
+    class LongDataset:
+        def __len__(self):
+            return 2
+
+        def get_source_len(self, idx):
+            return 1000
+
+        def get_target_len(self, idx):
+            return 50
+
+    batch_sampler = espnet_samplers.EspnetStyleBatchSampler_fn(
+        LongDataset(),
+        batch_type=batch_type,
+        batch_size=900,
+        shuffle=False,
+    )["batch_sampler"]
+
+    batches = list(batch_sampler)
+    assert batches == [[0], [1]]
+    assert len(batch_sampler) == 2
+
+
+def test_espnet_style_sampler_keeps_normal_and_mixed_batches(monkeypatch):
+    _load(monkeypatch, "funasr.register", "funasr/register.py")
+    espnet_samplers = _load(
+        monkeypatch,
+        "espnet_samplers_under_test",
+        "funasr/datasets/audio_datasets/espnet_samplers.py",
+    )
+
+    class MixedDataset:
+        lengths = [300, 400, 500, 1000]
+
+        def __len__(self):
+            return len(self.lengths)
+
+        def get_source_len(self, idx):
+            return self.lengths[idx]
+
+        def get_target_len(self, idx):
+            return 0
+
+    batch_sampler = espnet_samplers.EspnetStyleBatchSampler_fn(
+        MixedDataset(),
+        batch_type="token",
+        batch_size=900,
+        shuffle=False,
+    )["batch_sampler"]
+
+    batches = list(batch_sampler)
+    assert batches == [[0, 1], [2], [3]]
+    assert len(batch_sampler) == 3
+
+
 @pytest.mark.parametrize("kind", ["example", "buffered_example", "token", "sorted_token"])
 @pytest.mark.parametrize("rank", [0, 1])
 @pytest.mark.parametrize("drop_last", [True, False])
