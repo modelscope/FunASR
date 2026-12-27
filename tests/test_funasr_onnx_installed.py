@@ -123,7 +123,7 @@ class InstalledOnnxPackageTest(unittest.TestCase):
                         if timestamp:
                             peaks = np.zeros((len(batch), 51))
                             peaks[:, [5, 25, 45]] = 1
-                            return batch, lengths, None, peaks
+                            return batch, lengths, np.zeros_like(peaks), peaks
                         return batch, lengths
 
                     model.infer = model.bb_infer = infer
