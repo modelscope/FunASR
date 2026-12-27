@@ -102,8 +102,8 @@ class InstalledOnnxPackageTest(unittest.TestCase):
     def test_failed_batch_keeps_one_result_per_input(self):
         for cls in (funasr_onnx.Paraformer, funasr_onnx.ContextualParaformer,
                     funasr_onnx.SeacoParaformer):
-            for timestamp in (False, True):
-                with self.subTest(wrapper=cls.__name__, timestamp=timestamp):
+            for timestamp, with_alphas in ((False, False), (True, False), (True, True)):
+                with self.subTest(wrapper=cls.__name__, timestamp=timestamp, with_alphas=with_alphas):
                     model = cls.__new__(cls)
                     model.batch_size = 2
                     model.language = 'zh'
@@ -123,7 +123,8 @@ class InstalledOnnxPackageTest(unittest.TestCase):
                         if timestamp:
                             peaks = np.zeros((len(batch), 51))
                             peaks[:, [5, 25, 45]] = 1
-                            return batch, lengths, np.zeros_like(peaks), peaks
+                            alphas = np.zeros_like(peaks) if with_alphas else None
+                            return batch, lengths, alphas, peaks
                         return batch, lengths
 
                     model.infer = model.bb_infer = infer

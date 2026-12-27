@@ -322,6 +322,8 @@ def test_runtime_timestamps_do_not_start_before_the_audio(
         ([0.25] * 40, ["a", "b", "c"]),  # 10 peaks, most tokens were removed
         ([0.2] * 10 + [2.0], ["a", "b", "c"]),  # the last frame has to fire twice
         ([0.0] * 20, ["a", "b", "c"]),
+        ([float("nan")] + [0.0] * 19, ["a", "b", "c"]),
+        ([float("inf")] + [0.0] * 19, ["a", "b", "c"]),
     ],
 )
 def test_runtime_timestamps_match_the_sdk_when_peaks_do_not_fit(backend, alphas, tokens):

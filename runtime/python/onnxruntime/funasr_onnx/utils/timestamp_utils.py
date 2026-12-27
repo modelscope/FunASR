@@ -10,10 +10,11 @@ def _refit_fires(us_alphas, num_fires, total_offset):
     threshold = 1.0 - 1e-4
     alphas = np.asarray(us_alphas, dtype=np.float64).reshape(-1)
     num_frames = len(alphas)
-    if alphas.sum() <= 0:
+    total = alphas.sum()
+    if not np.isfinite(total) or total <= 0:
         return np.linspace(0.0, num_frames, num_fires)
     fires, integrate = [], 0.0
-    for frame, alpha in enumerate(alphas * num_fires / alphas.sum()):
+    for frame, alpha in enumerate(alphas * num_fires / total):
         integrate += alpha
         if integrate >= threshold:
             fires.append(frame + total_offset)
