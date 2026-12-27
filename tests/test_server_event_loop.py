@@ -1,0 +1,168 @@
+"""The HTTP servers answer other requests while a transcription is running."""
+
+import asyncio
+import importlib.util
+import sys
+import threading
+import types
+from pathlib import Path
+
+import pytest
+
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+SERVERS = {
+    "packaged": REPO_ROOT / "funasr" / "bin" / "_server_app.py",
+    "example": REPO_ROOT / "examples" / "openai_api" / "server.py",
+}
+
+
+class FakeFastAPI:
+    def __init__(self, *args, **kwargs):
+        self.state = types.SimpleNamespace()
+        self.routes = {}
+
+    def _route(self, path):
+        def decorator(func):
+            self.routes[path] = func
+            return func
+
+        return decorator
+
+    get = post = _route
+
+
+class FakeHTTPException(Exception):
+    def __init__(self, status_code, detail=None):
+        super().__init__(detail)
+        self.status_code = status_code
+
+
+class Upload:
+    filename = "audio.wav"
+
+    async def read(self):
+        return b"audio"
+
+
+class SlowModel:
+    """Block in generate() until the test releases it, and record overlapping calls."""
+
+    def __init__(self):
+        self.started = threading.Event()
+        self.release = threading.Event()
+        self.lock = threading.Lock()
+        self.running = 0
+        self.most_running = 0
+        self.calls = 0
+
+    def __call__(self, **kwargs):
+        return self
+
+    def generate(self, **kwargs):
+        with self.lock:
+            self.calls += 1
+            self.running += 1
+            self.most_running = max(self.most_running, self.running)
+        self.started.set()
+        self.release.wait(timeout=3)
+        with self.lock:
+            self.running -= 1
+        return [{"text": "transcript"}]
+
+
+@pytest.fixture(params=sorted(SERVERS))
+def server(request, monkeypatch):
+    fastapi = types.ModuleType("fastapi")
+    fastapi.__path__ = []
+    fastapi.FastAPI = FakeFastAPI
+    fastapi.UploadFile = object
+    fastapi.File = fastapi.Form = lambda *args, **kwargs: None
+    fastapi.HTTPException = FakeHTTPException
+    middleware = types.ModuleType("fastapi.middleware")
+    middleware.__path__ = []
+    cors = types.ModuleType("fastapi.middleware.cors")
+    cors.CORSMiddleware = object
+    responses = types.ModuleType("fastapi.responses")
+    responses.JSONResponse = responses.PlainTextResponse = lambda content=None: content
+    model = SlowModel()
+    funasr = types.ModuleType("funasr")
+    funasr.AutoModel = model
+    for stub in (fastapi, middleware, cors, responses, types.ModuleType("uvicorn")):
+        monkeypatch.setitem(sys.modules, stub.__name__, stub)
+
+    spec = importlib.util.spec_from_file_location("server_under_test", SERVERS[request.param])
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    # The servers import AutoModel when they load a model, after their own imports.
+    monkeypatch.setitem(sys.modules, "funasr", funasr)
+    if request.param == "packaged":
+        app = module.create_app(device="cpu", preload_model="sensevoice")
+    else:
+        app = module.app
+        module.load_model("sensevoice")
+    return app.routes, model
+
+
+def transcribe(routes, model="sensevoice"):
+    options = {"language": None, "response_format": "json"}
+    if "/asr" in routes:
+        options["spk"] = False
+    return routes["/v1/audio/transcriptions"](file=Upload(), model=model, **options)
+
+
+def test_health_answers_during_a_transcription(server):
+    routes, model = server
+
+    async def scenario():
+        request = asyncio.ensure_future(transcribe(routes))
+        await asyncio.get_running_loop().run_in_executor(None, model.started.wait, 3)
+        health = await routes["/health"]()
+        answered_first = not request.done()
+        model.release.set()
+        return health, answered_first, await request
+
+    health, answered_first, result = asyncio.run(scenario())
+
+    assert health["status"] == "ok"
+    assert answered_first
+    assert result == {"text": "transcript"}
+
+
+def test_unknown_model_is_rejected_during_a_transcription(server):
+    routes, model = server
+
+    async def scenario():
+        request = asyncio.ensure_future(transcribe(routes))
+        await asyncio.get_running_loop().run_in_executor(None, model.started.wait, 3)
+        with pytest.raises(FakeHTTPException) as error:
+            await transcribe(routes, model="missing")
+        answered_first = not request.done()
+        model.release.set()
+        await request
+        return error.value.status_code, answered_first
+
+    assert asyncio.run(scenario()) == (400, True)
+
+
+def test_transcriptions_do_not_overlap(server):
+    routes, model = server
+    model.release.set()
+
+    async def scenario():
+        return await asyncio.gather(*(transcribe(routes) for _ in range(5)))
+
+    assert asyncio.run(scenario()) == [{"text": "transcript"}] * 5
+    assert model.calls == 5
+    assert model.most_running == 1
+
+
+def test_a_failed_transcription_does_not_stop_the_next_one(server, monkeypatch):
+    routes, model = server
+    model.release.set()
+    generate = model.generate
+    monkeypatch.setattr(model, "generate", lambda **kwargs: 1 / 0)
+    with pytest.raises((ZeroDivisionError, FakeHTTPException)):
+        asyncio.run(transcribe(routes))
+    monkeypatch.setattr(model, "generate", generate)
+    assert asyncio.run(transcribe(routes)) == {"text": "transcript"}
