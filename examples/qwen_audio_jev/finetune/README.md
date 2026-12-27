@@ -8,6 +8,22 @@ The ESC-10 example uses the Choice head to classify ten environmental sounds. It
 
 Before training, [check Jev-Tiny on CPU](https://www.funasr.com/en/deploy/qwen-audio-jev.html) with the original checkpoint. After export, compare both models on the same held-out clips, question IDs and option order.
 
+<a id="jev-ms-swift"></a>
+
+## Train all three heads on CPU with ms-swift
+
+Use this separate example for **complete recordings**. Each step trains Choice (which word?), Noul (was “up” spoken?) and Score (how many words?) together. The audio encoder, adaptor and language model stay frozen. For decisions every 160 ms, use the FunASR training path below.
+
+Start from the **current Jev repository**. The older checkout in the FunASR example below predates this launcher. Follow the [ms-swift setup](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/finetune/ms_swift/README.md#install) in a fresh Python 3.12 environment with FFmpeg. From the Jev root, with Tiny in `./jev-tiny`, choose a new output directory and run the command below.
+
+```bash
+python finetune/ms_swift/train_cpu.py --model ./jev-tiny --output ./jev-sft
+```
+
+The launcher loads the Jev plugin for the ms-swift v4 decision trainer. It uses `qwen_audio_jev` with supervised `scoring`. The built-in `jev` selects a different model. Allow about 1.9 GB for Tiny and 3.8 GB for each of two checkpoints.
+
+[Reload `jev-sft/checkpoint-2`](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/finetune/ms_swift/README.md#reload-the-checkpoint) and look for `down` in `answers.q1.choice`. The six recordings check the training workflow. To measure accuracy, [use your own data](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/finetune/ms_swift/README.md#use-your-own-data) with a separate test set. [RLCD calibration](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/finetune/ms_swift/README.md#calibrate-after-supervised-training) is optional.
+
 ## Choose a training target
 
 Use the Jev revision linked in each recipe for its data preparation and scoring scripts. These examples train with `--trainable heads`, select `model.pt.best` on validation data and evaluate it alongside the original Tiny on the same held-out recordings.

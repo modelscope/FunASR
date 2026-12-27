@@ -8,6 +8,22 @@ ESC-10 示例用十类环境音微调 Choice 决策头。用第 1–3 折的 240
 
 训练前先[在 CPU 上运行 Jev-Tiny](https://www.funasr.com/deploy/qwen-audio-jev.html)，用原始权重确认环境能读入音频。导出后，用同一组留出样本、问题 ID 和选项顺序比较两个模型。
 
+<a id="jev-ms-swift"></a>
+
+## 用 ms-swift 在 CPU 上微调三个决策头
+
+这个独立示例处理**完整录音**。每一步同时训练 Choice（说了哪个词）、Noul（有没有说 “up”）和 Score（说了几个词）。音频编码器、适配器和语言模型保持冻结。如需每 160 毫秒做一次决策，请使用下方的 FunASR 训练流程。
+
+请使用**当前 Jev 仓库**。下方 FunASR 配方指定的旧版 Jev 尚未包含此脚本。按[安装说明](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/finetune/ms_swift/README.md#install)准备独立的 Python 3.12 环境、FFmpeg 和 Tiny 权重。进入 Jev 根目录，将权重放在 `./jev-tiny`，选一个尚不存在的输出目录，运行以下命令。
+
+```bash
+python finetune/ms_swift/train_cpu.py --model ./jev-tiny --output ./jev-sft
+```
+
+脚本通过外部插件调用 ms-swift v4 的决策训练器，用 `qwen_audio_jev` 和 `scoring` 做监督微调。内置的 `jev` 指向另一款模型。Tiny 权重约占 1.9 GB，训练会保存两个检查点，每个约 3.8 GB。
+
+[重载 `jev-sft/checkpoint-2`](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/finetune/ms_swift/README.md#reload-the-checkpoint)，检查 `answers.q1.choice` 是否为 `down`。六段样音只用来验证流程。评估准确率时请[换成自己的数据](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/finetune/ms_swift/README.md#use-your-own-data)，并单独预留测试集。完成监督微调后，还可以做 [RLCD 校准](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/finetune/ms_swift/README.md#calibrate-after-supervised-training)。
+
 ## 按标签选择训练任务
 
 数据准备和评分脚本请使用各配方链接对应版本的 Jev 源码。这些示例都用 `--trainable heads` 训练，在验证集上选择 `model.pt.best`，再用同一批留出的录音对比原版 Tiny 和微调结果。
