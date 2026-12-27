@@ -491,7 +491,8 @@ def test_runtime_download_section_lists_all_prebuilt_assets():
     assert "## Runtime downloads" in section
     assert "runtime-llamacpp-v0.1.9" in section
     assert "attached directly to this Python release" in section
-    assert 'python -m pip install -U "funasr==1.3.26"' in section
+    assert "python -m pip install -U funasr" in section.splitlines()
+    assert "funasr==" not in section
     assert section.count("| [funasr-llamacpp-") == 11
     assert "| Windows x64 CUDA Blackwell (sm_120) |" in section
     assert "Windows x64 CUDA" in section
