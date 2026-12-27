@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{ entry.title }} | FunASR</title>
+  {% if favicon %}<link rel="icon" type="image/png" href="{{ favicon }}">{% endif %}
   <link rel="canonical" href="{{ canonical }}">
   {% for href in styles %}<link rel="stylesheet" href="{{ href }}">{% endfor %}
 </head>

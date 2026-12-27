@@ -688,6 +688,33 @@ def test_complete_build_passes_output_validation(built_site):
     assert validate_output(built_site) == []
 
 
+def test_tab_icon_matches_the_square_fallback(built_site):
+    soup = read_soup(built_site / 'index.html')
+    icon, = soup.head.select('link[rel~="icon"]')
+    assert icon['type'] == 'image/png'
+    fallback = (built_site / 'favicon.ico').read_bytes()
+    assert fallback.startswith(b'\x89PNG\r\n\x1a\n')
+    assert fallback[16:20] == fallback[20:24]  # PNG width and height
+    assert (built_site / icon['href'].lstrip('/')).read_bytes() == fallback
+
+
+def test_inconsistent_tab_icons_fail_validation(mutable_site):
+    for name in ('index.html', 'voice/index.html', 'en/models.html'):
+        path = mutable_site / name
+        soup = read_soup(path)
+        icon, = soup.head.select('link[rel~="icon"]')
+        if name == 'index.html':
+            icon.decompose()
+        elif name == 'voice/index.html':
+            icon['href'] = '../logo.png'
+        else:
+            soup.head.append(soup.new_tag('link', rel='shortcut icon', href='/logo.png'))
+        path.write_text(str(soup), encoding='utf-8')
+    errors = validate_output(mutable_site)
+    for name in ('index.html', 'voice/index.html', 'en/models.html'):
+        assert any(error.startswith(f'/{name}: expected one site favicon') for error in errors)
+
+
 def test_broken_internal_link_fails_validation(mutable_site):
     page = mutable_site / 'index.html'
     html = page.read_text(encoding='utf-8')
