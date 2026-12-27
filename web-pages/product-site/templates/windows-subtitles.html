@@ -1,0 +1,18 @@
+{% set zh = language == 'zh' %}
+{% set release = 'https://github.com/modelscope/FunASR/releases/download/windows-subtitles-v1.0.0/' %}
+<section class="section" id="windows-subtitles">
+  <h2>{{ '在 Windows 上离线生成 SRT 字幕' if zh else 'Offline SRT subtitles on Windows' }}</h2>
+  <p>Windows 10/11 x64 · .NET Framework 4.8 · {{ '免安装，无需 Python' if zh else 'No Python required' }}</p>
+  <div class="detail-actions">
+    <a class="button button-primary" href="{{ release }}FunASR-windows-x64.zip">{{ '下载 ZIP' if zh else 'Download ZIP' }} · 246 MiB</a>
+    <a class="text-link" href="{{ release }}SHA256SUMS">SHA-256</a>
+    <a class="text-link" href="https://github.com/modelscope/FunASR/releases/tag/windows-subtitles-v1.0.0">{{ '运行要求与说明' if zh else 'Requirements and setup' }}</a>
+  </div>
+  {% if zh %}
+  <p>启动程序未签名。请先核对 ZIP 的 SHA-256，再完整解压到可写目录。打开 <code>FunASR.exe</code>，拖入一个 WAV、MP3 或 FLAC 文件，点击<strong>保存字幕…</strong>。</p>
+  <p>内含 SenseVoiceSmall Q8 和 FSMN-VAD，音频只在本机 CPU 上处理。</p>
+  {% else %}
+  <p>The launcher is unsigned. Verify the ZIP’s SHA-256 and extract everything to a writable folder. Open <code>FunASR.exe</code>, drop in one WAV, MP3 or FLAC file and choose <strong>Save SRT…</strong>.</p>
+  <p>The included SenseVoiceSmall Q8 and FSMN-VAD models process your audio locally on CPU.</p>
+  {% endif %}
+</section>

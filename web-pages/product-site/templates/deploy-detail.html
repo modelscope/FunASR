@@ -32,6 +32,10 @@
   </dl>
 </section>
 
+{% if entry.id == 'llama-cpp' %}
+{% include "windows-subtitles.html" %}
+{% endif %}
+
 <section class="section content-section" data-section="fit">
   <div class="section-heading compact-heading">
     <p class="eyebrow">{{ '适用边界' if language == 'zh' else 'Workload boundary' }}</p>

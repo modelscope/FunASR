@@ -137,7 +137,10 @@ SEARCH_STARTS = {
         'sensevoice emotion', 'sensevoice emotion recognition', 'sensevoice 情感', 'sensevoice 情绪',
         'sensevoice 情感识别', 'sensevoice 情绪识别', 'compare both on cpu',
     ],
-    '/deploy/llama-cpp.html': ['sensevoice cpu', 'sensevoice gguf'],
+    '/deploy/llama-cpp.html': [
+        'sensevoice cpu', 'sensevoice gguf', 'windows subtitles', 'windows srt',
+        'windows 字幕', 'windows字幕', 'windows 离线字幕',
+    ],
     '/deploy/qwen-audio-jev.html': ['qwen-audio-jev', 'jev', 'jev-tiny'],
     '/blog/generate-subtitles-srt-vtt-from-audio-video.html': [
         'sensevoice srt', 'sensevoice vtt', 'sensevoice subtitles', 'sensevoice 字幕',

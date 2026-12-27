@@ -6,6 +6,7 @@ Use this page to choose the shortest deployment path for a product, demo, benchm
 
 | Path | Best for | Start here | Operational notes |
 |---|---|---|---|
+| Windows 10/11 x64 | Turn a WAV, MP3 or FLAC into SRT offline without Python | [Download ZIP, 246 MiB](https://github.com/modelscope/FunASR/releases/download/windows-subtitles-v1.0.0/FunASR-windows-x64.zip) · [SHA-256](https://github.com/modelscope/FunASR/releases/download/windows-subtitles-v1.0.0/SHA256SUMS) · [Setup](../runtime/llama.cpp/windows/README.md) | Check the ZIP, extract it in full and open `FunASR.exe`. Includes SenseVoiceSmall Q8 and FSMN-VAD. Requires .NET Framework 4.8. |
 | Native Transformers | First Nano transcript, notebooks and Hugging Face Python applications | [Native Fun-ASR-Nano guide](./transformers_native.md) | Transformers **5.17.0 or later**, official `-hf` checkpoint, CPU examples and batching. Python inference, not an HTTP or realtime server. |
 | Colab notebook | Browser smoke tests, first evaluation, shareable demos | [Colab quickstart](../examples/colab/) | No local setup; first run downloads model files, GPU runtime is faster. |
 | Python API | Notebooks, offline jobs, first model evaluation | [README quick start](../README.md#quick-start) | Lowest ceremony; caller owns batching, retries, and files. |
