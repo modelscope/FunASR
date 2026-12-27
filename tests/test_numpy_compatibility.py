@@ -60,6 +60,28 @@ def test_cmvn_readers_skip_blank_lines(tmp_path):
     torch.testing.assert_close(cmvn[1], torch.full((8,), 1.25))
 
 
+def test_cmvn_readers_preserve_shipped_statistics_with_windows_line_endings(tmp_path):
+    from funasr.frontends.default import MultiChannelFrontend
+    from funasr.frontends.wav_frontend import WavFrontend, load_cmvn
+
+    shipped = ROOT / "runtime/triton_gpu/model_repo_sense_voice_small/feature_extractor/am.mvn"
+    original = load_cmvn(str(shipped))
+    means, scales = MultiChannelFrontend._load_cmvn(None, shipped)
+    # Include a file starting directly with <AddShift>, where a BOM can hide the first tag.
+    lines = shipped.read_text(encoding="utf-8").splitlines()
+    start = next(i for i, line in enumerate(lines) if line.startswith("<AddShift>"))
+    path = tmp_path / "带 空格.mvn"
+    for rows in (lines, lines[start:]):
+        path.write_bytes(("\r\n \t\r\n".join(rows) + "\r\n\r\n").encode("utf-8-sig"))
+        frontend = WavFrontend(
+            cmvn_file=str(path), fs=16000, win_length=400, hop_length=160, n_mels=80
+        )
+        torch.testing.assert_close(frontend.cmvn, original, rtol=0, atol=0)
+        actual_means, actual_scales = MultiChannelFrontend._load_cmvn(None, path)
+        np.testing.assert_array_equal(actual_means, means)
+        np.testing.assert_array_equal(actual_scales, scales)
+
+
 def test_cmvn_readers_reject_files_without_statistics(tmp_path):
     from funasr.frontends.default import MultiChannelFrontend
     from funasr.frontends.wav_frontend import load_cmvn

@@ -123,7 +123,7 @@ class WavFrontend:
     def load_cmvn(
         self,
     ) -> np.ndarray:
-        with open(self.cmvn_file, "r", encoding="utf-8") as f:
+        with open(self.cmvn_file, "r", encoding="utf-8-sig") as f:
             lines = [line for line in f.readlines() if line.split()]
 
         means_list = []
