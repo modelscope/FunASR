@@ -23,11 +23,11 @@ Use Windows 10 or 11 x64 with .NET Framework 4.8. If the engine cannot start or 
 From the [FunASR repository](https://github.com/modelscope/FunASR) root, run the following in PowerShell with Python 3.10+ and .NET Framework 4.8 installed. Packaging needs network access on the first run. The builder checks each upstream download against a fixed SHA-256.
 
 ```powershell
-$src = 'runtime/llama.cpp/windows'
+$src = 'runtime\llama.cpp\windows'
 $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
-& $csc /nologo /codepage:65001 /target:winexe /platform:x64 /out:FunASR.exe "$src/FunASR.cs"
+& $csc /nologo /codepage:65001 /target:winexe /platform:x64 /out:FunASR.exe "$src\FunASR.cs"
 if ($LASTEXITCODE) { throw 'Launcher build failed' }
-python "$src/package.py" --source . --launcher FunASR.exe --cache downloads --output FunASR-windows-x64.zip
+python "$src\package.py" --source . --launcher FunASR.exe --cache downloads --output FunASR-windows-x64.zip
 ```
 
 See `LICENSE`, `MODEL_LICENSE` and `THIRD_PARTY.txt` in the archive for component credits and terms.
