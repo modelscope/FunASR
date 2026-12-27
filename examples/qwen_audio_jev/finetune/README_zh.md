@@ -10,14 +10,20 @@ ESC-10 示例用十类环境音微调 Choice 决策头。用第 1–3 折的 240
 
 <a id="jev-ms-swift"></a>
 
-## 用 ms-swift 在 CPU 上微调三个决策头
+## 用 ms-swift 在 CPU 或单卡上微调三个决策头
 
 [在 Colab 上用 CPU 训练并下载决策头](https://colab.research.google.com/github/QwenAudio/Qwen-Audio-Jev/blob/main/finetune/ms_swift/quickstart.ipynb)。选 CPU 运行时并运行全部单元格。听完样音后，训练两步，下载 Choice ZIP。打开[在线对比](https://huggingface.co/spaces/FunAudioLLM/Qwen-Audio-Jev?demo=portable-head)，上传 ZIP，再说一句 `up`、`down` 或 `go`。
 
-本地运行请从**当前 Jev 仓库**开始，按[安装说明](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/finetune/ms_swift/README.md#install)准备环境和 `./jev-tiny`。以下命令在 Jev 根目录执行，输出目录须为新目录。
+本地运行请从**当前 Jev 仓库**开始，按[安装说明](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/finetune/ms_swift/README.md#install)准备环境和 `./jev-tiny`。在 Jev 根目录执行下面的 CPU 命令，输出目录须为新目录。
 
 ```bash
 python finetune/ms_swift/train_cpu.py --model ./jev-tiny --output ./jev-sft
+```
+
+有[原生支持 BF16 的显卡](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/finetune/ms_swift/README.md#run-on-one-gpu)时，安装支持 CUDA 的 PyTorch，改用下面的命令。参数保持 float32，计算使用 BF16 混合精度。把 `0` 换成实际卡号，第二个检查点位于 `jev-gpu/checkpoint-2`。
+
+```bash
+CUDA_VISIBLE_DEVICES=0 python finetune/ms_swift/train_cpu.py --device cuda --model ./jev-tiny --output ./jev-gpu
 ```
 
 完整录音示例通过 ms-swift v4 的 `qwen_audio_jev` 插件和 `scoring` 同时训练 Choice、Noul、Score，冻结其余参数。内置的 `jev` 对应另一款模型。下方 FunASR 流程支持每 160 毫秒一次的流式监督，其固定的旧版 Jev 未包含此启动脚本。
