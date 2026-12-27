@@ -143,6 +143,7 @@ file-transcription request, a local MCP tool, desktop recording, or a local
 subtitle pipeline. These paths do not share every model, option, or result field.
 For direct in-process inference, use the <a href="https://www.funasr.com/en/docs/python-api.html">Python SDK</a>.</p>
 <p>Already using Ollama? <a href="#open-webui">Dictate a message in Open WebUI</a>.</p>
+<p><a href="#whispering">Dictate in Mandarin or Cantonese on Linux with Whispering</a>.</p>
 <p>Building a voice agent in Python? <a href="#pipecat">Run Pipecat locally</a> without starting the HTTP server.</p>
 <p><a href="home-assistant.html">Use SenseVoice for Home Assistant Assist</a> with the Whisper app or a Linux CPU server.</p>
 <p><a href="#videocaptioner">Add a selectable subtitle track to an MP4 with VideoCaptioner</a>.</p>
@@ -481,6 +482,18 @@ clipboard script and its dependencies.</p>
 <p><a href="https://github.com/chatboxai/chatbox/blob/v1.25.0/src/shared/models/transcription.ts">Chatbox appends <code>/audio/transcriptions</code></a>
 to the host. If you see a 404, check that the host ends in <code>/v1</code> and that
 the server receives <code>POST /v1/audio/transcriptions</code>.</p>
+<h3 id="whispering">Whispering</h3>
+<p>For <a href="https://github.com/EpicenterHQ/epicenter/releases/tag/v7.11.0">Whispering 7.11.0</a> on Linux,
+<a href="#http-server">start the SenseVoice CPU server</a> on the same computer and leave it running.
+The built-in Speaches option connects directly to FunASR. You can skip the
+Speaches installation and use this local server without an API key.</p>
+<ol>
+<li>In <strong>Settings → Transcription</strong>, set <strong>Transcription Service</strong> to <strong>Speaches</strong>.</li>
+<li>Set <strong>Base URL</strong> to <code>http://127.0.0.1:8000</code>, <strong>Model ID</strong> to <code>sensevoice</code> and <strong>Output Language</strong> to <strong>Auto</strong>.</li>
+<li>Leave cloud transformations off to keep the transcript local. Allow microphone access, record a short phrase in Mandarin or Cantonese, then stop and check the text before pasting.</li>
+</ol>
+<p><a href="https://github.com/EpicenterHQ/epicenter/blob/v7.11.0/apps/whispering/src/lib/services/isomorphic/transcription/self-hosted/speaches.ts#L28-L53">Whispering 7.11.0 appends <code>/v1/audio/transcriptions</code></a>.
+If you get a 404, remove any trailing slash or <code>/v1</code> from <strong>Base URL</strong>.</p>
 <h3 id="airi-with-local-sensevoice">AIRI with local SenseVoice</h3>
 <p>Use AIRI's <strong>OpenAI Compatible</strong> transcription provider on the same computer as
 <a href="https://github.com/QwenAudio/SenseVoice">SenseVoice</a>. For a browser client, stop the
@@ -579,6 +592,7 @@ videocaptioner transcribe clip.mp4 --asr whisper-api \
 <li><a href="#desktop-voice-input">Desktop voice input</a><ul>
 <li><a href="#open-webui">Open WebUI</a></li>
 <li><a href="#chatbox-1250">Chatbox 1.25.0</a></li>
+<li><a href="#whispering">Whispering</a></li>
 <li><a href="#airi-with-local-sensevoice">AIRI with local SenseVoice</a></li>
 <li><a href="#hermes-agent-with-local-sensevoice">Hermes Agent with local SenseVoice</a></li>
 </ul>

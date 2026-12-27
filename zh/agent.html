@@ -142,6 +142,7 @@
 这些路径的模型、选项和输出字段并不完全相同。直接在进程内推理请使用
 <a href="https://www.funasr.com/docs/python-api.html">Python SDK</a>。</p>
 <p>已经在用 Ollama？<a href="#open-webui">在 Open WebUI 里用语音写消息</a>。</p>
+<p><a href="#whispering">在 Linux 上用 Whispering 听写普通话或粤语</a>。</p>
 <p>在 Python 里开发语音助手时，可以<a href="#pipecat">直接用 Pipecat 做本地转写</a>，无需启动 HTTP 服务。</p>
 <p><a href="home-assistant.html">用 SenseVoice 给 Home Assistant Assist 做本地语音识别</a>，可选 Whisper 应用或 Linux CPU 服务。</p>
 <p><a href="#videocaptioner">用 VideoCaptioner 给 MP4 添加可开关的字幕轨</a>。</p>
@@ -436,6 +437,17 @@ Open WebUI 将录音交给 FunASR 转写，你可以先修改文字，再发给�
 </ol>
 <p><a href="https://github.com/chatboxai/chatbox/blob/v1.25.0/src/shared/models/transcription.ts">Chatbox 会自动追加 <code>/audio/transcriptions</code></a>。
 如果遇到 404，请检查主机地址是否以 <code>/v1</code> 结尾，以及服务端收到的请求是否为 <code>POST /v1/audio/transcriptions</code>。</p>
+<h3 id="whispering">Whispering</h3>
+<p>在安装了 <a href="https://github.com/EpicenterHQ/epicenter/releases/tag/v7.11.0">Whispering 7.11.0</a> 的同一台 Linux 电脑上，
+<a href="#http-服务">启动 SenseVoice CPU 服务</a>并保持运行。
+Whispering 内置的 Speaches 选项可直接连接 FunASR，无需另装 Speaches 或填写 API 密钥。</p>
+<ol>
+<li>打开 <strong>Settings → Transcription</strong>，将 <strong>Transcription Service</strong> 设为 <strong>Speaches</strong>。</li>
+<li>将 <strong>Base URL</strong> 设为 <code>http://127.0.0.1:8000</code>，<strong>Model ID</strong> 填 <code>sensevoice</code>，<strong>Output Language</strong> 选 <strong>Auto</strong>。</li>
+<li>关闭云端文本处理，让转写结果留在本机。允许麦克风访问后，录一句普通话或粤语，停止录音，核对文字后再粘贴。</li>
+</ol>
+<p><a href="https://github.com/EpicenterHQ/epicenter/blob/v7.11.0/apps/whispering/src/lib/services/isomorphic/transcription/self-hosted/speaches.ts#L28-L53">Whispering 7.11.0 会自动追加 <code>/v1/audio/transcriptions</code></a>。
+如果遇到 404，请去掉 <strong>Base URL</strong> 末尾的斜杠或 <code>/v1</code>。</p>
 <h3 id="airi-接入本地-sensevoice">AIRI 接入本地 SenseVoice</h3>
 <p>在运行 <a href="https://github.com/QwenAudio/SenseVoice">SenseVoice</a> 的电脑上使用 AIRI 的 <strong>OpenAI Compatible</strong> 转写服务。
 使用浏览器时，先停止前面的服务，再按下面的命令重启。把 <code>http://localhost:5173</code> 换成可信的 AIRI 页面实际使用的协议、主机和端口，不带路径和末尾斜杠。</p>
@@ -523,6 +535,7 @@ videocaptioner transcribe clip.mp4 --asr whisper-api \
 <li><a href="#桌面语音输入">桌面语音输入</a><ul>
 <li><a href="#open-webui">Open WebUI</a></li>
 <li><a href="#chatbox-1250">Chatbox 1.25.0</a></li>
+<li><a href="#whispering">Whispering</a></li>
 <li><a href="#airi-接入本地-sensevoice">AIRI 接入本地 SenseVoice</a></li>
 <li><a href="#hermes-agent-使用本地-sensevoice">Hermes Agent 使用本地 SenseVoice</a></li>
 </ul>
