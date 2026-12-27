@@ -4,11 +4,12 @@
 
 Transcribe Chinese, English and Japanese with `AutoProcessor` and
 `AutoModelForSpeechSeq2Seq`. **Use Transformers 5.17.0 or later for native Fun-ASR-Nano support.**
-No source checkout, FunASR toolkit or checkpoint-provided Python code is needed.
+The transcription example needs no source checkout, FunASR toolkit or checkpoint-provided Python code.
 
 [Try the Space](https://huggingface.co/spaces/FunAudioLLM/Fun-ASR-Nano) ·
 [Open the notebook](https://colab.research.google.com/github/QwenAudio/Fun-ASR/blob/main/examples/colab/fun_asr_nano_transformers.ipynb) ·
-[Runnable examples](https://github.com/QwenAudio/Fun-ASR/tree/main/examples/transformers)
+[Runnable examples](https://github.com/QwenAudio/Fun-ASR/tree/main/examples/transformers) ·
+[Fine-tune with ms-swift](#nano-ms-swift)
 
 ## Get your first transcript
 
@@ -125,6 +126,28 @@ move together without casting integer token IDs. Output records device and dtype
 An attention-dispatch warning was observed; successful inference does not verify
 every component's kernel or imply Flash Attention performance. Hosted GPU
 Space/Colab execution has not been verified by these local checks.
+
+<a id="nano-ms-swift"></a>
+
+## Fine-tune Nano on CPU with ms-swift
+
+Run the [LoRA example](https://github.com/QwenAudio/Fun-ASR/tree/main/examples/ms_swift) in a fresh Python 3.12 environment.
+
+```bash
+git clone https://github.com/QwenAudio/Fun-ASR.git
+cd Fun-ASR
+python -m pip install -r examples/ms_swift/requirements.txt
+python examples/ms_swift/train.py --output ./nano-lora
+```
+
+The first run downloads `FunAudioLLM/Fun-ASR-Nano-2512-hf` from Hugging Face and four Chinese and English WAV clips from ModelScope.
+The script runs two training steps on CPU by default. It saves the language model’s LoRA adapter and reloads it to transcribe audio.
+Measure accuracy on a separate test set.
+
+For [your own recordings](https://github.com/QwenAudio/Fun-ASR/blob/main/examples/ms_swift/README.md),
+append `--train train.jsonl --validation val.jsonl` to the training command.
+Each line pairs a path relative to the manifest with its transcript, for example `{"audio":"clips/001.wav","text":"hello"}`.
+Use 16 kHz mono WAV clips lasting 0.1–30 seconds. Keep the training and validation recordings separate.
 
 ## From an example to a service
 

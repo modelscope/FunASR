@@ -225,6 +225,27 @@ def test_jev_finetuning_is_reachable_from_training_and_search(output, language, 
     assert 'ms-swift' in next(row['start_for'] for row in search if row['url'] == route)
 
 
+@pytest.mark.parametrize(('language', 'prefix', 'suffix'), [('zh', '', '_zh'), ('en', 'en/', '')])
+def test_nano_ms_swift_is_reachable_from_training_and_search(output, language, prefix, suffix):
+    route = f'/{prefix}docs/native-transformers.html'
+    training = BeautifulSoup((output / prefix / 'docs/training.html').read_text(), 'html.parser')
+    assert training.select_one(f'.docs-article a[href="{route}#nano-ms-swift"]')
+    native = BeautifulSoup((output / route.lstrip('/')).read_text(), 'html.parser')
+    article = native.select_one('.docs-article')
+    assert article.select_one('a[href$="#nano-ms-swift"]') and article.select_one('#nano-ms-swift')
+    repo = 'https://github.com/QwenAudio/Fun-ASR'
+    assert article.select_one(f'a[href="{repo}/tree/main/examples/ms_swift"]')
+    assert article.select_one(f'a[href="{repo}/blob/main/examples/ms_swift/README{suffix}.md"]')
+    commands = [block.get_text().strip() for block in article.select('pre code')]
+    assert '\n'.join([f'git clone {repo}.git', 'cd Fun-ASR',
+                      'python -m pip install -r examples/ms_swift/requirements.txt',
+                      'python examples/ms_swift/train.py --output ./nano-lora']) in commands
+    assert '--train train.jsonl --validation val.jsonl' in article.get_text()
+    search = json.loads((output / f'search-{language}.json').read_text())
+    starts = next(row['start_for'] for row in search if row['url'] == route)
+    assert {'nano ms-swift', 'fun-asr-nano ms-swift', 'ms-swift nano'} <= set(starts)
+
+
 def test_official_native_record_has_local_language_links_and_search(output):
     for language, prefix, suffix in (('zh', '', '_zh'), ('en', 'en/', '')):
         route = '/' + prefix + 'docs/official-native-vllm.html'
