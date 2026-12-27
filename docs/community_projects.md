@@ -27,6 +27,19 @@ The last command inspects CLI options; it does not start a model-backed conversa
 
 Local STT does not imply an entirely offline voice agent: LLM/TTS backends and their network or API-key requirements are configured separately. The upstream `--log_transcripts` option controls application logs, not the terminal conversation display; terminal output may still contain transcription text. See the pinned [handler](https://github.com/huggingface/speech-to-speech/blob/9e2ed1099190a4e4bc8a972b4a3488949ff1b9f6/src/speech_to_speech/STT/sense_voice_handler.py) and [logging contract](https://github.com/huggingface/speech-to-speech/blob/9e2ed1099190a4e4bc8a972b4a3488949ff1b9f6/src/speech_to_speech/pipeline/transcript_logging.py). No new model, GPU, or complete voice-conversation validation is claimed by this listing.
 
+## Handy
+
+[Handy v0.10.3](https://github.com/cjpais/Handy/releases/tag/v0.10.3) is an independently maintained dictation app for Windows, macOS and Linux. Speech recognition runs locally without Python, a server or an API key.
+
+1. Choose the languages you speak. Under **Choose a speech model**, click **Show all … models**. If Handy is already set up, search in **Models**.
+2. Download one model. Try [Fun-ASR Nano](https://github.com/cjpais/Handy/blob/v0.10.3/src-tauri/src/catalog/catalog.json#L999-L1030) for Mandarin, English or Japanese. Choose [Fun-ASR Nano Multilingual](https://github.com/cjpais/Handy/blob/v0.10.3/src-tauri/src/catalog/catalog.json#L741-L800) for Arabic, Cantonese or Korean. Each is about 850 MiB. For a smaller download, [SenseVoice Small](https://github.com/cjpais/Handy/blob/v0.10.3/src-tauri/src/catalog/catalog.json#L1365-L1397) covers these languages except Arabic in about 241 MiB.
+3. Finish setup and click in a blank note. Hold the shortcut Handy shows, speak and release. In toggle mode, tap once to start and again to stop. If the text doesn't appear, copy it from **History**.
+4. To try a file, select English and save [this seven-second MP3](https://modelscope.cn/models/FunAudioLLM/Fun-ASR-Nano-2512/resolve/master/example/en.mp3). Open **History → Transcribe File**, select the MP3 and look for “pieces of gold” near the end.
+
+Leave **Post Process** off to avoid sending text to a remote rewriting service. Handy keeps local copies of audio and text in **History**, where you can delete them.
+
+The three default Q8_0 models were tested on CPU with Handy's [transcribe.cpp 0.6.0 engine](https://github.com/cjpais/Handy/blob/v0.10.3/src-tauri/Cargo.lock#L7344-L7368). The desktop steps were checked against the release source. Keyboard shortcuts and pasting were not tested.
+
 ## CapsWriter-Offline
 
 On Windows 10 or later (x64), use this independently maintained app to make subtitles locally with Fun-ASR-Nano.
