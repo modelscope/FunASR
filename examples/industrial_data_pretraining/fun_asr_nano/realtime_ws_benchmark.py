@@ -97,6 +97,9 @@ async def recv_results(ws, metrics, audio_started_at, stop_sent_at_ref, timeout)
         event = data.get("event")
         if event:
             metrics["events"][event] = metrics["events"].get(event, 0) + 1
+        if event == "error":
+            metrics["errors"].append(f"server error: {data.get('error') or 'unknown error'}")
+            continue
 
         has_result = "sentences" in data or "partial" in data or data.get("is_final") is True
         if has_result:
