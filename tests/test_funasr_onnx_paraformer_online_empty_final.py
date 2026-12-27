@@ -98,11 +98,10 @@ class ParaformerOnlineShortChunkTest(unittest.TestCase):
                     result = model(np.zeros(samples, np.float32),
                                    param_dict={"cache": cache, "is_final": final})
                     self.assertEqual(result, [])
-                    self.assertEqual(cache, {})
+                    self.assertNotIn("feats", cache)
                     model.infer.assert_not_called()
                     if final:
-                        self.assertIsNone(model.frontend.input_cache)
-                        self.assertEqual(model.frontend.lfr_splice_cache, [])
+                        self.assertEqual(cache["frontend"], (None, [], None))
 
     def test_short_chunks_preserve_audio_until_first_lfr_frame(self):
         audio = (0.1 * np.sin(np.arange(960) * 2 * np.pi * 440 / 16000)).astype(np.float32)
@@ -129,7 +128,7 @@ class ParaformerOnlineShortChunkTest(unittest.TestCase):
                 self.assertEqual(result, [{"preds": ("hello", ["hello"])}])
                 self.assertTrue(cache["last_chunk"])
                 model.infer.assert_called_once()
-                self.assertIsNone(model.frontend.input_cache)
+                self.assertEqual(cache["frontend"], (None, [], None))
 
     def test_frontend_empty_final_does_not_reemit_left_context(self):
         for samples in (880, 1040, 1200, 2000):
@@ -181,6 +180,28 @@ class ParaformerOnlineShortChunkTest(unittest.TestCase):
                 np.testing.assert_array_equal(
                     model.infer.call_args.args[0], reference.infer.call_args.args[0]
                 )
+
+    def test_interleaved_streams_keep_their_own_audio(self):
+        t = np.arange(24000) / 16000
+        streams = [(0.1 * np.sin(2 * np.pi * hz * t)).astype(np.float32) for hz in (300, 800)]
+
+        def decode(model, indexes):
+            caches = {i: {} for i in indexes}
+            inputs = {i: [] for i in indexes}
+            for start in range(0, 24000, 4000):
+                for i in indexes:
+                    model.infer.reset_mock()
+                    model(streams[i][start : start + 4000],
+                          param_dict={"cache": caches[i], "is_final": start == 20000})
+                    inputs[i] += [call.args[0] for call in model.infer.call_args_list]
+            return inputs
+
+        together = decode(self.make_model(), [0, 1])
+        for i in (0, 1):
+            alone = decode(self.make_model(), [i])[i]
+            self.assertEqual(len(together[i]), len(alone))
+            for actual, expected in zip(together[i], alone):
+                np.testing.assert_array_equal(actual, expected)
 
     def test_empty_nonfinal_call_preserves_existing_cache(self):
         model = self.make_model()

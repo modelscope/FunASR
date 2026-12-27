@@ -93,7 +93,7 @@ class Paraformer:
         self.tail_threshold = config["predictor_conf"]["tail_threshold"]
 
     def prepare_cache(self, cache: dict = {}, batch_size=1):
-        if len(cache) > 0:
+        if "feats" in cache:
             return cache
         cache["start_idx"] = 0
         cache["cif_hidden"] = np.zeros((batch_size, 1, self.encoder_output_size)).astype(np.float32)
@@ -135,16 +135,16 @@ class Paraformer:
         cache = param_dict.get("cache", dict())
         asr_res = []
 
-        if waveforms.shape[1] < 16 * 60 and is_final and len(cache) > 0:
+        if waveforms.shape[1] < 16 * 60 and is_final and "feats" in cache:
             # extract_feat is skipped here, so reset the frontend as its final call would.
-            self.frontend.cache_reset()
+            cache.pop("frontend", None)
             cache["last_chunk"] = True
             feats = cache["feats"]
             feats_len = np.array([feats.shape[1]]).astype(np.int32)
             asr_res = self.infer(feats, feats_len, cache)
             return asr_res
 
-        feats, feats_len = self.extract_feat(waveforms, is_final)
+        feats, feats_len = self.extract_feat(waveforms, is_final, cache)
         if feats.size != 0:
             feats *= self.encoder_output_size**0.5
             cache = self.prepare_cache(cache)
@@ -233,13 +233,21 @@ class Paraformer:
         raise TypeError(f"The type of {wav_content} is not in [str, np.ndarray, list]")
 
     def extract_feat(
-        self, waveforms: np.ndarray, is_final: bool = False
+        self, waveforms: np.ndarray, is_final: bool, cache: dict
     ) -> Tuple[np.ndarray, np.ndarray]:
         waveforms_lens = np.zeros(waveforms.shape[0]).astype(np.int32)
         for idx, waveform in enumerate(waveforms):
             waveforms_lens[idx] = waveform.shape[-1]
 
-        feats, feats_len = self.frontend.extract_fbank(waveforms, waveforms_lens, is_final)
+        # The frontend buffers audio between calls, so keep those buffers in the stream's cache.
+        frontend = copy.copy(self.frontend)
+        frontend.input_cache, frontend.lfr_splice_cache, frontend.reserve_waveforms = cache.get(
+            "frontend", (None, [], None)
+        )
+        feats, feats_len = frontend.extract_fbank(waveforms, waveforms_lens, is_final)
+        cache["frontend"] = (
+            frontend.input_cache, frontend.lfr_splice_cache, frontend.reserve_waveforms
+        )
         return feats.astype(np.float32), feats_len.astype(np.int32)
 
     def decode(self, am_scores: np.ndarray, token_nums: int) -> List[str]:
