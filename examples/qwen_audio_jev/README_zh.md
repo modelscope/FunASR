@@ -10,6 +10,8 @@
 
 [在浏览器里试听这段四秒的音乐](https://funaudiollm-qwen-audio-jev.hf.space/?demo=tiny-instrument)，点击 **Decide with Tiny**，看看模型能否从十种乐器中选出贝斯（`bass`）。无需安装。
 
+改过候选项后，展开结果下的 **Run this Tiny decision locally**。按 [CPU 安装说明](https://github.com/QwenAudio/Qwen-Audio-Jev#try-tiny-on-cpu) 配好环境，把复制的 JSON 保存到 Jev 仓库根目录的 `request.json`，运行网页给出的命令。保留选项顺序和 `question_id`。网页用 `answers.q1` 返回结果，下文示例用 `instrument_family`。即使选项相同，[改变问题编号也可能改变首选乐器](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/examples/choice_candidates.jsonl)。
+
 **怎么选：** FunASR 是调用模型的工具包。要逐字稿，选适合语言和录音条件的 ASR 模型（如 Fun-ASR）；要转写及 SenseVoice 支持的语音、事件标签，看 [SenseVoice](https://github.com/QwenAudio/SenseVoice)；要按转写文字剪视频，看 [FunClip](https://github.com/modelscope/FunClip)。当**问题和允许的答案事先已知**时，再考虑 Jev。它既不回答自由聊天，也不返回逐字稿、说话人或事件的起止时间。
 
 同一张 CUDA GPU 上需要连续处理多个问题时，可直接跳到[使用常驻 vLLM 引擎批量判断](#jev-vllm)。

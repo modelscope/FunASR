@@ -973,3 +973,17 @@ def test_home_transcribes_the_player_sample_locally(built_site, relative, setup)
     assert 'file=@-;filename=sample.wav;type=audio/wav' in request
     assert '-F model=sensevoice' in request
     assert 'meeting.wav' not in request
+
+
+@pytest.mark.parametrize('prefix', ('', 'en/'))
+def test_jev_edited_demo_uses_its_own_question_id(built_site, prefix):
+    guide = read_soup(built_site / prefix / 'docs/qwen-audio-jev.html')
+    deploy = read_soup(built_site / prefix / 'deploy/qwen-audio-jev.html')
+    article = guide.select_one('.docs-article')
+    for page in (article, deploy):
+        assert 'Run this Tiny decision locally' in page.get_text()
+        assert 'request.json' in page.get_text()
+    assert article.select_one('a[href="https://github.com/QwenAudio/Qwen-Audio-Jev#try-tiny-on-cpu"]')
+    assert 'answers.q1.choice' in deploy.get_text()
+    assert 'answers.instrument_family.choice' in deploy.get_text()
+    assert 'examples/audios/choice.wav' in deploy.get_text()

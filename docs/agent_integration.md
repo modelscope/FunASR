@@ -11,6 +11,8 @@ For direct in-process inference, use the [Python SDK](python_api.md).
 
 Already using Ollama? [Dictate a message in Open WebUI](#open-webui).
 
+[Dictate in Mandarin or Cantonese on Linux with Whispering](#whispering).
+
 Building a voice agent in Python? [Run Pipecat locally](#pipecat) without starting the HTTP server.
 
 [Use SenseVoice for Home Assistant Assist](home_assistant.md) with the Whisper app or a Linux CPU server.
@@ -408,6 +410,20 @@ clipboard script and its dependencies.
 [Chatbox appends `/audio/transcriptions`](https://github.com/chatboxai/chatbox/blob/v1.25.0/src/shared/models/transcription.ts)
 to the host. If you see a 404, check that the host ends in `/v1` and that
 the server receives `POST /v1/audio/transcriptions`.
+
+### Whispering
+
+For [Whispering 7.11.0](https://github.com/EpicenterHQ/epicenter/releases/tag/v7.11.0) on Linux,
+[start the SenseVoice CPU server](#http-server) on the same computer and leave it running.
+The built-in Speaches option connects directly to FunASR. You can skip the
+Speaches installation and use this local server without an API key.
+
+1. In **Settings → Transcription**, set **Transcription Service** to **Speaches**.
+2. Set **Base URL** to `http://127.0.0.1:8000`, **Model ID** to `sensevoice` and **Output Language** to **Auto**.
+3. Leave cloud transformations off to keep the transcript local. Allow microphone access, record a short phrase in Mandarin or Cantonese, then stop and check the text before pasting.
+
+[Whispering 7.11.0 appends `/v1/audio/transcriptions`](https://github.com/EpicenterHQ/epicenter/blob/v7.11.0/apps/whispering/src/lib/services/isomorphic/transcription/self-hosted/speaches.ts#L28-L53).
+If you get a 404, remove any trailing slash or `/v1` from **Base URL**.
 
 ### AIRI with local SenseVoice
 

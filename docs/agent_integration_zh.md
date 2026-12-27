@@ -10,6 +10,8 @@
 
 已经在用 Ollama？[在 Open WebUI 里用语音写消息](#open-webui)。
 
+[在 Linux 上用 Whispering 听写普通话或粤语](#whispering)。
+
 在 Python 里开发语音助手时，可以[直接用 Pipecat 做本地转写](#pipecat)，无需启动 HTTP 服务。
 
 [用 SenseVoice 给 Home Assistant Assist 做本地语音识别](home_assistant_zh.md)，可选 Whisper 应用或 Linux CPU 服务。
@@ -363,6 +365,19 @@ docker exec -i open-webui curl -fsS http://funasr:8000/v1/audio/transcriptions \
 
 [Chatbox 会自动追加 `/audio/transcriptions`](https://github.com/chatboxai/chatbox/blob/v1.25.0/src/shared/models/transcription.ts)。
 如果遇到 404，请检查主机地址是否以 `/v1` 结尾，以及服务端收到的请求是否为 `POST /v1/audio/transcriptions`。
+
+### Whispering
+
+在安装了 [Whispering 7.11.0](https://github.com/EpicenterHQ/epicenter/releases/tag/v7.11.0) 的同一台 Linux 电脑上，
+[启动 SenseVoice CPU 服务](#http-服务)并保持运行。
+Whispering 内置的 Speaches 选项可直接连接 FunASR，无需另装 Speaches 或填写 API 密钥。
+
+1. 打开 **Settings → Transcription**，将 **Transcription Service** 设为 **Speaches**。
+2. 将 **Base URL** 设为 `http://127.0.0.1:8000`，**Model ID** 填 `sensevoice`，**Output Language** 选 **Auto**。
+3. 关闭云端文本处理，让转写结果留在本机。允许麦克风访问后，录一句普通话或粤语，停止录音，核对文字后再粘贴。
+
+[Whispering 7.11.0 会自动追加 `/v1/audio/transcriptions`](https://github.com/EpicenterHQ/epicenter/blob/v7.11.0/apps/whispering/src/lib/services/isomorphic/transcription/self-hosted/speaches.ts#L28-L53)。
+如果遇到 404，请去掉 **Base URL** 末尾的斜杠或 `/v1`。
 
 ### AIRI 接入本地 SenseVoice
 

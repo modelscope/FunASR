@@ -328,7 +328,8 @@ def test_search_starting_pages_have_examples_in_both_languages(output):
         assert starts['home assistant'] == starts['wyoming'] == prefix + '/docs/home-assistant.html'
         assert starts['buzz'] == starts['buzz 字幕'] == prefix + '/docs/buzz.html'
         assert starts['funasr'] == prefix + '/docs/quickstart.html'
-        for client in ('open webui', 'openwebui', 'chatbox', 'airi', 'hermes agent', 'pipecat', 'funasrsttservice', 'videocaptioner'):
+        for client in ('open webui', 'openwebui', 'chatbox', 'airi', 'hermes agent', 'pipecat',
+                       'funasrsttservice', 'whispering', 'linux dictation', 'linux 听写', 'videocaptioner'):
             assert starts[client] == prefix + '/docs/agent-integration.html'
         for term in ('ascend', 'ascend npu', '昇腾', '昇腾 npu', 'torch_npu'):
             assert starts[term] == prefix + '/docs/installation.html'
@@ -464,6 +465,17 @@ def test_agent_guide_has_shared_sources_discovery_and_eight_sections(output, lan
     for field in ('http://127.0.0.1:8000/v1', 'sensevoice', 'Speech recognition',
                   'Correct recognition errors with AI'):
         assert field in setup.get_text(' ', strip=True), (language, field)
+    server = 'http-server' if language == 'en' else 'http-服务'
+    assert article.select_one('a[href="#whispering"]')
+    whispering = article.select_one('h3#whispering')
+    intro = whispering.find_next_sibling('p')
+    assert intro.select_one(f'a[href="#{server}"]')
+    assert intro.select_one('a[href="https://github.com/EpicenterHQ/epicenter/releases/tag/v7.11.0"]')
+    settings = whispering.find_next_sibling('ol')
+    for field in ('Transcription Service', 'Speaches', 'Base URL', 'Model ID', 'Output Language', 'Auto'):
+        assert field in settings.get_text(' ', strip=True), (language, field)
+    # The 7.11.0 client appends the entire /v1/audio/transcriptions path.
+    assert [code.get_text() for code in settings.select('code')] == ['http://127.0.0.1:8000', 'sensevoice']
     airi = article.find('h3', string=lambda value: value and 'AIRI' in value)
     assert airi is not None
     command = shlex.split(airi.find_next_sibling('pre').get_text().replace('\\\n', ' '))
@@ -476,7 +488,6 @@ def test_agent_guide_has_shared_sources_discovery_and_eight_sections(output, lan
         assert field in settings, (language, field)
     assert article.select_one('a[href="#videocaptioner"]')
     captioner = article.select_one('h3#videocaptioner')
-    server = 'http-server' if language == 'en' else 'http-服务'
     assert captioner.find_next_sibling('p').select_one(f'a[href="#{server}"]')
     community = BeautifulSoup((output / prefix / 'docs/community.html').read_text(), 'html.parser')
     assert community.select_one(f'a[href="{route}#videocaptioner"]')

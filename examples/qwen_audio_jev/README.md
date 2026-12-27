@@ -10,6 +10,8 @@ Suppose you are tagging a four-second music clip. A transcript answers "what was
 
 [Listen to the four-second clip in your browser](https://funaudiollm-qwen-audio-jev.hf.space/?demo=tiny-instrument) and select **Decide with Tiny**. See if the model picks `bass` from the ten instruments before you install anything.
 
+Changed the options? Open **Run this Tiny decision locally** under the result. Follow the [CPU setup](https://github.com/QwenAudio/Qwen-Audio-Jev#try-tiny-on-cpu), save the copied JSON as `request.json` in the Jev checkout and run the command shown with it. Keep the option order and `question_id`. The demo returns `answers.q1`, while the example below uses `instrument_family`. Changing the ID can change [which instrument wins](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/examples/choice_candidates.jsonl).
+
 FunASR is the toolkit, not the checkpoint. Use an ASR model such as Fun-ASR for words, [SenseVoice](https://github.com/QwenAudio/SenseVoice) for transcription and its supported speech/event labels, or [FunClip](https://github.com/modelscope/FunClip) for transcript-based editing. Choose Jev when you can specify the question and the allowed answers. A decision is not free-form chat, a transcript, diarization or an event timestamp.
 
 For repeated requests on one CUDA GPU, [reuse a vLLM engine across batches](#jev-vllm).
