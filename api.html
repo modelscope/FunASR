@@ -24693,6 +24693,8 @@
     app.state.model_path = model_path
     app.state.hub = hub
     app.state.openai_transcription_model = "custom" if model_path else preload_model
+    # Keep legacy form and /asr defaults unless the multilingual preset was selected.
+    use_mlt = app.state.openai_transcription_model == "fun-asr-mlt-nano"
 
     normalized_origins = []
     for origin in cors_origins or []:
@@ -24700,8 +24702,6 @@
         if origin and origin not in normalized_origins:
             normalized_origins.append(origin)
     if normalized_origins:
-        app.add_middleware(
-            CORSMiddleware,
 </code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/_server_app.py#L310" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
 <div class="api-detail" id="e474" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>main_hydra(kwargs: DictConfig)</code></h2><div class="dmod">funasr.bin.compute_audio_cmvn · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/compute_audio_cmvn.py#L17" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Main hydra.</p>
 <h4>Args:</h4>
@@ -25586,6 +25586,7 @@ Other model/device examples require their own prepared environment.
 Examples:
   funasr-server --host 127.0.0.1 --model sensevoice --device cpu
   funasr-server --host 127.0.0.1 --model fun-asr-nano --device cuda  # Inspect backend logs
+  funasr-server --host 127.0.0.1 --model fun-asr-mlt-nano --device cpu --hub hf
   funasr-server --host 127.0.0.1 --model paraformer
   funasr-server --host 127.0.0.1 --model moss-transcribe-diarize --device cuda:0
   funasr-server --host 127.0.0.1 --port 9000  # Custom port
@@ -25602,9 +25603,8 @@ Then run Python (api_key is a placeholder, not authentication):
   with open("a.wav", "rb") as audio:
       result = client.audio.transcriptions.create(model="sensevoice", file=audio)
 """,
-    )
 </code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/server.py#L30" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e509" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>main()</code></h2><div class="dmod">funasr.bin.server · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/server.py#L88" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p class="muted">No documentation yet.</p></div><details class="src-block"><summary>Source code</summary><pre><code>def main():
+<div class="api-detail" id="e509" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>main()</code></h2><div class="dmod">funasr.bin.server · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/server.py#L89" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p class="muted">No documentation yet.</p></div><details class="src-block"><summary>Source code</summary><pre><code>def main():
     args = build_parser().parse_args()
 
     try:
@@ -25634,7 +25634,7 @@ Then run Python (api_key is a placeholder, not authentication):
     print(f"╔══════════════════════════════════════════════╗")
     print(f"║  {server_version_label():&lt;44}║")
     print(f"║  Device: {args.device:&lt;8}                          ║")
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/server.py#L88" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/server.py#L89" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
 <div class="api-detail" id="e510" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>field2slice(field: Optional[str]) -&gt; slice</code></h2><div class="dmod">funasr.bin.tokenize_text · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/tokenize_text.py#L23" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Convert field string to slice</p>
 <p>Note that field string accepts 1-based integer.</p>
 <h4>Examples:</h4>
