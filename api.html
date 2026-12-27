@@ -21827,17 +21827,17 @@
 
     lists = []
     for line in wav_lists:
-        arr = line.strip().replace('\t', ' ').split()
-        if len(arr) == 2 and arr[0] in trans_table:
+        arr = line.strip().split(maxsplit=1)
+        # Keep spaces in file names without treating command pipelines as paths.
+        if len(arr) != 2 or arr[1].startswith('|') or arr[1].endswith('|'):
+            logging.debug('invalid line in wav file: {}'.format(line.strip()))
+            continue
+        if arr[0] in trans_table:
             lists.append(
                 dict(key=arr[0],
                      txt=trans_table[arr[0]],
-                     wav=arr[1],
-                     sample_rate=16000))
-        else:
-            logging.debug("can't find corresponding trans for key: {}".format(
 </code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/compute_det_ctc.py#L64" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e375" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>count_duration(tid, data_lists)</code></h2><div class="dmod">funasr.utils.compute_det_ctc · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/compute_det_ctc.py#L100" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Count duration.</p>
+<div class="api-detail" id="e375" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>count_duration(tid, data_lists)</code></h2><div class="dmod">funasr.utils.compute_det_ctc · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/compute_det_ctc.py#L104" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Count duration.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>tid</code> — TODO.</li>
@@ -21873,8 +21873,8 @@
         obj['duration'] = duration
         results.append(obj)
 
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/compute_det_ctc.py#L100" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e376" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>load_data_and_score(keywords_list, data_file, trans_file, score_file)</code></h2><div class="dmod">funasr.utils.compute_det_ctc · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/compute_det_ctc.py#L133" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Load data and score.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/compute_det_ctc.py#L104" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
+<div class="api-detail" id="e376" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>load_data_and_score(keywords_list, data_file, trans_file, score_file)</code></h2><div class="dmod">funasr.utils.compute_det_ctc · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/compute_det_ctc.py#L137" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Load data and score.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>keywords_list</code> — TODO.</li>
@@ -21912,7 +21912,7 @@
 
     wav_lists = read_lists(data_file)
     trans_lists = read_lists(trans_file)
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/compute_det_ctc.py#L133" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/compute_det_ctc.py#L137" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
 <div class="api-detail" id="e377" tabindex="-1"><span class="dtag badge-c">class</span><h2><code>DatadirWriter(p: Union[Path, str])</code></h2><div class="dmod">funasr.utils.datadir_writer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/datadir_writer.py#L7" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Writer class to create kaldi like data directory.</p>
 <h4>Examples:</h4>
 <p>&gt;&gt;&gt; with DatadirWriter("output") as writer:</p>
