@@ -239,3 +239,48 @@ def test_parallel_chunks_preserve_scp_order_and_last_value(module_name, tmp_path
         assert [row["key"] for row in rows] == ["z", "a", "b"]
         assert rows[0]["source"] == str(long)
         assert rows[0]["source_len"] == 20
+
+
+@pytest.mark.parametrize("ncpu", [1, 2])
+def test_update_jsonl_in_place_keeps_every_row(ncpu, tmp_path, monkeypatch):
+    module = _load_scp_module("update_jsonl")
+    monkeypatch.setattr(module, "tqdm", lambda items: items)
+    monkeypatch.setattr(module.librosa, "load", lambda path, sr: ([0.0] * 1600, sr))
+    wav = tmp_path / "a.wav"
+    wav.touch()
+    rows = [
+        {"key": "local", "source": str(wav), "source_len": 1, "target": "a"},
+        {"key": "remote", "source": "https://example.com/b.wav", "source_len": 7, "target": "b"},
+        {"key": "no_len", "source": str(wav), "target": "c"},
+    ]
+    manifest = tmp_path / "train.jsonl"
+    # Earlier versions of the tool left a blank line after each row without local audio.
+    manifest.write_text("\n\n".join(json.dumps(row) for row in rows) + "\n", encoding="utf-8")
+    manifest_list = tmp_path / "jsonl.list"
+    manifest_list.write_text(f"{manifest}\n", encoding="utf-8")
+
+    module.update_wav_len(str(manifest_list), str(tmp_path), ncpu)
+
+    updated = [json.loads(line) for line in manifest.read_text(encoding="utf-8").splitlines()]
+    assert updated == [{**rows[0], "source_len": 10}, rows[1], {**rows[2], "source_len": 10}]
+
+
+@pytest.mark.parametrize("ncpu", [1, 2])
+def test_update_jsonl_reports_unreadable_audio(ncpu, tmp_path, monkeypatch):
+    module = _load_scp_module("update_jsonl")
+    monkeypatch.setattr(module, "tqdm", lambda items: items)
+
+    def load(path, sr):
+        raise RuntimeError("unreadable audio")
+
+    monkeypatch.setattr(module.librosa, "load", load)
+    wav = tmp_path / "a.wav"
+    wav.touch()
+    manifest = tmp_path / "train.jsonl"
+    content = json.dumps({"key": "a", "source": str(wav), "source_len": 1}) + "\n"
+    manifest.write_text(content, encoding="utf-8")
+
+    with pytest.raises(RuntimeError, match="unreadable audio"):
+        module.gen_scp_from_jsonl(str(manifest), str(manifest), ncpu)
+
+    assert manifest.read_text(encoding="utf-8") == content
