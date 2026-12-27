@@ -50,3 +50,46 @@ def test_long_samples_do_not_create_empty_batches(monkeypatch, sort_size):
     )["batch_sampler"]
 
     assert list(batch_sampler) == [[0], [1]]
+
+
+@pytest.mark.parametrize("kind", ["example", "buffered_example", "token", "sorted_token"])
+@pytest.mark.parametrize("rank", [0, 1])
+@pytest.mark.parametrize("drop_last", [True, False])
+def test_resume_skips_completed_local_batches(monkeypatch, kind, rank, drop_last):
+    _load(monkeypatch, "funasr.register", "funasr/register.py")
+    samplers = _load(
+        monkeypatch, "samplers_under_test", "funasr/datasets/audio_datasets/samplers.py"
+    )
+    monkeypatch.setattr(samplers.dist, "get_rank", lambda: rank)
+    monkeypatch.setattr(samplers.dist, "get_world_size", lambda: 2)
+
+    class Dataset:
+        def __len__(self):
+            return 61
+
+        def get_source_len(self, idx):
+            return 1 + idx % 7
+
+    def batches(start_step, training=True):
+        options = dict(
+            batch_size=3, max_token_length=6, shuffle=True, drop_last=drop_last,
+            is_training=training, start_step=start_step,
+        )
+        if kind == "buffered_example":
+            sampler = samplers.CustomDistributedBufferBatchSampler(Dataset(), sort_size=5, **options)
+        else:
+            if kind in ("token", "sorted_token"):
+                options.update(batch_type="token", batch_size=10,
+                               sort_size=5 if kind == "sorted_token" else -1)
+            sampler = samplers.CustomDistributedBatchSampler_fn(Dataset(), **options)["batch_sampler"]
+        sampler.set_epoch(17)
+        result = list(sampler)
+        assert len(sampler) == len(result)
+        return result
+
+    full = batches(0)
+    assert len(full) > 4
+    for step in (1, 4, len(full), len(full) + 1):
+        assert batches(step) == full[step:]
+    # Validation is built separately without the training checkpoint offset.
+    assert batches(0, training=False)

@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 import torch
 
-from funasr.datasets.audio_datasets.samplers import CustomDistributedBufferDynamicBatchSampler
+from funasr.datasets.audio_datasets.samplers import CustomDistributedBatchSampler_fn
 from funasr.train_utils.average_nbest_models import _get_checkpoint_paths, average_checkpoints
 from funasr.train_utils.trainer import Trainer as TrainerTorch
 from funasr.train_utils.trainer_ds import Trainer as TrainerDs
@@ -262,10 +262,10 @@ class Indices:
 
 
 class InterruptedLoader:
-    def __init__(self, start_step, stop):
-        self.batch_sampler = CustomDistributedBufferDynamicBatchSampler(
-            Indices(), batch_size=1, batch_type="example", shuffle=False, start_step=start_step
-        )
+    def __init__(self, start_step, stop, options):
+        self.batch_sampler = CustomDistributedBatchSampler_fn(
+            Indices(), batch_size=1, shuffle=False, start_step=start_step, **options
+        )["batch_sampler"]
         self.stop = stop
 
     def __len__(self):
@@ -277,7 +277,12 @@ class InterruptedLoader:
 
 
 @pytest.mark.parametrize("kind", ["torch", "ds_torch"])
-def test_second_resume_in_one_epoch_does_not_repeat_batches(tmp_path, kind):
+@pytest.mark.parametrize("options", [
+    {},
+    {"batch_type": "token", "sort_size": -1},
+    {"batch_type": "token", "sort_size": 12},
+])
+def test_second_resume_in_one_epoch_does_not_repeat_batches(tmp_path, kind, options):
     seen = []
     for stop in (3, 6, None):
         case = Run(tmp_path, kind)
@@ -292,7 +297,7 @@ def test_second_resume_in_one_epoch_does_not_repeat_batches(tmp_path, kind):
                 model=case.model,
                 optim=case.optim,
                 scheduler=case.scheduler,
-                dataloader_train=InterruptedLoader(trainer.start_step, stop),
+                dataloader_train=InterruptedLoader(trainer.start_step, stop, options),
                 dataloader_val=Batches([]),
                 epoch=0,
                 start_step=trainer.start_step,
