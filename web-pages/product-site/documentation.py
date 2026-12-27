@@ -113,6 +113,7 @@ SEARCH_STARTS = {
     '/models.html': [
         'sensevoice web', 'sensevoice-web', 'sensevoice captions', 'video captions',
         'edit subtitles', 'video subtitles', '视频字幕', '字幕校对', '字幕预览', 'sensevoice 视频字幕',
+        'stereo call', 'stereo transcription', 'split channels', '分声道转写', '双声道录音', '双声道通话',
         'jev listening', 'jev 试听', 'jev 话轮', 'turn completion', '话轮结束', '话轮试听',
         'jev turn completion', 'qwen-audio-jev turn completion',
     ],

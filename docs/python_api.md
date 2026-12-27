@@ -117,6 +117,28 @@ This option also applies to byte strings in a batch and to the VAD preprocessing
 
 `prepare_data_iterator` also accepts manifests. A `.scp` line can be `utterance_id /path/to/audio.wav`; `.jsonl` records use `{"source": "/path/to/audio.wav", "key": "utterance_id"}`. `.json` is not parsed as an arbitrary JSON array by this iterator. Do not expose unrestricted paths or URLs directly to untrusted callers.
 
+## How do I transcribe each side of a stereo call?
+
+If a recorder stores one person on each channel, read the channels separately and pass the file's actual sample rate to `generate`. This keeps a short reply on the quieter channel separate from the other side. The labels L and R refer to channels. For two voices mixed onto one track, see [speaker diarization](#vad-timestamps-and-speakers).
+
+[Preview the channels in SenseVoice Web](https://funaudiollm-sensevoice-web.static.hf.space/?demo=stereo) or save the [8 kHz stereo WAV](https://funaudiollm-sensevoice-web.static.hf.space/example/alternating.wav) as `call.wav`. The [sample](https://github.com/QwenAudio/SenseVoice/blob/main/web/README.md#sample-credits) uses one voice alternating left, right, left. The preview includes saved captions. The Python example runs Fun-ASR-Nano on CPU and downloads weights on first use. Use the [source installation](installation/installation.md) with [#4322](https://github.com/modelscope/FunASR/pull/4322) for array sample rates and install `soundfile` if needed.
+
+```python
+import soundfile as sf
+from funasr import AutoModel
+
+audio, rate = sf.read("call.wav", dtype="float32", always_2d=True)
+if audio.shape[1] != 2:
+    raise ValueError("Expected a two-channel file")
+
+model = AutoModel(model="FunAudioLLM/Fun-ASR-Nano-2512", device="cpu", disable_update=True)
+for label, channel in zip(("L", "R"), audio.T):
+    row = model.generate(input=channel.copy(), fs=rate)[0]
+    print(label, row.get("text", ""))
+```
+
+Expect the first and third phrases on L and the middle phrase on R. This prints one transcript per channel. To save time-ordered subtitles, choose **Both separately** in the browser.
+
 ## What does an audio decision return?
 
 [Deploy Jev-Tiny on CPU](https://www.funasr.com/en/deploy/qwen-audio-jev.html) and follow the [local AutoModel example](../examples/qwen_audio_jev/README.md#application-contract). Set `device="cpu"` and point `jev_checkpoint` at the local Tiny directory. Pass a request dictionary to `generate`. If you request an unavailable CUDA device, Jev raises an error.

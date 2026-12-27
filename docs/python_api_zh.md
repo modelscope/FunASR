@@ -116,6 +116,28 @@ result = model.generate(input=pcm_bytes, input_format="pcm_s16le", fs=16000)
 
 `prepare_data_iterator` 也接受清单文件。`.scp` 的一行可以是 `utterance_id /path/to/audio.wav`；`.jsonl` 使用 `{"source": "/path/to/audio.wav", "key": "utterance_id"}`。该迭代器不会把 `.json` 文件当作任意 JSON 数组解析。不要向不可信调用方直接开放任意路径或 URL 输入。
 
+## 电话录音左右声道各有一人，怎么分别转写？
+
+如果通话双方各占一个声道，分别读出两路音频，把文件的实际采样率传给 `generate`。这样音量较小一侧的简短回应就能单独送入模型。L 和 R 表示声道。两人混在同一路时，请看下文的说话人区分示例。
+
+[用 SenseVoice Web 预览分声道字幕](https://funaudiollm-sensevoice-web.static.hf.space/?demo=stereo&lang=zh)，或将 [8 kHz 双声道 WAV](https://funaudiollm-sensevoice-web.static.hf.space/example/alternating.wav) 保存为 `call.wav`。[样例](https://github.com/QwenAudio/SenseVoice/blob/main/web/README.md#sample-credits)把同一个人的三句话依次放在左、右、左声道。网页预览使用预存字幕。下面用 Fun-ASR-Nano 在 CPU 上转写，首次运行会下载模型。请按[源码安装指南](installation/installation_zh.md)安装包含 [#4322](https://github.com/modelscope/FunASR/pull/4322) 的代码，以便正确处理数组采样率。如缺少 `soundfile`，请先安装。
+
+```python
+import soundfile as sf
+from funasr import AutoModel
+
+audio, rate = sf.read("call.wav", dtype="float32", always_2d=True)
+if audio.shape[1] != 2:
+    raise ValueError("Expected a two-channel file")
+
+model = AutoModel(model="FunAudioLLM/Fun-ASR-Nano-2512", device="cpu", disable_update=True)
+for label, channel in zip(("L", "R"), audio.T):
+    row = model.generate(input=channel.copy(), fs=rate)[0]
+    print(label, row.get("text", ""))
+```
+
+L 应包含第一句和第三句，R 应包含第二句。脚本按声道打印文本。如果需要按时间排列的字幕，在网页上选择**左右分别转写**。
+
 ## 音频决策返回什么？
 
 [在 CPU 上部署 Jev-Tiny](https://www.funasr.com/deploy/qwen-audio-jev.html)后，按[本地示例](../examples/qwen_audio_jev/README_zh.md#接到应用里)调用 `AutoModel`。显式传入 `device="cpu"` 和指向本地 Tiny 目录的 `jev_checkpoint`，再向 `generate` 传入问题字典。请求的 CUDA 设备不可用时，Jev 会报错。
