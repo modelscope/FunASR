@@ -172,6 +172,17 @@ def _join_vad_texts(texts):
     return joined
 
 
+def _join_vad_languages(languages):
+    """List detected languages in order without consecutive repeats, as qwen-asr does."""
+    joined = []
+    for language in languages:
+        # A segment can already hold several languages: "Chinese,English".
+        for name in language.split(","):
+            if name and joined[-1:] != [name]:
+                joined.append(name)
+    return ",".join(joined)
+
+
 def _vad_segment_sentences(restored_data, vadsegments):
     """Build readable sentence records directly from VAD-aligned ASR chunks."""
     sentences = []
@@ -1249,6 +1260,8 @@ class AutoModel:
                             result[k] = restored_data[j][k]
                         else:
                             result[k] = torch.cat([result[k], restored_data[j][k]], dim=0)
+                    elif k == "language" and isinstance(v, str):
+                        result[k] = _join_vad_languages([result.get(k, ""), v])
                     elif "text" in k:
                         if k not in result:
                             result[k] = restored_data[j][k]
