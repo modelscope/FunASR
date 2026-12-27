@@ -232,6 +232,34 @@ def test_jev_finetuning_is_reachable_from_training_and_search(output, language, 
 
 
 @pytest.mark.parametrize(('language', 'prefix', 'suffix'), [('zh', '', '_zh'), ('en', 'en/', '')])
+def test_sensevoice_adapter_from_training_and_search(output, language, prefix, suffix):
+    route = f'/{prefix}docs/training.html'
+    page = BeautifulSoup((output / route.lstrip('/')).read_text(), 'html.parser')
+    article = page.select_one('.docs-article')
+    assert article.select_one('a[href$="#sensevoice-ms-swift"]')
+    assert article.select_one('#sensevoice-ms-swift')
+    notebook = 'https://colab.research.google.com/github/QwenAudio/SenseVoice/blob/main/examples/ms_swift/quickstart.ipynb'
+    repo = 'https://github.com/QwenAudio/SenseVoice'
+    assert article.select_one(f'a[href="{notebook}"]')
+    assert article.select_one(f'a[href="{repo}/blob/main/examples/ms_swift/README{suffix}.md"]')
+    commands = [block.get_text().strip() for block in article.select('pre code')]
+    expected = '\n'.join([
+        'git clone --depth 1 https://github.com/QwenAudio/SenseVoice.git',
+        'cd SenseVoice',
+        'python -m pip install "torch<2.16" torchaudio --index-url https://download.pytorch.org/whl/cpu',
+        'python -m pip install -r examples/ms_swift/requirements.txt',
+        'hf download FunAudioLLM/SenseVoiceSmall --local-dir ./SenseVoiceSmall',
+        'python examples/ms_swift/train.py --model ./SenseVoiceSmall --output ./sense-lora',
+        'python examples/ms_swift/compare.py --model ./SenseVoiceSmall --adapter ./sense-lora',
+    ])
+    assert commands.count(expected) == 1
+    assert '--train train.jsonl --validation val.jsonl --check-only' in article.get_text()
+    search = json.loads((output / f'search-{language}.json').read_text())
+    starts = next(row['start_for'] for row in search if row['url'] == route)
+    assert {'sensevoice ms-swift', 'sensevoice lora', 'sensevoice 微调'} <= set(starts)
+
+
+@pytest.mark.parametrize(('language', 'prefix', 'suffix'), [('zh', '', '_zh'), ('en', 'en/', '')])
 def test_nano_ms_swift_is_reachable_from_training_and_search(output, language, prefix, suffix):
     route = f'/{prefix}docs/native-transformers.html'
     training = BeautifulSoup((output / prefix / 'docs/training.html').read_text(), 'html.parser')

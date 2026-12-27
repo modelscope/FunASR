@@ -118,6 +118,10 @@ SEARCH_STARTS = {
         'jev turn completion', 'qwen-audio-jev turn completion',
     ],
     '/docs/quickstart.html': ['funasr'],
+    '/docs/training.html': [
+        'sensevoice ms-swift', 'ms-swift sensevoice', 'sensevoice lora', 'sensevoicesmall lora',
+        'sensevoice 微调', 'sensevoicesmall 微调', 'sensevoice fine-tuning',
+    ],
     '/docs/workflows.html': ['n8n', 'n8n form', 'n8n 转写', 'dify'],
     '/docs/home-assistant.html': ['home assistant', 'wyoming', 'home assistant assist'],
     '/docs/buzz.html': ['buzz', 'buzz subtitles', 'buzz 字幕'],

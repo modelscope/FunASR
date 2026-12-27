@@ -16,7 +16,7 @@
 
 | 模型系列 | 实际 recipe 与说明 | 使用边界 |
 | --- | --- | --- |
-| SenseVoice | [finetune.sh](../examples/industrial_data_pretraining/sense_voice/finetune.sh)、[中文说明](../examples/industrial_data_pretraining/sense_voice/README_zh.md)、[持续适配](../examples/industrial_data_pretraining/sense_voice/CONTINUAL_FINETUNING_zh.md) | 需要正确的富标签与特殊 token。脚本使用用户准备的 `data/train_example.jsonl`、`data/val_example.jsonl`，不会自动创建这些文件。 |
+| SenseVoice | [CPU 微调 LoRA](#sensevoice-ms-swift) · [Colab](https://colab.research.google.com/github/QwenAudio/SenseVoice/blob/main/examples/ms_swift/quickstart.ipynb) · [finetune.sh](../examples/industrial_data_pretraining/sense_voice/finetune.sh)、[中文说明](../examples/industrial_data_pretraining/sense_voice/README_zh.md)、[持续适配](../examples/industrial_data_pretraining/sense_voice/CONTINUAL_FINETUNING_zh.md) | 需要正确的富标签与特殊 token。脚本使用用户准备的 `data/train_example.jsonl`、`data/val_example.jsonl`，不会自动创建这些文件。 |
 | Fun-ASR-Nano-2512-hf | [在 Colab 中微调](https://colab.research.google.com/github/QwenAudio/Fun-ASR/blob/main/examples/ms_swift/quickstart.ipynb) · [用 ms-swift 在 CPU 上做 LoRA 微调](./transformers_native_zh.md#nano-ms-swift) | 使用 Transformers 权重，在语言模型上训练适配器。每行 JSONL 包含 `audio` 和 `text`。 |
 | FunASRNano | [finetune.sh](../examples/industrial_data_pretraining/fun_asr_nano/finetune.sh)、[LoRA 脚本](../examples/industrial_data_pretraining/fun_asr_nano/lora_finetune.sh)、[微调指南](../examples/industrial_data_pretraining/fun_asr_nano/docs/finetune_zh.md) | 默认冻结音频编码器和适配模块、解冻 LLM，并非全参数方案。纯 LoRA 另设 `llm_conf.use_lora=true`、`lora_only=true`、`llm_conf.freeze=true`。应检查实际可训练参数，包括可能存在的 CTC 组件。 |
 | Paraformer | [finetune.sh](../examples/industrial_data_pretraining/paraformer/finetune.sh)、[中文说明](../examples/industrial_data_pretraining/paraformer/README_zh.md)、[LoRA 指南](../examples/industrial_data_pretraining/paraformer/README_LoRA_zh.md) | 工业数据微调脚本显式使用 `AudioDataset` / `IndexDSJsonl`。Paraformer LoRA 是独立 recipe，不能套用 Nano 的适配器配置。 |
@@ -53,6 +53,26 @@ python -m funasr.datasets.audio_datasets.scp2jsonl \
 ```
 
 转换器可能跳过缺失音频，或在缺少文本时输出不完整记录。必须比较输入输出数量并拒绝不完整行，不能只看进程退出状态。CLI 配置应来自可信来源：该历史转换器对字符串列表存在 `eval` 回退分支。
+
+<a id="sensevoice-ms-swift"></a>
+
+### 在 CPU 上用 ms-swift 微调 SenseVoiceSmall
+
+[打开 Colab](https://colab.research.google.com/github/QwenAudio/SenseVoice/blob/main/examples/ms_swift/quickstart.ipynb) 后选择“全部运行”，或在全新的 Python 3.12 环境中执行以下命令。四段示例录音随模型提供。已有配套的 PyTorch 和 torchaudio 时，请跳过安装 CPU 版的那一行，以免替换 CUDA 环境。ms-swift 4.6.2 需要 PyTorch 2.16 已移除的 `torch.jit.script`。
+
+```bash
+git clone --depth 1 https://github.com/QwenAudio/SenseVoice.git
+cd SenseVoice
+python -m pip install "torch<2.16" torchaudio --index-url https://download.pytorch.org/whl/cpu
+python -m pip install -r examples/ms_swift/requirements.txt
+hf download FunAudioLLM/SenseVoiceSmall --local-dir ./SenseVoiceSmall
+python examples/ms_swift/train.py --model ./SenseVoiceSmall --output ./sense-lora
+python examples/ms_swift/compare.py --model ./SenseVoiceSmall --adapter ./sense-lora
+```
+
+[SenseVoice 微调指南](https://github.com/QwenAudio/SenseVoice/blob/main/examples/ms_swift/README_zh.md) 使用 ms-swift 的 Python 接口插入 LoRA，保留 FunASR 的 CTC 和富标签损失。普通话和英语用于训练，粤语和韩语用于验证。最后重新加载适配器，对比同一段音频的两次转写。示例用模型生成的标签检查流程，转写结果可能相同，无法据此判断识别精度是否提升。
+
+换用自己的数据时，在训练命令后加 `--train train.jsonl --validation val.jsonl --check-only` 检查数据，再去掉 `--check-only` 开始训练。只有一张可见 GPU 时可加 `--device cuda`。每次训练都要指定新的输出目录。下方独立的 FunASR 脚本需要自备清单。
 
 ### SenseVoice：保留富标签
 
