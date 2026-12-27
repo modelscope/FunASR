@@ -333,7 +333,7 @@ funasr *.wav --output-format srt --output-dir ./output
 
 النماذج المتاحة: `sensevoice` (الافتراضي)، `paraformer`، `paraformer-en`، `fun-asr-nano`، `fun-asr-mlt-nano`
 
-لنسخ تسجيل عربي قصير على المعالج، استخدم `funasr clip.wav --device cpu --hub hf --model fun-asr-mlt-nano --language ar`. إذا لم يظهر الخيار في `funasr --help`، ثبّت النسخة الحالية من المصدر. راجع [طريقة تشغيل الخادم محليًا](docs/cli.md#multilingual-transcription-on-cpu) و[دليل العربية](https://github.com/QwenAudio/Fun-ASR/blob/main/docs/arabic.md#العربية).
+لتفريغ تسجيل عربي قصير على المعالج، حدّث الحزمة باستخدام `python -m pip install -U funasr` ثم شغّل `funasr clip.wav --device cpu --hub hf --model fun-asr-mlt-nano --language ar -f srt -o ./subs`. ستجد الترجمة النصية في `subs/clip.srt`. راجع [طريقة تشغيل الخادم محليًا](docs/cli.md#multilingual-transcription-on-cpu) و[دليل العربية](https://github.com/QwenAudio/Fun-ASR/blob/main/docs/arabic.md#العربية).
 
 ---
 

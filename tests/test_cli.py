@@ -1,5 +1,6 @@
 import io
 import json
+import runpy
 import subprocess
 import sys
 import types
@@ -17,6 +18,34 @@ def test_cli_help_from_source_without_installed_packages():
         check=True, capture_output=True, text=True,
     )
     assert "--subtitle-segment-mode" in result.stdout
+
+
+@pytest.mark.parametrize("failure", [FileNotFoundError(), subprocess.CalledProcessError(1, "ffmpeg")])
+def test_audio_backend_notices_stay_off_stdout(monkeypatch, capsys, failure):
+    from funasr.utils import load_utils
+
+    # Run the same module-level probes that execute before cli.main().
+    monkeypatch.setitem(sys.modules, "funasr.download.file", None)
+    with patch("subprocess.check_output", side_effect=failure):
+        module = runpy.run_path(load_utils.__file__)
+    assert module["use_ffmpeg"] is False
+    out, err = capsys.readouterr()
+    assert out == ""
+    assert "ffmpeg" in err.lower()
+    assert "url" in err.lower()
+
+
+def test_import_debug_diagnostics_stay_off_stdout(monkeypatch, capsys):
+    import funasr
+
+    monkeypatch.setattr(funasr, "_IMPORT_DEBUG", True)
+    monkeypatch.setattr(funasr, "_STRICT_IMPORT", False)
+    monkeypatch.setattr(funasr, "_IMPORT_ERRORS", {})
+    monkeypatch.setattr(funasr, "_IMPORT_ERROR_TRACEBACKS", {})
+    assert funasr.import_submodules("missing_funasr_test_package") == {}
+    out, err = capsys.readouterr()
+    assert out == ""
+    assert "missing_funasr_test_package" in err
 
 
 class DummyAutoModel:

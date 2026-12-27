@@ -36,6 +36,8 @@ Local STT does not imply an entirely offline voice agent: LLM/TTS backends and t
 3. Finish setup and click in a blank note. Hold the shortcut Handy shows, speak and release. In toggle mode, tap once to start and again to stop. If the text doesn't appear, copy it from **History**.
 4. To try a file, select English and save [this seven-second MP3](https://modelscope.cn/models/FunAudioLLM/Fun-ASR-Nano-2512/resolve/master/example/en.mp3). Open **History → Transcribe File**, select the MP3 and look for “pieces of gold” near the end.
 
+If you see [unsupported language (status 10)](https://github.com/handy-computer/transcribe.cpp/issues/339#issuecomment-8124808768), check the selected model's language list. For example, MLT-Nano can sometimes transcribe Spanish with the hint unset, but rejects `es`. For an explicit Spanish hint, choose **Whisper Small** and select **Spanish**.
+
 Leave **Post Process** off to avoid sending text to a remote rewriting service. Handy keeps local copies of audio and text in **History**, where you can delete them.
 
 The three default Q8_0 models were tested on CPU with Handy's [transcribe.cpp 0.6.0 engine](https://github.com/cjpais/Handy/blob/v0.10.3/src-tauri/Cargo.lock#L7344-L7368). The desktop steps were checked against the release source. Keyboard shortcuts and pasting were not tested.

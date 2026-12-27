@@ -3,6 +3,7 @@
 import importlib
 import os
 import pkgutil
+import sys
 import traceback
 
 
@@ -32,7 +33,7 @@ def _record_import_error(name, error):
     _IMPORT_ERRORS[name] = f"{error.__class__.__name__}: {error}"
     _IMPORT_ERROR_TRACEBACKS[name] = traceback.format_exc()
     if _IMPORT_DEBUG:
-        print(f"Failed to import {name}: {_IMPORT_ERRORS[name]}")
+        print(f"Failed to import {name}: {_IMPORT_ERRORS[name]}", file=sys.stderr)
 
 
 def get_import_errors():

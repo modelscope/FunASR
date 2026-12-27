@@ -222,3 +222,22 @@ def test_timestamps_flag_retains_existing_json_data_without_requesting_alignment
     payload = json.loads(capsys.readouterr().out)
     assert payload['timestamps'] == [[0, 1200]]
     assert seen == [{'input': str(audio), 'batch_size': 1}]
+
+
+@pytest.mark.parametrize('path', DOCS, ids=lambda p: p.name)
+def test_multilingual_subtitles_work_from_the_published_package(path, parser):
+    text = source(path)
+    section = text.split('multilingual-transcription-on-cpu' if path == DOCS[1]
+                         else '## Multilingual transcription on CPU', 1)[1]
+    local, server, request = blocks(section, 'bash')[:3]
+    assert 'python -m pip install -U funasr' in local
+    assert 'install -e' not in local and 'fastapi' not in local
+    args = parser.parse_args(shlex.split(local.splitlines()[-1])[1:])
+    assert args.model == 'fun-asr-mlt-nano' and args.language == 'ar'
+    assert args.audio == ['clip.wav'] and args.device == 'cpu' and args.hub == 'hf'
+    assert args.output_format == 'srt' and args.output_dir == './subs'
+    assert 'subs/clip.srt' in section
+    assert 'funasr-server --host 127.0.0.1' in server
+    assert f'--model {args.model}' in server
+    assert f'model={args.model}' in request and 'language=ar' in request
+    assert 'response_format=verbose_json' in request
