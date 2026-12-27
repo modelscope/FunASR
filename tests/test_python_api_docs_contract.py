@@ -1,7 +1,7 @@
 """Lightweight documentation contracts; no SDK import, network, or model weights."""
 
 import ast
-from contextlib import redirect_stderr
+from contextlib import redirect_stderr, redirect_stdout
 import io
 from pathlib import Path
 import re
@@ -9,7 +9,7 @@ import sys
 from tempfile import TemporaryDirectory
 import types
 import unittest
-from unittest.mock import Mock, patch
+from unittest.mock import Mock, call, patch
 from urllib.parse import unquote, urlsplit
 
 
@@ -51,7 +51,7 @@ class PythonApiDocsContract(unittest.TestCase):
             "funasr/models/paraformer_streaming/model.py")))
         for path in DOCS:
             blocks = python_blocks(path)
-            self.assertEqual(len(blocks), 6, path.name)
+            self.assertEqual(len(blocks), 7, path.name)
             for index, block in enumerate(blocks):
                 with self.subTest(doc=path.name, block=index):
                     compile(block, str(path), "exec")
@@ -67,6 +67,36 @@ class PythonApiDocsContract(unittest.TestCase):
 
     def test_translations_keep_identical_executable_examples(self):
         self.assertEqual(python_blocks(DOCS[0]), python_blocks(DOCS[1]))
+
+    def test_stereo_call_preserves_rate_and_channel_order(self):
+        for path in DOCS:
+            block, = [s for s in python_blocks(path) if 'sf.read("call.wav"' in s]
+            left, right = Mock(), Mock()
+            audio = types.SimpleNamespace(shape=(64000, 2), T=(left, right))
+            read = Mock(return_value=(audio, 8000))
+            model = Mock()
+            generate = model.return_value.generate
+            generate.side_effect = [[{"text": "first"}], [{"text": "second"}]]
+            modules = {
+                "funasr": types.SimpleNamespace(AutoModel=model),
+                "soundfile": types.SimpleNamespace(read=read),
+            }
+            with self.subTest(doc=path.name), patch.dict(sys.modules, modules):
+                out = io.StringIO()
+                with redirect_stdout(out):
+                    exec(block, {})
+                read.assert_called_once_with("call.wav", dtype="float32", always_2d=True)
+                self.assertEqual(generate.call_args_list, [
+                    call(input=left.copy.return_value, fs=8000),
+                    call(input=right.copy.return_value, fs=8000),
+                ])
+                self.assertEqual(out.getvalue(), "L first\nR second\n")
+                model.reset_mock()
+                for count in (1, 3):
+                    audio.shape = (64000, count)
+                    with self.assertRaisesRegex(ValueError, "two-channel"):
+                        exec(block, {})
+                    model.assert_not_called()
 
     def test_speaker_example_passes_count_only_to_generate(self):
         with TemporaryDirectory() as folder:

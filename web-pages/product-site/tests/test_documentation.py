@@ -741,9 +741,16 @@ def test_caption_and_listening_examples_are_localized_and_searchable(output, lan
             links = section.find_all('a', href=url)
             assert len(links) == 1 and links[0].get_text(strip=True), (path, url)
 
+    track = sample.replace('demo=video', 'demo=stereo')
+    for path in (output / product / 'models.html', pages_root / pages / 'index.html',
+                 output / product / 'docs/python-api.html'):
+        page = BeautifulSoup(path.read_text(), 'html.parser')
+        link, = page.find_all('a', href=track)
+        assert link.get_text(strip=True), path
     rows = json.loads((output / f'search-{language}.json').read_text())
     models = next(row for row in rows if row['url'] == f'/{product}models.html')
-    for query in ('sensevoice web', 'video captions', '视频字幕', 'jev 试听', 'turn completion'):
+    for query in ('sensevoice web', 'video captions', '视频字幕', 'jev 试听', 'turn completion',
+                  'stereo call', 'split channels', '分声道转写', '双声道录音'):
         assert query in models['start_for']
     for term in ('SenseVoice', 'SRT', 'VTT', 'Jev'):
         assert term in models['text']
