@@ -70,8 +70,9 @@ def apply_lfr(inputs, lfr_m, lfr_n):
             lfr_m: TODO.
             lfr_n: TODO.
         """
-    LFR_inputs = []
     T = inputs.shape[0]
+    if T == 0:
+        return inputs.new_empty((0, lfr_m * inputs.size(1)), dtype=torch.float32)
     T_lfr = int(np.ceil(T / lfr_n))
     left_padding = inputs[0].repeat((lfr_m - 1) // 2, 1)
     inputs = torch.vstack((left_padding, inputs))
@@ -148,6 +149,26 @@ class WavFrontend(nn.Module):
         """Output size."""
         return self.n_mels * self.lfr_m
 
+    def _extract_fbank(self, samples, waveform_length):
+        waveform = samples[:waveform_length]
+        # A zero-length recording has no analysis window. Keep its batch slot.
+        if waveform.numel() == 0:
+            return waveform.new_empty((0, self.n_mels), dtype=torch.float32)
+        if self.upsacle_samples:
+            waveform = waveform * (1 << 15)
+        waveform = waveform.unsqueeze(0)
+        return kaldi.fbank(
+            waveform,
+            num_mel_bins=self.n_mels,
+            frame_length=min(self.frame_length, waveform_length / self.fs * 1000),
+            frame_shift=self.frame_shift,
+            dither=self.dither,
+            energy_floor=0.0,
+            window_type=self.window,
+            sample_frequency=self.fs,
+            snip_edges=self.snip_edges,
+        )
+
     def forward(
         self,
         input: torch.Tensor,
@@ -165,22 +186,7 @@ class WavFrontend(nn.Module):
         feats = []
         feats_lens = []
         for i in range(batch_size):
-            waveform_length = input_lengths[i]
-            waveform = input[i][:waveform_length]
-            if self.upsacle_samples:
-                waveform = waveform * (1 << 15)
-            waveform = waveform.unsqueeze(0)
-            mat = kaldi.fbank(
-                waveform,
-                num_mel_bins=self.n_mels,
-                frame_length=min(self.frame_length, waveform_length / self.fs * 1000),
-                frame_shift=self.frame_shift,
-                dither=self.dither,
-                energy_floor=0.0,
-                window_type=self.window,
-                sample_frequency=self.fs,
-                snip_edges=self.snip_edges,
-            )
+            mat = self._extract_fbank(input[i], input_lengths[i])
 
             if self.lfr_m != 1 or self.lfr_n != 1:
                 mat = apply_lfr(mat, self.lfr_m, self.lfr_n)
@@ -210,22 +216,7 @@ class WavFrontend(nn.Module):
         feats = []
         feats_lens = []
         for i in range(batch_size):
-            waveform_length = input_lengths[i]
-            waveform = input[i][:waveform_length]
-            if self.upsacle_samples:
-                waveform = waveform * (1 << 15)
-            waveform = waveform.unsqueeze(0)
-            mat = kaldi.fbank(
-                waveform,
-                num_mel_bins=self.n_mels,
-                frame_length=min(self.frame_length, waveform_length / self.fs * 1000),
-                frame_shift=self.frame_shift,
-                dither=self.dither,
-                energy_floor=0.0,
-                window_type=self.window,
-                sample_frequency=self.fs,
-                snip_edges=self.snip_edges,
-            )
+            mat = self._extract_fbank(input[i], input_lengths[i])
 
             feat_length = mat.size(0)
             feats.append(mat)
