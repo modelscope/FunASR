@@ -711,7 +711,7 @@ class Trainer:
                     optim=optim,
                     scheduler=scheduler,
                     scaler=scaler,
-                    step=batch_idx + 1,
+                    step=batch_idx + 1 + kwargs.get("start_step", 0),
                     step_in_epoch=self.step_in_epoch,
                     data_split_i=kwargs.get("data_split_i", 0),
                     data_split_num=kwargs.get("data_split_num", 1),

@@ -1,11 +1,13 @@
 """Exercise validation, checkpoint files and ranking without acoustic weights."""
 
 import logging
+from itertools import islice
 from pathlib import Path
 
 import pytest
 import torch
 
+from funasr.datasets.audio_datasets.samplers import CustomDistributedBufferDynamicBatchSampler
 from funasr.train_utils.average_nbest_models import _get_checkpoint_paths, average_checkpoints
 from funasr.train_utils.trainer import Trainer as TrainerTorch
 from funasr.train_utils.trainer_ds import Trainer as TrainerDs
@@ -238,6 +240,67 @@ def test_resume_retains_current_best_guard(run):
             resumed.validate(1, [(1.0, "missing")])
     finally:
         resumed.close()
+
+
+class IndexModel(torch.nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.marker = torch.nn.Parameter(torch.zeros(()))
+        self.seen = []
+
+    def forward(self, index):
+        self.seen.append(int(index))
+        return self.marker * 1.0, {}, torch.tensor(1.0)
+
+
+class Indices:
+    def __len__(self):
+        return 12
+
+    def get_source_len(self, index):
+        return 1
+
+
+class InterruptedLoader:
+    def __init__(self, start_step, stop):
+        self.batch_sampler = CustomDistributedBufferDynamicBatchSampler(
+            Indices(), batch_size=1, batch_type="example", shuffle=False, start_step=start_step
+        )
+        self.stop = stop
+
+    def __len__(self):
+        return len(self.batch_sampler)
+
+    def __iter__(self):
+        for batch in islice(iter(self.batch_sampler), self.stop):
+            yield {"index": torch.tensor(batch[0])}
+
+
+@pytest.mark.parametrize("kind", ["torch", "ds_torch"])
+def test_second_resume_in_one_epoch_does_not_repeat_batches(tmp_path, kind):
+    seen = []
+    for stop in (3, 6, None):
+        case = Run(tmp_path, kind)
+        case.model = IndexModel()
+        case.optim = torch.optim.SGD(case.model.parameters(), lr=0.01)
+        case.scheduler = torch.optim.lr_scheduler.StepLR(case.optim, step_size=1)
+        trainer = case.trainer
+        trainer.save_checkpoint_interval = trainer.validate_interval = 3
+        try:
+            trainer.resume_checkpoint(model=case.model, optim=case.optim, scheduler=case.scheduler)
+            trainer.train_epoch(
+                model=case.model,
+                optim=case.optim,
+                scheduler=case.scheduler,
+                dataloader_train=InterruptedLoader(trainer.start_step, stop),
+                dataloader_val=Batches([]),
+                epoch=0,
+                start_step=trainer.start_step,
+            )
+        finally:
+            case.close()
+        seen += case.model.seen
+    assert seen == list(range(12))
 
 
 @pytest.mark.parametrize("ranking,values", [("acc", [0.3, 0.9, 0.5]), ("loss", [3.0, 1.0, 2.0])])
