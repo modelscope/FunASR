@@ -123,7 +123,7 @@ SEARCH_STARTS = {
     '/docs/buzz.html': ['buzz', 'buzz subtitles', 'buzz 字幕'],
     '/docs/agent-integration.html': [
         'open webui', 'openwebui', 'chatbox', 'airi', 'hermes agent', 'openclaw', 'openclaw 语音', 'pipecat', 'funasrsttservice',
-        'videocaptioner',
+        'whispering', 'linux dictation', 'linux 听写', 'videocaptioner',
     ],
     '/docs/installation.html': ['ascend', 'ascend npu', '昇腾', '昇腾 npu', 'torch_npu'],
     '/docs/native-transformers.html': ['fun-asr-nano', 'fun-asr-nano transformers'],
