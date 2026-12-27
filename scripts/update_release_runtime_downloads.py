@@ -265,7 +265,6 @@ def build_runtime_downloads_section(
         runtime_assets(runtime_release), key=lambda asset: asset["name"]
     )
 
-    python_version = python_tag.removeprefix("v")
     repository_url = runtime_release["url"].split("/releases/tag/", maxsplit=1)[0]
     lines = [
         RUNTIME_SECTION_HEADING,
@@ -303,10 +302,10 @@ def build_runtime_downloads_section(
                 "`llama-funasr-paraformer`."
             ),
             "",
-            "For Python users, install from PyPI:",
+            "To install or upgrade to the latest version on PyPI, run the following command.",
             "",
             "```bash",
-            f'python -m pip install -U "funasr=={python_version}"',
+            "python -m pip install -U funasr",
             "```",
         ]
     )
