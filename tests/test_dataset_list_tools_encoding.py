@@ -1,4 +1,4 @@
-"""``scp2jsonl`` / ``sensevoice2jsonl`` / ``jsonl2scp`` text encoding.
+"""``scp2jsonl`` / ``sensevoice2jsonl`` / ``jsonl2scp`` / ``update_jsonl`` text encoding.
 
 The training data loader reads jsonl lists as UTF-8, but the conversion tools
 opened ``wav.scp``/``text.txt`` and their outputs with the platform's locale
@@ -17,7 +17,7 @@ import numpy as np
 import pytest
 import soundfile
 
-from funasr.datasets.audio_datasets import jsonl2scp, scp2jsonl, sensevoice2jsonl
+from funasr.datasets.audio_datasets import jsonl2scp, scp2jsonl, sensevoice2jsonl, update_jsonl
 
 TEXT = "欢迎大家来体验达摩院推出的语音识别模型"
 
@@ -108,6 +108,20 @@ def test_jsonl2scp_writes_utf8(tmp_path, gbk_locale):
 
     assert wav_scp.read_text(encoding="utf-8") == "utt1\t/data/utt1.wav\n"
     assert text.read_text(encoding="utf-8") == f"utt1\t{TEXT}\n"
+
+
+def test_update_jsonl_reads_and_writes_utf8(tmp_path, gbk_locale):
+    wav = tmp_path / "语音.wav"
+    _write_wav(wav)
+    row = {"key": "utt1", "source": str(wav), "source_len": 1, "target": TEXT}
+    jsonl = tmp_path / "训练.jsonl"
+    jsonl.write_text(json.dumps(row, ensure_ascii=False) + "\n", encoding="utf-8")
+    jsonl_list = tmp_path / "jsonl.list"
+    jsonl_list.write_text(f"{jsonl}\n", encoding="utf-8")
+
+    update_jsonl.update_wav_len(str(jsonl_list), str(tmp_path / "out"))
+
+    assert _read_jsonl(tmp_path / "out" / jsonl.name) == [{**row, "source_len": 10}]
 
 
 @pytest.mark.parametrize(

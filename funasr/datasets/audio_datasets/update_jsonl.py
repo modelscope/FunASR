@@ -20,9 +20,8 @@ def gen_scp_from_jsonl(jsonl_file, jsonl_file_out, ncpu):
             jsonl_file_out: TODO.
             ncpu: TODO.
         """
-    jsonl_file_out_f = open(jsonl_file_out, "w")
     with open(jsonl_file, encoding="utf-8") as fin:
-        lines = fin.readlines()
+        lines = [line.strip() for line in fin if line.strip()]
 
         num_total = len(lines)
         if ncpu > 1:
@@ -33,19 +32,16 @@ def gen_scp_from_jsonl(jsonl_file, jsonl_file_out, ncpu):
 
                 # 等待所有任务完成，这会阻塞直到所有提交的任务完成
                 for future in concurrent.futures.as_completed(futures):
-                    # 这里可以添加额外的逻辑来处理完成的任务，但在这个例子中我们只是等待
-                    pass
+                    future.result()
         else:
             for i in range(num_total):
                 update_data(lines, i)
         logging.info("All audio durations have been processed.")
 
+    # Opened only now: the output may be the input file.
+    with open(jsonl_file_out, "w", encoding="utf-8") as fout:
         for line in lines:
-
-            jsonl_file_out_f.write(line + "\n")
-            jsonl_file_out_f.flush()
-
-    jsonl_file_out_f.close()
+            fout.write(line + "\n")
 
 
 def update_data(lines, i):
@@ -63,9 +59,6 @@ def update_data(lines, i):
         waveform, _ = librosa.load(wav_path, sr=16000)
         sample_num = len(waveform)
         source_len = int(sample_num / 16000 * 1000 / 10)
-        source_len_old = data["source_len"]
-        # if (source_len_old - source_len) > 100 or (source_len - source_len_old) > 100:
-        #     logging.info(f"old: {source_len_old}, new: {source_len}, wav: {wav_path}")
         data["source_len"] = source_len
         data["source"] = wav_path
         jsonl_line = json.dumps(data, ensure_ascii=False)
@@ -82,7 +75,7 @@ def update_wav_len(jsonl_file_list_in, jsonl_file_out_dir, ncpu=1):
             ncpu: TODO.
         """
     os.makedirs(jsonl_file_out_dir, exist_ok=True)
-    with open(jsonl_file_list_in, "r") as f:
+    with open(jsonl_file_list_in, "r", encoding="utf-8") as f:
         data_file_lists = f.readlines()
 
         for i, jsonl in enumerate(data_file_lists):
