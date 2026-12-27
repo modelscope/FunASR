@@ -40,6 +40,67 @@ class TestAutoModel(unittest.TestCase):
         # res = model.generate(input="/test.wav",
         #              batch_size_s=300)
 
+    def test_generate_switches_output_directory(self):
+        import yaml
+
+        template = Path(funasr.__file__).parent / "models/fsmn_vad_streaming/template.yaml"
+        config = yaml.safe_load(template.read_text(encoding="utf-8"))
+        config.update(frontend="WavFrontendOnline", device="cpu", disable_update=True, disable_pbar=True)
+        model = AutoModel(**config)
+        audio = np.zeros(16000, dtype=np.float32)
+        with tempfile.TemporaryDirectory() as root:
+            a, b = Path(root) / "a", Path(root) / "b"
+            text = a / "1best_recog/text"
+            text.parent.mkdir(parents=True)
+            text.write_text("stale data\n", encoding="utf-8")
+            model.generate(input=audio, key="skip")
+            self.assertFalse(hasattr(model.model, "writer"))
+            model.generate(input=audio, key="first", output_dir=str(a))
+            try:
+                model.generate(input=audio, key="second", output_dir=str(a))
+                model.generate(input=audio, key="omit")
+                model.generate(input=audio, key="other", output_dir=str(b))
+                model.generate(input=audio, key="last", output_dir=str(a))
+            finally:
+                model.model.writer.close()
+
+            def keys(path):
+                return [line.split()[0] for line in path.read_text(encoding="utf-8").splitlines()]
+
+            self.assertEqual(keys(text), ["first", "second", "last"])
+            self.assertEqual(keys(b / "1best_recog/text"), ["other"])
+
+    def test_output_alias_reuses_writer(self):
+        from funasr.utils.datadir_writer import DatadirWriter
+
+        with tempfile.TemporaryDirectory() as root:
+            directory = Path(root) / "A"
+            directory.mkdir()
+            with DatadirWriter(directory) as writer:
+                self.assertIs(writer.for_directory(directory / ".." / "A"), writer)
+
+    def test_output_alias_preserves_records(self):
+        from funasr.utils.datadir_writer import DatadirWriter
+
+        for first, alias, switch in (("Out", "out", False), ("Out", "out", True), ("が", "か\u3099", False)):
+            with self.subTest(alias=alias, switch=switch), tempfile.TemporaryDirectory() as root:
+                original, target = Path(root) / first, Path(root) / alias
+                writer = DatadirWriter(original)
+                try:
+                    writer["text"]["k0"] = "first"
+                    if switch:
+                        writer = writer.for_directory(Path(root) / "B")
+                        writer["text"]["other"] = "second"
+                    if not target.exists():
+                        # Preserve the inode on filesystems that distinguish the two spellings.
+                        original.rename(target)
+                    writer = writer.for_directory(target)
+                    writer["text"]["k1"] = "last"
+                finally:
+                    writer.close()
+
+                self.assertEqual((target / "text").read_text(encoding="utf-8"), "k0 first\nk1 last\n")
+
     def test_progress_callback_called(self):
         class DummyModel:
             def __init__(self):

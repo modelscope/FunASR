@@ -16,6 +16,7 @@ import numpy as np
 from tqdm import tqdm
 
 from omegaconf import DictConfig, ListConfig
+from funasr.utils.datadir_writer import DatadirWriter
 from funasr.utils.misc import deep_update
 from funasr.register import tables
 from funasr.utils.load_utils import load_bytes
@@ -974,6 +975,10 @@ class AutoModel:
             kwargs.pop("cache")
         self._merge_runtime_config(kwargs, cfg)
         model = self.model if model is None else model
+        output_dir = kwargs.get("output_dir")
+        writer = getattr(model, "writer", None)
+        if output_dir is not None and isinstance(writer, DatadirWriter):
+            model.writer = writer.for_directory(output_dir)
 
         batch_size = kwargs.get("batch_size", 1)
         # if kwargs.get("device", "cpu") == "cpu":
