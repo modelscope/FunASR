@@ -403,6 +403,7 @@ Blackwell 实机上完成推理验证。
 
 - 本仓库的 FunASR 工具箱源码：[MIT License](./LICENSE)。
 - 预训练模型权重单独授权，请以各模型卡标注的协议为准；模型卡若链接本仓库的 [FunASR 模型开源协议](./MODEL_LICENSE)，则适用该协议。
+- [SenseVoiceSmall 允许商用](https://github.com/QwenAudio/SenseVoice/blob/main/MODEL_LICENSE.md)，可用于付费应用，也可分发转换后的权重。请保留模型名称，并注明出处和作者。
 
 ## 引用
 

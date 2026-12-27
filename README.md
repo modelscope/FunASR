@@ -414,6 +414,7 @@ Include your exact model, runtime, environment and a minimal reproduction.
 
 - FunASR toolkit source code in this repository: [MIT License](./LICENSE).
 - Pretrained model weights are licensed separately. Check the license shown on each model card; when a model card links to the [FunASR Model Open Source License Agreement](./MODEL_LICENSE), those terms apply.
+- [SenseVoiceSmall permits commercial use](https://github.com/QwenAudio/SenseVoice/blob/main/MODEL_LICENSE.md), including paid apps and distribution of converted weights. Keep the model name and credit the source and authors.
 
 ## Citations
 

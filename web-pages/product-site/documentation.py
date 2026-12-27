@@ -128,7 +128,10 @@ SEARCH_STARTS = {
     '/docs/installation.html': ['ascend', 'ascend npu', '昇腾', '昇腾 npu', 'torch_npu'],
     '/docs/native-transformers.html': ['fun-asr-nano', 'fun-asr-nano transformers'],
     '/blog/fun-asr-nano-guide.html': ['fun-asr'],
-    '/blog/sensevoice-deployment-guide.html': ['sensevoice'],
+    '/blog/sensevoice-deployment-guide.html': [
+        'sensevoice', 'sensevoicesmall', 'sensevoice license', 'sensevoice commercial use',
+        'sensevoicesmall license', 'sensevoice 商用', 'sensevoicesmall 商用', 'sensevoice 许可',
+    ],
     '/blog/sensevoice-emotion-language-detection.html': [
         'sensevoice emotion', 'sensevoice emotion recognition', 'sensevoice 情感', 'sensevoice 情绪',
         'sensevoice 情感识别', 'sensevoice 情绪识别', 'compare both on cpu',
