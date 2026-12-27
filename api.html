@@ -30735,9 +30735,8 @@ Then run Python (api_key is a placeholder, not authentication):
             jsonl_file_out: TODO.
             ncpu: TODO.
         """
-    jsonl_file_out_f = open(jsonl_file_out, "w")
     with open(jsonl_file, encoding="utf-8") as fin:
-        lines = fin.readlines()
+        lines = [line.strip() for line in fin if line.strip()]
 
         num_total = len(lines)
         if ncpu &gt; 1:
@@ -30748,17 +30747,18 @@ Then run Python (api_key is a placeholder, not authentication):
 
                 # 等待所有任务完成，这会阻塞直到所有提交的任务完成
                 for future in concurrent.futures.as_completed(futures):
-                    # 这里可以添加额外的逻辑来处理完成的任务，但在这个例子中我们只是等待
-                    pass
+                    future.result()
         else:
             for i in range(num_total):
                 update_data(lines, i)
         logging.info("All audio durations have been processed.")
 
+    # Opened only now: the output may be the input file.
+    with open(jsonl_file_out, "w", encoding="utf-8") as fout:
         for line in lines:
-
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/datasets/audio_datasets/update_jsonl.py#L15" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e645" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>update_data(lines, i)</code></h2><div class="dmod">funasr.datasets.update_jsonl · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/datasets/audio_datasets/update_jsonl.py#L51" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Update data.</p>
+            fout.write(line + "\n")
+</code></pre></details></div>
+<div class="api-detail" id="e645" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>update_data(lines, i)</code></h2><div class="dmod">funasr.datasets.update_jsonl · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/datasets/audio_datasets/update_jsonl.py#L47" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Update data.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>lines</code> — TODO.</li>
@@ -30779,15 +30779,12 @@ Then run Python (api_key is a placeholder, not authentication):
         waveform, _ = librosa.load(wav_path, sr=16000)
         sample_num = len(waveform)
         source_len = int(sample_num / 16000 * 1000 / 10)
-        source_len_old = data["source_len"]
-        # if (source_len_old - source_len) &gt; 100 or (source_len - source_len_old) &gt; 100:
-        #     logging.info(f"old: {source_len_old}, new: {source_len}, wav: {wav_path}")
         data["source_len"] = source_len
         data["source"] = wav_path
         jsonl_line = json.dumps(data, ensure_ascii=False)
         lines[i] = jsonl_line
 </code></pre></details></div>
-<div class="api-detail" id="e646" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>update_wav_len(jsonl_file_list_in, jsonl_file_out_dir, ncpu=1)</code></h2><div class="dmod">funasr.datasets.update_jsonl · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/datasets/audio_datasets/update_jsonl.py#L75" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Update wav len.</p>
+<div class="api-detail" id="e646" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>update_wav_len(jsonl_file_list_in, jsonl_file_out_dir, ncpu=1)</code></h2><div class="dmod">funasr.datasets.update_jsonl · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/datasets/audio_datasets/update_jsonl.py#L68" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Update wav len.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>jsonl_file_list_in</code> — TODO.</li>
@@ -30804,7 +30801,7 @@ Then run Python (api_key is a placeholder, not authentication):
             ncpu: TODO.
         """
     os.makedirs(jsonl_file_out_dir, exist_ok=True)
-    with open(jsonl_file_list_in, "r") as f:
+    with open(jsonl_file_list_in, "r", encoding="utf-8") as f:
         data_file_lists = f.readlines()
 
         for i, jsonl in enumerate(data_file_lists):
@@ -30814,7 +30811,7 @@ Then run Python (api_key is a placeholder, not authentication):
 
             gen_scp_from_jsonl(jsonl.strip(), jsonl_file_out, ncpu)
 </code></pre></details></div>
-<div class="api-detail" id="e647" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>main_hydra(cfg: DictConfig)</code></h2><div class="dmod">funasr.datasets.update_jsonl · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/datasets/audio_datasets/update_jsonl.py#L97" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Main hydra.</p>
+<div class="api-detail" id="e647" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>main_hydra(cfg: DictConfig)</code></h2><div class="dmod">funasr.datasets.update_jsonl · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/datasets/audio_datasets/update_jsonl.py#L90" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Main hydra.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>cfg</code> — Configuration overrides.</li>
