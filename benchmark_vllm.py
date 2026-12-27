@@ -35,6 +35,7 @@ import argparse
 import json
 import os
 import re
+import tempfile
 import time
 
 import kaldialign
@@ -182,33 +183,33 @@ if __name__ == '__main__':
     all_segments = vad_segment(files, device=args.device)
     print(f"    {len(all_segments)} segments")
 
-    os.makedirs("/tmp/benchmark_vllm_segs", exist_ok=True)
-    seg_files = []
-    for i, (fi, audio) in enumerate(all_segments):
-        path = f"/tmp/benchmark_vllm_segs/{i:04d}.wav"
-        # VAD slices the original samples without resampling them.
-        sf.write(path, audio, audio_info[fi].samplerate)
-        seg_files.append(path)
+    # Keep one run's WAVs alive for both backends, including their warmups.
+    with tempfile.TemporaryDirectory(prefix="funasr-vllm-") as segment_dir:
+        seg_files = []
+        for i, (fi, audio) in enumerate(all_segments):
+            path = os.path.join(segment_dir, f"{i:04d}.wav")
+            # VAD slices the original samples without resampling them.
+            sf.write(path, audio, audio_info[fi].samplerate)
+            seg_files.append(path)
 
-    # PyTorch
-    cer_pt = None
-    pt_time = None
-    if not args.skip_pytorch:
-        print(f"\n>>> PyTorch native...")
-        pt_time, pt_seg_texts = run_pytorch(args.model, seg_files, device=args.device)
-        pt_texts = concat_results(all_segments, pt_seg_texts, len(files))
-        cer_pt = compute_cer(refs, pt_texts)
-        print(f"    Time: {pt_time:.1f}s | RTFx: {total_audio/pt_time:.1f} | CER: {cer_pt:.2f}%")
+        # PyTorch
+        cer_pt = None
+        pt_time = None
+        if not args.skip_pytorch:
+            print(f"\n>>> PyTorch native...")
+            pt_time, pt_seg_texts = run_pytorch(args.model, seg_files, device=args.device)
+            pt_texts = concat_results(all_segments, pt_seg_texts, len(files))
+            cer_pt = compute_cer(refs, pt_texts)
+            print(f"    Time: {pt_time:.1f}s | RTFx: {total_audio/pt_time:.1f} | CER: {cer_pt:.2f}%")
 
-        del torch.cuda.memory_allocated
-        torch.cuda.empty_cache()
+            torch.cuda.empty_cache()
 
-    # vLLM
-    print(f"\n>>> vLLM...")
-    vllm_time, vllm_seg_texts = run_vllm(args.model, seg_files, device=args.device, hub=args.hub)
-    vllm_texts = concat_results(all_segments, vllm_seg_texts, len(files))
-    cer_vllm = compute_cer(refs, vllm_texts)
-    print(f"    Time: {vllm_time:.1f}s | RTFx: {total_audio/vllm_time:.1f} | CER: {cer_vllm:.2f}%")
+        # vLLM
+        print(f"\n>>> vLLM...")
+        vllm_time, vllm_seg_texts = run_vllm(args.model, seg_files, device=args.device, hub=args.hub)
+        vllm_texts = concat_results(all_segments, vllm_seg_texts, len(files))
+        cer_vllm = compute_cer(refs, vllm_texts)
+        print(f"    Time: {vllm_time:.1f}s | RTFx: {total_audio/vllm_time:.1f} | CER: {cer_vllm:.2f}%")
 
     # Summary
     print(f"\n{'='*60}")
