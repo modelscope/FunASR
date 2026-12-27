@@ -830,6 +830,15 @@ def nsw_test():
     nsw_test_case("有62％的概率")
 
 
+def parse_bool(value):
+    value = value.lower()
+    if value in ("y", "yes", "t", "true", "on", "1"):
+        return True
+    if value in ("n", "no", "f", "false", "off", "0"):
+        return False
+    raise argparse.ArgumentTypeError("expected a boolean value")
+
+
 if __name__ == "__main__":
     # nsw_test()
 
@@ -842,10 +851,10 @@ if __name__ == "__main__":
         "--has_key", action="store_true", help="input text has Kaldi's key as first field."
     )
     p.add_argument(
-        "--remove_fillers", type=bool, default=True, help='remove filler chars such as "呃, 啊"'
+        "--remove_fillers", type=parse_bool, default=True, help='remove filler chars such as "呃, 啊"'
     )
     p.add_argument(
-        "--remove_erhua", type=bool, default=True, help='remove erhua chars such as "这儿"'
+        "--remove_erhua", type=parse_bool, default=True, help='remove erhua chars such as "这儿"'
     )
     p.add_argument(
         "--log_interval", type=int, default=10000, help="log interval in number of processed lines"
