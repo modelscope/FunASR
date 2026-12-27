@@ -7,6 +7,7 @@ import torch
 
 from funasr.register import tables
 from funasr.utils.torch_function import script_if_available
+from funasr.models.paraformer.cif_predictor import mask_padded_frames
 from funasr.models.transformer.utils.nets_utils import make_pad_mask
 
 
@@ -233,6 +234,7 @@ class CifPredictorV3(torch.nn.Module):
                 mask_chunk_predictor: TODO.
                 target_label_length: TODO.
             """
+        hidden = mask_padded_frames(hidden, mask)
         h = hidden
         context = h.transpose(1, 2)
         queries = self.pad(context)
@@ -485,6 +487,7 @@ class CifPredictorV3Export(torch.nn.Module):
                 hidden: TODO.
                 mask: TODO.
             """
+        hidden = mask_padded_frames(hidden, mask)
         h = hidden
         context = h.transpose(1, 2)
         queries = self.pad(context)
