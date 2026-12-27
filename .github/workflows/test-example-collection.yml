@@ -8,6 +8,8 @@ on:
       - "tests/test_jev_setup_guide.py"
       - "tests/test_jev_example_output.py"
       - "examples/subtitle/sentence-srt*.mjs"
+      - "examples/langchain/**"
+      - "tests/test_langchain_example.py"
       - "examples/mcp_server/**"
       - "examples/openai_api/**"
       - "examples/industrial_data_pretraining/fun_asr_nano/client_python.py"
@@ -27,6 +29,8 @@ on:
       - "tests/test_jev_setup_guide.py"
       - "tests/test_jev_example_output.py"
       - "examples/subtitle/sentence-srt*.mjs"
+      - "examples/langchain/**"
+      - "tests/test_langchain_example.py"
       - "examples/mcp_server/**"
       - "examples/openai_api/**"
       - "examples/industrial_data_pretraining/fun_asr_nano/client_python.py"
@@ -75,6 +79,12 @@ jobs:
             tests/test_mcp_server_example.py \
             tests/test_openai_api_docker_validation.py \
             --junitxml=example-results.xml
+      - name: Test local LangChain loader and tool without downloading models
+        if: matrix.python == '3.12'
+        run: |
+          python -m pip install langchain-core 'websockets>=10,<16'
+          python -m pip freeze > resolved-dependencies.txt
+          python -m pytest -q tests/test_langchain_example.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -89,7 +89,7 @@ VAD 区間への話者割り当てを行います。番号は録音内だけで�
 
 > **APIサーバーとしてデプロイ：** [ローカル SenseVoice CPU 手順](#デプロイ) · [Nano GPU 配信と固定版 vLLM 環境](./docs/vllm_guide.md)
 >
-> **AIエージェント連携：** [MCPサーバー](examples/mcp_server/) Claude/Cursor対応 · [OpenAI API](examples/openai_api/) LangChain/Dify/AutoGen対応
+> **AIエージェント連携：** [MCPサーバー](examples/mcp_server/) Claude/Cursor対応 · [LangChain で録音をキーワード検索](./docs/agent_integration_ja.md#langchain) · [OpenAI API](examples/openai_api/) Dify/AutoGen対応
 
 ### なぜFunASRを選ぶのか？
 

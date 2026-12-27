@@ -8,6 +8,8 @@
 
 Python으로 음성 에이전트를 개발한다면 HTTP 서버를 시작하지 않고 [Pipecat으로 로컬 전사](#pipecat)를 실행할 수 있습니다. [LiveKit Agents에서 응답 시점 결정하기](#livekit-agents).
 
+[LangChain으로 녹음에서 키워드 찾기](#langchain)
+
 ## HTTP 서버
 
 **터미널 1 · HTTP 서버 설치.** 빈 디렉터리에서 POSIX 셸을 엽니다. PyPI 패키지에 `funasr-server`가 포함되어 있습니다.
@@ -189,6 +191,17 @@ HTTP 응답 객체가 아닙니다. 최상위 전사 텍스트에서 리치 태�
 `FUNASR_DEVICE`의 기본값은 `cpu`, `FUNASR_MODEL`의 기본값은 `iic/SenseVoiceSmall`입니다.
 [MCP 소스와 컨테이너 설정](../examples/mcp_server/README.md)에서 클라이언트 설정과 마운트 방법을 확인하세요.
 어시스턴트와 서버가 접근할 수 있는 파일을 제한해야 합니다. 로컬 도구 자체가 파일 시스템 권한 경계는 아닙니다.
+
+## LangChain
+
+Python 3.12와 [PyTorch, torchaudio](installation/installation.md)를 준비하고 [FunASR](https://github.com/modelscope/FunASR) 저장소 루트에서 영어 예제를 실행하세요. 처음 실행할 때 ModelScope에서 약 940 MB를 다운로드합니다. API 키나 서버가 필요 없습니다.
+
+```bash
+python -m pip install funasr langchain-core
+python examples/langchain/search_audio.py --query gold
+```
+
+CPU에서 `gold`가 포함된 발화 구간은 0.80초부터 7.16초까지였습니다. `--audio meeting.wav`를 추가하고 검색어를 바꾸면 직접 녹음한 파일을 검색할 수 있습니다. [LangChain 문서와 검색 도구](https://github.com/modelscope/FunASR/tree/main/examples/langchain)를 재사용하면 전사를 반복하지 않고 검색할 수 있습니다. 시간은 발화 구간 전체를 나타냅니다.
 
 ## LiveKit Agents
 

@@ -15,6 +15,8 @@ Already using Ollama? [Dictate a message in Open WebUI](#open-webui).
 
 Building a voice agent in Python? [Run Pipecat locally](#pipecat) without starting the HTTP server. [Decide when a LiveKit agent should reply](#livekit-agents).
 
+[Search a recording with LangChain](#langchain)
+
 [Use SenseVoice for Home Assistant Assist](home_assistant.md) with the Whisper app or a Linux CPU server.
 
 [Add a selectable subtitle track to an MP4 with VideoCaptioner](#videocaptioner).
@@ -272,6 +274,17 @@ Its media runtime transcribed a Mandarin Ogg/Opus file and an English WAV on
 Linux CPU. We tested local files without connecting a messaging account.
 Other configured providers may receive audio on fallback. Transcripts can go
 to the agent's language model.
+
+## LangChain
+
+Search a voice note by keyword on CPU. From a [FunASR checkout](https://github.com/modelscope/FunASR) with Python 3.12 and [PyTorch and torchaudio](installation/installation.md), run the English demo. The first run downloads about 940 MB from ModelScope. No API key or server is needed.
+
+```bash
+python -m pip install funasr langchain-core
+python examples/langchain/search_audio.py --query gold
+```
+
+On CPU, `gold` matched a speech region from 0.80 to 7.16 seconds. Add `--audio meeting.wav` and change the keyword to search your own recording. [Reuse the LangChain documents and search tool](https://github.com/modelscope/FunASR/tree/main/examples/langchain) to query the transcript without running ASR again. Times cover speech regions, not individual words.
 
 ## LiveKit Agents
 

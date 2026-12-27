@@ -88,7 +88,7 @@ CAM++는 `spk_embedding` 벡터를 추출하고, `AutoModel`이 클러스터링�
 
 > **API 서버로 배포:** [로컬 SenseVoice CPU 절차](#배포) · [Nano GPU 서빙과 고정 버전 vLLM 환경](./docs/vllm_guide.md)
 >
-> **AI Agent 연동:** [MCP 서버](examples/mcp_server/) Claude/Cursor 지원 · [OpenAI API](examples/openai_api/) LangChain/Dify/AutoGen 지원
+> **AI Agent 연동:** [MCP 서버](examples/mcp_server/) Claude/Cursor 지원 · [LangChain으로 녹음에서 키워드 찾기](./docs/agent_integration_ko.md#langchain) · [OpenAI API](examples/openai_api/) Dify/AutoGen 지원
 
 ### 왜 FunASR인가?
 
