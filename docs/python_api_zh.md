@@ -27,7 +27,7 @@
 | `vad_model_revision`, `punc_model_revision`, `spk_model_revision` | 各自平台的默认版本 | 子模型各自选版本。顶层参数优先于子字典的 `model_revision`，不会继承 ASR 版本。 |
 | `spk_mode` | `"punc_segment"` | 使用 `"punc_segment"` 或 `"vad_segment"`。校验还接受历史值 `"default"`，但后续句子构造分支未实现它，请勿选择。 |
 | `max_num_spks` | `15` | 构建时配置的自动说话人数正整数上限，对谱聚类和 UMAP/HDBSCAN 均生效。显式指定的 `preset_spk_num` 优先。 |
-| `disable_update` | `False` | 仅禁用 FunASR 包版本检查，不会禁用模型下载。 |
+| `disable_update` | `False` | 跳过 PyPI 版本检查。默认情况下，AutoModel 每个进程最多检查一次，离线模式下跳过检查。模型下载需单独配置。 |
 | `disable_pbar` | `False` | 隐藏包装层进度条。 |
 | `trust_remote_code` | 平台加载器中为 `False` | 允许模型附带的依赖安装及代码路径；启用前检查实际文件和依赖。 |
 
