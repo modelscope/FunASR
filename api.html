@@ -24457,46 +24457,32 @@
             continue
         new_result.append([bg, time])
 </code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/vad_utils.py#L54" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e463" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>get_pypi_version(package_name)</code></h2><div class="dmod">funasr.utils.version_checker · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/version_checker.py#L5" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Get pypi version.</p>
-<h4>Args:</h4>
-<ul>
-<li><code>package_name</code> — TODO.</li>
-</ul>
+<div class="api-detail" id="e463" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>get_pypi_version(package_name)</code></h2><div class="dmod">funasr.utils.version_checker · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/version_checker.py#L35" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Read the published version with a local connect and read timeout.</p>
 </div><details class="src-block"><summary>Source code</summary><pre><code>def get_pypi_version(package_name):
-    """Get pypi version.
-    
-        Args:
-            package_name: TODO.
-        """
+    """Read the published version with a local connect and read timeout."""
     import requests
 
     url = f"https://pypi.org/pypi/{package_name}/json"
-    response = requests.get(url)
+    response = requests.get(url, timeout=1)
     if response.status_code == 200:
         data = response.json()
         return version.parse(data["info"]["version"])
-    else:
-        raise Exception("Failed to retrieve version information from PyPI.")
+    raise RuntimeError("Failed to retrieve version information from PyPI.")
 </code></pre></details></div>
-<div class="api-detail" id="e464" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>check_for_update(disable=False)</code></h2><div class="dmod">funasr.utils.version_checker · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/version_checker.py#L22" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Check for update.</p>
-<h4>Args:</h4>
-<ul>
-<li><code>disable</code> — TODO.</li>
-</ul>
-</div><details class="src-block"><summary>Source code</summary><pre><code>def check_for_update(disable=False):
-    """Check for update.
-    
-        Args:
-            disable: TODO.
-        """
+<div class="api-detail" id="e464" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>check_for_update(disable=False, *, once=False)</code></h2><div class="dmod">funasr.utils.version_checker · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/version_checker.py#L47" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Report available updates. Only automatic startup checks use once=True.</p>
+</div><details class="src-block"><summary>Source code</summary><pre><code>def check_for_update(disable=False, *, once=False):
+    """Report available updates. Only automatic startup checks use once=True."""
     current_version = version.parse(__version__)
     print(f"funasr version: {current_version}.")
-    if disable:
+    if disable or any(
+        os.environ.get(flag, "").strip().lower() in {"1", "true", "yes", "on"}
+        for flag in _OFFLINE_FLAGS
+    ):
+        return
+    if once and not _claim_startup_check():
         return
 
-    print(
-        "Check update of funasr, and it would cost few times. You may disable it by set `disable_update=True` in AutoModel"
-    )
+    print("Checking for FunASR updates. Set disable_update=True in AutoModel to skip this check.")
     pypi_version = get_pypi_version("funasr")
 
     if current_version &lt; pypi_version:
