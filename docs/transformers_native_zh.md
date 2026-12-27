@@ -4,11 +4,12 @@
 
 用 `AutoProcessor` 和 `AutoModelForSpeechSeq2Seq` 转写中、英、日语音。
 **原生 Fun-ASR-Nano 支持需要 Transformers 5.17.0 或更高版本。**
-不需要克隆源码、安装 FunASR 工具库，也不需要执行模型仓库的远程 Python 代码。
+运行转写示例无需克隆源码、安装 FunASR 工具库或执行模型仓库的远程 Python 代码。
 
 [在线 Space](https://huggingface.co/spaces/FunAudioLLM/Fun-ASR-Nano) ·
 [打开 Notebook](https://colab.research.google.com/github/QwenAudio/Fun-ASR/blob/main/examples/colab/fun_asr_nano_transformers.ipynb) ·
-[可运行示例](https://github.com/QwenAudio/Fun-ASR/tree/main/examples/transformers)
+[可运行示例](https://github.com/QwenAudio/Fun-ASR/tree/main/examples/transformers) ·
+[用 ms-swift 微调](#nano-ms-swift)
 
 ## 先得到第一条转写
 
@@ -114,6 +115,27 @@ BF16 也会检查设备支持，不会静默回退 CPU。模型和输入一起�
 token ID 转成浮点数；输出记录实际设备与精度。测试中出现过 attention 分派警告，
 功能通过不代表每个组件的内核已验证，也不意味着 Flash Attention 性能已验证。
 这些本地检查不覆盖托管 GPU Space 或 Colab 的实际运行。
+
+<a id="nano-ms-swift"></a>
+
+## 用 ms-swift 在 CPU 上微调 Nano
+
+在全新的 Python 3.12 环境中运行 [LoRA 示例](https://github.com/QwenAudio/Fun-ASR/tree/main/examples/ms_swift)。
+
+```bash
+git clone https://github.com/QwenAudio/Fun-ASR.git
+cd Fun-ASR
+python -m pip install -r examples/ms_swift/requirements.txt
+python examples/ms_swift/train.py --output ./nano-lora
+```
+
+首次运行会从 Hugging Face 下载 `FunAudioLLM/Fun-ASR-Nano-2512-hf`，从魔搭下载四段中英文示例 WAV。
+脚本默认在 CPU 上训练两步，保存语言模型的 LoRA 适配器，再自动重载并转写录音。请用独立测试集评估识别效果。
+
+使用[自己的录音](https://github.com/QwenAudio/Fun-ASR/blob/main/examples/ms_swift/README_zh.md)时，
+在训练命令末尾加上 `--train train.jsonl --validation val.jsonl`。
+每行写一组录音和转写，例如 `{"audio":"clips/001.wav","text":"你好"}`，相对路径以清单所在目录为准。
+使用 16 kHz 单声道 WAV，每段 0.1–30 秒。训练集和验证集不得共用录音。
 
 ## 从示例走向服务
 

@@ -127,7 +127,10 @@ SEARCH_STARTS = {
         'whispering', 'linux dictation', 'linux 听写', 'videocaptioner',
     ],
     '/docs/installation.html': ['ascend', 'ascend npu', '昇腾', '昇腾 npu', 'torch_npu'],
-    '/docs/native-transformers.html': ['fun-asr-nano', 'fun-asr-nano transformers'],
+    '/docs/native-transformers.html': [
+        'fun-asr-nano', 'fun-asr-nano transformers',
+        'nano ms-swift', 'fun-asr-nano ms-swift', 'ms-swift nano', 'ms-swift fun-asr-nano',
+    ],
     '/blog/fun-asr-nano-guide.html': ['fun-asr'],
     '/blog/sensevoice-deployment-guide.html': [
         'sensevoice', 'sensevoicesmall', 'sensevoice license', 'sensevoice commercial use',
