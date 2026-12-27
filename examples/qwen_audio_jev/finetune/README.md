@@ -12,15 +12,17 @@ Before training, [check Jev-Tiny on CPU](https://www.funasr.com/en/deploy/qwen-a
 
 ## Train all three heads on CPU with ms-swift
 
-Use this separate example for **complete recordings**. Each step trains Choice (which word?), Noul (was “up” spoken?) and Score (how many words?) together. The audio encoder, adaptor and language model stay frozen. For decisions every 160 ms, use the FunASR training path below.
+[Train on CPU in Colab and download the head](https://colab.research.google.com/github/QwenAudio/Qwen-Audio-Jev/blob/main/finetune/ms_swift/quickstart.ipynb). Select a CPU runtime and run all cells. Listen to the clip, train for two steps and download the Choice ZIP. Upload it to the [head comparison](https://huggingface.co/spaces/FunAudioLLM/Qwen-Audio-Jev?demo=portable-head) and record “up”, “down” or “go”.
 
-Start from the **current Jev repository**. The older checkout in the FunASR example below predates this launcher. Follow the [ms-swift setup](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/finetune/ms_swift/README.md#install) in a fresh Python 3.12 environment with FFmpeg. From the Jev root, with Tiny in `./jev-tiny`, choose a new output directory and run the command below.
+To run locally, follow the [setup steps](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/finetune/ms_swift/README.md#install) in the **current Jev repository**. Run this command from its root with Tiny in `./jev-tiny` and a new output directory.
 
 ```bash
 python finetune/ms_swift/train_cpu.py --model ./jev-tiny --output ./jev-sft
 ```
 
-The launcher loads the Jev plugin for the ms-swift v4 decision trainer. It uses `qwen_audio_jev` with supervised `scoring`. The built-in `jev` selects a different model. Allow about 1.9 GB for Tiny and 3.8 GB for each of two checkpoints.
+The ms-swift v4 plugin trains Choice, Noul and Score on complete recordings with `qwen_audio_jev` and `scoring`. Other parameters stay frozen. The built-in `jev` selects a different model. For streaming supervision every 160 ms, use the FunASR recipe below. Its older Jev checkout predates this launcher.
+
+The default saves two resumable checkpoints of about 3.8 GB each. For inference, [add `--portable`](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/finetune/ms_swift/README.md#save-small-inference-heads). The three sample heads and descriptors total about 151 KiB and require the original Tiny base (about 1.9 GB).
 
 [Reload `jev-sft/checkpoint-2`](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/finetune/ms_swift/README.md#reload-the-checkpoint) and look for `down` in `answers.q1.choice`. The six recordings check the training workflow. To measure accuracy, [use your own data](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/finetune/ms_swift/README.md#use-your-own-data) with a separate test set. [RLCD calibration](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/finetune/ms_swift/README.md#calibrate-after-supervised-training) is optional.
 

@@ -212,6 +212,10 @@ def test_jev_finetuning_is_reachable_from_training_and_search(output, language, 
     assert any(row['url'] == route for row in search)
     assert training.select_one(f'.docs-article a[href="{route}#jev-ms-swift"]')
     assert recipe.select_one('.docs-article #jev-ms-swift')
+    notebook = 'https://colab.research.google.com/github/QwenAudio/Qwen-Audio-Jev/blob/main/finetune/ms_swift/quickstart.ipynb'
+    assert recipe.select_one(f'.docs-article a[href="{notebook}"]')
+    assert recipe.select_one('.docs-article a[href="https://huggingface.co/spaces/FunAudioLLM/Qwen-Audio-Jev?demo=portable-head"]')
+    assert '--portable' in recipe.select_one('.docs-article').get_text()
     plugin = 'https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/finetune/ms_swift/README.md'
     assert recipe.select_one(f'.docs-article a[href="{plugin}#install"]')
     commands = [pre.get_text().strip() for pre in recipe.select('.docs-article pre code')]
