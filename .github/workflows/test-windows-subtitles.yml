@@ -1,0 +1,59 @@
+name: Windows offline subtitles
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - runtime/llama.cpp/windows/**
+      - runtime/llama.cpp/tests/sample.wav
+      - .github/workflows/test-windows-subtitles.yml
+  push:
+    branches: [main]
+    paths:
+      - runtime/llama.cpp/windows/**
+      - runtime/llama.cpp/tests/sample.wav
+      - .github/workflows/test-windows-subtitles.yml
+
+permissions:
+  contents: read
+
+jobs:
+  windows-subtitles:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build and package the offline launcher
+        shell: pwsh
+        run: |
+          $src = 'runtime\llama.cpp\windows'
+          $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+          New-Item -ItemType Directory evidence | Out-Null
+          & $csc /nologo /codepage:65001 /target:winexe /platform:x64 /out:evidence\FunASR.exe "$src\FunASR.cs"
+          if ($LASTEXITCODE) { throw "Launcher build failed" }
+          $zip = "FunASR-windows-x64.zip"
+          python "$src\package.py" --source . --launcher evidence\FunASR.exe --cache "$env:RUNNER_TEMP\download" --output $zip
+          if ($LASTEXITCODE) { throw "Archive build failed" }
+          $digest = (Get-FileHash -Algorithm SHA256 $zip).Hash.ToLower()
+          "$digest  $zip" | Set-Content -Encoding ascii evidence/SHA256SUMS
+      - name: Test the extracted app on the CPU
+        shell: pwsh
+        run: |
+          $folder = "$env:RUNNER_TEMP\离线 字幕"
+          Expand-Archive FunASR-windows-x64.zip -DestinationPath $folder
+          $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+          & $csc /nologo /codepage:65001 /platform:x64 "/reference:$folder\FunASR.exe" "/out:$folder\TestStudio.exe" runtime\llama.cpp\windows\TestStudio.cs
+          if ($LASTEXITCODE) { throw "Test build failed" }
+          & "$folder\TestStudio.exe" "$PWD\evidence\preview.png"
+          if ($LASTEXITCODE) { throw "Windows smoke test failed" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tested-launcher
+          path: evidence/
+          retention-days: 7
+          if-no-files-found: error
