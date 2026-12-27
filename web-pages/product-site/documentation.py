@@ -158,6 +158,7 @@ SEARCH_STARTS = {
     ],
     '/docs/qwen-audio-jev-finetuning.html': [
         'qwen-audio-jev finetune', 'qwen-audio-jev fine-tuning', 'qwen-audio-jev 微调',
+        'ms-swift', 'jev ms-swift', 'qwen-audio-jev ms-swift', 'jev rlcd',
     ],
 }
 

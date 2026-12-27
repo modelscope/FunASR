@@ -210,6 +210,15 @@ def test_jev_finetuning_is_reachable_from_training_and_search(output, language, 
         assert recipe.select_one(f'.docs-article a[href$="{path}"]')
     search = json.loads((output / f'search-{language}.json').read_text())
     assert any(row['url'] == route for row in search)
+    assert training.select_one(f'.docs-article a[href="{route}#jev-ms-swift"]')
+    assert recipe.select_one('.docs-article #jev-ms-swift')
+    plugin = 'https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/finetune/ms_swift/README.md'
+    assert recipe.select_one(f'.docs-article a[href="{plugin}#install"]')
+    commands = [pre.get_text().strip() for pre in recipe.select('.docs-article pre code')]
+    launcher = 'python finetune/ms_swift/train_cpu.py --model ./jev-tiny --output ./jev-sft'
+    assert commands.count(launcher) == 1
+    assert 'jev-sft/checkpoint-2' in recipe.select_one('.docs-article').get_text()
+    assert 'ms-swift' in next(row['start_for'] for row in search if row['url'] == route)
 
 
 def test_official_native_record_has_local_language_links_and_search(output):

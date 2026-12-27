@@ -153,6 +153,9 @@ for (const prefix of ['', '/en']) {
     await expect(links.first()).toHaveAttribute('href', `${prefix}/deploy/qwen-audio-jev.html`);
     for (const [model, path] of [
       ['Qwen_Audio_Jev finetune', '/docs/qwen-audio-jev-finetuning.html'],
+      ['ms-swift', '/docs/qwen-audio-jev-finetuning.html'],
+      ['Jev ms_swift', '/docs/qwen-audio-jev-finetuning.html'],
+      ['Qwen-Audio-Jev ms-swift', '/docs/qwen-audio-jev-finetuning.html'],
       ['Qwen Audio Jev 微调', '/docs/qwen-audio-jev-finetuning.html'],
       ['FUNASR', '/docs/quickstart.html'],
       ['Ascend', '/docs/installation.html'],
