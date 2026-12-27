@@ -29,7 +29,7 @@
 
 ## 최신 소식
 
-- **[Qwen-Audio-Jev](https://github.com/QwenAudio/Qwen-Audio-Jev)** · 4초 동안 어떤 악기 소리가 들리나요? Tiny가 후보 10개의 확률을 계산합니다. [듣고 선택지 비교하기(영문)](https://www.funasr.com/en/blog/jev-instrument-choice.html) · [브라우저에서 Tiny 실행](https://huggingface.co/spaces/FunAudioLLM/qwen-audio-jev?demo=tiny-instrument) · [로컬 실행(영문)](./examples/qwen_audio_jev/README.md)
+- **[Qwen-Audio-Jev](https://github.com/QwenAudio/Qwen-Audio-Jev)** · 4초 동안 어떤 악기 소리가 들리나요? Tiny가 후보 10개의 확률을 계산합니다. [듣고 선택지 비교하기(영문)](https://www.funasr.com/en/blog/jev-instrument-choice.html) · [브라우저에서 Tiny 실행](https://funaudiollm-qwen-audio-jev.hf.space/?demo=tiny-instrument) · [로컬 실행(영문)](./examples/qwen_audio_jev/README.md)
 - **MOSS-Transcribe-Diarize:** 긴 녹음에서 전사문, 타임스탬프, 익명 화자 레이블을 한 번에 얻습니다. [배포 안내(영문)](./docs/moss_transcribe_diarize.md)
 - **Transformers에서 Fun-ASR-Nano 지원:** Hugging Face 네이티브 체크포인트로 로컬에서 음성을 전사합니다. [시작하기(영문)](./docs/transformers_native.md)
 

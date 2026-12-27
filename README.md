@@ -30,7 +30,7 @@
 
 ## What's new
 
-- **[Qwen-Audio-Jev](https://github.com/QwenAudio/Qwen-Audio-Jev)** · Which instrument do you hear? Tiny ranks ten possible answers for a four-second clip. [Listen and compare choices](https://www.funasr.com/en/blog/jev-instrument-choice.html) · [Run Tiny in your browser](https://huggingface.co/spaces/FunAudioLLM/qwen-audio-jev?demo=tiny-instrument) · [Run locally](./examples/qwen_audio_jev/README.md)
+- **[Qwen-Audio-Jev](https://github.com/QwenAudio/Qwen-Audio-Jev)** · Which instrument do you hear? Tiny ranks ten possible answers for a four-second clip. [Listen and compare choices](https://www.funasr.com/en/blog/jev-instrument-choice.html) · [Run Tiny in your browser](https://funaudiollm-qwen-audio-jev.hf.space/?demo=tiny-instrument) · [Run locally](./examples/qwen_audio_jev/README.md)
 - **MOSS-Transcribe-Diarize** returns a transcript, timestamps and anonymous speaker labels together for long recordings. [Deployment guide](./docs/moss_transcribe_diarize.md)
 - **Fun-ASR-Nano in Transformers:** transcribe locally using the native Hugging Face checkpoint. [Quick start](./docs/transformers_native.md)
 

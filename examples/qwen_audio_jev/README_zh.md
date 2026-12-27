@@ -8,7 +8,7 @@
 
 你拿到一段没有歌词的音乐，想给它加上“贝斯”或“吉他”这样的标签。转写模型回答的是“说了什么”，并不负责从一组乐器名中选一个。这里用 FunASR 的 Python 接口调用 **Qwen-Audio-Jev-Tiny**，让它从十个乐器类别中选一个，最后生成应用能读取的 `decision.json`。
 
-[在浏览器里试听这段四秒的音乐](https://huggingface.co/spaces/FunAudioLLM/qwen-audio-jev?demo=tiny-instrument)，点击 **Decide with Tiny**，看看模型能否从十种乐器中选出贝斯（`bass`）。无需安装。
+[在浏览器里试听这段四秒的音乐](https://funaudiollm-qwen-audio-jev.hf.space/?demo=tiny-instrument)，点击 **Decide with Tiny**，看看模型能否从十种乐器中选出贝斯（`bass`）。无需安装。
 
 **怎么选：** FunASR 是调用模型的工具包。要逐字稿，选适合语言和录音条件的 ASR 模型（如 Fun-ASR）；要转写及 SenseVoice 支持的语音、事件标签，看 [SenseVoice](https://github.com/QwenAudio/SenseVoice)；要按转写文字剪视频，看 [FunClip](https://github.com/modelscope/FunClip)。当**问题和允许的答案事先已知**时，再考虑 Jev。它既不回答自由聊天，也不返回逐字稿、说话人或事件的起止时间。
 
@@ -82,7 +82,7 @@ python -c 'import json; r=json.load(open("decision.json")); print(r["decision"][
 
 ## 加载一次模型，依次运行 Choice、Noul 和 Score
 
-可以先在线试用[说话人比对](https://huggingface.co/spaces/FunAudioLLM/qwen-audio-jev?demo=tiny-speakers)或[语音质量评分](https://huggingface.co/spaces/FunAudioLLM/qwen-audio-jev?demo=tiny-score)。想在本地同时试这两项和乐器分类，请在上面的 Tiny CPU 环境里运行以下命令。[三条请求](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/951c24d9e3ee7ff4ab3aec2007a37af77a20f3f8/examples/batch.jsonl)共用到仓库自带的四个 WAV 文件。
+可以先在线试用[说话人比对](https://funaudiollm-qwen-audio-jev.hf.space/?demo=tiny-speakers)或[语音质量评分](https://funaudiollm-qwen-audio-jev.hf.space/?demo=tiny-score)。想在本地同时试这两项和乐器分类，请在上面的 Tiny CPU 环境里运行以下命令。[三条请求](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/951c24d9e3ee7ff4ab3aec2007a37af77a20f3f8/examples/batch.jsonl)共用到仓库自带的四个 WAV 文件。
 
 ```bash
 python - <<'PY'

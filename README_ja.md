@@ -29,7 +29,7 @@
 
 ## 最新情報
 
-- **[Qwen-Audio-Jev](https://github.com/QwenAudio/Qwen-Audio-Jev)** · 4 秒間の音声から、どの楽器が聞こえますか？ Tiny が 10 個の候補に確率を付けます。 [試聴して候補を比較（英語）](https://www.funasr.com/en/blog/jev-instrument-choice.html) · [ブラウザで Tiny を試す](https://huggingface.co/spaces/FunAudioLLM/qwen-audio-jev?demo=tiny-instrument) · [ローカル実行（英語）](./examples/qwen_audio_jev/README.md)
+- **[Qwen-Audio-Jev](https://github.com/QwenAudio/Qwen-Audio-Jev)** · 4 秒間の音声から、どの楽器が聞こえますか？ Tiny が 10 個の候補に確率を付けます。 [試聴して候補を比較（英語）](https://www.funasr.com/en/blog/jev-instrument-choice.html) · [ブラウザで Tiny を試す](https://funaudiollm-qwen-audio-jev.hf.space/?demo=tiny-instrument) · [ローカル実行（英語）](./examples/qwen_audio_jev/README.md)
 - **MOSS-Transcribe-Diarize：** 長い録音から文字起こし、タイムスタンプ、匿名の話者ラベルをまとめて取得できます。 [導入ガイド（英語）](./docs/moss_transcribe_diarize.md)
 - **Fun-ASR-Nano が Transformers に対応：** Hugging Face のネイティブ重みでローカルの音声を文字起こしできます。 [使い方（英語）](./docs/transformers_native.md)
 

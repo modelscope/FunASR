@@ -29,7 +29,7 @@
 
 ## 最新动态
 
-- **[Qwen-Audio-Jev](https://github.com/QwenAudio/Qwen-Audio-Jev)** · 这四秒里响起的是哪种乐器？Tiny 会给十个候选答案分别打分。 [试听并对比选项](https://www.funasr.com/blog/jev-instrument-choice.html) · [在线运行 Tiny](https://huggingface.co/spaces/FunAudioLLM/qwen-audio-jev?demo=tiny-instrument) · [本地运行](./examples/qwen_audio_jev/README_zh.md)
+- **[Qwen-Audio-Jev](https://github.com/QwenAudio/Qwen-Audio-Jev)** · 这四秒里响起的是哪种乐器？Tiny 会给十个候选答案分别打分。 [试听并对比选项](https://www.funasr.com/blog/jev-instrument-choice.html) · [在线运行 Tiny](https://funaudiollm-qwen-audio-jev.hf.space/?demo=tiny-instrument) · [本地运行](./examples/qwen_audio_jev/README_zh.md)
 - **MOSS-Transcribe-Diarize：** 对长录音一次生成逐字稿、时间戳和匿名说话人标签。 [部署指南](./docs/moss_transcribe_diarize_zh.md)
 - **Fun-ASR-Nano 原生接入 Transformers：** 用 Hugging Face 权重在本地转写录音。 [快速开始](./docs/transformers_native_zh.md)
 

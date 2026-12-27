@@ -172,9 +172,12 @@ def test_jev_vllm_guide_is_searchable_from_the_model_and_engine_guides(output, l
     assert jev.select_one('.docs-article #jev-vllm')
     assert jev.select_one('.docs-article #jev-http')
     assert '/v1/systemone' in jev.select_one('.docs-article').get_text()
-    demo = 'https://huggingface.co/spaces/FunAudioLLM/qwen-audio-jev?demo=tiny-instrument'
+    demo = 'https://funaudiollm-qwen-audio-jev.hf.space/?demo=tiny-instrument'
     link = jev.select_one(f'.docs-article a[href="{demo}"]')
     assert link and 'Decide with Tiny' in link.parent.get_text()
+    for preset in ('tiny-speakers', 'tiny-score'):
+        url = f'https://funaudiollm-qwen-audio-jev.hf.space/?demo={preset}'
+        assert jev.select_one(f'.docs-article a[href="{url}"]')
     for slug in ('model-selection', 'vllm'):
         page = BeautifulSoup((output / prefix / f'docs/{slug}.html').read_text(), 'html.parser')
         assert page.select_one(f'.docs-article a[href="{route}#jev-vllm"]')
@@ -191,7 +194,7 @@ def test_jev_finetuning_is_reachable_from_training_and_search(output, language, 
     assert training.select_one(f'.docs-article a[href="{route}"]')
     recipe = BeautifulSoup((output / route.lstrip('/')).read_text(), 'html.parser')
     assert recipe.select_one('.docs-article a[href$="/finetune/esc10.ipynb"]')
-    demo = 'https://huggingface.co/spaces/FunAudioLLM/qwen-audio-jev?demo=esc10-waves'
+    demo = 'https://funaudiollm-qwen-audio-jev.hf.space/?demo=esc10-waves'
     link = recipe.select_one(f'.docs-article a[href="{demo}"]')
     assert link and 'Classify sound' in link.parent.get_text()
     commands = '\n'.join(block.get_text() for block in recipe.select('.docs-article pre code'))

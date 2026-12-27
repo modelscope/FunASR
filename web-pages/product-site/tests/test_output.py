@@ -904,18 +904,16 @@ def test_try_online_routes_to_matching_demos_and_source(built_site, prefix):
     assert 'Hugging Face Spaces' in section.get_text()
     demos = section.select('.audio-demo')
     expected = [
-        ('Fun-ASR-Nano', 'Transcribe', '/go/fun-asr'),
-        ('SenseVoice?demo=emotion', 'Compare both on CPU', '/go/sensevoice'),
-        ('qwen-audio-jev?demo=tiny-instrument', 'Decide with Tiny',
+        ('https://huggingface.co/spaces/FunAudioLLM/Fun-ASR-Nano', 'Transcribe', '/go/fun-asr'),
+        ('https://huggingface.co/spaces/FunAudioLLM/SenseVoice?demo=emotion', 'Compare both on CPU', '/go/sensevoice'),
+        ('https://funaudiollm-qwen-audio-jev.hf.space/?demo=tiny-instrument', 'Decide with Tiny',
          'https://github.com/QwenAudio/Qwen-Audio-Jev'),
     ]
     assert len(demos) == len(expected)
-    for demo, (space, action, repo) in zip(demos, expected):
+    for demo, (url, action, repo) in zip(demos, expected):
         assert action in demo.get_text()
         links = demo.select('a[href]')
-        assert [a['href'] for a in links] == [
-            'https://huggingface.co/spaces/FunAudioLLM/' + space, repo,
-        ]
+        assert [a['href'] for a in links] == [url, repo]
         assert all(demo.select_one('.demo-model').get_text() in a['aria-label'] for a in links)
     assert 'Chinese · Fun-ASR-Nano' in demos[0].get_text()
     guide = read_soup(built_site / prefix / 'blog/sensevoice-emotion-language-detection.html')
