@@ -1,0 +1,63 @@
+name: Windows audio input files
+
+on:
+  pull_request:
+    paths:
+      - 'funasr/auto/auto_model.py'
+      - 'funasr/frontends/default.py'
+      - 'funasr/frontends/wav_frontend.py'
+      - 'runtime/python/onnxruntime/funasr_onnx/utils/frontend.py'
+      - 'runtime/python/libtorch/funasr_torch/utils/frontend.py'
+      - 'runtime/triton_gpu/model_repo_sense_voice_small/feature_extractor/am.mvn'
+      - 'tests/test_pcm_input_format.py'
+      - 'tests/test_numpy_compatibility.py'
+      - 'tests/test_runtime_cmvn.py'
+      - '.github/workflows/test-windows-audio-inputs.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'funasr/auto/auto_model.py'
+      - 'funasr/frontends/default.py'
+      - 'funasr/frontends/wav_frontend.py'
+      - 'runtime/python/onnxruntime/funasr_onnx/utils/frontend.py'
+      - 'runtime/python/libtorch/funasr_torch/utils/frontend.py'
+      - 'runtime/triton_gpu/model_repo_sense_voice_small/feature_extractor/am.mvn'
+      - 'tests/test_pcm_input_format.py'
+      - 'tests/test_numpy_compatibility.py'
+      - 'tests/test_runtime_cmvn.py'
+      - '.github/workflows/test-windows-audio-inputs.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  windows-inputs:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.11', '3.13']
+    env:
+      HF_HUB_OFFLINE: '1'
+      MODELSCOPE_OFFLINE: '1'
+      OMP_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+      - name: Install CPU frontend dependencies
+        run: |
+          python -m pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -e . pytest einops pytorch-wpe kaldi-native-fbank
+          python -m pip check
+      - name: Check batch file lists and CMVN readers
+        run: >-
+          python -m pytest -v
+          tests/test_pcm_input_format.py tests/test_numpy_compatibility.py tests/test_runtime_cmvn.py
+          -k "filelist or cmvn or jsonl"

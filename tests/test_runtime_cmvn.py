@@ -33,6 +33,13 @@ def test_valid_cmvn_preserves_statistics_and_normalized_features(frontend_class,
     np.testing.assert_array_equal(frontend.apply_cmvn(features), [[0.5, 0], [-0.5, 4]])
 
 
+def test_cmvn_accepts_utf8_bom_before_first_tag(frontend_class, tmp_path):
+    path = tmp_path / "stats.mvn"
+    path.write_bytes(CMVN.replace("\n", "\r\n").encode("utf-8-sig"))
+    frontend = frontend_class(cmvn_file=str(path))
+    np.testing.assert_array_equal(frontend.cmvn, [[1, -2], [0.5, 2]])
+
+
 @pytest.mark.parametrize("frames", [0, 1, 257])
 def test_cmvn_broadcasts_over_read_only_features(frontend_class, tmp_path, monkeypatch, frames):
     path = tmp_path / "stats.mvn"

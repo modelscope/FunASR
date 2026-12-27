@@ -166,6 +166,30 @@ def test_jsonl_filelist_skips_blank_lines(tmp_path):
     assert values == ["/a.wav", "/b.wav"]
 
 
+@pytest.mark.parametrize("suffix", [".scp", ".jsonl", ".JSONL", ".JsOnL"])
+@pytest.mark.parametrize("encoding", ["utf-8", "utf-8-sig"])
+def test_filelist_preserves_keys_and_paths(tmp_path, suffix, encoding):
+    path = tmp_path / ("录音" + suffix)
+    if suffix == ".scp":
+        text = "utt1 ./早 上.wav\r\n \t\r\nutt2 ./b.wav\r\n"
+    else:
+        text = (
+            '{"key": "utt1", "source": "./早 上.wav"}\r\n \t\r\n'
+            '{"key": "utt2", "source": "./b.wav"}\r\n'
+        )
+    path.write_bytes(text.encode(encoding))
+    assert prepare_data_iterator(str(path)) == (["utt1", "utt2"], ["./早 上.wav", "./b.wav"])
+
+
+def test_jsonl_invalid_record_is_not_skipped(tmp_path):
+    import json
+
+    path = tmp_path / "data.JSONL"
+    path.write_bytes(b'\r\n{"source": "a.wav"}\r\ninvalid\r\n')
+    with pytest.raises(json.JSONDecodeError):
+        prepare_data_iterator(str(path))
+
+
 class _RecordingModel(torch.nn.Module):
     def __init__(self, vad=False):
         super().__init__()

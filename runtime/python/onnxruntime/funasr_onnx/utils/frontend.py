@@ -140,7 +140,7 @@ def load_cmvn(cmvn_file: Union[str, Path]) -> np.ndarray:
     if not cmvn_file.exists():
         raise FileNotFoundError("cmvn file not exits")
     
-    with open(cmvn_file, "r", encoding="utf-8") as f:
+    with open(cmvn_file, "r", encoding="utf-8-sig") as f:
         lines = [line for line in f.readlines() if line.split()]
     means_list = []
     vars_list = []
