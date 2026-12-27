@@ -221,6 +221,10 @@ def test_jev_finetuning_is_reachable_from_training_and_search(output, language, 
     commands = [pre.get_text().strip() for pre in recipe.select('.docs-article pre code')]
     launcher = 'python finetune/ms_swift/train_cpu.py --model ./jev-tiny --output ./jev-sft'
     assert commands.count(launcher) == 1
+    assert recipe.select_one(f'.docs-article a[href="{plugin}#run-on-one-gpu"]')
+    gpu = 'CUDA_VISIBLE_DEVICES=0 python finetune/ms_swift/train_cpu.py --device cuda --model ./jev-tiny --output ./jev-gpu'
+    assert commands.count(gpu) == 1
+    assert 'BF16' in recipe.select_one('.docs-article').get_text()
     assert 'jev-sft/checkpoint-2' in recipe.select_one('.docs-article').get_text()
     assert 'ms-swift' in next(row['start_for'] for row in search if row['url'] == route)
 
