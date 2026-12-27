@@ -7,6 +7,7 @@ import time
 import traceback
 from typing import Union
 
+import numpy as np
 import torch
 import torch.nn as nn
 
@@ -544,13 +545,15 @@ class FunASRNano(nn.Module):
                     )
                     if sub_str.startswith("!"):
                         sub_str = sub_str[1:]
+                        load_kwargs = {**kwargs, "fs": frontend.fs}
                         if sub_str.startswith("!"):  # !!: audio sample point
                             sub_str = audio
+                            # For waveforms, generate(fs=...) describes the source rate.
+                            if "fs" in kwargs:
+                                load_kwargs.setdefault("audio_fs", kwargs["fs"])
                         try:
                             time1 = time.perf_counter()
-                            data_src = load_audio_text_image_video(
-                                sub_str, **{**kwargs, "fs": frontend.fs}
-                            )
+                            data_src = load_audio_text_image_video(sub_str, **load_kwargs)
                             time2 = time.perf_counter()
                             meta_data["load_data"] = f"{time2 - time1:0.3f}"
                         except Exception as e:
@@ -767,7 +770,7 @@ class FunASRNano(nn.Module):
             prompt += "，不进行文本规整"
         return prompt + "："
 
-    def generate_chatml(self, prompt: str, data: Union[str, torch.Tensor]):
+    def generate_chatml(self, prompt: str, data: Union[str, torch.Tensor, np.ndarray]):
         """Generate chatml.
         
             Args:
@@ -780,7 +783,7 @@ class FunASRNano(nn.Module):
                 {"role": "user", "content": f"{prompt}<|startofspeech|>!{data}<|endofspeech|>"},
                 {"role": "assistant", "content": "null"},
             ]
-        elif isinstance(data, torch.Tensor):
+        elif isinstance(data, (torch.Tensor, np.ndarray)):
             return [
                 {"role": "system", "content": "You are a helpful assistant."},
                 {

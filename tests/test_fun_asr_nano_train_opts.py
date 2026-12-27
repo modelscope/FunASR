@@ -107,6 +107,39 @@ def test_audio_loading(model_class, monkeypatch, options, fail):
     loader.assert_called_once_with("sample.wav", **{**options, "fs": 16000})
 
 
+@pytest.mark.parametrize(
+    "kind, options",
+    [
+        ("pcm", {"fs": 8000}),
+        ("array", {"fs": 48000}),
+        ("tensor", {"fs": 8000}),
+        ("tensor", {"fs": 16000, "audio_fs": 8000}),
+        ("array", {}),
+    ],
+)
+def test_in_memory_audio_preserves_duration(model_class, monkeypatch, kind, options):
+    from funasr.auto.auto_model import prepare_data_iterator
+
+    rate = options.get("audio_fs", options.get("fs", 16000))
+    pcm = torch.full((rate // 4,), 8192, dtype=torch.int16)
+    audio = pcm if kind == "tensor" else pcm.numpy().astype("float32") / 32768
+    if kind == "pcm":
+        _, inputs = prepare_data_iterator(pcm.numpy().tobytes(), input_format="pcm_s16le")
+        audio = inputs[0]
+    model = types.SimpleNamespace(use_low_frame_rate=False)
+    messages = model_class.generate_chatml(model, "", audio)
+    contents = model_class.data_template(model, messages)
+    extract = Mock(return_value=(torch.zeros(1, 4, 80), torch.tensor([4])))
+    monkeypatch.setattr(sys.modules[model_class.__module__], "extract_fbank", extract)
+    model_class.data_load_speech(
+        model, contents, types.SimpleNamespace(encode=lambda text: [1]),
+        types.SimpleNamespace(fs=16000, frame_shift=10, lfr_n=1), meta_data={}, **options,
+    )
+    waveform = extract.call_args.args[0]
+    assert waveform.shape == (4000,)  # 250 ms at the frontend rate
+    assert waveform[2000].item() == pytest.approx(0.25, abs=0.001)
+
+
 @pytest.fixture
 def build(monkeypatch, model_class):
     """``build(llm_conf) -> FunASRNano`` on the CPU, with the transformers loaders stubbed."""
