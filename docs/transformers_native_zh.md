@@ -120,6 +120,8 @@ token ID 转成浮点数；输出记录实际设备与精度。测试中出现�
 
 ## 用 ms-swift 在 CPU 上微调 Nano
 
+[在 Colab 上用 CPU 微调 Nano](https://colab.research.google.com/github/QwenAudio/Fun-ASR/blob/main/examples/ms_swift/quickstart.ipynb)，点击**全部运行**。试听两段验证录音，对比微调前后的转写，再下载适配器。如需处理敏感录音，请按下方命令在本地训练。
+
 在全新的 Python 3.12 环境中运行 [LoRA 示例](https://github.com/QwenAudio/Fun-ASR/tree/main/examples/ms_swift)。
 
 ```bash
