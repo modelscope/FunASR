@@ -30673,10 +30673,12 @@ Then run Python (api_key is a placeholder, not authentication):
         pbar.update(1)
         pbar.set_description(f"cpu: {id}")
         lines = line.strip().split(maxsplit=1)
+        if not lines:
+            continue
         key = lines[0]
         line = lines[1] if len(lines) &gt; 1 else ""
         line = line.strip()
-        if os.path.exists(line):
+        if data_type == "source" and os.path.exists(line):
             waveform, _ = librosa.load(line, sr=16000)
             sample_num = len(waveform)
             context_len = int(sample_num / 16000 * 1000 / 10)
@@ -30687,10 +30689,8 @@ Then run Python (api_key is a placeholder, not authentication):
         elif data_type == "target":
             punc = contains_punctuation(line)
             if punc:
-                with_or_wo_itn = "&lt;|withitn|&gt;"
-            else:
 </code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/datasets/audio_datasets/sensevoice2jsonl.py#L144" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e643" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>main_hydra(cfg: DictConfig)</code></h2><div class="dmod">funasr.datasets.sensevoice2jsonl · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/datasets/audio_datasets/sensevoice2jsonl.py#L182" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Main hydra.</p>
+<div class="api-detail" id="e643" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>main_hydra(cfg: DictConfig)</code></h2><div class="dmod">funasr.datasets.sensevoice2jsonl · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/datasets/audio_datasets/sensevoice2jsonl.py#L184" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Main hydra.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>cfg</code> — Configuration overrides.</li>
