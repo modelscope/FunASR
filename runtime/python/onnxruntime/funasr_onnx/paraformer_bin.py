@@ -93,6 +93,9 @@ class Paraformer:
             self.pred_bias = 0
         if "lang" in config:
             self.language = config["lang"]
+        elif config.get("tokenizer") == "SentencepiecesTokenizer":
+            # The PyTorch release of paraformer-en has no lang entry.
+            self.language = "en-bpe"
         else:
             self.language = None
 

@@ -11,7 +11,7 @@ from typing import List, Union, Tuple
 from .utils.utils import load_torchscript, pad_list
 from .utils.frontend import WavFrontend
 from .utils.timestamp_utils import time_stamp_lfr6_onnx
-from .utils.postprocess_utils import sentence_postprocess
+from .utils.postprocess_utils import sentence_postprocess, sentence_postprocess_sentencepiece
 from .utils.utils import CharTokenizer, TokenIDConverter, get_logger, read_yaml
 
 logging = get_logger()
@@ -87,6 +87,9 @@ class Paraformer:
             self.pred_bias = 0
         if "lang" in config:
             self.language = config["lang"]
+        elif config.get("tokenizer") == "SentencepiecesTokenizer":
+            # The PyTorch release of paraformer-en has no lang entry.
+            self.language = "en-bpe"
         else:
             self.language = None
 
@@ -101,6 +104,8 @@ class Paraformer:
     def _recognize(self, waveform_list, infer):
         # Use the configured layout if no batch produces acoustic outputs.
         with_timestamps = getattr(self, "has_timestamps", False)
+        en_bpe = getattr(self, "language", None) == "en-bpe"
+        postprocess = sentence_postprocess_sentencepiece if en_bpe else sentence_postprocess
         results = [None] * len(waveform_list)
         for start in range(0, len(waveform_list), self.batch_size):
             end = min(len(waveform_list), start + self.batch_size)
@@ -122,7 +127,7 @@ class Paraformer:
             for i, (row, tokens) in enumerate(zip(rows.tolist(), predictions)):
                 index = start + row
                 if not with_timestamps:
-                    results[index] = {"preds": sentence_postprocess(tokens)}
+                    results[index] = {"preds": postprocess(tokens)}
                     continue
 
                 peaks = outputs[3][i, : lengths[i] * 3]
@@ -140,7 +145,7 @@ class Paraformer:
                 if with_timestamps:
                     results[index] = {"preds": "", "timestamp": [], "raw_tokens": []}
                 else:
-                    results[index] = {"preds": sentence_postprocess([])}
+                    results[index] = {"preds": postprocess([])}
         return results
 
     def plot_wave_timestamp(self, wav, text_timestamp, dest):

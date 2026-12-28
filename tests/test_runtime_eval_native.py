@@ -114,6 +114,31 @@ def test_real_backend_uses_requested_device_and_decodes(native_fixture, monkeypa
 
 
 @pytest.mark.parametrize("backend", ["torch", "onnx"])
+@pytest.mark.parametrize(
+    "declared",
+    [{"tokenizer": "SentencepiecesTokenizer"}, {"lang": "en-bpe"}],
+    ids=["tokenizer", "lang"],
+)
+def test_sentencepiece_model_returns_words(
+    native_fixture, monkeypatch, tmp_path, backend, declared
+):
+    # The PyTorch release of paraformer-en names only its tokenizer; the ONNX release adds lang.
+    source, paths, _ = native_fixture
+    directory = tmp_path / "model"
+    shutil.copytree(source, directory)
+    (directory / "tokens.json").write_text(
+        json.dumps(["<blank>", "<s>", "</s>", "\u2581hello", "unused"])
+    )
+    config = json.loads((directory / "config.yaml").read_text())
+    (directory / "config.yaml").write_text(json.dumps({**config, **declared}))
+    location = "libtorch" if backend == "torch" else "onnxruntime"
+    monkeypatch.syspath_prepend(str(ROOT / "runtime/python" / location))
+    module = importlib.import_module("funasr_" + backend)
+    model = module.Paraformer(str(directory), intra_op_num_threads=1)
+    assert model(str(paths[0])) == [{"preds": ("hello hello", ["hello", "hello"])}]
+
+
+@pytest.mark.parametrize("backend", ["torch", "onnx"])
 @pytest.mark.parametrize("script", ["test_cer.py", "test_rtf.py"])
 def test_real_cli_outputs_and_audio_duration(native_fixture, tmp_path, backend, script):
     directory, _, scp = native_fixture
