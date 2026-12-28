@@ -834,7 +834,8 @@ def num2chn(
     else:
         raise ValueError("invalid input num string with more than one dot: {}".format(number_string))
 
-    if use_units and len(int_string) > 1:
+    # Numbers such as 007 and 00 are read digit by digit.
+    if use_units and len(int_string) > 1 and not int_string.startswith("0"):
         result_symbols = get_value(int_string)
     else:
         result_symbols = [system.digits[int(c)] for c in int_string]
@@ -1157,6 +1158,9 @@ def normalize_nsw(raw_text):
         # print('date')
         for matcher in matchers:
             text = text.replace(matcher[0], Date(date=matcher[0]).date2chntext(), 1)
+
+    # 10:00 and 5.00 can arrive here as "10 00" and "5 00": leave out these zeros.
+    text = re.sub(r"(?<=\d )00(?!\.?\d)", "", text)
 
     # 规范化金钱
     pattern = re.compile(r"\D+((\d+(\.\d+)?)[多余几]?" + CURRENCY_UNITS + r"(\d" + CURRENCY_UNITS + r"?)?)")
