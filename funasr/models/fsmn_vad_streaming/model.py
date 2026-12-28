@@ -41,6 +41,16 @@ DEFAULT_SILENCE_SCHEDULE = [
 ]
 
 
+def log_prob(prob: float) -> float:
+    """Natural log of a probability, -inf for 0 or less.
+
+    A softmax score can round to 1.0, which leaves 0 for the other classes, and a sum of
+    several scores can end up slightly above 1. log() in the C++ runtime accepts that,
+    math.log() raises ValueError.
+    """
+    return -math.inf if prob <= 0 else math.log(prob)
+
+
 class VadStateMachine(Enum):
     kVadInStateStartPointNotDetected = 1
     kVadInStateInSpeechSegment = 2
@@ -794,10 +804,10 @@ class FsmnVADStreaming(nn.Module):
                 sum_score = sum(cache["stats"].scores[0][t][sil_pdf_id].item() for sil_pdf_id in cache["stats"].sil_pdf_ids)
             else:
                 sum_score = cache["stats"].scores[0][t][cache["stats"].sil_pdf_ids[0]].item()
-            noise_prob = math.log(sum_score) * self.vad_opts.speech_2_noise_ratio
+            noise_prob = log_prob(sum_score) * self.vad_opts.speech_2_noise_ratio
             total_score = 1.0
             sum_score = total_score - sum_score
-        speech_prob = math.log(sum_score)
+        speech_prob = log_prob(sum_score)
         if self.vad_opts.output_frame_probs:
             frame_prob = E2EVadFrameProb()
             frame_prob.noise_prob = noise_prob

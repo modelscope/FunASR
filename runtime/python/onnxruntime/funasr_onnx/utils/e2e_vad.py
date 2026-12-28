@@ -9,6 +9,16 @@ import math
 import numpy as np
 
 
+def log_prob(prob: float) -> float:
+    """Natural log of a probability, -inf for 0 or less.
+
+    A softmax score can round to 1.0, which leaves 0 for the other classes, and a sum of
+    several scores can end up slightly above 1. log() in the C++ runtime accepts that,
+    math.log() raises ValueError.
+    """
+    return -math.inf if prob <= 0 else math.log(prob)
+
+
 class VadStateMachine(Enum):
     kVadInStateStartPointNotDetected = 1
     kVadInStateInSpeechSegment = 2
@@ -474,10 +484,10 @@ class E2EVadModel:
                 for sil_pdf_id in self.sil_pdf_ids
             ]
             sum_score = sum(sil_pdf_scores)
-            noise_prob = math.log(sum_score) * self.vad_opts.speech_2_noise_ratio
+            noise_prob = log_prob(sum_score) * self.vad_opts.speech_2_noise_ratio
             total_score = 1.0
             sum_score = total_score - sum_score
-        speech_prob = math.log(sum_score)
+        speech_prob = log_prob(sum_score)
         if self.vad_opts.output_frame_probs:
             frame_prob = E2EVadFrameProb()
             frame_prob.noise_prob = noise_prob
