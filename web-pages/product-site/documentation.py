@@ -122,7 +122,10 @@ SEARCH_STARTS = {
         'sensevoice ms-swift', 'ms-swift sensevoice', 'sensevoice lora', 'sensevoicesmall lora',
         'sensevoice 微调', 'sensevoicesmall 微调', 'sensevoice fine-tuning',
     ],
-    '/docs/workflows.html': ['n8n', 'n8n form', 'n8n 转写', 'dify'],
+    '/docs/workflows.html': [
+        'n8n', 'n8n form', 'n8n 转写', 'dify',
+        'langflow', 'funasr transcription', 'langflow asr', 'langflow 语音转写',
+    ],
     '/docs/home-assistant.html': ['home assistant', 'wyoming', 'home assistant assist'],
     '/docs/buzz.html': ['buzz', 'buzz subtitles', 'buzz 字幕'],
     '/docs/agent-integration.html': [

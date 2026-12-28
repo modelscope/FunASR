@@ -45,15 +45,13 @@ p{margin-bottom:14px;color:var(--text-soft)}
 .card:hover{box-shadow:0 4px 12px rgba(0,0,0,0.08)}
 .card-title{font-weight:700;font-size:0.95rem;margin-bottom:4px}
 .card-title a{color:var(--text)}
-.card-stars{font-size:0.78rem;color:var(--text-muted);margin-bottom:8px}
-.card-desc{font-size:0.84rem;color:var(--text-soft);line-height:1.5}
+.card-note{font-size:0.78rem;color:var(--text-soft);margin-bottom:8px}
+.card-desc{overflow-wrap:anywhere;font-size:0.84rem;color:var(--text-soft);line-height:1.5}
 .card-tag{display:inline-block;font-size:0.72rem;font-weight:600;padding:2px 8px;border-radius:4px;background:#eff6ff;color:var(--primary);margin-right:4px;margin-top:8px}
 .card-tag.green{background:#f0fdf4;color:var(--green)}
-.stat-bar{display:flex;gap:32px;margin:24px 0;flex-wrap:wrap}
-.stat{text-align:center}
-.stat-num{font-size:2rem;font-weight:800;color:var(--primary)}
-.stat-label{font-size:0.82rem;color:var(--text-muted)}
-pre{background:#1e293b;color:#e2e8f0;padding:18px;border-radius:10px;overflow-x:auto;font-size:0.82rem;line-height:1.7;margin:14px 0}
+.task-links{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 32px;list-style:none}
+.task-links a{display:block;padding:10px 14px;border:1px solid var(--border);border-radius:8px;background:var(--surface);font-size:0.9rem;font-weight:600}
+.task-links a:hover,.task-links a:focus-visible{border-color:currentColor}
 .cta{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:28px;margin:36px 0;text-align:center}
 .cta p{margin-bottom:16px}
 .cta a.btn{display:inline-block;padding:10px 24px;background:var(--primary);color:white;border-radius:8px;font-weight:600;text-decoration:none;margin:0 6px}
@@ -61,7 +59,7 @@ pre{background:#1e293b;color:#e2e8f0;padding:18px;border-radius:10px;overflow-x:
 .cta a.btn.outline{background:transparent;color:var(--primary);border:1px solid var(--primary)}
 footer{background:#0f172a;color:#94a3b8;padding:32px 0;font-size:0.82rem;text-align:center;margin-top:60px}
 footer a{color:#60a5fa}
-@media(max-width:640px){.nav-links{display:none}.nav-logo{margin-right:auto}h1{font-size:1.5rem}.stat-bar{gap:20px}.stat-num{font-size:1.5rem}.card-grid{grid-template-columns:1fr}}
+@media(max-width:640px){.nav-links{display:none}.nav-logo{margin-right:auto}h1{font-size:1.5rem}.task-links{display:grid;grid-template-columns:1fr 1fr}.task-links a{height:100%}.card-grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -71,50 +69,43 @@ footer a{color:#60a5fa}
 <div class="container">
 
 <h1>FunASR Ecosystem</h1>
-<p class="subtitle">Open-source projects and integrations powered by FunASR, SenseVoice, and Paraformer.</p>
-
-<div class="stat-bar">
-<div class="stat"><div class="stat-num">50+</div><div class="stat-label">Integrations</div></div>
-<div class="stat"><div class="stat-num">31</div><div class="stat-label">MLT-Nano Languages</div></div>
-<div class="stat"><div class="stat-num">37K+</div><div class="stat-label">GitHub Stars</div></div>
-<div class="stat"><div class="stat-num">1M+</div><div class="stat-label">pip installs/month</div></div>
-</div>
+<p class="subtitle">Start with a task or browse open-source projects by category.</p>
+<ul class="task-links">
+<li><a href="/en/docs/workflows.html#langflow">Transcribe in Langflow</a></li>
+<li><a href="/en/docs/agent-integration.html#langchain">Search a recording</a></li>
+<li><a href="/en/docs/agent-integration.html#livekit-agents">Build a voice agent</a></li>
+<li><a href="/en/docs/qwen-audio-jev-finetuning.html#jev-ms-swift">Fine-tune Jev-Tiny</a></li>
+</ul>
 
 <h2>Video & Media Tools</h2>
 <div class="card-grid">
 <div class="card">
 <div class="card-title"><a href="/go/funclip">FunClip</a></div>
-<div class="card-stars">6K+ stars</div>
-<div class="card-desc">ASR-powered video clipping. Automatic subtitles, keyword and speaker-based clip extraction. <a href="https://github.com/modelscope/FunClip/releases/tag/v2.1.1">Download v2.1.1</a></div>
+<div class="card-desc">ASR-powered video clipping. Automatic subtitles, keyword and speaker-based clip extraction. <a href="https://github.com/modelscope/FunClip/releases/latest">Latest release</a></div>
 <div><span class="card-tag">Video</span><span class="card-tag green">Official</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/QuentinFuxa/WhisperLiveKit">WhisperLiveKit</a></div>
-<div class="card-stars">10.5K+ stars</div>
 <div class="card-desc">Real-time streaming transcription. The merged <a href="https://github.com/QuentinFuxa/WhisperLiveKit/pull/385">SenseVoiceSmall backend</a> runs through LocalAgreement and the VAC/VAD pipeline, preserves word timestamps, and supports auto detection plus Mandarin, Cantonese, English, Japanese, and Korean.</div>
 <div><span class="card-tag">Live Transcription</span><span class="card-tag">SenseVoiceSmall</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/SubtitleEdit/subtitleedit">Subtitle Edit</a></div>
-<div class="card-stars">13.7K+ stars</div>
 <div class="card-desc"><a href="https://github.com/SubtitleEdit/subtitleedit/releases/tag/v5.2.0-beta2">v5.2.0-beta2</a> ships local Fun-ASR Nano and SenseVoice video subtitle engines for Windows, macOS, and Linux, with Q4, Q8, and F16 models. <a href="https://github.com/SubtitleEdit/subtitleedit/pull/13063">PR #13063</a> updates the CrispASR runtime and verifies the SenseVoice Metal path; <a href="/en/blog/subtitle-edit-fun-asr-sensevoice-local-subtitles.html">read the setup and model guide</a>.</div>
 <div><span class="card-tag">Video Subtitles</span><span class="card-tag">Fun-ASR Nano</span><span class="card-tag">SenseVoice</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/jianchang512/pyvideotrans">pyVideoTrans</a></div>
-<div class="card-stars">17.6K stars</div>
 <div class="card-desc">Video translation tool. Uses FunASR for Chinese speech recognition with subtitle generation.</div>
 <div><span class="card-tag">Video</span><span class="card-tag">Translation</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/abus-aikorea/voice-pro">Voice-Pro</a></div>
-<div class="card-stars">10.4K stars</div>
 <div class="card-desc">Gradio WebUI for TTS, voice cloning, and audio processing with ASR capabilities.</div>
 <div><span class="card-tag">Audio</span><span class="card-tag">TTS</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/Kedreamix/Linly-Dubbing">Linly-Dubbing</a></div>
-<div class="card-stars">3.2K stars</div>
 <div class="card-desc">AI video dubbing toolkit. Automatic speech recognition, translation, and voice cloning for multilingual dubbing.</div>
 <div><span class="card-tag">Dubbing</span><span class="card-tag">Video</span></div>
 </div>
@@ -124,79 +115,66 @@ footer a{color:#60a5fa}
 <div class="card-grid">
 <div class="card">
 <div class="card-title"><a href="https://github.com/BasedHardware/omi">Omi</a></div>
-<div class="card-stars">13.1K+ stars</div>
 <div class="card-desc">An open-source AI wearable and mobile app. Merged <a href="https://github.com/BasedHardware/omi/pull/10447">#10447</a> adds a default-on “Send raw audio to Omi” control. When disabled, <code>raw audio</code> goes only to the selected STT provider; transcripts and non-audio data may still reach Omi. Unsupported Custom STT codecs fail closed instead of falling back to Omi audio upload. The provider can be a compatible FunASR or SenseVoice service.</div>
 <div><span class="card-tag">Wearable</span><span class="card-tag">Custom STT</span><span class="card-tag">Privacy</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/cjpais/Handy/releases/tag/v0.10.3">Handy</a></div>
-<div class="card-stars">43K+ stars</div>
 <div class="card-desc"><a href="/en/docs/community.html#handy"><u>Set up local dictation</u></a> with Fun-ASR Nano or SenseVoice Small. Speak into a note or transcribe a saved recording.</div>
 <div><span class="card-tag">Windows</span><span class="card-tag">macOS</span><span class="card-tag">Linux</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/HaujetZhao/CapsWriter-Offline">CapsWriter-Offline</a></div>
-<div class="card-stars">7K+ stars</div>
 <div class="card-desc">Hold CapsLock to dictate on Windows. <a href="/en/docs/community.html#capswriter-offline"><u>Turn a recording into SRT subtitles</u></a> locally with Fun-ASR-Nano.</div>
 <div><span class="card-tag">Windows</span><span class="card-tag">Dictation</span><span class="card-tag">Subtitles</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/Open-Less/openless">OpenLess</a></div>
-<div class="card-stars">1.8K stars</div>
 <div class="card-desc">Voice input for macOS & Windows. Hold a key, speak, release — text appears at cursor. Uses SenseVoice via Sherpa ONNX.</div>
 <div><span class="card-tag">Desktop</span><span class="card-tag">macOS</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/stablyai/orca">Orca</a></div>
-<div class="card-stars">30K+ stars</div>
 <div class="card-desc">Cross-platform local AI desktop app. The SenseVoice integration was <a href="https://github.com/stablyai/orca/pull/7436">merged in #7436</a> and uses sherpa-onnx for offline automatic Chinese, English, Japanese, Korean, and Cantonese recognition on macOS, Linux, and Windows. It is available in the <a href="https://github.com/stablyai/orca/releases/tag/v1.4.159-rc.1">v1.4.159-rc.1 prerelease</a>; v1.4.158 stable predates the integration.</div>
 <div><span class="card-tag">Desktop</span><span class="card-tag">Offline</span><span class="card-tag">SenseVoice</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/yan5xu/ququ">ququ</a></div>
-<div class="card-stars">2.2K stars</div>
 <div class="card-desc">Open-source Wispr Flow alternative. Desktop voice workflow integrating FunASR local models with configurable LLMs.</div>
 <div><span class="card-tag">Desktop</span><span class="card-tag">Voice Input</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/HG-ha/MTools">MTools</a></div>
-<div class="card-stars">1.2K stars</div>
 <div class="card-desc">Multi-function desktop app with audio/video processing, image editing, and AI-enhanced speech transcription.</div>
 <div><span class="card-tag">Desktop</span><span class="card-tag">Toolkit</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/233stone/vocotype-cli">VocoType</a></div>
-<div class="card-stars">704 stars</div>
 <div class="card-desc">Privacy-first local voice input tool. Converts speech to text via hotkey and auto-types into any app. Supports MCP integration.</div>
 <div><span class="card-tag">Voice Input</span><span class="card-tag">Privacy</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/TheDeathDragon/LiveTranslate">LiveTranslate</a></div>
-<div class="card-stars">325 stars</div>
 <div class="card-desc">Real-time audio translation. Captures system audio + mic, uses SenseVoice for ASR, then LLM streaming translation.</div>
 <div><span class="card-tag">Translation</span><span class="card-tag">Real-time</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/LeonardNJU/VocoType-linux">VocoType-linux</a></div>
-<div class="card-stars">139 stars</div>
 <div class="card-desc">High-performance Linux offline Chinese voice input. Based on FunASR, 0.1s instant display, IBus/Fcitx5 support.</div>
 <div><span class="card-tag">Linux</span><span class="card-tag">Input Method</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/hssstg/murmur">Murmur</a></div>
-<div class="card-stars">103 stars</div>
 <div class="card-desc">Free offline voice-to-text for macOS. Push-to-talk, works in any app. Fully local processing with SenseVoice.</div>
 <div><span class="card-tag">macOS</span><span class="card-tag">Voice Input</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/joe223/AriaType">AriaType</a></div>
-<div class="card-stars">74 stars</div>
 <div class="card-desc">Voice-driven writing, input, and cross-app work for your desktop. Speech-to-text with AI refinement.</div>
 <div><span class="card-tag">Desktop</span><span class="card-tag">Writing</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/vorojar/VoiceSnap">VoiceSnap</a></div>
-<div class="card-stars">73 stars</div>
 <div class="card-desc">Open-source offline voice dictation — a free Typeless alternative. 100% local, SenseVoice + DirectML, ideal for air-gapped environments.</div>
 <div><span class="card-tag">Offline</span><span class="card-tag">Security</span></div>
 </div>
@@ -206,43 +184,36 @@ footer a{color:#60a5fa}
 <div class="card-grid">
 <div class="card">
 <div class="card-title"><a href="https://github.com/xszyou/Fay">Fay</a></div>
-<div class="card-stars">12.8K stars</div>
 <div class="card-desc">Digital human agent framework connecting 2.5D/3D avatars with LLMs. Uses FunASR for real-time speech recognition.</div>
 <div><span class="card-tag">Digital Human</span><span class="card-tag">Agent</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/duixcom/Duix-Avatar">Duix Avatar</a></div>
-<div class="card-stars">13.4K stars</div>
 <div class="card-desc">Open-source AI digital human toolkit. Offline video generation and real-time interaction. Uses FunASR for speech recognition.</div>
 <div><span class="card-tag">Digital Human</span><span class="card-tag">Video</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/wzpan/wukong-robot">Wukong Robot</a></div>
-<div class="card-stars">7.1K stars</div>
 <div class="card-desc">Chinese voice assistant / smart speaker on Raspberry Pi. Supports ChatGPT, brain-computer interaction. FunASR as ASR engine.</div>
 <div><span class="card-tag">IoT</span><span class="card-tag">Assistant</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/getpaseo/paseo">Paseo</a></div>
-<div class="card-stars">6.9K stars</div>
 <div class="card-desc">Coding agent from your phone, desktop, and CLI. Uses Paraformer and SenseVoice for speech recognition via Sherpa ONNX.</div>
 <div><span class="card-tag">Coding</span><span class="card-tag">Agent</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/Kedreamix/Linly-Talker">Linly-Talker</a></div>
-<div class="card-stars">3.3K stars</div>
 <div class="card-desc">Digital avatar conversational system. Combines ASR, LLM, and TTS for natural dialogue with virtual characters. Uses FunASR.</div>
 <div><span class="card-tag">Digital Avatar</span><span class="card-tag">Dialogue</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/harry0703/AudioNotes">AudioNotes</a></div>
-<div class="card-stars">2.1K stars</div>
 <div class="card-desc">Extract audio/video content into structured markdown notes. Uses FunASR for accurate transcription.</div>
 <div><span class="card-tag">Notes</span><span class="card-tag">Productivity</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/wwbin2017/bailing">Bailing</a></div>
-<div class="card-stars">1.7K stars</div>
 <div class="card-desc">GPT-4o-style voice chatbot. Full ASR + LLM + TTS pipeline for natural voice conversations. Powered by FunASR.</div>
 <div><span class="card-tag">Voice Chat</span><span class="card-tag">GPT-4o</span></div>
 </div>
@@ -251,38 +222,37 @@ footer a{color:#60a5fa}
 <h2>AI Platforms & Frameworks</h2>
 <div class="card-grid">
 <div class="card">
+<div class="card-title"><a href="https://github.com/modelscope/ms-swift">ms-swift</a></div>
+<div class="card-desc">Fine-tune with the Python examples maintained in each model repository. <a href="/en/docs/qwen-audio-jev-finetuning.html#jev-ms-swift">Jev-Tiny</a> · <a href="/en/docs/native-transformers.html#nano-ms-swift">Fun-ASR-Nano</a> · <a href="/en/docs/training.html#sensevoice-ms-swift">SenseVoiceSmall</a></div>
+<div><span class="card-tag">Python</span><span class="card-tag">Fine-tuning</span></div>
+</div>
+<div class="card">
 <div class="card-title"><a href="https://github.com/langflow-ai/langflow">Langflow</a></div>
-<div class="card-stars">75K+ stars</div>
-<div class="card-desc">FunASR transcription was merged into <code>release-1.13.0</code> via <a href="https://github.com/langflow-ai/langflow/pull/14225">#14225</a>, but is <strong>not included</strong> in stable <code>Langflow 1.12.1</code> or <code>lfx-bundles 1.1.23</code> (checked 2026-09-10). The <a href="https://github.com/langflow-ai/langflow/blob/8a56d1b1c93c30661984f3626e8969e41cfcf10a/src/bundles/lfx-bundles/src/lfx_bundles/funasr/funasr_transcription.py">reviewed source</a> defaults to <code>/v1</code> and <code>sensevoice</code>, with gateway auth, language selection and a private-host SSRF allow-list. Until its release, use the <a href="https://github.com/modelscope/FunASR/tree/main/examples/openai_api">FunASR API</a> directly.</div>
+<div class="card-desc">Add <strong>FunASR Transcription</strong> to a flow and send a recording to a local SenseVoice server. <a href="/en/docs/workflows.html#langflow">Try the sample</a> · <a href="https://github.com/langflow-ai/langflow/pull/14225">#14225</a></div>
 <div><span class="card-tag">Workflow</span><span class="card-tag">Local FunASR</span><span class="card-tag">OpenAI-compat</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/infiniflow/ragflow">RAGFlow</a></div>
-<div class="card-stars">88.6K+ stars</div>
 <div class="card-desc">An open-source RAG and agent platform. Merged <a href="https://github.com/infiniflow/ragflow/pull/17388">#17388</a> lets local FunASR use the default <code>http://localhost:8000/v1</code> endpoint without an API key, preserves Bearer authentication when a key is configured, and validates the model name before building the multipart transcription request instead of panicking on missing configuration.</div>
 <div><span class="card-tag">RAG</span><span class="card-tag">Local FunASR</span><span class="card-tag">Optional auth</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/OpenBMB/UltraEval-Audio">UltraEval-Audio</a></div>
-<div class="card-stars">313 stars</div>
 <div class="card-desc">An audio-model evaluation framework. Merged <a href="https://github.com/OpenBMB/UltraEval-Audio/pull/47">#47</a> registers <code>fun-asr-nano-2512</code>, pins the Hugging Face model revision and runtime dependencies, and evaluates through an isolated subprocess. A fixed-sample H100 smoke test passed before merge; it is not evidence for every dataset, language, or deployment target.</div>
 <div><span class="card-tag">Evaluation</span><span class="card-tag">Fun-ASR-Nano</span><span class="card-tag">Pinned revision</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/RVC-Boss/GPT-SoVITS">GPT-SoVITS</a></div>
-<div class="card-stars">58K stars</div>
 <div class="card-desc">Dataset annotation and WebUI transcription support Fun-ASR-Nano, SenseVoice, and classic FunASR models. Merged <a href="https://github.com/RVC-Boss/GPT-SoVITS/pull/2824">#2824</a> corrects the project requirement to <code>Transformers &gt;=4.51,&lt;5</code>: 4.51 is the first version in its validation matrix that constructs Qwen3, preventing <code>KeyError: qwen3</code> before Fun-ASR-Nano transcription starts. See also the <a href="https://github.com/RVC-Boss/GPT-SoVITS/pull/2801">runtime fallback</a> and <a href="https://github.com/RVC-Boss/GPT-SoVITS/pull/2803">backend guide</a>.</div>
 <div><span class="card-tag">TTS</span><span class="card-tag">Dataset transcription</span><span class="card-tag">Qwen3</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/mudler/LocalAI">LocalAI</a></div>
-<div class="card-stars">33K stars</div>
-<div class="card-desc">Self-hosted OpenAI alternative. FunASR integration as speech-to-text backend (PR in review).</div>
+<div class="card-desc">Prepare SenseVoice and the voice activity detector before the first request. <a href="https://github.com/modelscope/FunASR/blob/main/docs/localai.md">Set up the FunASR backend</a></div>
 <div><span class="card-tag">LLM</span><span class="card-tag">Self-hosted</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/BerriAI/litellm">LiteLLM</a></div>
-<div class="card-stars">54.3K stars</div>
 <div class="card-desc">OpenAI-compatible AI Gateway. Use <code>openai/sensevoice</code> with an explicit <code>api_base: http://127.0.0.1:8000/v1</code> for a self-hosted FunASR transcription server on the same host. <code>sensevoice</code> is a server model alias, not a checkpoint repository ID; containers need a backend address reachable from inside the container. The <a href="https://github.com/BerriAI/litellm-docs/pull/610">configuration docs PR</a> is awaiting upstream merge.</div>
 <div><span class="card-tag">AI Gateway</span><span class="card-tag">OpenAI-compatible</span></div>
 </div>
@@ -303,43 +273,37 @@ footer a{color:#60a5fa}
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/pipecat-ai/pipecat">Pipecat</a></div>
-<div class="card-stars">18K+ stars</div>
-<div class="card-desc">Transcribe an English recording with SenseVoiceSmall on CPU. <a href="/en/docs/agent-integration.html#pipecat">Try Pipecat without a microphone</a>.</div>
+<div class="card-desc">Use SenseVoiceSmall for speech input. <a href="/en/docs/agent-integration.html#pipecat">Try a recording on CPU</a> · <a href="https://docs.pipecat.ai/api-reference/server/services/stt/funasr">Use a microphone</a></div>
 <div><span class="card-tag">Conversational AI</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/open-mmlab/Amphion">Amphion</a></div>
-<div class="card-stars">9.8K stars</div>
 <div class="card-desc">Open-source audio, music, and speech generation toolkit from OpenMMLab. Uses FunASR for TTS evaluation and data processing.</div>
 <div><span class="card-tag">Audio Toolkit</span><span class="card-tag">OpenMMLab</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://marketplace.dify.ai/plugin/langgenius/funasr">Dify · Official FunASR Plugin</a></div>
-<div class="card-stars">FunASR plugin 0.1.4 · 25 MB uploads</div>
+<div class="card-note">FunASR plugin 0.1.4 · 25 MB uploads</div>
 <div class="card-desc">Set Server URL to an address the plugin can reach. For a service named <code>funasr</code> on the same Docker network, use <code>http://funasr:8000/v1</code>. The default model is <code>sensevoice</code>.</div>
 <div><span class="card-tag">Official Plugin</span><span class="card-tag">Speech-to-Text</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/xorbitsai/inference">Xinference</a></div>
-<div class="card-stars">9.3K stars</div>
 <div class="card-desc">Distributed inference framework. Built-in FunASR speech recognition backend with one-click ASR model deployment.</div>
 <div><span class="card-tag">Inference</span><span class="card-tag">Distributed</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/modstart-lib/aigcpanel">AIGCPanel</a></div>
-<div class="card-stars">5K stars</div>
 <div class="card-desc">All-in-one AI digital human system with video synthesis, voice cloning. Integrates FunASR for speech recognition.</div>
 <div><span class="card-tag">Digital Human</span><span class="card-tag">AIGC</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/jingyaogong/minimind-o">MiniMind-O</a></div>
-<div class="card-stars">1.6K stars</div>
 <div class="card-desc">Lightweight multimodal model combining vision, audio, and language understanding. Uses FunASR for speech recognition module.</div>
 <div><span class="card-tag">Multimodal</span><span class="card-tag">LLM</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/SpenserCai/ComfyUI-FunAudioLLM">ComfyUI-FunAudioLLM</a></div>
-<div class="card-stars">95 stars</div>
 <div class="card-desc">ComfyUI custom nodes for SenseVoice and CosyVoice. Visual workflow builder for speech recognition and synthesis.</div>
 <div><span class="card-tag">ComfyUI</span><span class="card-tag">Workflow</span></div>
 </div>
@@ -349,37 +313,31 @@ footer a{color:#60a5fa}
 <div class="card-grid">
 <div class="card">
 <div class="card-title"><a href="https://github.com/lifeiteng/OmniSenseVoice">OmniSenseVoice</a></div>
-<div class="card-stars">894 stars</div>
 <div class="card-desc">Enhanced SenseVoice with high-accuracy word-level timestamps. Same speed as original model.</div>
 <div><span class="card-tag">Timestamps</span><span class="card-tag">SenseVoice</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/0x5446/api4sensevoice">api4sensevoice</a></div>
-<div class="card-stars">541 stars</div>
 <div class="card-desc">API and WebSocket server for SenseVoice. Supports VAD detection, real-time streaming, and speaker verification.</div>
 <div><span class="card-tag">API</span><span class="card-tag">WebSocket</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/pengzhendong/streaming-sensevoice">streaming-sensevoice</a></div>
-<div class="card-stars">451 stars</div>
 <div class="card-desc">Pseudo-streaming SenseVoice with hotword boosting. Low-latency near-realtime speech recognition.</div>
 <div><span class="card-tag">Streaming</span><span class="card-tag">Hotwords</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/lovemefan/SenseVoice-python">SenseVoice-python</a></div>
-<div class="card-stars">111 stars</div>
 <div class="card-desc">Enterprise-grade SenseVoice inference with ONNX Runtime. No PyTorch dependency, production-ready deployment.</div>
 <div><span class="card-tag">ONNX</span><span class="card-tag">Deployment</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/HG-ha/SenseVoice-Api">SenseVoice-Api</a></div>
-<div class="card-stars">109 stars</div>
 <div class="card-desc">FastAPI wrapper for SenseVoice with ONNX inference. Smaller footprint, quantized models, GPU acceleration.</div>
 <div><span class="card-tag">FastAPI</span><span class="card-tag">Quantized</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/LuckLittleBoy/SenseVoice-OneApi">SenseVoice-OneApi</a></div>
-<div class="card-stars">93 stars</div>
 <div class="card-desc">SenseVoice API service compatible with OneAPI. Unified interface for managing multiple speech recognition models.</div>
 <div><span class="card-tag">OneAPI</span><span class="card-tag">API</span></div>
 </div>
@@ -389,87 +347,64 @@ footer a{color:#60a5fa}
 <div class="card-grid">
 <div class="card">
 <div class="card-title"><a href="https://github.com/k2-fsa/sherpa-onnx">Sherpa-ONNX</a></div>
-<div class="card-stars">5K+ stars</div>
 <div class="card-desc">Cross-platform speech processing with ONNX. Runs SenseVoice and Paraformer on iOS, Android, Raspberry Pi, and browsers.</div>
 <div><span class="card-tag">Mobile</span><span class="card-tag">Edge</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/0xShug0/audio.cpp">audio.cpp</a></div>
-<div class="card-stars">4K+ stars</div>
 <div class="card-desc">The merged <a href="https://github.com/0xShug0/audio.cpp/pull/155">native Fun-ASR-Nano implementation</a> runs with pure C++ and GGML on CPU or CUDA, exposing a CLI and local OpenAI-compatible HTTP transcription service. <a href="https://github.com/0xShug0/audio.cpp/blob/1778b23a5f6a4951c788e4bb0e7baa04f20012a2/docs/models/fun_asr_nano.md">Read the pinned usage and verification guide</a>.</div>
 <div class="card-desc" id="audio-cpp-jev">To ask whether a speaker has finished their turn, use <a href="https://github.com/QwenAudio/Qwen-Audio-Jev">Qwen-Audio-Jev</a> Tiny. The third-party <a href="https://github.com/0xShug0/audio.cpp/blob/d6a633d1fdc0c5f88f9df385750b305dadf95528/docs/models/qwen_audio_jev.md">audio.cpp guide</a> covers offline and streaming decisions with <a href="https://huggingface.co/audio-cpp/Audio-Decision/tree/main/qwen-audio-jev">GGUF weights</a> (Q8 download about 1.26 GB). For a Python example, <a href="/en/deploy/qwen-audio-jev.html">try the instrument question on CPU</a>.</div>
 <div><span class="card-tag">Jev-Tiny</span><span class="card-tag">Fun-ASR-Nano</span><span class="card-tag">C++ / GGML</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/Blaizzy/mlx-audio">MLX Audio</a></div>
-<div class="card-stars">7.7K+ stars</div>
 <div class="card-desc">An Apple Silicon-native MLX audio runtime. Main now documents <a href="https://github.com/Blaizzy/mlx-audio/blob/main/docs/models/stt/fun-asr-nano.md">Fun-ASR-Nano conversion, Python/CLI, and OpenAI-compatible transcription</a>, with uniform hotwords/context support merged in <a href="https://github.com/Blaizzy/mlx-audio/pull/885">#885</a>. This path is transcription-only with no timestamps; VAD and diarization remain external. See the model scope in the <a href="/go/fun-asr">Fun-ASR repository</a>.</div>
 <div><span class="card-tag">Apple Silicon</span><span class="card-tag">Fun-ASR-Nano</span><span class="card-tag">OpenAI-compat</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/THU-MAIC/OpenMAIC">OpenMAIC</a></div>
-<div class="card-stars">20.7K+ stars</div>
 <div class="card-desc">A multi-agent interactive classroom with a native local FunASR provider merged in <a href="https://github.com/THU-MAIC/OpenMAIC/pull/1044">#1044</a>. Follow the <a href="https://github.com/THU-MAIC/OpenMAIC#funasr-local-asr">setup guide</a> and set <code>ASR_FUNASR_BASE_URL</code> to send WAV audio to the OpenAI-compatible transcription endpoint and select SenseVoiceSmall, Paraformer, or Fun-ASR-Nano without an API key. See the <a href="https://github.com/modelscope/FunASR">FunASR repository</a> for server capabilities and deployment boundaries.</div>
 <div><span class="card-tag">Local ASR</span><span class="card-tag">Multi-agent</span><span class="card-tag">OpenAI-compat</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/RapidAI/RapidASR">RapidASR</a></div>
-<div class="card-stars">608 stars</div>
 <div class="card-desc">Cross-platform ASR inference library based on ONNX Runtime and FunASR. Ready to use, supports Chinese-English mixed recognition.</div>
 <div><span class="card-tag">ONNX</span><span class="card-tag">Cross-Platform</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/lovemefan/SenseVoice.cpp">SenseVoice.cpp</a></div>
-<div class="card-stars">550 stars</div>
 <div class="card-desc">C/C++ implementation of SenseVoice model. Pure C++ inference with no Python dependency.</div>
 <div><span class="card-tag">C++</span><span class="card-tag">Embedded</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/huggingface/transformers">Transformers</a></div>
-<div class="card-stars">142K stars</div>
-<div class="card-desc">Hugging Face Transformers library. Fun-ASR-Nano integration (PR in review) — use FunASR models with the familiar HF API.</div>
+<div class="card-desc">Transcribe speech with the native Fun-ASR-Nano-2512-hf checkpoint. <a href="/en/docs/native-transformers.html">Run the Transformers example</a></div>
 <div><span class="card-tag">ML Framework</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/gpustack/vox-box">Vox-Box</a></div>
-<div class="card-stars">211 stars</div>
 <div class="card-desc">OpenAI-compatible speech server supporting FunASR, Whisper, Bark, and CosyVoice backends.</div>
 <div><span class="card-tag">API Server</span><span class="card-tag">OpenAI-compat</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/zaigie/FunSpeech">FunSpeech</a></div>
-<div class="card-stars">136 stars</div>
 <div class="card-desc">Out-of-the-box local speech service. Microservice architecture, compatible with Alibaba Cloud Speech API and OpenAI TTS API.</div>
 <div><span class="card-tag">API Server</span><span class="card-tag">Self-hosted</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/huaxin0/FunASR-GGML">FunASR-GGML</a></div>
-<div class="card-stars">113 stars</div>
 <div class="card-desc">C++ inference engine based on GGML. CPU/CUDA support, real-time mic streaming, single GGUF file deployment.</div>
 <div><span class="card-tag">GGML</span><span class="card-tag">C++</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/manyeyes/ManySpeech">ManySpeech</a></div>
-<div class="card-stars">79 stars</div>
 <div class="card-desc">Multi-model ASR inference solution supporting Paraformer, SenseVoice, Whisper, and more. ONNX-based, multi-scenario ready.</div>
 <div><span class="card-tag">Multi-model</span><span class="card-tag">ONNX</span></div>
 </div>
 </div>
 
-<h2>Get Started</h2>
-
-<p>The fastest way to try FunASR:</p>
-
-<pre>pip install funasr
-
-# Python API
-from funasr import AutoModel
-model = AutoModel(model="iic/SenseVoiceSmall")
-result = model.generate(input="audio.wav")
-
-# Or start an OpenAI-compatible server
-pip install vllm fastapi uvicorn python-multipart
-funasr-server --device cuda</pre>
+<h2>Try FunASR</h2>
+<p><a href="/en/models.html#try-online">Try a model in your browser</a> · <a href="/en/docs/agent-integration.html#http-server">Start a local CPU server</a> · <a href="/en/docs/training.html">Choose a training recipe</a></p>
 
 <div class="cta">
 <p>Build something with FunASR? We'd love to list it here.</p>

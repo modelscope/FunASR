@@ -140,6 +140,7 @@ A file URL in the `file` field is not equivalent to uploading audio bytes.
 For Dify/n8n running in a container, `localhost` means that container, not the
 FunASR host; configure a reachable service address behind the intended gateway.
 
+- [Transcribe a recording in Langflow](../examples/openai_api/WORKFLOWS.md#langflow)
 - [Dify, n8n and webhook workers](../examples/openai_api/WORKFLOWS.md) provide request wiring examples.
 - [JavaScript and TypeScript](../examples/openai_api/JAVASCRIPT.md) cover SDK and multipart clients.
 - [Postman](../examples/openai_api/POSTMAN.md) and the [smoke test](../examples/openai_api/smoke_test.py) check a deployed endpoint.

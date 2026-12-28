@@ -4,7 +4,7 @@
 
 Want to upload a recording and download the text? [Start with the n8n form](WORKFLOWS.md#n8n-http-request-node). It runs with the published FunASR package on CPU, without a repository checkout.
 
-Use this guide when you want Dify, n8n, webhook workers, or another workflow engine to call a private FunASR speech API. These are multipart HTTP recipes, not a compatibility guarantee for every workflow product or version.
+Use this guide when you want Dify, Langflow, n8n, webhook workers, or another workflow engine to call a private FunASR speech API. These are multipart HTTP recipes, not a compatibility guarantee for every workflow product or version.
 
 The example server has **no built-in authentication or upload limit**. A client URL containing `localhost` does not restrict the server's listening address. Keep local checks on loopback; before sharing, configure TLS, gateway authentication, upload/time/rate limits, private health/model/schema access, and audio/transcript retention using the [security and gateway guide](SECURITY.md). A placeholder API key does not authenticate the server.
 
@@ -15,6 +15,25 @@ For voice input in a Dify app, install the [official FunASR provider](https://ma
 1. Start [SenseVoice on CPU](../../docs/agent_integration.md#http-server). The [Dify setup guide](../dify/README.md) shows how to check the [5.5-second sample](../../web-pages/product-site/assets/audio/speech-sample.wav) before connecting Dify. Look for “欢迎大家来体验达摩院推出的语音识别模型”.
 2. Under **Model Provider → FunASR**, set **Server URL** to `http://127.0.0.1:8000/v1` only if the plugin shares the server's network namespace. For Docker, use a protected private address reachable from the plugin. Leave **API Key** empty for the local test.
 3. Select `sensevoice` for speech to text, enable voice input in the app and try a short recording. If it works, skip the example server setup below.
+
+## Langflow
+
+Use **FunASR Transcription** to turn a recording into text. Run Langflow and FunASR in separate Python environments on the same computer.
+
+1. In one terminal, [start SenseVoice on CPU](../../docs/agent_integration.md#http-server) and leave it running. Download the [5.5-second Mandarin sample](../../web-pages/product-site/assets/audio/speech-sample.wav). On GitHub, choose **Download raw file**.
+2. In another terminal, activate a fresh Python environment. Install Langflow and its [component bundle](https://pypi.org/project/lfx-bundles/) together so the installer selects compatible releases. These Bash commands allow access to loopback for a private, single-user test.
+
+```bash
+python -m pip install langflow lfx-bundles
+LANGFLOW_SSRF_ALLOWED_HOSTS=127.0.0.1 langflow run --host 127.0.0.1 --port 7860
+```
+
+Open [local Langflow](http://127.0.0.1:7860), create a blank flow and add **FunASR Transcription**. Upload the sample under **Audio File**. Keep **FunASR Base URL** at `http://127.0.0.1:8000/v1` and **Model** at `sensevoice`. Leave **API Key** blank for this local server.
+
+Run the component and inspect **Transcript**. Look for “欢迎大家来体验达摩院推出的语音识别模型” in the `text` field. You can pass that field to a summarizer.
+
+- Missing component? Run `python -m pip show lfx-bundles` in the environment that launches Langflow. Restart Langflow after installation.
+- Only an `error` field? Run the [server preflight](#server-preflight). Loopback inside a container points to the container itself. On shared deployments, use a protected gateway and have the administrator add its specific host to the existing `LANGFLOW_SSRF_ALLOWED_HOSTS` list. Keep SSRF protection enabled.
 
 ## Server preflight
 

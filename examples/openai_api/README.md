@@ -2,6 +2,8 @@
 
 # FunASR OpenAI-Compatible API Server
 
+[Transcribe a recording with FunASR Transcription in Langflow](WORKFLOWS.md#langflow). Upload the sample and check the result on CPU.
+
 An OpenAI-style `/v1/audio/transcriptions` endpoint for private speech transcription. This example implements a speech API subset, not the entire OpenAI API or a compatibility guarantee for every SDK/framework feature.
 
 This page starts the repository's [example server](server.py). The packaged `funasr-server` is a [different implementation](../../funasr/bin/_server_app.py); see [API boundaries](#api-contract) before reusing its settings. For in-process `AutoModel.generate()` rather than HTTP requests, use the [Python SDK guide](../../docs/python_api.md) ([中文](../../docs/python_api_zh.md)).

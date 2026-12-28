@@ -524,7 +524,7 @@ def test_ecosystem_surfaces_released_subtitle_edit_funasr_backends(
     } <= links
     text = card.get_text(' ', strip=True)
     for marker in (
-        '13.7K',
+        'CrispASR',
         'Fun-ASR Nano',
         'SenseVoice',
         'Q4',
@@ -545,9 +545,30 @@ def test_ecosystem_refresh_tracks_current_release_and_merged_native_runtime(
     soup = read_soup(built_site / relative)
     text = soup.get_text(' ', strip=True)
 
-    assert '37K+' in text
+    assert '37K+' not in text and '54.3K stars' not in text
+    assert not soup.select('.card-stars')
+    prefix = 'en/' if relative.startswith('en/') else ''
+    routes = {a['href'] for a in soup.select('.task-links a[href]')}
+    assert routes == {
+        f'/{prefix}docs/workflows.html#langflow',
+        f'/{prefix}docs/agent-integration.html#langchain',
+        f'/{prefix}docs/agent-integration.html#livekit-agents',
+        f'/{prefix}docs/qwen-audio-jev-finetuning.html#jev-ms-swift',
+    }
+    swift = soup.select_one('a[href="https://github.com/modelscope/ms-swift"]').find_parent(class_='card')
+    recipes = {a['href'] for a in swift.select('.card-desc a[href]')}
+    assert recipes == {
+        f'/{prefix}docs/qwen-audio-jev-finetuning.html#jev-ms-swift',
+        f'/{prefix}docs/native-transformers.html#nano-ms-swift',
+        f'/{prefix}docs/training.html#sensevoice-ms-swift',
+    }
+    for link in routes | recipes:
+        page, fragment = link[1:].split('#')
+        assert read_soup(built_site / page).find(id=fragment)
+    assert soup.select_one(f'a[href="/{prefix}docs/native-transformers.html"]')
+    assert soup.select_one('a[href="https://docs.pipecat.ai/api-reference/server/services/stt/funasr"]')
     assert soup.select_one(
-        'a[href="https://github.com/modelscope/FunClip/releases/tag/v2.1.1"]'
+        'a[href="https://github.com/modelscope/FunClip/releases/latest"]'
     )
 
     anchor = soup.select_one(

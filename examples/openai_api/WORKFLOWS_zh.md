@@ -4,7 +4,7 @@
 
 只想上传录音、下载文字？[跳到 n8n 转写表单](WORKFLOWS_zh.md#n8n-http-request-节点)，用 CPU 和发布版 FunASR 就能试，无需克隆仓库。
 
-当你希望让 Dify、n8n、HTTP 节点、webhook worker 或其他低代码工作流引擎调用私有 FunASR 语音 API 时，可以从这份配方开始。这些是 multipart HTTP 接入示例，不是对所有工作流产品或版本的兼容保证。
+当你希望让 Dify、Langflow、n8n、HTTP 节点、webhook worker 或其他低代码工作流引擎调用私有 FunASR 语音 API 时，可以从这份配方开始。这些是 multipart HTTP 接入示例，不是对所有工作流产品或版本的兼容保证。
 
 示例服务**没有内置鉴权或上传大小限制**。客户端 URL 中的 `localhost` 不会限制服务端监听地址。本地检查只绑定 loopback；共享前按[安全与网关指南](SECURITY_zh.md)配置 TLS、网关鉴权、上传/时限/速率限制、health/model/schema 私有访问和音频/转写保留策略。占位 API key 不会让服务具备鉴权。
 
@@ -15,6 +15,25 @@
 1. [用 CPU 启动 SenseVoice](../../docs/agent_integration_zh.md#http-服务)，按 [Dify 接入指南](../dify/README_zh.md)先用 [5.5 秒样音](../../web-pages/product-site/assets/audio/speech-sample.wav)核对结果，应看到“欢迎大家来体验达摩院推出的语音识别模型”。
 2. 进入**模型供应商 → FunASR**。仅当插件和服务共用网络命名空间时，才把**服务器地址**设为 `http://127.0.0.1:8000/v1`。在 Docker 中使用插件可访问的受保护内网地址。本机测试时 **API Key** 留空。
 3. 选择 `sensevoice` 作为语音转文字模型，开启应用的语音输入并试录一段话。验证成功后可跳过下面的示例服务配置。
+
+## Langflow
+
+在自己的电脑上用 **FunASR Transcription** 组件转写录音。Langflow 和 FunASR 各用一个 Python 环境，都在同一台主机上运行。
+
+1. 在第一个终端[用 CPU 启动 SenseVoice](../../docs/agent_integration_zh.md#http-服务)，保持服务运行。下载 [5.5 秒普通话样音](../../web-pages/product-site/assets/audio/speech-sample.wav)。在 GitHub 文件页选择 **Download raw file**。
+2. 在第二个终端激活一个新的 Python 环境，一起安装 Langflow 和[组件包](https://pypi.org/project/lfx-bundles/)，让安装程序选择兼容的版本。以下 Bash 命令仅用于个人本机测试，允许 Langflow 访问回环地址。
+
+```bash
+python -m pip install langflow lfx-bundles
+LANGFLOW_SSRF_ALLOWED_HOSTS=127.0.0.1 langflow run --host 127.0.0.1 --port 7860
+```
+
+打开 [本机 Langflow](http://127.0.0.1:7860)，新建空白流程，搜索并添加 **FunASR Transcription**。在 **Audio File** 上传样音，**FunASR Base URL** 保持 `http://127.0.0.1:8000/v1`，**Model** 保持 `sensevoice`。本机示例的 **API Key** 留空。
+
+运行组件，展开 **Transcript**，查看 `text` 字段。普通话样音的参考结果是“欢迎大家来体验达摩院推出的语音识别模型”。可把这个字段传给下一步做摘要。
+
+- 找不到组件时，在启动 Langflow 的环境中执行 `python -m pip show lfx-bundles`，安装后重启 Langflow。
+- 输出里只有 `error` 时，先做[服务预检](#服务预检)。容器里的回环地址指向容器自身。共享环境请使用受保护的网关，由管理员将指定主机加入现有的 `LANGFLOW_SSRF_ALLOWED_HOSTS`，保留 SSRF 防护。
 
 ## 服务预检
 
