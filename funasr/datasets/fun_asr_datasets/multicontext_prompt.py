@@ -75,7 +75,7 @@ class MultiContextPrompt:
             Args:
                 hotwords_file: TODO.
             """
-        with open(hotwords_file, "r") as f:
+        with open(hotwords_file, "r", encoding="utf-8-sig") as f:
             hotwords_list = f.read().strip().split("\n")
         return hotwords_list, len(hotwords_list)
 
