@@ -118,6 +118,9 @@ SEARCH_STARTS = {
         'jev turn completion', 'qwen-audio-jev turn completion',
     ],
     '/docs/quickstart.html': ['funasr'],
+    '/docs/python-api.html': [
+        'merge_vad', 'merge_max_gap_s', 'nano missing speech', 'nano 漏句', '长停顿漏句',
+    ],
     '/docs/training.html': [
         'sensevoice ms-swift', 'ms-swift sensevoice', 'sensevoice lora', 'sensevoicesmall lora',
         'sensevoice 微调', 'sensevoicesmall 微调', 'sensevoice fine-tuning',
