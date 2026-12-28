@@ -139,6 +139,7 @@
 <article class="docs-article"><div class="source-title-anchor" id="funasr-openai-兼容-api-低代码工作流配方"></div>
 <p><a href="../workflows.html">English</a></p>
 <p>只想上传录音、下载文字？<a href="workflows.html#n8n-http-request-节点">跳到 n8n 转写表单</a>，用 CPU 和发布版 FunASR 就能试，无需克隆仓库。</p>
+<p>说话人停顿时，应该接话还是继续听？<a href="workflows.html#n8n-jev">在 n8n 里用 Jev 比较两段录音</a>，无需自己启动服务。</p>
 <p>当你希望让 Dify、Langflow、n8n、HTTP 节点、webhook worker 或其他低代码工作流引擎调用私有 FunASR 语音 API 时，可以从这份配方开始。这些是 multipart HTTP 接入示例，不是对所有工作流产品或版本的兼容保证。</p>
 <p>示例服务<strong>没有内置鉴权或上传大小限制</strong>。客户端 URL 中的 <code>localhost</code> 不会限制服务端监听地址。本地检查只绑定 loopback；共享前按<a href="https://www.funasr.com/docs/security.html">安全与网关指南</a>配置 TLS、网关鉴权、上传/时限/速率限制、health/model/schema 私有访问和音频/转写保留策略。占位 API key 不会让服务具备鉴权。</p>
 <h2 id="dify-语音转文字">Dify 语音转文字</h2>
@@ -282,6 +283,15 @@ def transcribe_from_url(audio_url: str) -&gt; dict:
 <p>请求之后，使用 <code>{{$json.text}}</code> 作为转写文本。先检查 <code>{{$json.segments}}</code> 存在且适合任务，再传给后续节点；空片段或粗粒度片段不能作为已验证字幕时刻或说话人分离结果。节点标签和二进制属性配置随所安装的 n8n 版本变化；<code>file</code> 是发出的 multipart 字段名，不一定是传入二进制属性的名字。</p>
 <h3 id="n8n-openai-audio-节点">n8n OpenAI Audio 节点</h3>
 <p>对于发送 <code>model=whisper-1</code> 的 OpenAI Audio &gt; Transcribe 节点版本，FunASR 会把该兼容别名映射到服务启动时选择的模型，而不是选择 Whisper checkpoint。Base URL 使用可达服务地址并带 <code>/v1</code>。非空占位 key 仅适用于未保护的本地端点，访问鉴权网关时应提供真实凭据。请核验所安装节点版本的请求行为，不要假定所有版本相同。此配方用于纯文本转写；需要显式 <code>response_format</code> 或服务支持的说话人选项时使用 HTTP Request 节点，仍受上述响应边界限制。</p>
+<h2 id="n8n-jev">n8n Jev</h2>
+<p><a href="https://qwenaudio.github.io/qwen-audio-jev/turn-completion/?lang=zh">先听 A 和 B</a>。两段录音末尾都补了 512 毫秒静音。你觉得谁说完了？</p>
+<ol>
+<li><a download="n8n-turn.json" href="../assets/workflows/n8n-turn.64555dbf44dd.json">下载 n8n 工作流</a>。新建工作流，选择 <strong>Import from File</strong>，导入 JSON 文件。</li>
+<li>检查 <strong>Public clips</strong> 和两个 HTTP 请求节点，点击 <strong>Execute workflow</strong>。工作流只把两条公开 WAV 链接发给 <a href="https://funaudiollm-qwen-audio-jev.hf.space/?demo=turn-completion">Jev-Tiny 在线演示</a>，无需密钥或本机模型。</li>
+<li>分别打开 <strong>Keep listening</strong> 和 <strong>Reply</strong>。本次实测 A 说完的概率为 0.186，B 为 0.998。阈值设为 0.5 时，仅 B 进入接话分支。两个分支都只展示结果，不会发送消息。</li>
+</ol>
+<p>在线演示需要排队，适合对比录音。请勿填入私密音频或带签名的链接。若服务休眠，先打开演示页，待服务启动后重试。结果不完整时，工作流会停止。</p>
+<p><a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/3d3fedf626698209f5d5ad5f151ef498c5b0ca28/examples/tasks/turn_completion/n8n-turn.json">查看工作流源码</a> · <a href="https://github.com/QwenAudio/Qwen-Audio-Jev">Qwen-Audio-Jev 仓库</a> · <a href="agent.html#livekit-agents">本机实时接话</a>。Tiny 权重采用 CC BY-NC-SA 4.0 许可，限非商业用途。</p>
 <h2 id="webhook-worker-模式">Webhook worker 模式</h2>
 <p>当工作流引擎不能稳定发送 multipart 文件，或音频需要预处理时，可以使用这个函数。此 POSIX 临时文件示例使用同一个 <code>requests</code> 依赖，并关闭上传句柄。它接受已在内存中的 bytes，应在缓冲之前限制上传大小；它是函数，不是受保护的 webhook 服务。</p>
 <pre id="code-8"><code class="language-python">from pathlib import Path
@@ -343,6 +353,7 @@ def transcribe_bytes(filename: str, payload: bytes, content_type: str = "audio/w
 <li><a href="#n8n-openai-audio-节点">n8n OpenAI Audio 节点</a></li>
 </ul>
 </li>
+<li><a href="#n8n-jev">n8n Jev</a></li>
 <li><a href="#webhook-worker-模式">Webhook worker 模式</a></li>
 <li><a href="#生产环境护栏">生产环境护栏</a></li>
 <li><a href="#故障排查">故障排查</a></li>
