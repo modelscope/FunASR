@@ -7,6 +7,14 @@ import torch
 import torch.distributed as dist
 
 
+def perplexity(loss):
+    """Large unscaled losses can exceed the range of a float in the training log."""
+    try:
+        return math.exp(loss)
+    except OverflowError:
+        return math.inf
+
+
 def finite_scalar(value):
     if isinstance(value, torch.Tensor):
         if value.numel() != 1:
