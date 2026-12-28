@@ -53,7 +53,7 @@ class Cardinal(GraphFst):
         # 3000 or 3002 or 3012 or 3123
         # both with 3,000 or 3,002 or 3,012 or 3,123
         graph_thousand_sign = (
-            (graph_digit + pynutil.insert(UNIT_1e03) + delete_punct + graph_hundred)
+            (graph_digit + pynutil.insert(UNIT_1e03) + delete_punct.ques + graph_hundred)
             | (
                 graph_digit
                 + pynutil.insert(UNIT_1e03)

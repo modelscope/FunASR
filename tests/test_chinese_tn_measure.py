@@ -1,0 +1,23 @@
+import pytest
+
+
+@pytest.fixture(scope="module")
+def normalizer():
+    pytest.importorskip("pynini")
+    from fun_text_processing.text_normalization.normalize import Normalizer
+
+    return Normalizer(input_case="cased", lang="zh")
+
+
+@pytest.mark.parametrize(
+    "written,spoken",
+    [
+        ("1500个", "一千五百个"),
+        ("1234米", "一千二百三十四米"),
+        ("1,234米", "一千二百三十四米"),
+        ("21234个", "二万一千二百三十四个"),
+        ("1005个", "一千零五个"),
+    ],
+)
+def test_thousands_do_not_need_a_comma(normalizer, written, spoken):
+    assert normalizer.normalize(written, verbose=False) == spoken
