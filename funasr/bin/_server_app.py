@@ -17,7 +17,7 @@ import logging
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from typing import Iterable, Optional
+from typing import Iterable, List, Optional
 
 import numpy as np
 import soundfile as sf
@@ -278,6 +278,38 @@ def attach_speaker_labels(audio_data, sr, segments, speaker_model, device):
     return segments
 
 
+def _attach_sensevoice_words(result, segments):
+    """Use the native CTC alignment, preserving absolute VAD offsets."""
+    units = result.get("words") or []
+    timings = result.get("timestamp") or []
+    sentences = result.get("sentence_info") or []
+    error = HTTPException(422, "SenseVoice word alignment unavailable. Retry with segment timestamps.")
+    if len(units) != len(timings) or len(sentences) != len(segments):
+        raise error
+
+    # A text-only VAD region must not shift the following words into its cue.
+    words = []
+    for sentence, segment in zip(sentences, segments):
+        pairs = sentence.get("timestamp")
+        offset = len(words)
+        if not pairs or pairs != timings[offset:offset + len(pairs)]:
+            raise error
+        previous = segment["start"]
+        for pair in pairs:
+            unit = units[len(words)]
+            if not isinstance(unit, str) or not unit.strip() or len(pair) != 2:
+                raise error
+            start, end = pair[0] / 1000, pair[1] / 1000
+            if not previous <= start < end <= segment["end"]:
+                raise error
+            words.append({"word": unit, "start": start, "end": end})
+            previous = end
+        segment["words"] = words[offset:]
+    if len(words) != len(units):
+        raise error
+    return words
+
+
 def build_openai_verbose_json(result, requested_language=None):
     """Build OpenAI-compatible verbose JSON while preserving FunASR extensions."""
     segments = []
@@ -293,13 +325,16 @@ def build_openai_verbose_json(result, requested_language=None):
             item["speaker"] = segment["speaker"]
         segments.append(item)
 
-    return {
+    response = {
         "task": "transcribe",
         "language": resolve_transcription_language(requested_language, result),
         "duration": result.get("duration", 0),
         "text": result["text"],
         "segments": segments,
     }
+    if "words" in result:
+        response["words"] = result["words"]
+    return response
 
 
 def create_app(
@@ -517,7 +552,9 @@ def create_app(
             "duration": len(audio_data) / sr,
         }
 
-    def _process_fallback(model_name, audio_path, language=None, use_spk=False, hotwords=None):
+    def _process_fallback(
+        model_name, audio_path, language=None, use_spk=False, hotwords=None, timing_mode=None
+    ):
         """Process one recording via AutoModel."""
         kwargs = {"input": audio_path, "batch_size": 1}
         if model_name == "fun-asr-mlt-nano":
@@ -541,6 +578,10 @@ def create_app(
                 duration = 0.0
         if hotwords:
             kwargs["hotwords"] = hotwords
+        if timing_mode:
+            kwargs["sentence_timestamp"] = "vad"
+            if timing_mode == "word":
+                kwargs["output_timestamp"] = True
         result = model.generate(**kwargs)
         raw_text = result[0]["text"]
         detected_language = extract_language_from_asr_text(raw_text)
@@ -560,6 +601,14 @@ def create_app(
                 segments.append(segment)
         if not segments and text:
             segments = build_openai_fallback_segments(text, duration)
+        response = {
+            "text": text,
+            "segments": segments,
+            "duration": duration,
+            "language": detected_language,
+        }
+        if timing_mode == "word":
+            response["words"] = _attach_sensevoice_words(result[0], segments)
         if use_spk and model_name not in NATIVE_DIARIZATION_MODELS and segments:
             audio_data, sr = decoded or read_audio(audio_path)
             attach_speaker_labels(
@@ -569,12 +618,7 @@ def create_app(
                 _load_spk_model(),
                 device,
             )
-        return {
-            "text": text,
-            "segments": segments,
-            "duration": duration,
-            "language": detected_language,
-        }
+        return response
 
     # Pre-load
     if app.state.model_path:
@@ -630,6 +674,10 @@ def create_app(
         language: Optional[str] = Form(default=None),
         response_format: Optional[str] = Form(default="json"),
         spk: bool = Form(default=False),
+        timestamp_granularities: Optional[List[str]] = Form(default=None),
+        timestamp_granularities_array: Optional[List[str]] = Form(
+            default=None, alias="timestamp_granularities[]"
+        ),
     ):
         content = await file.read()
         model = resolve_openai_transcription_model(
@@ -640,12 +688,23 @@ def create_app(
             raise HTTPException(400, f"Unknown model '{model}'. Available: {', '.join(available)}")
 
         suffix = os.path.splitext(file.filename)[1] if file.filename else ".wav"
+        word_only = False
+        options = {}
+        if model == "sensevoice" and response_format == "verbose_json":
+            requested = (timestamp_granularities or []) + (timestamp_granularities_array or [])
+            options["timing_mode"] = "word" if "word" in requested else "segment"
+            word_only = "word" in requested and "segment" not in requested and not spk
         result = await _run_inference(
-            _transcribe, model, content, suffix, language=language, use_spk=spk
+            _transcribe, model, content, suffix, language=language, use_spk=spk, **options
         )
 
         if response_format == "verbose_json":
-            return JSONResponse(build_openai_verbose_json(result, requested_language=language))
+            response = build_openai_verbose_json(result, requested_language=language)
+            if word_only:
+                # Buzz treats nested word times as centiseconds. Word-only requests
+                # use the standard top-level list in seconds without segments.
+                del response["segments"]
+            return JSONResponse(response)
         elif response_format == "text":
             return PlainTextResponse(result["text"])
         else:

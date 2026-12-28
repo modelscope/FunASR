@@ -245,6 +245,79 @@ def test_verbose_json_reports_sensevoice_detected_language(monkeypatch):
     ]
 
 
+def sensevoice_request(monkeypatch, result):
+    module = load_server_app(monkeypatch)
+    models = install_dummy_funasr(monkeypatch, generated_result=result)
+    monkeypatch.setattr(module.sf, "info", lambda path: types.SimpleNamespace(duration=5.0))
+    app = module.create_app(device="cpu", preload_model="sensevoice")
+    transcribe = app.routes[("POST", "/v1/audio/transcriptions")]
+
+    def request(response_format="verbose_json", **options):
+        return asyncio.run(transcribe(
+            file=DummyUpload(), model="whisper-1", language=None, spk=False,
+            response_format=response_format, **options,
+        ))
+
+    return request, models.generate_calls
+
+
+def test_sensevoice_word_timings_preserve_vad_offsets_and_request_scope(monkeypatch):
+    result = {
+        "text": "<|zh|>你好 <|en|>hi",
+        "words": ["你", "好", "hi"],
+        "timestamp": [[120, 180], [240, 300], [4000, 4220]],
+        "sentence_info": [
+            {"text": "你好", "start": 120, "end": 300, "timestamp": [[120, 180], [240, 300]]},
+            {"text": "hi", "start": 4000, "end": 4220, "timestamp": [[4000, 4220]], "spk": 1},
+        ],
+    }
+    request, calls = sensevoice_request(monkeypatch, result)
+    expected = [
+        {"word": "你", "start": 0.12, "end": 0.18},
+        {"word": "好", "start": 0.24, "end": 0.30},
+        {"word": "hi", "start": 4.0, "end": 4.22},
+    ]
+    response = request(timestamp_granularities_array=["word"])
+    assert calls[-1]["sentence_timestamp"] == "vad" and calls[-1]["output_timestamp"]
+    assert response["words"] == expected and "segments" not in response
+
+    response = request(timestamp_granularities=["segment", "word"])
+    assert response["words"] == expected
+    first, last = response["segments"]
+    assert first["words"] == expected[:2]
+    assert last["words"] == expected[2:] and last["speaker"] == 1
+
+    response = request(timestamp_granularities=["segment"])
+    assert calls[-1]["sentence_timestamp"] == "vad"
+    assert not calls[-1].get("output_timestamp")
+    assert "words" not in response and all(s["words"] == [] for s in response["segments"])
+    assert request("json", timestamp_granularities=["word"]) == {"text": "你好 hi"}
+    assert "sentence_timestamp" not in calls[-1] and "output_timestamp" not in calls[-1]
+
+
+def test_sensevoice_word_timings_allow_silence(monkeypatch):
+    request, _ = sensevoice_request(monkeypatch, {"text": "<|nospeech|>", "timestamp": []})
+    response = request(timestamp_granularities=["word"])
+    assert response["words"] == [] and "segments" not in response
+
+
+@pytest.mark.parametrize("change", [
+    {"words": []}, {"words": ["hi", "extra"]}, {"words": [" "]},
+    {"timestamp": [[120, 180]]}, {"sentence_info": []},
+    {"sentence_info": [{"text": "hi", "start": 0, "end": 500, "timestamp": []}]},
+])
+def test_sensevoice_incomplete_word_timings_offer_segment_retry(monkeypatch, change):
+    result = {
+        "text": "hi", "words": ["hi"], "timestamp": [[100, 150]],
+        "sentence_info": [{"text": "hi", "start": 100, "end": 150, "timestamp": [[100, 150]]}],
+    }
+    request, _ = sensevoice_request(monkeypatch, {**result, **change})
+    with pytest.raises(Exception, match="segment timestamps") as exc:
+        request(timestamp_granularities=["word"])
+    assert exc.value.args[0] == 422
+    assert request()["text"] == "hi"
+
+
 def test_n8n_whisper_model_alias_uses_preloaded_model(monkeypatch):
     module = load_server_app(monkeypatch)
     DummyAutoModel = install_dummy_funasr(monkeypatch)
@@ -938,7 +1011,7 @@ def test_custom_model_path_fallback_uses_empty_config_and_requested_hub(monkeypa
 
 def test_mlt_preload_routes_both_endpoints_without_loading_nano(monkeypatch):
     module = load_server_app(monkeypatch)
-    monkeypatch.setattr(module, "Form", lambda default=None: default)
+    monkeypatch.setattr(module, "Form", lambda default=None, **kwargs: default)
     monkeypatch.setattr(module.sf, "info", lambda _: types.SimpleNamespace(duration=2.0))
     import funasr._mlt  # Load before replacing the package with the model stub.
 

@@ -167,6 +167,8 @@ When the workflow system cannot send files directly, upload audio to an internal
 | `speaker` | Model-provided label or null when a segment lacks a label. | Included only when a label is present; external clustering needs `spk=true`, while MOSS has native labels. |
 | Other fields | Includes `model`; `language` echoes the requested hint or `auto`. | Includes `task` and segment `id`/`words`; does not add a top-level `model` field in the verbose builder. |
 
+With the current **packaged server** from source and `model=sensevoice`, `verbose_json` requests speech regions from VAD. For aligned units, add the multipart field `timestamp_granularities[]=word` (Python SDK `timestamp_granularities=["word"]`). A word-only request returns `words` without `segments`. Request both `word` and `segment` for `segments[].words` as well. All times are absolute seconds. Chinese units are often individual characters. Silence can yield an empty list. If incomplete alignment causes HTTP 422, retry without the word option. See the [Buzz file export and curl check](../../docs/buzz.md#buzz-word-timings).
+
 Illustrative **packaged-server** response for a 3.2-second recording, without speaker opt-in. The single coarse segment is not a claim of forced alignment; actual text, language, and segmentation vary:
 
 ```json

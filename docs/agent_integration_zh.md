@@ -491,7 +491,7 @@ Hermes 从标准输出读取转写文字，仍可能将文字发送给配置的�
 
 ## 字幕生成
 
-[用 Buzz 导入视频，导出 SRT 或 VTT](buzz_zh.md)。连接本机 CPU 服务后，关闭 **Word-level timings**。
+[用 Buzz 导入视频，导出 SRT 或 VTT](buzz_zh.md)。观看时建议按语音段导出，剪辑定位时可[开启逐词时间](buzz_zh.md#buzz-word-timings)。
 
 仓库自带的字幕脚本直接在本地运行 `AutoModel`。
 在已准备好的仓库中，使用本地输入文件及适合的推理环境：

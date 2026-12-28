@@ -130,7 +130,10 @@ SEARCH_STARTS = {
         'langflow', 'funasr transcription', 'langflow asr', 'langflow 语音转写',
     ],
     '/docs/home-assistant.html': ['home assistant', 'wyoming', 'home assistant assist'],
-    '/docs/buzz.html': ['buzz', 'buzz subtitles', 'buzz 字幕'],
+    '/docs/buzz.html': [
+        'buzz', 'buzz subtitles', 'buzz 字幕', 'buzz word-level timings', 'buzz 词级时间戳',
+        'buzz empty srt', 'buzz 空字幕', 'timestamp_granularities',
+    ],
     '/docs/agent-integration.html': [
         'open webui', 'openwebui', 'chatbox', 'airi', 'hermes agent', 'openclaw', 'openclaw 语音', 'pipecat', 'funasrsttservice',
         'langchain', 'langchain audio', 'audio search', '录音搜索', '录音检索',
