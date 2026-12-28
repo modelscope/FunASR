@@ -13,7 +13,9 @@ Already using Ollama? [Dictate a message in Open WebUI](#open-webui).
 
 [Dictate in Mandarin or Cantonese on Linux with Whispering](#whispering).
 
-Building a voice agent in Python? [Run Pipecat locally](#pipecat) without starting the HTTP server.
+Building a voice agent in Python? [Run Pipecat locally](#pipecat) without starting the HTTP server. [Decide when a LiveKit agent should reply](#livekit-agents).
+
+[Search a recording with LangChain](#langchain)
 
 [Use SenseVoice for Home Assistant Assist](home_assistant.md) with the Whisper app or a Linux CPU server.
 
@@ -138,6 +140,7 @@ A file URL in the `file` field is not equivalent to uploading audio bytes.
 For Dify/n8n running in a container, `localhost` means that container, not the
 FunASR host; configure a reachable service address behind the intended gateway.
 
+- [Transcribe a recording in Langflow](../examples/openai_api/WORKFLOWS.md#langflow)
 - [Dify, n8n and webhook workers](../examples/openai_api/WORKFLOWS.md) provide request wiring examples.
 - [JavaScript and TypeScript](../examples/openai_api/JAVASCRIPT.md) cover SDK and multipart clients.
 - [Postman](../examples/openai_api/POSTMAN.md) and the [smoke test](../examples/openai_api/smoke_test.py) check a deployed endpoint.
@@ -272,6 +275,32 @@ Its media runtime transcribed a Mandarin Ogg/Opus file and an English WAV on
 Linux CPU. We tested local files without connecting a messaging account.
 Other configured providers may receive audio on fallback. Transcripts can go
 to the agent's language model.
+
+## LangChain
+
+Search a voice note by keyword on CPU. From a [FunASR checkout](https://github.com/modelscope/FunASR) with Python 3.12 and [PyTorch and torchaudio](installation/installation.md), run the English demo. The first run downloads about 940 MB from ModelScope. No API key or server is needed.
+
+```bash
+python -m pip install funasr langchain-core
+python examples/langchain/search_audio.py --query gold
+```
+
+On CPU, `gold` matched a speech region from 0.80 to 7.16 seconds. Add `--audio meeting.wav` and change the keyword to search your own recording. [Reuse the LangChain documents and search tool](https://github.com/modelscope/FunASR/tree/main/examples/langchain) to query the transcript without running ASR again. Times cover speech regions, not individual words.
+
+## LiveKit Agents
+
+A pause can happen in the middle of a sentence. Use Jev-Tiny on CPU to decide how long a [LiveKit Agents](https://github.com/livekit/agents) session should wait. The detector only needs audio. Keep your speech recognizer.
+
+[Set up Tiny on CPU](https://github.com/QwenAudio/Qwen-Audio-Jev#try-tiny-on-cpu), then run these commands from the **Qwen-Audio-Jev** checkout. The replay needs no room, microphone or API key.
+
+```bash
+python -m pip install '.[hf]' livekit-agents livekit-plugins-silero
+python examples/tasks/turn_completion/livekit_turn.py --checkpoint checkpoints/jev-tiny
+```
+
+With the same 200 ms of silence added, sample 4 scored 0.124 (`wait`) and sample 1 scored 0.998 (`reply`) in a CPU run. Add `--audio my.wav` for a 16 kHz mono PCM16 WAV up to 7.8 seconds.
+
+[Connect the detector to AgentSession](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/examples/tasks/turn_completion/README.md#livekit-agents). With local voice activity detection, a low score allows a longer pause. The session uses its normal silence timing if prediction fails or times out.
 
 ## Pipecat
 

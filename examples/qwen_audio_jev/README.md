@@ -205,6 +205,7 @@ qwen-audio-jev --backend vllm --gpu-memory-utilization 0.30 --input "$JEV_SOURCE
 **When should a voice assistant reply?** The example below checks for speech every 160 ms.
 A speaker can pause mid-sentence. [Listen to two clips with 512 ms of silence added to each](https://qwenaudio.github.io/qwen-audio-jev/turn-completion/?lang=en)
 and decide who has finished speaking.
+[Use Jev-Tiny to time replies in LiveKit Agents](../../docs/agent_integration.md#livekit-agents).
 
 In the [Jev-Tiny demo on Hugging Face](https://funaudiollm-qwen-audio-jev.hf.space/?demo=turn-completion), choosing a file or recording uploads
 your audio (0.1–30 seconds). Select **Check turn** to see the probability that the speaker

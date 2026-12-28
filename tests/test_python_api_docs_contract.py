@@ -51,7 +51,7 @@ class PythonApiDocsContract(unittest.TestCase):
             "funasr/models/paraformer_streaming/model.py")))
         for path in DOCS:
             blocks = python_blocks(path)
-            self.assertEqual(len(blocks), 7, path.name)
+            self.assertEqual(len(blocks), 8, path.name)
             for index, block in enumerate(blocks):
                 with self.subTest(doc=path.name, block=index):
                     compile(block, str(path), "exec")
@@ -97,6 +97,23 @@ class PythonApiDocsContract(unittest.TestCase):
                     with self.assertRaisesRegex(ValueError, "two-channel"):
                         exec(block, {})
                     model.assert_not_called()
+
+    def test_nano_pause_example_prints_both_unmerged_regions(self):
+        for path in DOCS:
+            block, = [s for s in python_blocks(path) if 'merge_vad=False' in s]
+            auto = Mock()
+            auto.return_value.generate.return_value = [{"sentence_info": [
+                {"start": 770, "end": 6040, "text": "first"},
+                {"start": 8920, "end": 14100, "text": "second"},
+            ]}]
+            printed = io.StringIO()
+            with patch.dict(sys.modules, {"funasr": types.SimpleNamespace(AutoModel=auto)}):
+                with redirect_stdout(printed):
+                    exec(block, {})
+            self.assertEqual(auto.call_args.kwargs["vad_model"], "fsmn-vad")
+            auto.return_value.generate.assert_called_once_with(
+                input="call.wav", merge_vad=False, sentence_timestamp="vad")
+            self.assertEqual(printed.getvalue().splitlines(), ["770 6040 first", "8920 14100 second"])
 
     def test_speaker_example_passes_count_only_to_generate(self):
         with TemporaryDirectory() as folder:

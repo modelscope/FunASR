@@ -222,11 +222,41 @@ def test_jev_finetuning_is_reachable_from_training_and_search(output, language, 
     launcher = 'python finetune/ms_swift/train_cpu.py --model ./jev-tiny --output ./jev-sft'
     assert commands.count(launcher) == 1
     assert recipe.select_one(f'.docs-article a[href="{plugin}#run-on-one-gpu"]')
-    gpu = 'CUDA_VISIBLE_DEVICES=0 python finetune/ms_swift/train_cpu.py --device cuda --model ./jev-tiny --output ./jev-gpu'
+    gpu = 'python finetune/ms_swift/train_cpu.py --device cuda --model ./jev-tiny --output ./jev-gpu'
     assert commands.count(gpu) == 1
+    assert 'CUDA_VISIBLE_DEVICES=' not in commands
+    assert recipe.select_one('a[href$="docs/environment.md#select-one-gpu"]')
     assert 'BF16' in recipe.select_one('.docs-article').get_text()
     assert 'jev-sft/checkpoint-2' in recipe.select_one('.docs-article').get_text()
     assert 'ms-swift' in next(row['start_for'] for row in search if row['url'] == route)
+
+
+@pytest.mark.parametrize(('language', 'prefix', 'suffix'), [('zh', '', '_zh'), ('en', 'en/', '')])
+def test_sensevoice_adapter_from_training_and_search(output, language, prefix, suffix):
+    route = f'/{prefix}docs/training.html'
+    page = BeautifulSoup((output / route.lstrip('/')).read_text(), 'html.parser')
+    article = page.select_one('.docs-article')
+    assert article.select_one('a[href$="#sensevoice-ms-swift"]')
+    assert article.select_one('#sensevoice-ms-swift')
+    notebook = 'https://colab.research.google.com/github/QwenAudio/SenseVoice/blob/main/examples/ms_swift/quickstart.ipynb'
+    repo = 'https://github.com/QwenAudio/SenseVoice'
+    assert article.select_one(f'a[href="{notebook}"]')
+    assert article.select_one(f'a[href="{repo}/blob/main/examples/ms_swift/README{suffix}.md"]')
+    commands = [block.get_text().strip() for block in article.select('pre code')]
+    expected = '\n'.join([
+        'git clone --depth 1 https://github.com/QwenAudio/SenseVoice.git',
+        'cd SenseVoice',
+        'python -m pip install "torch<2.16" torchaudio --index-url https://download.pytorch.org/whl/cpu',
+        'python -m pip install -r examples/ms_swift/requirements.txt',
+        'hf download FunAudioLLM/SenseVoiceSmall --local-dir ./SenseVoiceSmall',
+        'python examples/ms_swift/train.py --model ./SenseVoiceSmall --output ./sense-lora',
+        'python examples/ms_swift/compare.py --model ./SenseVoiceSmall --adapter ./sense-lora',
+    ])
+    assert commands.count(expected) == 1
+    assert '--train train.jsonl --validation val.jsonl --check-only' in article.get_text()
+    search = json.loads((output / f'search-{language}.json').read_text())
+    starts = next(row['start_for'] for row in search if row['url'] == route)
+    assert {'sensevoice ms-swift', 'sensevoice lora', 'sensevoice 微调'} <= set(starts)
 
 
 @pytest.mark.parametrize(('language', 'prefix', 'suffix'), [('zh', '', '_zh'), ('en', 'en/', '')])
@@ -251,6 +281,24 @@ def test_nano_ms_swift_is_reachable_from_training_and_search(output, language, p
     search = json.loads((output / f'search-{language}.json').read_text())
     starts = next(row['start_for'] for row in search if row['url'] == route)
     assert {'nano ms-swift', 'fun-asr-nano ms-swift', 'ms-swift nano'} <= set(starts)
+
+
+@pytest.mark.parametrize('language,prefix,server', [('en', 'en/', 'http-server'), ('zh', '', 'http-服务')])
+def test_langflow_starts_with_a_sample_and_a_local_endpoint(output, language, prefix, server):
+    route = f'/{prefix}docs/workflows.html'
+    article = BeautifulSoup((output / route.lstrip('/')).read_text(), 'html.parser').select_one('.docs-article')
+    section = article.find('h2', id='langflow')
+    steps = section.find_next('ol')
+    assert steps.select_one(f'a[href="/{prefix}docs/agent-integration.html#{server}"]')
+    assert steps.select_one('a[download="speech-sample.wav"]')
+    launch = section.find_next('pre').get_text()
+    assert 'python -m pip install langflow lfx-bundles' in launch
+    assert 'LANGFLOW_SSRF_ALLOWED_HOSTS=127.0.0.1 langflow run --host 127.0.0.1' in launch
+    assert 'LANGFLOW_SSRF_PROTECTION_ENABLED=false' not in article.get_text()
+    assert 'FunASR Transcription' in article.get_text()
+    search = json.loads((output / f'search-{language}.json').read_text())
+    starts = next(row['start_for'] for row in search if row['url'] == route)
+    assert {'langflow', 'funasr transcription', 'langflow 语音转写'} <= set(starts)
 
 
 def test_official_native_record_has_local_language_links_and_search(output):
@@ -378,6 +426,8 @@ def test_search_starting_pages_have_examples_in_both_languages(output):
         assert starts['buzz'] == starts['buzz 字幕'] == prefix + '/docs/buzz.html'
         assert starts['funasr'] == prefix + '/docs/quickstart.html'
         for client in ('open webui', 'openwebui', 'chatbox', 'airi', 'hermes agent', 'pipecat',
+                       'langchain', 'langchain audio', 'audio search', '录音搜索', '录音检索',
+                       'livekit', 'livekit agents', 'jev livekit', 'turn detection', '语音接话',
                        'funasrsttservice', 'whispering', 'linux dictation', 'linux 听写', 'videocaptioner'):
             assert starts[client] == prefix + '/docs/agent-integration.html'
         for term in ('ascend', 'ascend npu', '昇腾', '昇腾 npu', 'torch_npu'):
@@ -494,19 +544,30 @@ def test_github_pages_hubs_have_task_navigation_and_search_handoff():
     ('zh', '', '_zh', '/en/docs/agent-integration.html'),
     ('en', 'en/', '', '/docs/agent-integration.html'),
 ])
-def test_agent_guide_has_shared_sources_discovery_and_eight_sections(output, language, prefix, suffix, peer):
+def test_agent_guide_has_shared_sources_discovery_and_ten_sections(output, language, prefix, suffix, peer):
     route = '/' + prefix + 'docs/agent-integration.html'
     path = output / route.lstrip('/')
     assert path.is_file(), route
     page = BeautifulSoup(path.read_text(), 'html.parser')
     article = page.select_one('.docs-article')
-    assert len(article.select('h2')) == 8
+    assert len(article.select('h2')) == 10
     assert article.select_one('h2#openclaw').get_text(strip=True) == 'OpenClaw'
     assert 'openclaw config validate' in article.get_text(' ', strip=True)
     assert article.select_one('a[href="#pipecat"]')
     assert article.select_one('h2#pipecat').get_text(strip=True) == 'Pipecat'
     ecosystem = BeautifulSoup((output / prefix / 'ecosystem.html').read_text(), 'html.parser')
     assert ecosystem.select_one(f'a[href="{route}#pipecat"]')
+    assert article.select_one('a[href="#langchain"]')
+    search = article.select_one('h2#langchain')
+    assert search.get_text(strip=True) == 'LangChain'
+    assert 'search_audio.py --query gold' in search.find_next_sibling('pre').get_text()
+    assert ecosystem.select_one(f'a[href="{route}#langchain"]')
+    assert article.select_one('a[href="#livekit-agents"]')
+    livekit = article.select_one('h2#livekit-agents')
+    assert livekit.get_text(strip=True) == 'LiveKit Agents'
+    assert 'livekit_turn.py --checkpoint checkpoints/jev-tiny' in livekit.find_next_sibling('pre').get_text()
+    assert article.select_one('a[href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/examples/tasks/turn_completion/README.md#livekit-agents"]')
+    assert ecosystem.select_one(f'a[href="{route}#livekit-agents"]')
     voice = article.find('h3', string=lambda value: value and 'Chatbox' in value)
     assert voice is not None
     setup = voice.find_next_sibling('ol')
@@ -592,6 +653,20 @@ def test_agent_http_quickstart_uses_one_sample_in_all_four_languages():
     assert all(blocks == recipes[0] for blocks in recipes[1:])
 
 
+def test_livekit_replay_runs_from_the_jev_checkout_in_four_languages():
+    docs = SITE_ROOT.parents[1] / 'docs'
+    for suffix in ('', '_zh', '_ja', '_ko'):
+        path = docs / f'agent_integration{suffix}.md'
+        section = path.read_text().split('## LiveKit Agents\n', 1)[1].split('\n## ', 1)[0]
+        assert 'https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/examples/tasks/turn_completion/README.md#livekit-agents' in section
+        assert '0.124' in section and '0.998' in section
+        block, = re.findall(r'^```bash\n(.*?)^```', section, re.M | re.S)
+        assert block.splitlines() == [
+            "python -m pip install '.[hf]' livekit-agents livekit-plugins-silero",
+            "python examples/tasks/turn_completion/livekit_turn.py --checkpoint checkpoints/jev-tiny",
+        ]
+
+
 def test_pipecat_examples_match_in_all_four_languages():
     docs = SITE_ROOT.parents[1] / 'docs'
     recipes = []
@@ -657,6 +732,9 @@ def test_agent_recipes_are_bilingual_and_use_existing_script_options():
                 assert command[command.index('--host') + 1] == '127.0.0.1'
                 assert command[command.index('--model') + 1] == 'sensevoice'
                 script = root / 'funasr/bin/server.py'
+            elif command[:2] == ['python', 'examples/tasks/turn_completion/livekit_turn.py']:
+                # This command runs in the separate Jev checkout, tested above.
+                continue
             elif command[0] == 'python' and command[1].startswith('examples/'):
                 script = root / command[1]
                 scripts.append(command[1])
@@ -673,7 +751,8 @@ def test_agent_recipes_are_bilingual_and_use_existing_script_options():
                     assert token in options, (script, token)
             if script.name == 'funasr_input.py':
                 assert '--lang' not in command
-        assert set(scripts) == {'examples/mcp_server/funasr_mcp.py',
+        assert set(scripts) == {'examples/langchain/search_audio.py',
+                                'examples/mcp_server/funasr_mcp.py',
                                 'examples/voice_input/funasr_input.py',
                                 'examples/subtitle/generate_subtitle.py'}
     assert recipes[0] == recipes[1]

@@ -43,6 +43,7 @@ The wrapper accepts `**kwargs`, not a universally validated parameter schema. A 
 | `batch_size_threshold_s` | `60` | VAD batching threshold for segment duration, not a VAD splitting setting. |
 | `merge_vad` | `False` | Enables merging detected VAD regions for this call. |
 | `merge_length_s` | `15` | Target length in seconds for merged VAD regions when `merge_vad=True`. A per-call value overrides the construction value. |
+| `merge_max_gap_s` | `1.0` for Nano models, `None` otherwise | Longest pause in seconds that a merge may span. See [missing speech after a pause](#nano-merge-vad). |
 | `cache` | No wrapper-managed session | Pass a caller-owned dictionary on every streaming call. It is not a hub/model download cache. |
 | `sentence_timestamp` | `False` | Requests sentence records in the VAD pipeline; depends on available timestamps and punctuation, with limited VAD fallback. |
 | `return_spk_res` | `True` | Includes clustered speaker results when VAD and a speaker model are configured. `False` does not avoid construction or segment embedding computation. |
@@ -54,7 +55,7 @@ The wrapper accepts `**kwargs`, not a universally validated parameter schema. A 
 
 ### Place submodels on separate devices
 
-> **Version requirement:** This placement contract is included in [PyPI 1.4.16](https://pypi.org/project/funasr/1.4.16/), but not in 1.4.15. Run `python -m pip install -U "funasr>=1.4.16"` to install a compatible release. See the [installation guide](installation/installation.md) for dependencies. For a source installation, use a checkout containing [PR #3706](https://github.com/modelscope/FunASR/pull/3706) (merge commit [4d8e087](https://github.com/modelscope/FunASR/commit/4d8e08748c9d7cc10f3e3a01f5f4b927a8948699)). Record the installed version and imported `funasr.__file__`, plus the commit for source checkouts; a source checkout's version string alone does not establish which fixes it contains.
+> **Version requirement:** This placement contract is included in [PyPI 1.4.16](https://pypi.org/project/funasr/1.4.16/), but not in 1.4.15. Run `python -m pip install -U funasr` to install a compatible release. See the [installation guide](installation/installation.md) for dependencies. For a source installation, use a checkout containing [PR #3706](https://github.com/modelscope/FunASR/pull/3706) (merge commit [4d8e087](https://github.com/modelscope/FunASR/commit/4d8e08748c9d7cc10f3e3a01f5f4b927a8948699)). Record the installed version and imported `funasr.__file__`, plus the commit for source checkouts; a source checkout's version string alone does not establish which fixes it contains.
 
 For example, keep FSMN VAD and punctuation on CPU while ASR uses Apple Silicon MPS:
 
@@ -211,6 +212,24 @@ The script passes `preset_spk_num=2` to `generate()` for this recording. Changin
 | 2,048 or more | UMAP and HDBSCAN | K-means, K = 2 |
 
 One embedding cannot separate two speakers. Even with two groups, each sentence gets just one `spk` value based on total overlap. If a single sentence spans both voices, inspect its start and end times before interpreting a single label. For older installations, check [short recordings](https://github.com/modelscope/FunASR/pull/4079) and [long recordings with UMAP 0.6.0](https://github.com/modelscope/FunASR/pull/3909).
+
+<a id="nano-merge-vad"></a>
+### What if Nano misses speech after a pause?
+
+Save the recording as `call.wav`. First disable merging and inspect the start and end times in milliseconds and the text for each region. This works with the 1.5.0 release too.
+
+```python
+from funasr import AutoModel
+
+model = AutoModel(model="FunAudioLLM/Fun-ASR-Nano-2512", vad_model="fsmn-vad", device="cpu")
+result = model.generate(input="call.wav", merge_vad=False, sentence_timestamp="vad")[0]
+for region in result.get("sentence_info", []):
+    print(region["start"], region["end"], region["text"])
+```
+
+If both sentences appear separately but one disappears when merged, decoding may have stopped at the pause. Reformatting the subtitles cannot recover missing words. If VAD found only one region, disabling merging will still give you one region.
+
+**On the main branch** ([issue #3702](https://github.com/modelscope/FunASR/issues/3702)), `merge_vad=True` keeps speech on either side of a VAD gap longer than one second separate for Nano and MLT-Nano. Shorter gaps remain eligible for merging under `merge_length_s`. Pass `merge_max_gap_s=0.5` to `generate()` for a half-second limit, or `None` to restore length-only merging. Merging stays off by default. PyPI 1.5.0 has no gap limit.
 
 ### Result Fields
 

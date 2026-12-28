@@ -44,15 +44,13 @@ p{margin-bottom:14px;color:var(--text-soft)}
 .card:hover{box-shadow:0 4px 12px rgba(0,0,0,0.08)}
 .card-title{font-weight:700;font-size:0.95rem;margin-bottom:4px}
 .card-title a{color:var(--text)}
-.card-stars{font-size:0.78rem;color:var(--text-muted);margin-bottom:8px}
-.card-desc{font-size:0.84rem;color:var(--text-soft);line-height:1.5}
+.card-note{font-size:0.78rem;color:var(--text-soft);margin-bottom:8px}
+.card-desc{overflow-wrap:anywhere;font-size:0.84rem;color:var(--text-soft);line-height:1.5}
 .card-tag{display:inline-block;font-size:0.72rem;font-weight:600;padding:2px 8px;border-radius:4px;background:#eff6ff;color:var(--primary);margin-right:4px;margin-top:8px}
 .card-tag.green{background:#f0fdf4;color:var(--green)}
-.stat-bar{display:flex;gap:32px;margin:24px 0;flex-wrap:wrap}
-.stat{text-align:center}
-.stat-num{font-size:2rem;font-weight:800;color:var(--primary)}
-.stat-label{font-size:0.82rem;color:var(--text-muted)}
-pre{background:#1e293b;color:#e2e8f0;padding:18px;border-radius:10px;overflow-x:auto;font-size:0.82rem;line-height:1.7;margin:14px 0}
+.task-links{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 32px;list-style:none}
+.task-links a{display:block;padding:10px 14px;border:1px solid var(--border);border-radius:8px;background:var(--surface);font-size:0.9rem;font-weight:600}
+.task-links a:hover,.task-links a:focus-visible{border-color:currentColor}
 .cta{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:28px;margin:36px 0;text-align:center}
 .cta p{margin-bottom:16px}
 .cta a.btn{display:inline-block;padding:10px 24px;background:var(--primary);color:white;border-radius:8px;font-weight:600;text-decoration:none;margin:0 6px}
@@ -60,7 +58,7 @@ pre{background:#1e293b;color:#e2e8f0;padding:18px;border-radius:10px;overflow-x:
 .cta a.btn.outline{background:transparent;color:var(--primary);border:1px solid var(--primary)}
 footer{background:#0f172a;color:#94a3b8;padding:32px 0;font-size:0.82rem;text-align:center;margin-top:60px}
 footer a{color:#60a5fa}
-@media(max-width:640px){.nav-links{display:none}.nav-logo{margin-right:auto}h1{font-size:1.5rem}.stat-bar{gap:20px}.stat-num{font-size:1.5rem}.card-grid{grid-template-columns:1fr}}
+@media(max-width:640px){.nav-links{display:none}.nav-logo{margin-right:auto}h1{font-size:1.5rem}.task-links{display:grid;grid-template-columns:1fr 1fr}.task-links a{height:100%}.card-grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -70,50 +68,43 @@ footer a{color:#60a5fa}
 <div class="container">
 
 <h1>FunASR 生态系统</h1>
-<p class="subtitle">基于 FunASR、SenseVoice、Paraformer 构建的开源项目与集成方案。</p>
-
-<div class="stat-bar">
-<div class="stat"><div class="stat-num">50+</div><div class="stat-label">集成项目</div></div>
-<div class="stat"><div class="stat-num">31</div><div class="stat-label">MLT-Nano 语种</div></div>
-<div class="stat"><div class="stat-num">37K+</div><div class="stat-label">GitHub Stars</div></div>
-<div class="stat"><div class="stat-num">100万+</div><div class="stat-label">月安装量</div></div>
-</div>
+<p class="subtitle">选择要做的事，或按类别浏览开源项目。</p>
+<ul class="task-links">
+<li><a href="/docs/workflows.html#langflow">用 Langflow 转写</a></li>
+<li><a href="/docs/agent-integration.html#langchain">搜索录音</a></li>
+<li><a href="/docs/agent-integration.html#livekit-agents">搭建语音智能体</a></li>
+<li><a href="/docs/qwen-audio-jev-finetuning.html#jev-ms-swift">微调 Jev-Tiny</a></li>
+</ul>
 
 <h2>视频与媒体工具</h2>
 <div class="card-grid">
 <div class="card">
 <div class="card-title"><a href="/go/funclip">FunClip</a></div>
-<div class="card-stars">6K+ stars</div>
-<div class="card-desc">基于语音识别的智能视频剪辑。自动生成字幕，支持按关键词和说话人剪辑视频片段。<a href="https://github.com/modelscope/FunClip/releases/tag/v2.1.1">下载 v2.1.1</a></div>
+<div class="card-desc">基于语音识别的智能视频剪辑。自动生成字幕，支持按关键词和说话人剪辑视频片段。<a href="https://github.com/modelscope/FunClip/releases/latest">最新版本</a></div>
 <div><span class="card-tag">视频</span><span class="card-tag green">官方</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/QuentinFuxa/WhisperLiveKit">WhisperLiveKit</a></div>
-<div class="card-stars">10.5K+ stars</div>
 <div class="card-desc">实时流式转写服务。已合并的 <a href="https://github.com/QuentinFuxa/WhisperLiveKit/pull/385">SenseVoiceSmall backend</a> 接入 LocalAgreement 与 VAC/VAD 流水线，保留 word timestamp，支持自动检测及普通话、粤语、英语、日语和韩语。</div>
 <div><span class="card-tag">实时转写</span><span class="card-tag">SenseVoiceSmall</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/SubtitleEdit/subtitleedit">Subtitle Edit</a></div>
-<div class="card-stars">13.7K+ stars</div>
 <div class="card-desc"><a href="https://github.com/SubtitleEdit/subtitleedit/releases/tag/v5.2.0-beta2">v5.2.0-beta2</a> 已提供 Fun-ASR Nano 与 SenseVoice 本地视频字幕引擎，覆盖 Windows、macOS、Linux，并提供 Q4、Q8、F16 模型。<a href="https://github.com/SubtitleEdit/subtitleedit/pull/13063">PR #13063</a> 更新 CrispASR 运行时并核验 SenseVoice Metal 路径；<a href="/blog/subtitle-edit-fun-asr-sensevoice-local-subtitles.html">查看使用与选型</a>。</div>
 <div><span class="card-tag">视频字幕</span><span class="card-tag">Fun-ASR Nano</span><span class="card-tag">SenseVoice</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/jianchang512/pyvideotrans">pyVideoTrans</a></div>
-<div class="card-stars">17.6K stars</div>
 <div class="card-desc">视频翻译工具。使用 FunASR 进行中文语音识别，自动生成和翻译字幕。</div>
 <div><span class="card-tag">视频</span><span class="card-tag">翻译</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/abus-aikorea/voice-pro">Voice-Pro</a></div>
-<div class="card-stars">10.4K stars</div>
 <div class="card-desc">Gradio WebUI 音频处理工具箱，集成 TTS、语音克隆与 ASR 能力。</div>
 <div><span class="card-tag">音频</span><span class="card-tag">TTS</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/Kedreamix/Linly-Dubbing">Linly-Dubbing</a></div>
-<div class="card-stars">3.2K stars</div>
 <div class="card-desc">AI 视频配音工具包。自动语音识别、翻译和语音克隆，实现多语言视频配音。</div>
 <div><span class="card-tag">配音</span><span class="card-tag">视频</span></div>
 </div>
@@ -123,79 +114,66 @@ footer a{color:#60a5fa}
 <div class="card-grid">
 <div class="card">
 <div class="card-title"><a href="https://github.com/BasedHardware/omi">Omi</a></div>
-<div class="card-stars">13.1K+ stars</div>
 <div class="card-desc">开源 AI 可穿戴设备与移动应用。已合并的 <a href="https://github.com/BasedHardware/omi/pull/10447">#10447</a> 增加默认开启的“向 Omi 发送原始音频”开关。关闭后，<code>raw audio</code> 仅发往所选 STT provider；转写文本和非音频数据仍可发送到 Omi。设备编码不受 Custom STT 支持时会失败关闭，不会回退上传 Omi 音频。STT provider 可配置为 FunASR / SenseVoice 兼容服务。</div>
 <div><span class="card-tag">可穿戴设备</span><span class="card-tag">Custom STT</span><span class="card-tag">隐私</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/cjpais/Handy/releases/tag/v0.10.3">Handy</a></div>
-<div class="card-stars">43K+ stars</div>
 <div class="card-desc">用 Fun-ASR Nano 或 SenseVoice Small <a href="/docs/community.html#handy"><u>设置本机听写</u></a>，把语音直接输入笔记，也能转写已有录音。</div>
 <div><span class="card-tag">Windows</span><span class="card-tag">macOS</span><span class="card-tag">Linux</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/HaujetZhao/CapsWriter-Offline">CapsWriter-Offline</a></div>
-<div class="card-stars">7K+ stars</div>
 <div class="card-desc">在 Windows 上按住 CapsLock 听写，也可用 Fun-ASR-Nano <a href="/docs/community.html#capswriter-offline"><u>在本机把录音转成 SRT 字幕</u></a>。</div>
 <div><span class="card-tag">Windows</span><span class="card-tag">语音输入</span><span class="card-tag">字幕</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/Open-Less/openless">OpenLess</a></div>
-<div class="card-stars">1.8K stars</div>
 <div class="card-desc">macOS/Windows 语音输入工具。按住快捷键说话，松开即得润色后的文字。使用 SenseVoice 模型。</div>
 <div><span class="card-tag">桌面</span><span class="card-tag">macOS</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/stablyai/orca">Orca</a></div>
-<div class="card-stars">30K+ stars</div>
 <div class="card-desc">跨平台本地 AI 桌面应用。SenseVoice 集成已在 <a href="https://github.com/stablyai/orca/pull/7436">#7436</a> 合并，通过 sherpa-onnx 在 macOS、Linux 和 Windows 离线自动识别中文、英文、日文、韩文和粤语。当前可在 <a href="https://github.com/stablyai/orca/releases/tag/v1.4.159-rc.1">v1.4.159-rc.1 预发布版</a>使用；v1.4.158 稳定版尚不包含。</div>
 <div><span class="card-tag">桌面</span><span class="card-tag">离线</span><span class="card-tag">SenseVoice</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/yan5xu/ququ">ququ</a></div>
-<div class="card-stars">2.2K stars</div>
 <div class="card-desc">开源 Wispr Flow 替代方案。集成 FunASR 本地模型和可配置大语言模型的桌面语音工作流。</div>
 <div><span class="card-tag">桌面</span><span class="card-tag">语音输入</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/HG-ha/MTools">MTools</a></div>
-<div class="card-stars">1.2K stars</div>
 <div class="card-desc">多功能桌面应用程序，集成音视频处理、图片编辑和 AI 增强语音转写。</div>
 <div><span class="card-tag">桌面</span><span class="card-tag">工具箱</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/233stone/vocotype-cli">VocoType</a></div>
-<div class="card-stars">704 stars</div>
 <div class="card-desc">本地端侧隐私安全语音输入工具。通过快捷键将语音实时转文字并自动输入。支持 MCP 集成。</div>
 <div><span class="card-tag">语音输入</span><span class="card-tag">隐私</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/TheDeathDragon/LiveTranslate">LiveTranslate</a></div>
-<div class="card-stars">325 stars</div>
 <div class="card-desc">实时音频翻译工具。捕获系统声音和麦克风，使用 SenseVoice 识别后 LLM 流式翻译显示。</div>
 <div><span class="card-tag">翻译</span><span class="card-tag">实时</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/LeonardNJU/VocoType-linux">VocoType-linux</a></div>
-<div class="card-stars">139 stars</div>
 <div class="card-desc">高性能 Linux 离线中文语音输入法。基于 FunASR，0.1 秒瞬时上屏，支持 IBus/Fcitx5。</div>
 <div><span class="card-tag">Linux</span><span class="card-tag">输入法</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/hssstg/murmur">Murmur</a></div>
-<div class="card-stars">103 stars</div>
 <div class="card-desc">macOS 离线语音转文字工具。按键说话即用，支持任意应用内使用，完全本地处理。</div>
 <div><span class="card-tag">macOS</span><span class="card-tag">语音输入</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/joe223/AriaType">AriaType</a></div>
-<div class="card-stars">74 stars</div>
 <div class="card-desc">语音驱动的桌面写作工具。支持语音输入、文本润色和跨应用协作。</div>
 <div><span class="card-tag">桌面</span><span class="card-tag">写作</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/vorojar/VoiceSnap">VoiceSnap</a></div>
-<div class="card-stars">73 stars</div>
 <div class="card-desc">纯离线语音输入工具，Typeless 免费平替。SenseVoice + DirectML，数据永不出设备，适合涉密场景。</div>
 <div><span class="card-tag">离线</span><span class="card-tag">安全</span></div>
 </div>
@@ -205,43 +183,36 @@ footer a{color:#60a5fa}
 <div class="card-grid">
 <div class="card">
 <div class="card-title"><a href="https://github.com/xszyou/Fay">Fay 数字人</a></div>
-<div class="card-stars">12.8K stars</div>
 <div class="card-desc">数字人 Agent 框架，连接 2.5D/3D 虚拟人与大语言模型。使用 FunASR 实时语音识别。</div>
 <div><span class="card-tag">数字人</span><span class="card-tag">智能体</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/duixcom/Duix-Avatar">Duix 数字人</a></div>
-<div class="card-stars">13.4K stars</div>
 <div class="card-desc">开源 AI 数字人工具包，支持离线视频生成和实时交互。使用 FunASR 进行语音识别。</div>
 <div><span class="card-tag">数字人</span><span class="card-tag">视频生成</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/wzpan/wukong-robot">悟空机器人</a></div>
-<div class="card-stars">7.1K stars</div>
 <div class="card-desc">中文语音对话机器人/智能音箱，支持树莓派部署，内置 FunASR 语音识别引擎。</div>
 <div><span class="card-tag">IoT</span><span class="card-tag">助手</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/getpaseo/paseo">Paseo</a></div>
-<div class="card-stars">6.9K stars</div>
 <div class="card-desc">手机端编程助手，通过 Sherpa ONNX 使用 Paraformer 和 SenseVoice 进行语音识别。</div>
 <div><span class="card-tag">编程</span><span class="card-tag">智能体</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/Kedreamix/Linly-Talker">Linly-Talker</a></div>
-<div class="card-stars">3.3K stars</div>
 <div class="card-desc">数字人对话系统，融合 ASR、LLM 和 TTS，实现与虚拟形象自然对话。使用 FunASR 语音识别。</div>
 <div><span class="card-tag">数字人</span><span class="card-tag">对话</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/harry0703/AudioNotes">AudioNotes</a></div>
-<div class="card-stars">2.1K stars</div>
 <div class="card-desc">音视频内容提取工具，自动整理为结构化 Markdown 笔记。使用 FunASR 高精度转写。</div>
 <div><span class="card-tag">笔记</span><span class="card-tag">效率</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/wwbin2017/bailing">百聆</a></div>
-<div class="card-stars">1.7K stars</div>
 <div class="card-desc">类 GPT-4o 语音聊天机器人，完整 ASR + LLM + TTS 语音对话方案。使用 FunASR 语音识别。</div>
 <div><span class="card-tag">语音对话</span><span class="card-tag">GPT-4o</span></div>
 </div>
@@ -250,38 +221,37 @@ footer a{color:#60a5fa}
 <h2>AI 平台与框架</h2>
 <div class="card-grid">
 <div class="card">
+<div class="card-title"><a href="https://github.com/modelscope/ms-swift">ms-swift</a></div>
+<div class="card-desc">用各模型仓库维护的 Python 示例进行微调。<a href="/docs/qwen-audio-jev-finetuning.html#jev-ms-swift">Jev-Tiny</a> · <a href="/docs/native-transformers.html#nano-ms-swift">Fun-ASR-Nano</a> · <a href="/docs/training.html#sensevoice-ms-swift">SenseVoiceSmall</a></div>
+<div><span class="card-tag">Python</span><span class="card-tag">微调</span></div>
+</div>
+<div class="card">
 <div class="card-title"><a href="https://github.com/langflow-ai/langflow">Langflow</a></div>
-<div class="card-stars">75K+ stars</div>
-<div class="card-desc">FunASR 转写组件已通过 <a href="https://github.com/langflow-ai/langflow/pull/14225">#14225</a> 合入 <code>release-1.13.0</code>；正式版 <code>Langflow 1.12.1</code> 和 <code>lfx-bundles 1.1.23</code> <strong>尚未包含</strong>该组件（2026-09-10 核验）。<a href="https://github.com/langflow-ai/langflow/blob/8a56d1b1c93c30661984f3626e8969e41cfcf10a/src/bundles/lfx-bundles/src/lfx_bundles/funasr/funasr_transcription.py">已审阅源码</a>默认使用 <code>/v1</code> 与 <code>sensevoice</code>，支持网关鉴权、语言选择和私有主机 SSRF allow-list。发行前可直接使用 <a href="https://github.com/modelscope/FunASR/tree/main/examples/openai_api">FunASR API</a>。</div>
+<div class="card-desc">在流程中添加 <strong>FunASR Transcription</strong> 组件，将录音发给本机的 SenseVoice 服务。<a href="/docs/workflows.html#langflow">用样音试跑</a> · <a href="https://github.com/langflow-ai/langflow/pull/14225">#14225</a></div>
 <div><span class="card-tag">Workflow</span><span class="card-tag">Local FunASR</span><span class="card-tag">OpenAI 兼容</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/infiniflow/ragflow">RAGFlow</a></div>
-<div class="card-stars">88.6K+ stars</div>
 <div class="card-desc">开源 RAG 与智能体平台。已合并的 <a href="https://github.com/infiniflow/ragflow/pull/17388">#17388</a> 让本地 FunASR 使用默认 <code>http://localhost:8000/v1</code> 时无需 API key；配置密钥时仍发送 Bearer 认证，并在 multipart 转写前校验模型名，避免缺失配置触发 panic。</div>
 <div><span class="card-tag">RAG</span><span class="card-tag">本地 FunASR</span><span class="card-tag">可选认证</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/OpenBMB/UltraEval-Audio">UltraEval-Audio</a></div>
-<div class="card-stars">313 stars</div>
 <div class="card-desc">音频模型评测框架。<a href="https://github.com/OpenBMB/UltraEval-Audio/pull/47">#47</a> 已注册 <code>fun-asr-nano-2512</code>，固定 Hugging Face 模型 revision 与运行依赖，通过隔离子进程执行评测；合并前在 H100 上完成了固定样例 smoke test，结果不代表所有数据集、语言或部署硬件。</div>
 <div><span class="card-tag">评测</span><span class="card-tag">Fun-ASR-Nano</span><span class="card-tag">可复现 revision</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/RVC-Boss/GPT-SoVITS">GPT-SoVITS</a></div>
-<div class="card-stars">58K stars</div>
 <div class="card-desc">训练数据标注与 WebUI 转写支持 Fun-ASR-Nano、SenseVoice 和经典 FunASR 模型。已合并的 <a href="https://github.com/RVC-Boss/GPT-SoVITS/pull/2824">#2824</a> 将项目依赖修正为 <code>Transformers &gt;=4.51,&lt;5</code>：4.51 是其验证矩阵中首个可构建 Qwen3 的版本，避免选择 Fun-ASR-Nano 后在转写前触发 <code>KeyError: qwen3</code>。另见 <a href="https://github.com/RVC-Boss/GPT-SoVITS/pull/2801">runtime fallback</a> 与 <a href="https://github.com/RVC-Boss/GPT-SoVITS/pull/2803">backend 文档</a>。</div>
 <div><span class="card-tag">TTS</span><span class="card-tag">数据集转写</span><span class="card-tag">Qwen3</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/mudler/LocalAI">LocalAI</a></div>
-<div class="card-stars">33K stars</div>
-<div class="card-desc">自托管 OpenAI 替代方案。FunASR 作为语音识别后端（PR 审核中）。</div>
+<div class="card-desc">首次请求前准备好 SenseVoice 和语音活动检测模型。<a href="https://github.com/modelscope/FunASR/blob/main/docs/localai_zh.md">配置 FunASR 后端</a></div>
 <div><span class="card-tag">LLM</span><span class="card-tag">自托管</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/BerriAI/litellm">LiteLLM</a></div>
-<div class="card-stars">54.3K stars</div>
 <div class="card-desc">OpenAI 兼容 AI Gateway。使用 <code>openai/sensevoice</code>，并显式设置 <code>api_base: http://127.0.0.1:8000/v1</code>，可接入同机自托管的 FunASR 转写服务。<code>sensevoice</code> 是服务模型别名，不是 checkpoint 仓库 ID；容器部署需使用容器内可访问的服务地址。<a href="https://github.com/BerriAI/litellm-docs/pull/610">配置文档 PR</a> 尚待上游合并。</div>
 <div><span class="card-tag">AI Gateway</span><span class="card-tag">OpenAI 兼容</span></div>
 </div>
@@ -291,44 +261,48 @@ footer a{color:#60a5fa}
 <div><span class="card-tag">语音 Agent</span><span class="card-tag">源码集成</span></div>
 </div>
 <div class="card">
+<div class="card-title"><a href="https://github.com/langchain-ai/langchain">LangChain</a></div>
+<div class="card-desc">在会议录音里找到一个词，回听它所在的整段话。<a href="/docs/agent-integration.html#langchain">在 CPU 上搜索录音</a>，无需 API 密钥。</div>
+<div><span class="card-tag">录音搜索</span><span class="card-tag">SenseVoiceSmall</span></div>
+</div>
+<div class="card">
+<div class="card-title"><a href="https://github.com/livekit/agents">LiveKit Agents</a></div>
+<div class="card-desc">语音助手应该继续等，还是现在接话？<a href="/docs/agent-integration.html#livekit-agents">在 CPU 上用 Jev-Tiny 回放两段停顿</a>，再接入 Python 会话。</div>
+<div><span class="card-tag">接话判断</span><span class="card-tag">Jev-Tiny</span></div>
+</div>
+<div class="card">
 <div class="card-title"><a href="https://github.com/pipecat-ai/pipecat">Pipecat</a></div>
-<div class="card-stars">18K+ stars</div>
-<div class="card-desc">用 SenseVoiceSmall 在 CPU 上转写英文录音。<a href="/docs/agent-integration.html#pipecat">无需麦克风，试跑 Pipecat 示例</a>。</div>
+<div class="card-desc">用 SenseVoiceSmall 识别语音。<a href="/docs/agent-integration.html#pipecat">用 CPU 试跑录音</a> · <a href="https://docs.pipecat.ai/api-reference/server/services/stt/funasr">使用麦克风</a></div>
 <div><span class="card-tag">对话 AI</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/open-mmlab/Amphion">Amphion</a></div>
-<div class="card-stars">9.8K stars</div>
 <div class="card-desc">OpenMMLab 开源音频、音乐和语音生成工具包。使用 FunASR 进行 TTS 评测与数据处理。</div>
 <div><span class="card-tag">音频工具</span><span class="card-tag">OpenMMLab</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://marketplace.dify.ai/plugin/langgenius/funasr">Dify · FunASR 官方插件</a></div>
-<div class="card-stars">FunASR 官方插件 0.1.4 · 支持最大 25 MB 音频上传</div>
+<div class="card-note">FunASR 官方插件 0.1.4 · 支持最大 25 MB 音频上传</div>
 <div class="card-desc">服务地址需从插件容器可达。若同一 Docker 网络中的服务名为 <code>funasr</code>，填写 <code>http://funasr:8000/v1</code>。默认模型为 <code>sensevoice</code>。</div>
 <div><span class="card-tag">官方插件</span><span class="card-tag">语音转写</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/xorbitsai/inference">Xinference</a></div>
-<div class="card-stars">9.3K stars</div>
 <div class="card-desc">分布式推理框架。内置 FunASR 语音识别后端，支持一键部署 ASR 模型服务。</div>
 <div><span class="card-tag">推理框架</span><span class="card-tag">分布式</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/modstart-lib/aigcpanel">AIGCPanel</a></div>
-<div class="card-stars">5K stars</div>
 <div class="card-desc">一站式 AI 数字人系统，支持视频合成、声音合成与克隆。集成 FunASR 语音识别。</div>
 <div><span class="card-tag">数字人</span><span class="card-tag">AIGC</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/jingyaogong/minimind-o">MiniMind-O</a></div>
-<div class="card-stars">1.6K stars</div>
 <div class="card-desc">轻量级多模态模型，融合视觉、音频和语言理解能力。使用 FunASR 作为语音识别模块。</div>
 <div><span class="card-tag">多模态</span><span class="card-tag">LLM</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/SpenserCai/ComfyUI-FunAudioLLM">ComfyUI-FunAudioLLM</a></div>
-<div class="card-stars">95 stars</div>
 <div class="card-desc">ComfyUI 自定义节点，集成 SenseVoice 和 CosyVoice。可视化搭建语音识别与合成工作流。</div>
 <div><span class="card-tag">ComfyUI</span><span class="card-tag">工作流</span></div>
 </div>
@@ -338,37 +312,31 @@ footer a{color:#60a5fa}
 <div class="card-grid">
 <div class="card">
 <div class="card-title"><a href="https://github.com/lifeiteng/OmniSenseVoice">OmniSenseVoice</a></div>
-<div class="card-stars">894 stars</div>
 <div class="card-desc">增强版 SenseVoice，支持高精度单词级时间戳输出。速度与原版一致。</div>
 <div><span class="card-tag">时间戳</span><span class="card-tag">SenseVoice</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/0x5446/api4sensevoice">api4sensevoice</a></div>
-<div class="card-stars">541 stars</div>
 <div class="card-desc">SenseVoice API 和 WebSocket 服务器。支持 VAD 检测、实时流式识别和说话人验证。</div>
 <div><span class="card-tag">API</span><span class="card-tag">WebSocket</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/pengzhendong/streaming-sensevoice">streaming-sensevoice</a></div>
-<div class="card-stars">451 stars</div>
 <div class="card-desc">伪流式 SenseVoice 实现，支持热词增强。实现低延迟准实时语音识别。</div>
 <div><span class="card-tag">流式</span><span class="card-tag">热词</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/lovemefan/SenseVoice-python">SenseVoice-python</a></div>
-<div class="card-stars">111 stars</div>
 <div class="card-desc">基于 ONNX Runtime 的 SenseVoice 推理库。企业级部署方案，无需 PyTorch 依赖。</div>
 <div><span class="card-tag">ONNX</span><span class="card-tag">部署</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/HG-ha/SenseVoice-Api">SenseVoice-Api</a></div>
-<div class="card-stars">109 stars</div>
 <div class="card-desc">SenseVoice 的 FastAPI 封装，ONNX 推理，体积更小。附带量化模型，支持 GPU 加速。</div>
 <div><span class="card-tag">FastAPI</span><span class="card-tag">量化</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/LuckLittleBoy/SenseVoice-OneApi">SenseVoice-OneApi</a></div>
-<div class="card-stars">93 stars</div>
 <div class="card-desc">SenseVoice API 服务，可无缝对接 OneAPI。统一接口管理多个语音识别模型。</div>
 <div><span class="card-tag">OneAPI</span><span class="card-tag">API</span></div>
 </div>
@@ -378,85 +346,64 @@ footer a{color:#60a5fa}
 <div class="card-grid">
 <div class="card">
 <div class="card-title"><a href="https://github.com/k2-fsa/sherpa-onnx">Sherpa-ONNX</a></div>
-<div class="card-stars">5K+ stars</div>
 <div class="card-desc">跨平台语音处理框架。可在 iOS、Android、树莓派、浏览器上运行 SenseVoice 和 Paraformer。</div>
 <div><span class="card-tag">移动端</span><span class="card-tag">边缘计算</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/0xShug0/audio.cpp">audio.cpp</a></div>
-<div class="card-stars">4K+ stars</div>
 <div class="card-desc">已合并的 <a href="https://github.com/0xShug0/audio.cpp/pull/155">Fun-ASR-Nano 原生实现</a>通过纯 C++ / GGML 在 CPU 或 CUDA 上运行，提供 CLI 与兼容 OpenAI 的本地 HTTP 转写服务。<a href="https://github.com/0xShug0/audio.cpp/blob/1778b23a5f6a4951c788e4bb0e7baa04f20012a2/docs/models/fun_asr_nano.md">查看固定提交的使用与验证指南</a>。</div>
 <div class="card-desc" id="audio-cpp-jev">想判断说话人是否已说完，可以用 <a href="https://github.com/QwenAudio/Qwen-Audio-Jev">Qwen-Audio-Jev</a> Tiny。第三方 <a href="https://github.com/0xShug0/audio.cpp/blob/d6a633d1fdc0c5f88f9df385750b305dadf95528/docs/models/qwen_audio_jev.md">audio.cpp 指南</a>介绍如何使用 <a href="https://huggingface.co/audio-cpp/Audio-Decision/tree/main/qwen-audio-jev">GGUF 权重</a>做离线和流式判断（Q8 下载约 1.26 GB）。使用 Python 时，可先<a href="/deploy/qwen-audio-jev.html">在 CPU 上识别乐器</a>。</div>
 <div><span class="card-tag">Jev-Tiny</span><span class="card-tag">Fun-ASR-Nano</span><span class="card-tag">C++ / GGML</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/Blaizzy/mlx-audio">MLX Audio</a></div>
-<div class="card-stars">7.7K+ stars</div>
 <div class="card-desc">面向 Apple Silicon 的原生 MLX 音频运行时。主分支已提供 <a href="https://github.com/Blaizzy/mlx-audio/blob/main/docs/models/stt/fun-asr-nano.md">Fun-ASR-Nano 模型转换、Python/CLI 与 OpenAI 兼容转写</a>，并在 <a href="https://github.com/Blaizzy/mlx-audio/pull/885">#885</a> 合并统一 hotwords/context 支持。当前路径仅转写、无时间戳，VAD 与说话人分离需外置；模型范围见 <a href="/go/fun-asr">Fun-ASR 仓库</a>。</div>
 <div><span class="card-tag">Apple Silicon</span><span class="card-tag">Fun-ASR-Nano</span><span class="card-tag">OpenAI 兼容</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/THU-MAIC/OpenMAIC">OpenMAIC</a></div>
-<div class="card-stars">20.7K+ stars</div>
 <div class="card-desc">多智能体互动课堂，已通过 <a href="https://github.com/THU-MAIC/OpenMAIC/pull/1044">#1044</a> 合并原生本地 FunASR provider。按照 <a href="https://github.com/THU-MAIC/OpenMAIC#funasr-local-asr">配置指南</a> 设置 <code>ASR_FUNASR_BASE_URL</code> 后，可把 WAV 音频发送到 OpenAI 兼容转写端点，并在 SenseVoiceSmall、Paraformer 与 Fun-ASR-Nano 之间选择；无需 API Key。服务端能力与部署边界以 <a href="https://github.com/modelscope/FunASR">FunASR 仓库</a> 为准。</div>
 <div><span class="card-tag">Local ASR</span><span class="card-tag">Multi-agent</span><span class="card-tag">OpenAI 兼容</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/RapidAI/RapidASR">RapidASR</a></div>
-<div class="card-stars">608 stars</div>
 <div class="card-desc">跨平台 ASR 推理库，基于 ONNX Runtime 和 FunASR。开箱即用，支持中英文混合识别。</div>
 <div><span class="card-tag">ONNX</span><span class="card-tag">跨平台</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/lovemefan/SenseVoice.cpp">SenseVoice.cpp</a></div>
-<div class="card-stars">550 stars</div>
 <div class="card-desc">SenseVoice 模型的 C/C++ 实现。无需 Python 依赖，纯 C++ 推理。</div>
 <div><span class="card-tag">C++</span><span class="card-tag">嵌入式</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/huggingface/transformers">Transformers</a></div>
-<div class="card-stars">142K stars</div>
-<div class="card-desc">Hugging Face Transformers 库。Fun-ASR-Nano 集成（PR 审核中）。</div>
+<div class="card-desc">使用原生支持的 Fun-ASR-Nano-2512-hf 权重转写语音。<a href="/docs/native-transformers.html">运行 Transformers 示例</a></div>
 <div><span class="card-tag">ML 框架</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/gpustack/vox-box">Vox-Box</a></div>
-<div class="card-stars">211 stars</div>
 <div class="card-desc">OpenAI 兼容的语音服务器，支持 FunASR、Whisper、Bark、CosyVoice 后端。</div>
 <div><span class="card-tag">API 服务</span><span class="card-tag">OpenAI 兼容</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/zaigie/FunSpeech">FunSpeech</a></div>
-<div class="card-stars">136 stars</div>
 <div class="card-desc">开箱即用的本地私有化语音服务。微服务架构，兼容阿里云语音 API 与 OpenAI TTS API，集成 FunASR 和 CosyVoice。</div>
 <div><span class="card-tag">API 服务</span><span class="card-tag">私有部署</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/huaxin0/FunASR-GGML">FunASR-GGML</a></div>
-<div class="card-stars">113 stars</div>
 <div class="card-desc">基于 GGML 的 C++ 推理引擎。支持 CPU/CUDA，实时麦克风流式识别，单 GGUF 文件部署。</div>
 <div><span class="card-tag">GGML</span><span class="card-tag">C++</span></div>
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/manyeyes/ManySpeech">ManySpeech</a></div>
-<div class="card-stars">79 stars</div>
 <div class="card-desc">多模型 ASR 推理方案，支持 Paraformer、SenseVoice、Whisper 等。ONNX 推理，适配多场景。</div>
 <div><span class="card-tag">多模型</span><span class="card-tag">ONNX</span></div>
 </div>
 </div>
 
-<h2>快速上手</h2>
-
-<pre>pip install funasr
-
-# Python API
-from funasr import AutoModel
-model = AutoModel(model="iic/SenseVoiceSmall")
-result = model.generate(input="audio.wav")
-
-# 或启动 OpenAI 兼容 API 服务
-pip install vllm fastapi uvicorn python-multipart
-funasr-server --device cuda</pre>
+<h2>试用 FunASR</h2>
+<p><a href="/models.html#try-online">浏览器在线体验</a> · <a href="/docs/agent-integration.html#http-服务">用 CPU 启动本地服务</a> · <a href="/docs/training.html">选择微调示例</a></p>
 
 <div class="cta">
 <p>使用 FunASR 构建了项目？欢迎提交到此列表。</p>

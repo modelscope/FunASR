@@ -26,8 +26,8 @@ SECURITY_DOCS = [EXAMPLE / name for name in ("SECURITY.md", "SECURITY_zh.md")]
 
 # Preserve the heading sequence in each workflow guide, including its existing HTTP anchors.
 WORKFLOW_HEADINGS = {
-    "WORKFLOWS.md": "Low-code Workflow Recipes for the FunASR OpenAI-Compatible API|Dify speech to text|Server preflight|Postman smoke test|Multipart HTTP request|Dify custom tool or HTTP node|Direct file upload path|Audio URL path|n8n HTTP Request node|n8n OpenAI Audio node|Webhook worker pattern|Production guardrails|Troubleshooting",
-    "WORKFLOWS_zh.md": "FunASR OpenAI 兼容 API 低代码工作流配方|Dify 语音转文字|服务预检|Postman smoke test|Multipart HTTP 请求|Dify 自定义工具或 HTTP 节点|直接上传文件|音频 URL 转写|n8n HTTP Request 节点|n8n OpenAI Audio 节点|Webhook worker 模式|生产环境护栏|故障排查",
+    "WORKFLOWS.md": "Low-code Workflow Recipes for the FunASR OpenAI-Compatible API|Dify speech to text|Langflow|Server preflight|Postman smoke test|Multipart HTTP request|Dify custom tool or HTTP node|Direct file upload path|Audio URL path|n8n HTTP Request node|n8n OpenAI Audio node|Webhook worker pattern|Production guardrails|Troubleshooting",
+    "WORKFLOWS_zh.md": "FunASR OpenAI 兼容 API 低代码工作流配方|Dify 语音转文字|Langflow|服务预检|Postman smoke test|Multipart HTTP 请求|Dify 自定义工具或 HTTP 节点|直接上传文件|音频 URL 转写|n8n HTTP Request 节点|n8n OpenAI Audio 节点|Webhook worker 模式|生产环境护栏|故障排查",
 }
 
 # Frozen from the pre-edit README inventory, excluding fenced code comments.
@@ -437,7 +437,7 @@ class WorkflowDocsContract(unittest.TestCase):
             source = re.sub(r"^```[^\n]*\n.*?^```[^\n]*$", "", text, flags=re.M | re.S)
             actual = re.findall(r"^(#{1,6}) (.+)$", source, re.M)
             titles = WORKFLOW_HEADINGS[path.name].split("|")
-            levels = [1, 2, 2, 2, 2, 2, 3, 3, 2, 3, 2, 2, 2]
+            levels = [1, 2, 2, 2, 2, 2, 2, 3, 3, 2, 3, 2, 2, 2]
             self.assertEqual([(len(level), title) for level, title in actual], list(zip(levels, titles)))
             suffix = "_zh" if path.stem.endswith("_zh") else ""
             preserved = {"WORKFLOWS.md" if suffix else "WORKFLOWS_zh.md",
@@ -456,6 +456,22 @@ class WorkflowDocsContract(unittest.TestCase):
                 if parts.fragment:
                     self.assertIn(unquote(parts.fragment), headings(target.read_text(encoding="utf-8")), link)
 
+    def test_langflow_uses_the_packaged_server_on_loopback(self):
+        for path in WORKFLOW_DOCS:
+            with self.subTest(path=path.name):
+                text = path.read_text(encoding="utf-8")
+                section = text.split("## Langflow\n", 1)[1].split("\n## ", 1)[0]
+                commands = [shlex.split(line) for code in blocks(section, "bash")
+                            for line in code.splitlines() if line.strip()]
+                self.assertEqual(commands, [
+                    ["python", "-m", "pip", "install", "langflow", "lfx-bundles"],
+                    ["LANGFLOW_SSRF_ALLOWED_HOSTS=127.0.0.1", "langflow", "run",
+                     "--host", "127.0.0.1", "--port", "7860"],
+                ])
+                for token in ("FunASR Transcription", "http://127.0.0.1:8000/v1", "sensevoice",
+                              "speech-sample.wav", "Transcript", "`text`", "http://127.0.0.1:8000/health"):
+                    self.assertIn(token, section)
+
     def test_workflow_preflight_uses_prepared_loopback_server(self):
         options = {ast.literal_eval(arg) for node in ast.walk(tree(EXAMPLE / "server.py"))
                    if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
@@ -463,12 +479,15 @@ class WorkflowDocsContract(unittest.TestCase):
                    if isinstance(arg, ast.Constant) and isinstance(arg.value, str)}
         for path in WORKFLOW_DOCS:
             text = path.read_text(encoding="utf-8")
-            prefix = text.split("```bash", 1)[0]
             suffix = "_zh" if path.stem.endswith("_zh") else ""
+            heading = "服务预检" if suffix else "Server preflight"
+            before, section = text.split(f"## {heading}\n", 1)
+            preflight = section.split("\n## ", 1)[0]
+            prefix = before + preflight.split("```bash", 1)[0]
             self.assertIn(f"](README{suffix}.md", prefix)
             self.assertIn(f"](SECURITY{suffix}.md)", prefix)
             self.assertIn(f"](../../docs/agent_integration{suffix}.md)", text)
-            startup = blocks(text, "bash")[0]
+            startup = blocks(preflight, "bash")[0]
             commands = [shlex.split(line, comments=True) for line in startup.splitlines() if line.strip()]
             self.assertIn(["source", "../../.venv/bin/activate"], commands)
             launches = [args for args in commands if args[:2] == ["python", "server.py"]]

@@ -150,7 +150,8 @@ class EspnetStyleBatchSampler(DistributedSampler):
                 max_len_in_batch = max(max_len_in_batch, sample_length)
             else:
                 # Save the current batch and start a new one
-                buffer_batches.append(batch)
+                if batch:
+                    buffer_batches.append(batch)
                 batch = [idx]
                 max_len_in_batch = sample_length
 

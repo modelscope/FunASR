@@ -4,6 +4,7 @@
 #  MIT License  (https://opensource.org/licenses/MIT)
 
 import json
+import math
 import time
 import copy
 import torch
@@ -919,6 +920,10 @@ class AutoModel:
                 - batch_size_s (int): Dynamic batch total duration in seconds.
                 - is_final (bool): Last chunk flag for streaming mode.
                 - return_spk_res (bool): Return speaker diarization results.
+                - merge_vad (bool): Merge nearby VAD regions for this call.
+                - merge_max_gap_s (float or None): Longest pause in seconds that
+                  merging can bridge. Defaults to 1.0 for FunASRNano and None
+                  for other models. Use None for length-only merging.
                 - sentence_timestamp (bool or "vad"): Return sentence timestamps.
                   Use "vad" without a punctuation model to retain VAD segments
                   even when the recognizer also supplies token timestamps.
@@ -1122,12 +1127,22 @@ class AutoModel:
         )
         end_vad = time.time()
 
-        #  FIX(gcf): concat the vad clips for sense vocie model for better aed
         if cfg.get("merge_vad", False):
-            # Call options are merged into kwargs only after this point.
+            # A long pause in a merged window can make Nano stop decoding
+            # before the second speech region, even well below merge_length_s.
+            default_gap = 1.0 if kwargs.get("model") == "FunASRNano" else None
+            gap_s = cfg.get("merge_max_gap_s", kwargs.get("merge_max_gap_s", default_gap))
+            if gap_s is not None and (
+                isinstance(gap_s, bool)
+                or not isinstance(gap_s, (int, float))
+                or not math.isfinite(gap_s)
+                or gap_s < 0
+            ):
+                raise ValueError("merge_max_gap_s must be a finite non-negative number or None")
+            gap_ms = None if gap_s is None else gap_s * 1000
             merge_length_s = cfg.get("merge_length_s", kwargs.get("merge_length_s", 15))
-            for i in range(len(res)):
-                res[i]["value"] = merge_vad(res[i]["value"], merge_length_s * 1000)
+            for item in res:
+                item["value"] = merge_vad(item["value"], merge_length_s * 1000, max_gap_ms=gap_ms)
 
         # step.2 compute asr model
         model = self.model

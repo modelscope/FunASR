@@ -118,11 +118,23 @@ SEARCH_STARTS = {
         'jev turn completion', 'qwen-audio-jev turn completion',
     ],
     '/docs/quickstart.html': ['funasr'],
-    '/docs/workflows.html': ['n8n', 'n8n form', 'n8n 转写', 'dify'],
+    '/docs/python-api.html': [
+        'merge_vad', 'merge_max_gap_s', 'nano missing speech', 'nano 漏句', '长停顿漏句',
+    ],
+    '/docs/training.html': [
+        'sensevoice ms-swift', 'ms-swift sensevoice', 'sensevoice lora', 'sensevoicesmall lora',
+        'sensevoice 微调', 'sensevoicesmall 微调', 'sensevoice fine-tuning',
+    ],
+    '/docs/workflows.html': [
+        'n8n', 'n8n form', 'n8n 转写', 'dify',
+        'langflow', 'funasr transcription', 'langflow asr', 'langflow 语音转写',
+    ],
     '/docs/home-assistant.html': ['home assistant', 'wyoming', 'home assistant assist'],
     '/docs/buzz.html': ['buzz', 'buzz subtitles', 'buzz 字幕'],
     '/docs/agent-integration.html': [
         'open webui', 'openwebui', 'chatbox', 'airi', 'hermes agent', 'openclaw', 'openclaw 语音', 'pipecat', 'funasrsttservice',
+        'langchain', 'langchain audio', 'audio search', '录音搜索', '录音检索',
+        'livekit', 'livekit agents', 'jev livekit', 'turn detection', '语音接话',
         'hermes gguf', 'hermes 粤语', 'hermes voice notes',
         'whispering', 'linux dictation', 'linux 听写', 'videocaptioner',
     ],

@@ -310,6 +310,33 @@ def test_one_frame_token_count_in_a_mixed_batch(
     assert model([paths[0], short], *args) == separate[::-1]
 
 
+def test_torchscript_runs_on_another_device_than_the_export(monkeypatch, tmp_path):
+    torch = pytest.importorskip("torch")
+    monkeypatch.syspath_prepend(str(ROOT / "runtime/python/libtorch"))
+    utils = importlib.import_module("funasr_torch.utils.utils")
+
+    class Position(torch.nn.Module):
+        def forward(self, x):
+            return x + torch.arange(x.shape[1], device=x.device)
+
+    class Model(torch.nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.register_buffer("weight", torch.ones(4))
+            self.position = Position()
+
+        def forward(self, x):
+            # Tracing stores the second call as a method of its own, forward1.
+            return self.position(self.position(x.to(self.weight.device)) * self.weight)
+
+    path = str(tmp_path / "model.torchscript")
+    torch.jit.trace(Model(), torch.zeros(2, 4)).save(path)
+    # The meta device stands in for a GPU, so this also runs on CPU-only hosts.
+    output = utils.load_torchscript(path, "meta")(torch.zeros(2, 4, device="meta"))
+    assert output.device.type == "meta"
+    assert utils.load_torchscript(path, "cpu")(torch.zeros(1, 4)).tolist() == [[0, 2, 4, 6]]
+
+
 @pytest.mark.parametrize("backend", ["torch", "onnx"])
 @pytest.mark.parametrize("wrapper", ["ContextualParaformer", "SeacoParaformer"])
 @pytest.mark.parametrize("batch_size", [1, 2])
@@ -320,8 +347,9 @@ def test_hotword_wrappers_decode_every_batch(
     location = "libtorch" if backend == "torch" else "onnxruntime"
     monkeypatch.syspath_prepend(str(ROOT / "runtime/python" / location))
     module = importlib.import_module("funasr_" + backend + ".paraformer_bin")
-    # CPU only: on CUDA the Torch hotword wrapper moves its inputs, not these CPU-traced modules.
-    model = getattr(module, wrapper)(str(directory), batch_size=batch_size, intra_op_num_threads=1)
+    model = getattr(module, wrapper)(
+        str(directory), batch_size=batch_size, device_id=DEVICE, intra_op_num_threads=1
+    )
     hotwords = "魔搭 你好"
     alone = [model(path, hotwords)[0] for path in paths]
     assert [row["preds"][0] for row in alone] == ["你" * 4, "你" * 11, "你" * 17]

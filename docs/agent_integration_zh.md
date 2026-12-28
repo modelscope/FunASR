@@ -12,7 +12,9 @@
 
 [在 Linux 上用 Whispering 听写普通话或粤语](#whispering)。
 
-在 Python 里开发语音助手时，可以[直接用 Pipecat 做本地转写](#pipecat)，无需启动 HTTP 服务。
+在 Python 里开发语音助手时，可以[直接用 Pipecat 做本地转写](#pipecat)，无需启动 HTTP 服务。 [用 LiveKit Agents 判断何时接话](#livekit-agents)。
+
+[用 LangChain 搜索录音并定位原文](#langchain)
 
 [用 SenseVoice 给 Home Assistant Assist 做本地语音识别](home_assistant_zh.md)，可选 Whisper 应用或 Linux CPU 服务。
 
@@ -127,6 +129,7 @@ HTTP 节点使用 `POST` 转写端点和 multipart 请求体：二进制文件�
 当 Dify/n8n 运行在容器中时，`localhost` 指该容器而非 FunASR 主机，
 应配置经过预期网关、工作流实际可达的服务地址。
 
+- [用 Langflow 转写录音](../examples/openai_api/WORKFLOWS_zh.md#langflow)
 - [Dify、n8n 与 webhook worker](../examples/openai_api/WORKFLOWS_zh.md) 提供请求连接示例。
 - [JavaScript 和 TypeScript](../examples/openai_api/JAVASCRIPT_zh.md) 提供 SDK 和 multipart 客户端。
 - [Postman](../examples/openai_api/POSTMAN_zh.md) 与[冒烟测试](../examples/openai_api/smoke_test.py) 检查已部署端点。
@@ -238,6 +241,32 @@ funasr "voice note.ogg" -m sensevoice --device cpu -f text
 ```
 
 **验证范围。** 两种配置均通过 OpenClaw 2026.12.21 校验。其音频处理模块在 Linux CPU 上转写了普通话 Ogg/Opus 和英语 WAV 文件。测试直接使用本地文件，未连接聊天账号。配置其他候选服务时，失败回退可能向它们发送音频。转写文本也可能传给助手使用的语言模型。
+
+## LangChain
+
+在 CPU 上按关键词查找录音片段。先准备 Python 3.12 和[配套的 PyTorch、torchaudio](installation/installation_zh.md)，在 [FunASR 仓库](https://github.com/modelscope/FunASR)根目录运行英文示例。首次运行从 ModelScope 下载约 940 MB，无需 API 密钥或服务器。
+
+```bash
+python -m pip install funasr langchain-core
+python examples/langchain/search_audio.py --query gold
+```
+
+CPU 实测，`gold` 命中的语音段为 0.80 到 7.16 秒。加上 `--audio meeting.wav` 并替换关键词即可搜索自己的录音。[复用 LangChain 文档和搜索工具](https://github.com/modelscope/FunASR/blob/main/examples/langchain/README_zh.md)，后续查询无需重复转写。起止时间覆盖整个语音段，不提供单词级定位。
+
+## LiveKit Agents
+
+用户停顿时可能还没说完。在 [LiveKit Agents](https://github.com/livekit/agents) 中，可以用 Jev-Tiny 在 CPU 上判断是否多等一会儿。模型只听音频，可以沿用已有的语音识别服务。
+
+[准备 Tiny 的 CPU 环境和权重](https://github.com/QwenAudio/Qwen-Audio-Jev#try-tiny-on-cpu)，然后在 **Qwen-Audio-Jev** 仓库根目录运行以下命令。回放无需创建房间、打开麦克风或申请密钥。
+
+```bash
+python -m pip install '.[hf]' livekit-agents livekit-plugins-silero
+python examples/tasks/turn_completion/livekit_turn.py --checkpoint checkpoints/jev-tiny
+```
+
+两段录音末尾各补 200 毫秒静音。一次 CPU 实测中，样例 4 的说完概率为 0.124（`wait`，多等一会儿），样例 1 为 0.998（`reply`，可以接话）。加上 `--audio my.wav` 可试自己的录音，要求 16 kHz 单声道 PCM16 WAV，时长不超过 7.8 秒。
+
+[接入 AgentSession](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/examples/tasks/turn_completion/README.md#livekit-agents) 后，本地语音活动检测（VAD）负责定位停顿。分数低时会话多等一会儿，评分失败或超时则按原有的 VAD 设置处理。
 
 ## Pipecat
 
