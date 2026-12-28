@@ -58,10 +58,17 @@ def _srt_time(ms):
     return f"{h:02d}:{m:02d}:{sec:02d},{ms_rem:03d}"
 
 
-def format_srt(segments):
+def _speaker_line(segment):
+    speaker = segment.get("speaker")
+    text = segment.get("text", "")
+    return f"[Speaker {speaker}] {text}" if speaker is not None and text else text
+
+
+def format_srt(segments, *, labels=False):
     lines = []
     for i, seg in enumerate(segments, 1):
-        lines += [str(i), f"{_srt_time(seg.get('start',0))} --> {_srt_time(seg.get('end',0))}", seg.get('text',''), ""]
+        text = _speaker_line(seg) if labels else seg.get("text", "")
+        lines += [str(i), f"{_srt_time(seg.get('start',0))} --> {_srt_time(seg.get('end',0))}", text, ""]
     return "\n".join(lines)
 
 
@@ -627,10 +634,15 @@ def merge_subtitle_segments(
     return merged
 
 
-def format_tsv(segments):
-    lines = ["start\tend\ttext"]
+def format_tsv(segments, *, labels=False):
+    lines = ["start\tend\tspeaker\ttext" if labels else "start\tend\ttext"]
     for seg in segments:
-        lines.append(f"{seg.get('start',0)/1000:.3f}\t{seg.get('end',0)/1000:.3f}\t{seg.get('text','')}")
+        fields = [f"{seg.get('start', 0) / 1000:.3f}", f"{seg.get('end', 0) / 1000:.3f}"]
+        if labels:
+            speaker = seg.get("speaker")
+            fields.append("" if speaker is None else str(speaker))
+        fields.append(str(seg.get("text", "")))
+        lines.append("\t".join(fields))
     return "\n".join(lines)
 
 
@@ -666,8 +678,10 @@ def _timestamp_bounds_ms(result):
     return min(start for start, _ in bounds), max(end for _, end in bounds)
 
 
-def _format_output(text, segments, timestamps, fmt, audio_path, model_name, language, elapsed):
+def _format_output(text, segments, timestamps, fmt, audio_path, model_name, language, elapsed, *, labels=False):
     if fmt == "text":
+        if labels and segments:
+            return "\n".join(_speaker_line(seg) for seg in segments)
         return text
     elif fmt == "json":
         obj = {"text": text}
@@ -682,12 +696,12 @@ def _format_output(text, segments, timestamps, fmt, audio_path, model_name, lang
             audio_dur = None
         obj.update({"file": os.path.basename(audio_path), "model": model_name, "language": language or "auto", "audio_duration_s": audio_dur, "processing_s": round(elapsed, 3)})
         return json.dumps(obj, ensure_ascii=False, indent=2)
-    elif model_name in NANO_MODELS and not text and not segments:
+    elif (labels or model_name in NANO_MODELS) and not text and not segments:
         # VAD found no speech. Do not invent a cue for the whole recording.
-        return format_tsv([]) if fmt == "tsv" else ""
+        return format_tsv([], labels=labels) if fmt == "tsv" else ""
     elif fmt == "srt":
         if segments:
-            return format_srt(segments)
+            return format_srt(segments, labels=labels)
         # No per-sentence timestamps: emit one valid cue spanning the known
         # timestamp/audio bounds instead of a bogus 99:59:59 end time.
         timestamp_bounds = _timestamp_bounds_ms({"timestamp": timestamps})
@@ -701,7 +715,27 @@ def _format_output(text, segments, timestamps, fmt, audio_path, model_name, lang
             dur_ms = 0
         return f"1\n00:00:00,000 --> {_srt_time(dur_ms)}\n{text}\n"
     elif fmt == "tsv":
-        return format_tsv(segments) if segments else f"start\tend\ttext\n0.000\t0.000\t{text}"
+        return format_tsv(segments or [{"text": text}], labels=labels)
+
+
+def _speaker_count(value):
+    if value == "auto":
+        return value
+    if re.fullmatch(r"[1-9]|1[0-5]", value):
+        return int(value)
+    raise argparse.ArgumentTypeError("expected auto or a speaker count from 1-15")
+
+
+def _warn_about_speakers(audio_path, segments, requested):
+    speakers = {s["speaker"] for s in segments if s.get("speaker") is not None}
+    if not segments or any(s.get("speaker") is None for s in segments):
+        print(f"Warning: {audio_path}: missing speaker labels. Check the CAM++ setup.", file=sys.stderr)
+    if requested != "auto" and len(speakers) != requested:
+        print(
+            f"Warning: {audio_path}: requested {requested} speakers, observed {len(speakers)}. "
+            "Check the count and whether speech turns are separated.",
+            file=sys.stderr,
+        )
 
 
 def _get_version():
@@ -720,6 +754,7 @@ def main():
                "  funasr audio.wav\n"
                "  funasr audio.wav --model sensevoice -f json\n"
                "  funasr audio.wav -f srt -o ./subs\n"
+               "  funasr interview.wav --speakers 2 -f srt -o ./subs\n"
                "  funasr audio.wav --spk --timestamps -f json\n"
                "  funasr audio.wav --hub hf --model fun-asr-nano\n",
         formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -739,6 +774,10 @@ def main():
     p.add_argument("--output-dir", "-o", default=None, help="Write output files to directory")
     p.add_argument("--timestamps", action="store_true", help="Retain available timestamps in JSON without requesting alignment")
     p.add_argument("--spk", action="store_true", help="Enable speaker diarization")
+    p.add_argument(
+        "--speakers", type=_speaker_count, metavar="N|auto",
+        help="Label speakers in the output. Specify a known count (1-15) or auto to estimate. Implies --spk.",
+    )
     p.add_argument("--hotwords", default=None, help="Comma-separated hotwords")
     p.add_argument("--verbose", "-v", action="store_true", help="Show loading/timing info on stderr")
     with redirect_stdout(sys.stderr):
@@ -774,15 +813,23 @@ def _transcribe(args, output_stream):
     device = args.device or ("cuda:0" if torch.cuda.is_available() else "cpu")
     config = deepcopy(MODEL_CONFIGS[args.model])
     config["hub"] = args.hub
-    if args.spk and "spk_model" not in config:
+    labels = args.speakers is not None
+    diarize = args.spk or labels
+    if diarize and "spk_model" not in config:
         config["spk_model"] = "cam++"
     # ct-punc can insert punctuation between syllables of a Korean word.
     korean_subtitles = (
         args.model == "sensevoice" and args.language == "ko"
         and args.output_format in ("srt", "tsv")
     )
+    if labels:
+        # The default VAD can bridge a two-second pause at the start of a
+        # recording. A shared segment can receive only one speaker ID.
+        config.setdefault("vad_kwargs", {})["max_end_silence_time"] = 350
+        if args.model == "sensevoice" or args.model in NANO_MODELS:
+            config["spk_mode"] = "vad_segment"
     if args.model == "sensevoice":
-        if args.output_format in ("srt", "tsv") and not korean_subtitles:
+        if not labels and args.output_format in ("srt", "tsv") and not korean_subtitles:
             config.setdefault("punc_model", "ct-punc")
     elif args.model not in NANO_MODELS:
         config.setdefault("punc_model", "ct-punc")
@@ -805,6 +852,8 @@ def _transcribe(args, output_stream):
             gen_kw.update(deepcopy(args.mlt_options))
         elif args.language:
             gen_kw["language"] = args.language
+        if isinstance(args.speakers, int):
+            gen_kw["preset_spk_num"] = args.speakers
         if args.hotwords:
             hotwords = [
                 word.strip() for word in args.hotwords.split(",") if word.strip()
@@ -818,7 +867,7 @@ def _transcribe(args, output_stream):
             # Nano supplies punctuation. Speaker mode already uses full VAD turns.
             use_vad = (
                 korean_subtitles or args.model == "fun-asr-mlt-nano"
-                or (args.model == "fun-asr-nano" and not args.spk)
+                or (args.model == "fun-asr-nano" and not diarize)
             )
             gen_kw.update(
                 {
@@ -848,9 +897,12 @@ def _transcribe(args, output_stream):
                     and sentence_words[index]
                 ):
                     s["words"] = sentence_words[index]
-                if args.spk and "spk" in seg:
+                if diarize and "spk" in seg:
                     s["speaker"] = seg["spk"]
-                segments.append(s)
+                if not labels or s["text"]:
+                    segments.append(s)
+        if labels and (text or segments):
+            _warn_about_speakers(audio_path, segments, args.speakers)
         if (
             args.output_format == "srt"
             and args.subtitle_segment_mode == "readable"
@@ -858,14 +910,17 @@ def _transcribe(args, output_stream):
             if korean_subtitles:
                 segments = _korean_subtitle_segments(segments)
             else:
-                if args.model == "fun-asr-nano" and not args.spk:
+                if args.model == "fun-asr-nano" and not diarize:
                     segments = _nano_subtitle_segments(segments, result[0].get("timestamps"))
                 segments = merge_subtitle_segments(segments)
 
         timestamps = result[0].get("timestamps") or result[0].get("timestamp")
         if not args.timestamps and args.output_format not in ("srt", "tsv"):
             timestamps = None
-        output = _format_output(text, segments, timestamps, args.output_format, audio_path, args.model, args.language, elapsed)
+        output = _format_output(
+            text, segments, timestamps, args.output_format, audio_path, args.model,
+            args.language, elapsed, labels=labels,
+        )
 
         if args.output_dir:
             ext = {"text": "txt", "json": "json", "srt": "srt", "tsv": "tsv"}[args.output_format]

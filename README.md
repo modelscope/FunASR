@@ -282,6 +282,8 @@ funasr audio.wav --model paraformer --language zh
 funasr *.wav --output-format srt --output-dir ./output
 ```
 
+[Subtitle a two-person interview](docs/cli.md#speakers-and-hotwords) with `funasr interview.wav --speakers 2 -f srt -o ./subs`. If `--speakers` is missing from the help, follow the source installation steps in the guide.
+
 Available models: `sensevoice` (default), `paraformer`, `paraformer-en`, `fun-asr-nano`, [`fun-asr-mlt-nano` for 31 languages](docs/cli.md#multilingual-transcription-on-cpu)
 
 ---

@@ -293,6 +293,8 @@ funasr audio.wav --model paraformer --language zh
 funasr *.wav --output-format srt --output-dir ./output
 ```
 
+[双人访谈字幕](docs/cli_zh.md#speakers-and-hotwords) · 运行 `funasr interview.wav --speakers 2 -f srt -o ./subs`，在每条字幕前显示匿名说话人编号。如果帮助中没有 `--speakers`，请按指南从源码安装。
+
 可用模型：`sensevoice`（默认）、`paraformer`、`paraformer-en`、`fun-asr-nano`、[`fun-asr-mlt-nano`（31 种语言）](docs/cli_zh.md#multilingual-transcription-on-cpu)
 
 
