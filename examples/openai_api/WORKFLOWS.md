@@ -33,7 +33,7 @@ Open [local Langflow](http://127.0.0.1:7860), create a blank flow and add **FunA
 Run the component and inspect **Transcript**. Look for “欢迎大家来体验达摩院推出的语音识别模型” in the `text` field. You can pass that field to a summarizer.
 
 - Missing component? Run `python -m pip show lfx-bundles` in the environment that launches Langflow. Restart Langflow after installation.
-- Only an `error` field? Run the [server preflight](#server-preflight). Loopback inside a container points to the container itself. On shared deployments, use a protected gateway and have the administrator add its specific host to the existing `LANGFLOW_SSRF_ALLOWED_HOSTS` list. Keep SSRF protection enabled.
+- Only an `error` field? Run `curl -fsS http://127.0.0.1:8000/health` from the Langflow environment and check that `models_loaded` includes `sensevoice`. Loopback inside a container points to the container itself. On shared deployments, use a protected gateway and have the administrator add its specific host to the existing `LANGFLOW_SSRF_ALLOWED_HOSTS` list. Keep SSRF protection enabled.
 
 ## Server preflight
 

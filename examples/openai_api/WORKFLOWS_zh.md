@@ -33,7 +33,7 @@ LANGFLOW_SSRF_ALLOWED_HOSTS=127.0.0.1 langflow run --host 127.0.0.1 --port 7860
 运行组件，展开 **Transcript**，查看 `text` 字段。普通话样音的参考结果是“欢迎大家来体验达摩院推出的语音识别模型”。可把这个字段传给下一步做摘要。
 
 - 找不到组件时，在启动 Langflow 的环境中执行 `python -m pip show lfx-bundles`，安装后重启 Langflow。
-- 输出里只有 `error` 时，先做[服务预检](#服务预检)。容器里的回环地址指向容器自身。共享环境请使用受保护的网关，由管理员将指定主机加入现有的 `LANGFLOW_SSRF_ALLOWED_HOSTS`，保留 SSRF 防护。
+- 输出里只有 `error` 时，在运行 Langflow 的环境执行 `curl -fsS http://127.0.0.1:8000/health`，确认返回的 `models_loaded` 包含 `sensevoice`。容器里的回环地址指向容器自身。共享环境请使用受保护的网关，由管理员将指定主机加入现有的 `LANGFLOW_SSRF_ALLOWED_HOSTS`，保留 SSRF 防护。
 
 ## 服务预检
 
