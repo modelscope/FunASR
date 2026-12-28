@@ -1,0 +1,238 @@
+{
+  "name": "Reply or wait with Qwen-Audio-Jev",
+  "nodes": [
+    {
+      "id": "d5337799-92c1-5e5c-afd1-991979a087d6",
+      "name": "Run comparison",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        250
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "debcb21c-9a09-511f-8d54-f8cdf8d39018",
+      "name": "Public clips",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        250
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Only these two public example URLs are sent to the hosted Space.\nconst root = 'https://qwenaudio.github.io/qwen-audio-jev/turn-completion/';\nreturn [\n  { json: { clip: 'A', audio: root + 'a.wav' } },\n  { json: { clip: 'B', audio: root + 'b.wav' } },\n];"
+      }
+    },
+    {
+      "id": "8cb4b6e5-8a0a-5702-a3e4-c93f269f14ac",
+      "name": "Queue Jev-Tiny",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        440,
+        250
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://funaudiollm-qwen-audio-jev.hf.space/gradio_api/call/turn_completion",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ { data: [{ path: $json.audio, url: $json.audio, meta: { _type: 'gradio.FileData' } }] } }}",
+        "options": {
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "timeout": 120000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "cb321bc7-3112-5520-a1a5-fd95d0bc4b6a",
+      "name": "Collect results",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        660,
+        250
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "=https://funaudiollm-qwen-audio-jev.hf.space/gradio_api/call/turn_completion/{{ encodeURIComponent($json.event_id) }}",
+        "options": {
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "timeout": 120000,
+          "response": {
+            "response": {
+              "responseFormat": "text",
+              "outputPropertyName": "events"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "e13de094-97b8-5c7e-84c9-a42393565fb0",
+      "name": "Read turn",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        250
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Gradio sends server-sent events. A heartbeat does not contain a decision.\nconst records = $json.events.replace(/\\r\\n/g, '\\n').trim().split(/\\n\\n+/);\nlet decision;\nfor (const block of records) {\n  const lines = block.split('\\n');\n  const type = lines.find(line => line.startsWith('event:'))?.slice(6).trim();\n  if (type === 'heartbeat' || type === 'generating') continue;\n  if (type !== 'complete' || decision) throw new Error('Expected one completed Jev request');\n  const data = lines.filter(line => line.startsWith('data:')).map(line => line.slice(5)).join('\\n');\n  const result = JSON.parse(data);\n  if (!Array.isArray(result) || !result[0]) throw new Error('Missing Jev result');\n  decision = result[0];\n}\nif (!decision) throw new Error('Jev did not finish');\nconst { p_finished, threshold, action } = decision;\nconst probability = x => Number.isFinite(x) && x >= 0 && x <= 1;\nif (!probability(p_finished) || !probability(threshold) ||\n    action !== (p_finished >= threshold ? 'reply' : 'wait')) {\n  throw new Error('Inconsistent Jev decision');\n}\nconst { clip, audio } = $('Public clips').item.json;\nif (!clip || !audio) throw new Error('Missing source clip');\nreturn { json: { clip, audio, action, p_finished, threshold } };"
+      }
+    },
+    {
+      "id": "ee27f857-4d83-5e2a-888e-889fccf7fb0a",
+      "name": "Reply now?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1100,
+        250
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "2e8b47ce-7157-598e-9c0b-58f064c155f4",
+              "leftValue": "={{ $json.action }}",
+              "rightValue": "reply",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "98a59983-efc3-5158-bec9-70fe9824cd31",
+      "name": "Reply",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1330,
+        155
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "8a5d6c93-eb4f-53b9-ba9c-b6d347fdd136",
+      "name": "Keep listening",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1330,
+        345
+      ],
+      "parameters": {}
+    }
+  ],
+  "connections": {
+    "Run comparison": {
+      "main": [
+        [
+          {
+            "node": "Public clips",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Public clips": {
+      "main": [
+        [
+          {
+            "node": "Queue Jev-Tiny",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Queue Jev-Tiny": {
+      "main": [
+        [
+          {
+            "node": "Collect results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collect results": {
+      "main": [
+        [
+          {
+            "node": "Read turn",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read turn": {
+      "main": [
+        [
+          {
+            "node": "Reply now?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reply now?": {
+      "main": [
+        [
+          {
+            "node": "Reply",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Keep listening",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

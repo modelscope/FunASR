@@ -4,6 +4,8 @@
 
 Want to upload a recording and download the text? [Start with the n8n form](WORKFLOWS.md#n8n-http-request-node). It runs with the published FunASR package on CPU, without a repository checkout.
 
+Has the speaker finished? [Compare two clips with Jev in n8n](WORKFLOWS.md#n8n-jev) without running a server.
+
 Use this guide when you want Dify, Langflow, n8n, webhook workers, or another workflow engine to call a private FunASR speech API. These are multipart HTTP recipes, not a compatibility guarantee for every workflow product or version.
 
 The example server has **no built-in authentication or upload limit**. A client URL containing `localhost` does not restrict the server's listening address. Keep local checks on loopback; before sharing, configure TLS, gateway authentication, upload/time/rate limits, private health/model/schema access, and audio/transcript retention using the [security and gateway guide](SECURITY.md). A placeholder API key does not authenticate the server.
@@ -195,6 +197,18 @@ After the request, use `{{$json.text}}` as the transcript. Route `{{$json.segmen
 ### n8n OpenAI Audio node
 
 For OpenAI Audio > Transcribe node versions that send `model=whisper-1`, FunASR maps that compatibility alias to the model selected at server startup; it does not select a Whisper checkpoint. Set Base URL to your reachable service URL with `/v1`. A non-empty placeholder key is only for an unprotected local endpoint; supply real credentials for an authenticated gateway. Verify the installed node version's request behavior rather than assuming all versions match. Use this recipe for plain transcription; use the HTTP Request node for explicit `response_format` and any supported speaker opt-in, still subject to the response limits above.
+
+## n8n Jev
+
+[Listen to A and B](https://qwenaudio.github.io/qwen-audio-jev/turn-completion/?lang=en). Both clips end with an extra 512 ms of silence. Which speaker sounds finished?
+
+1. [Download the n8n workflow](../../web-pages/product-site/assets/workflows/n8n-turn.json). In a new workflow, choose **Import from File** and select the JSON.
+2. Review **Public clips** and both HTTP Request nodes. Choose **Execute workflow**. The workflow sends the two public WAV links to the [Jev-Tiny Space](https://funaudiollm-qwen-audio-jev.hf.space/?demo=turn-completion). It needs no API key or local model.
+3. Open **Keep listening** and **Reply**. We saw a probability of 0.186 for A and 0.998 for B. With a threshold of 0.5, only B reached **Reply**. Both branches display results without sending a message.
+
+The hosted queue is for recorded examples. Keep private audio and signed links out of it. If the Space is asleep, open it and wait until it is ready before trying again. Incomplete results stop the workflow.
+
+[View the workflow source](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/3d3fedf626698209f5d5ad5f151ef498c5b0ca28/examples/tasks/turn_completion/n8n-turn.json) · [Qwen-Audio-Jev](https://github.com/QwenAudio/Qwen-Audio-Jev) · [Local turn detection](../../docs/agent_integration.md#livekit-agents). Tiny weights use CC BY-NC-SA 4.0 for non-commercial use.
 
 ## Webhook worker pattern
 
