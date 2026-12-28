@@ -139,7 +139,7 @@
 <article class="docs-article"><div class="source-title-anchor" id="funasr-openai-兼容-api-低代码工作流配方"></div>
 <p><a href="../workflows.html">English</a></p>
 <p>只想上传录音、下载文字？<a href="workflows.html#n8n-http-request-节点">跳到 n8n 转写表单</a>，用 CPU 和发布版 FunASR 就能试，无需克隆仓库。</p>
-<p>当你希望让 Dify、n8n、HTTP 节点、webhook worker 或其他低代码工作流引擎调用私有 FunASR 语音 API 时，可以从这份配方开始。这些是 multipart HTTP 接入示例，不是对所有工作流产品或版本的兼容保证。</p>
+<p>当你希望让 Dify、Langflow、n8n、HTTP 节点、webhook worker 或其他低代码工作流引擎调用私有 FunASR 语音 API 时，可以从这份配方开始。这些是 multipart HTTP 接入示例，不是对所有工作流产品或版本的兼容保证。</p>
 <p>示例服务<strong>没有内置鉴权或上传大小限制</strong>。客户端 URL 中的 <code>localhost</code> 不会限制服务端监听地址。本地检查只绑定 loopback；共享前按<a href="https://www.funasr.com/docs/security.html">安全与网关指南</a>配置 TLS、网关鉴权、上传/时限/速率限制、health/model/schema 私有访问和音频/转写保留策略。占位 API key 不会让服务具备鉴权。</p>
 <h2 id="dify-语音转文字">Dify 语音转文字</h2>
 <p>在 Dify 应用中使用语音输入，可以安装 <a href="https://marketplace.dify.ai/plugin/langgenius/funasr">FunASR 官方插件</a>。插件返回转写文本。要读取 <code>segments</code> 等 JSON 字段，可用下文的 HTTP 节点。</p>
@@ -148,15 +148,30 @@
 <li>进入<strong>模型供应商 → FunASR</strong>。仅当插件和服务共用网络命名空间时，才把<strong>服务器地址</strong>设为 <code>http://127.0.0.1:8000/v1</code>。在 Docker 中使用插件可访问的受保护内网地址。本机测试时 <strong>API Key</strong> 留空。</li>
 <li>选择 <code>sensevoice</code> 作为语音转文字模型，开启应用的语音输入并试录一段话。验证成功后可跳过下面的示例服务配置。</li>
 </ol>
+<h2 id="langflow">Langflow</h2>
+<p>在自己的电脑上用 <strong>FunASR Transcription</strong> 组件转写录音。Langflow 和 FunASR 各用一个 Python 环境，都在同一台主机上运行。</p>
+<ol>
+<li>在第一个终端<a href="agent.html#http-服务">用 CPU 启动 SenseVoice</a>，保持服务运行。下载 <a download="speech-sample.wav" href="../assets/audio/speech-sample.a1bd32dc7849.wav">5.5 秒普通话样音</a>。在 GitHub 文件页选择 <strong>Download raw file</strong>。</li>
+<li>在第二个终端激活一个新的 Python 环境，一起安装 Langflow 和<a href="https://pypi.org/project/lfx-bundles/">组件包</a>，让安装程序选择兼容的版本。以下 Bash 命令仅用于个人本机测试，允许 Langflow 访问回环地址。</li>
+</ol>
+<pre id="code-0"><code class="language-bash">python -m pip install langflow lfx-bundles
+LANGFLOW_SSRF_ALLOWED_HOSTS=127.0.0.1 langflow run --host 127.0.0.1 --port 7860
+</code></pre>
+<p>打开 <a href="http://127.0.0.1:7860">本机 Langflow</a>，新建空白流程，搜索并添加 <strong>FunASR Transcription</strong>。在 <strong>Audio File</strong> 上传样音，<strong>FunASR Base URL</strong> 保持 <code>http://127.0.0.1:8000/v1</code>，<strong>Model</strong> 保持 <code>sensevoice</code>。本机示例的 <strong>API Key</strong> 留空。</p>
+<p>运行组件，展开 <strong>Transcript</strong>，查看 <code>text</code> 字段。普通话样音的参考结果是“欢迎大家来体验达摩院推出的语音识别模型”。可把这个字段传给下一步做摘要。</p>
+<ul>
+<li>找不到组件时，在启动 Langflow 的环境中执行 <code>python -m pip show lfx-bundles</code>，安装后重启 Langflow。</li>
+<li>输出里只有 <code>error</code> 时，在运行 Langflow 的环境执行 <code>curl -fsS http://127.0.0.1:8000/health</code>，确认返回的 <code>models_loaded</code> 包含 <code>sensevoice</code>。容器里的回环地址指向容器自身。共享环境请使用受保护的网关，由管理员将指定主机加入现有的 <code>LANGFLOW_SSRF_ALLOWED_HOSTS</code>，保留 SSRF 防护。</li>
+</ul>
 <h2 id="服务预检">服务预检</h2>
 <p>先按<a href="https://www.funasr.com/docs/http-server.html#快速开始">示例 README</a>准备 checkout 和环境。其中固定的源码 revision 不是依赖/模型锁定，也不代表已验证全新安装。以下命令从该 checkout 根目录开始，假定 <code>.venv</code> 已准备好。如果服务已经运行，跳过启动直接检查，不要在同一端口启动第二个进程。</p>
-<pre id="code-0"><code class="language-bash">cd examples/openai_api
+<pre id="code-1"><code class="language-bash">cd examples/openai_api
 source ../../.venv/bin/activate
 python server.py --host 127.0.0.1 --model sensevoice --device cpu --port 8000
 </code></pre>
 <p>准备好 CUDA 依赖后，可将 CPU 命令替换为 <code>python server.py --host 127.0.0.1 --model sensevoice --device cuda --port 8000</code>。另一个实现即打包的 <code>funasr-server</code> 路线见 <a href="agent.html">Agent 集成指南</a>，其启动默认值、别名和响应字段与本示例不同。</p>
 <p>在同一主机的第二个终端进入同一 checkout 的 <code>examples/openai_api</code> 目录，激活同一环境。等待模型加载后检查本地服务：</p>
-<pre id="code-1"><code class="language-bash">source ../../.venv/bin/activate
+<pre id="code-2"><code class="language-bash">source ../../.venv/bin/activate
 export FUNASR_BASE_URL="http://127.0.0.1:8000"
 curl -fsS "$FUNASR_BASE_URL/health"
 curl -fsS "$FUNASR_BASE_URL/v1/models"
@@ -179,7 +194,7 @@ curl -fsS "$FUNASR_BASE_URL/openapi.json"
 <li><strong>Timeout:</strong> 根据最长音频时长设置，例如长录音可先设为 300 秒。</li>
 </ul>
 <p>等价 curl 命令：</p>
-<pre id="code-2"><code class="language-bash">curl -fsS "$FUNASR_BASE_URL/v1/audio/transcriptions" \
+<pre id="code-3"><code class="language-bash">curl -fsS "$FUNASR_BASE_URL/v1/audio/transcriptions" \
   -F file=@meeting.wav \
   -F model=sensevoice \
   -F response_format=verbose_json
@@ -191,10 +206,10 @@ curl -fsS "$FUNASR_BASE_URL/openapi.json"
 </ul>
 <p>片段 <code>start</code>/<code>end</code> 单位为秒，不是 SDK 的毫秒坐标。<code>speaker</code> 字段可能缺失、为 null、数字或字符串；标签不标识真实身份。非空片段或 <code>verbose_json</code> 都不保证准确字幕对齐。HTTP 展示文本会剥离 SenseVoice 富标签，不等于 SDK 原始标签结果，也不是独立的情绪/事件响应。SDK 字段/选项如 <code>timestamp</code>、<code>timestamps</code>、<code>ctc_timestamps</code>、<code>use_itn</code>、hotwords 和原始数组不是额外表单字段；原始 SDK 时间戳不会自动转成 HTTP segments。</p>
 <p>以下是没有 <code>sentence_info</code> 的示例服务响应；<code>0.42</code> 是处理耗时，不是音频时长：</p>
-<pre id="code-3"><code class="language-json">{"text": "recognized speech", "segments": [], "language": "auto", "duration": 0.42, "model": "sensevoice"}
+<pre id="code-4"><code class="language-json">{"text": "recognized speech", "segments": [], "language": "auto", "duration": 0.42, "model": "sensevoice"}
 </code></pre>
 <p>以下是 3.2 秒文件对应的打包服务响应示意，含粗粒度 fallback 片段，未开启说话人选项。这些示例说明 schema，不是新模型测量：</p>
-<pre id="code-4"><code class="language-json">{
+<pre id="code-5"><code class="language-json">{
   "task": "transcribe",
   "language": "en",
   "duration": 3.2,
@@ -227,10 +242,10 @@ curl -fsS "$FUNASR_BASE_URL/openapi.json"
 <li>worker 返回服务 JSON，由下游检查可选字段。日志不得暴露签名 URL、凭据或私有转写。</li>
 </ol>
 <p>在同一已激活的客户端环境安装独立 HTTP 依赖：</p>
-<pre id="code-5"><code class="language-bash">python -m pip install requests
+<pre id="code-6"><code class="language-bash">python -m pip install requests
 </code></pre>
 <p>按已准备的服务设置 <code>FUNASR_URL</code>；默认值用于同主机 worker。工作流可导入以下函数定义，但它们不创建 HTTP 监听器，也不实现入站鉴权/上传限制。</p>
-<pre id="code-6"><code class="language-python">import requests
+<pre id="code-7"><code class="language-python">import requests
 
 FUNASR_URL = "http://127.0.0.1:8000/v1/audio/transcriptions"
 
@@ -269,7 +284,7 @@ def transcribe_from_url(audio_url: str) -&gt; dict:
 <p>对于发送 <code>model=whisper-1</code> 的 OpenAI Audio &gt; Transcribe 节点版本，FunASR 会把该兼容别名映射到服务启动时选择的模型，而不是选择 Whisper checkpoint。Base URL 使用可达服务地址并带 <code>/v1</code>。非空占位 key 仅适用于未保护的本地端点，访问鉴权网关时应提供真实凭据。请核验所安装节点版本的请求行为，不要假定所有版本相同。此配方用于纯文本转写；需要显式 <code>response_format</code> 或服务支持的说话人选项时使用 HTTP Request 节点，仍受上述响应边界限制。</p>
 <h2 id="webhook-worker-模式">Webhook worker 模式</h2>
 <p>当工作流引擎不能稳定发送 multipart 文件，或音频需要预处理时，可以使用这个函数。此 POSIX 临时文件示例使用同一个 <code>requests</code> 依赖，并关闭上传句柄。它接受已在内存中的 bytes，应在缓冲之前限制上传大小；它是函数，不是受保护的 webhook 服务。</p>
-<pre id="code-7"><code class="language-python">from pathlib import Path
+<pre id="code-8"><code class="language-python">from pathlib import Path
 import tempfile
 import requests
 
@@ -315,6 +330,7 @@ def transcribe_bytes(filename: str, payload: bytes, content_type: str = "audio/w
 <ul>
 <li><a href="#funasr-openai-兼容-api-低代码工作流配方">FunASR OpenAI 兼容 API 低代码工作流配方</a><ul>
 <li><a href="#dify-语音转文字">Dify 语音转文字</a></li>
+<li><a href="#langflow">Langflow</a></li>
 <li><a href="#服务预检">服务预检</a></li>
 <li><a href="#postman-smoke-test">Postman smoke test</a></li>
 <li><a href="#multipart-http-请求">Multipart HTTP 请求</a></li>
