@@ -38,7 +38,9 @@ def test_subtitle_story_has_a_bounded_reader_path(root, prefix):
     assert "python -m pip check" in setup.get_text()
     assert "PyTorch" in article.select_one('[data-editorial="environment"]').get_text()
     assert "torchaudio" in article.select_one('[data-editorial="environment"]').get_text()
-    preview = article.select_one('a[href$="/caption-gaps/sync.html#files"]').parent
+    player = "https://qwenaudio.github.io/qwen-audio-jev/caption-gaps/sync.html"
+    player += "#files" if prefix else "?lang=zh#files"
+    preview = article.select_one(f'a[href="{player}"]').parent
     assert ("Include words in preview and downloads" if prefix else "在预览和下载中保留字幕原文") in preview.get_text()
     nano = article.select_one('[data-editorial="nano"]')
     assert nano.select_one('a[href="https://github.com/QwenAudio/Fun-ASR/blob/main/examples/README.md#local-subtitles"]')
@@ -46,6 +48,14 @@ def test_subtitle_story_has_a_bounded_reader_path(root, prefix):
     assert shlex.split(article.select_one('[data-example="nano"]').get_text()) == [
         "python", "examples/quickstart.py", "--device", "cpu", "--output", "sample.srt",
     ]
+    assert article.select_one("h3#nano-pauses")
+    assert shlex.split(article.select_one('[data-example="nano-vad"]').get_text()) == [
+        "python", "examples/quickstart.py", "call.wav", "--device", "cpu",
+        "--language", "中文", "--vad", "--output", "call.srt",
+    ]
+    assert article.select_one(f'a[href="/{prefix}docs/python-api.html#nano-merge-vad"]')
+    assert article.select_one('a[href$="/Fun-ASR/blob/main/examples/README.md#speech-after-a-pause"]')
+    assert "--vad-silence-ms 800" in article.get_text()
     guide = article.select_one('[data-editorial="sensevoice"]')
     assert "output_timestamp=True" in guide.get_text()
     guide_link = guide.select_one('a[href*="Qwen-Audio-Jev/"]')["href"]
@@ -64,7 +74,7 @@ def test_subtitle_story_has_a_bounded_reader_path(root, prefix):
     assert not article.select("pre code.language-python")
     metadata = json.loads(soup.select_one('script[type="application/ld+json"]').get_text())
     assert metadata["datePublished"] == "2026-06-18"
-    assert metadata["dateModified"] == "2026-12-22"
+    assert metadata["dateModified"] == "2026-12-28"
     assert metadata["headline"] == article.h1.get_text()
     assert soup.select_one('link[rel="canonical"]')["href"] == f"https://www.funasr.com/{prefix}blog/{SLUG}.html"
     image = article.select_one("figure img")
