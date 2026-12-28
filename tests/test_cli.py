@@ -1081,3 +1081,102 @@ def test_mlt_subtitles_use_speech_intervals(tmp_path, monkeypatch, capsys):
         assert model.generate.call_args.kwargs["sentence_timestamp"] == "vad"
     assert "00:00:00,120 --> 00:00:01,420\nأهلاً، كيف حالك؟" in capsys.readouterr().out
     assert cli._format_output("", [], [], "srt", str(audio), "fun-asr-mlt-nano", "ar", 0) == ""
+
+@pytest.mark.parametrize("fmt", ["text", "json", "srt", "tsv"])
+def test_cli_speakers_hint_exports_labels_without_changing_words(tmp_path, monkeypatch, capsys, fmt):
+    files = [tmp_path / "interview.wav", tmp_path / "second.wav"]
+    for f in files:
+        f.touch()
+    monkeypatch.setattr(sys, "argv", [
+        "funasr", *map(str, files), "--speakers", "2", "-f", fmt, "-o", str(tmp_path)
+    ])
+    with patch("funasr.AutoModel") as model:
+        model.return_value.generate.return_value = [{
+            "text": "Hi there!",
+            "sentence_info": [
+                {"start": 0, "end": 450, "text": "<|en|>Hi", "spk": 0},
+                {"start": 450, "end": 1400, "sentence": "there!", "spk": 1},
+            ],
+        }]
+        cli.main()
+
+    config = model.call_args.kwargs
+    assert config["spk_model"] == "cam++"
+    assert config["spk_mode"] == "vad_segment" and "punc_model" not in config
+    assert config["vad_kwargs"]["max_end_silence_time"] == 350
+    assert "max_end_silence_time" not in cli.MODEL_CONFIGS["sensevoice"]["vad_kwargs"]
+    calls = model.return_value.generate.call_args_list
+    assert [c.kwargs["preset_spk_num"] for c in calls] == [2, 2]
+    assert not capsys.readouterr().out
+    for f in files:
+        result = f.with_suffix("." + ("txt" if fmt == "text" else fmt)).read_text("utf-8")
+        if fmt == "json":
+            data = json.loads(result)
+            assert data["text"] == "Hi there!"
+            assert [(s["speaker"], s["text"]) for s in data["segments"]] == [(0, "Hi"), (1, "there!")]
+        elif fmt == "srt":
+            assert result.splitlines() == [
+                "1", "00:00:00,000 --> 00:00:00,450", "[Speaker 0] Hi", "",
+                "2", "00:00:00,450 --> 00:00:01,400", "[Speaker 1] there!",
+            ]
+        elif fmt == "tsv":
+            assert result.splitlines() == [
+                "start\tend\tspeaker\ttext", "0.000\t0.450\t0\tHi", "0.450\t1.400\t1\tthere!",
+            ]
+        else:
+            assert result.splitlines() == ["[Speaker 0] Hi", "[Speaker 1] there!"]
+
+
+@pytest.mark.parametrize("count", ["0", "-1", "16", "two", "1.4"])
+def test_cli_rejects_invalid_speaker_counts_before_loading(tmp_path, monkeypatch, capsys, count):
+    audio = tmp_path / "test.wav"
+    audio.touch()
+    monkeypatch.setattr(sys, "argv", ["funasr", str(audio), "--speakers", count])
+    with patch("funasr.AutoModel") as model, pytest.raises(SystemExit) as exc:
+        cli.main()
+    model.assert_not_called()
+    assert exc.value.code == 2
+    assert "1-15" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("options, expected", [
+    (["--spk"], "Hello\n"),
+    (["--speakers", "auto"], "[Speaker 0] Hello\n"),
+    (["--speakers", "2"], "[Speaker 0] Hello\n"),
+])
+def test_speaker_mode_preserves_legacy_text_and_warns_on_mismatch(tmp_path, monkeypatch, capsys, options, expected):
+    audio = tmp_path / "short.wav"
+    audio.touch()
+    monkeypatch.setattr(sys, "argv", ["funasr", str(audio), *options])
+    with patch("funasr.AutoModel") as model:
+        model.return_value.generate.return_value = [{
+            "text": "Hello", "sentence_info": [{"text": "Hello", "spk": 0}],
+        }]
+        cli.main()
+    output = capsys.readouterr()
+    assert output.out == expected
+    assert ("requested 2" in output.err) == ("2" in options)
+    assert ("max_end_silence_time" in model.call_args.kwargs["vad_kwargs"]) == ("--speakers" in options)
+    if "2" not in options:
+        assert "preset_spk_num" not in model.return_value.generate.call_args.kwargs
+
+
+@pytest.mark.parametrize("fmt", ["text", "srt", "tsv"])
+def test_speakers_handles_silence_and_missing_labels(tmp_path, monkeypatch, capsys, fmt):
+    audio = tmp_path / "interview.wav"
+    audio.touch()
+    monkeypatch.setattr(sys, "argv", ["funasr", str(audio), "--speakers", "auto", "-f", fmt])
+    with patch("funasr.AutoModel") as model:
+        model.return_value.generate.return_value = [{"text": "", "sentence_info": []}]
+        cli.main()
+        assert capsys.readouterr().out.strip() == ("start\tend\tspeaker\ttext" if fmt == "tsv" else "")
+        model.return_value.generate.return_value = [{"text": "Hello", "sentence_info": [
+            {"start": 0, "end": 500, "text": "Hello", "spk": None},
+        ]}]
+        cli.main()
+        output = capsys.readouterr()
+        assert "Hello" in output.out and "[Speaker" not in output.out
+        assert "speaker labels" in output.err
+        if fmt == "tsv":
+            assert output.out.splitlines()[1] == "0.000\t0.500\t\tHello"
+

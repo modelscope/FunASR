@@ -865,6 +865,23 @@ def test_jev_mixed_batch_links_the_fixture_to_the_cpu_example(output, language, 
 
 
 @pytest.mark.parametrize(('language', 'prefix'), [('zh', ''), ('en', 'en/')])
+def test_interview_subtitles_and_speaker_label_search(output, language, prefix):
+    route = f'/{prefix}docs/command-line.html'
+    page = BeautifulSoup((output / route.lstrip('/')).read_text(), 'html.parser')
+    article = page.select_one('.docs-article')
+    assert article.select_one('#speakers-and-hotwords')
+    assert article.select_one('a[href="#speakers-and-hotwords"]')
+    commands = [block.get_text() for block in article.select('pre')]
+    example, = [s for s in commands if '--speakers 2' in s]
+    assert 'funasr interview.wav --device cpu --speakers 2 -f srt -o ./subs' in example
+    assert '--speakers auto' in example
+    assert '[Speaker 0]' in article.get_text() and 'segments[].speaker' in article.get_text()
+    search = json.loads((output / f'search-{language}.json').read_text())
+    entry, = [row for row in search if row['url'] == route]
+    assert {'speaker subtitles', 'interview subtitles', '说话人字幕', '双人访谈'} <= set(entry['start_for'])
+
+
+@pytest.mark.parametrize(('language', 'prefix'), [('zh', ''), ('en', 'en/')])
 def test_buzz_word_export_and_search(output, language, prefix):
     route = f'/{prefix}docs/buzz.html'
     page = BeautifulSoup((output / route.lstrip('/')).read_text(), 'html.parser')

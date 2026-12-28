@@ -17,7 +17,7 @@ funasr audio.wav --device cpu
 ```
 
 Choose the next task: [structured JSON](#json), [multiple files](#advanced-examples),
-[subtitles](#srt), or [speakers and hotwords](#speakers-and-hotwords).
+[subtitles](#srt), or [interview subtitles with speaker labels](#speakers-and-hotwords).
 Inputs must be existing local files. Download remote audio yourself first; the
 CLI does not accept an audio URL as its positional input.
 
@@ -192,7 +192,7 @@ not a guarantee that every cue fits: unalignable or indivisible text can remain
 over the limits. The CLI does not invent evenly spaced word timestamps.
 `sentence` mode keeps raw model sentence boundaries. JSON and TSV are not grouped.
 
-For `--model fun-asr-nano` without `--spk`, readable SRT can also split a single
+For `--model fun-asr-nano` without `--spk` or `--speakers`, readable SRT can also split a single
 speech segment at pauses of at least one second. This requires a safe text
 boundary and token times that match the segment. Use
 `--subtitle-segment-mode sentence` to keep the original segment intact.
@@ -207,22 +207,59 @@ duration; inspect timing before publishing subtitles.
 funasr audio.wav -f tsv -o ./tables
 ```
 
-TSV has `start`, `end`, and `text` columns, with start/end converted from sentence
+By default TSV has `start`, `end`, and `text` columns, with start/end converted from sentence
 milliseconds to seconds at three decimal places. Without segments, it emits one
 text row with `0.000` start and end, not inferred alignment.
 
 ### Speakers and Hotwords
+
+**Who said what in a two-person interview?** Save `interview.wav` locally.
+If `funasr --help` does not list `--speakers`, install from source
+using the commands below in a fresh environment with PyTorch and torchaudio.
+
+```bash
+git clone --depth 1 https://github.com/modelscope/FunASR.git
+cd FunASR
+python -m pip install -e .
+```
+
+Run these commands from the folder containing the recording.
+
+```bash
+funasr interview.wav --device cpu --speakers 2 -f srt -o ./subs
+funasr interview.wav --device cpu --speakers auto -f text
+```
+
+Open `subs/interview.srt`. Each labeled cue begins with an anonymous ID such as
+`[Speaker 0]` or `[Speaker 1]`. The second command estimates the count and prints
+one speech segment per line. First use downloads SenseVoiceSmall, FSMN-VAD and CAM++.
+
+In a CPU check using the [Mandarin](https://modelscope.cn/models/iic/SenseVoiceSmall/resolve/master/example/zh.mp3)
+and [English](https://modelscope.cn/models/iic/SenseVoiceSmall/resolve/master/example/en.mp3)
+samples separated by one second of silence, automatic counting gave both turns
+ID 0. With `--speakers 2`, the IDs were 0 and 1 in both playback orders.
+This checks one pair of separate turns. Review labels before sharing subtitles.
+
+- If a short interview shows only one speaker, supply the known count (1–15).
+  An incorrect count can split one voice across multiple IDs. Brief or overlapping
+  turns may still share a label.
+  Check stderr for missing labels or a count mismatch. IDs apply to one file only.
+- With `--speakers`, the detector uses a 350 ms end-of-speech setting to separate
+  nearby turns. One speaker may have several consecutive lines. SenseVoice uses
+  these speech boundaries instead of adding a punctuation model. JSON keeps
+  the plain transcript and stores IDs in `segments[].speaker`. TSV adds a
+  `speaker` column before `text`. The count applies separately to each input.
+- Keep `--spk` alone for the original output formats. It adds CAM++ and copies
+  `spk` from `sentence_info` into JSON when available. Text, SRT and TSV stay
+  unlabeled.
+
+For JSON timestamps, hotwords or a different model, try the following commands.
 
 ```bash
 funasr meeting.wav --model paraformer --spk --timestamps -f json -o ./meetings
 funasr audio.wav --model paraformer --language zh --hotwords "FunASR,达摩院"
 funasr audio.wav --hub hf --model fun-asr-nano
 ```
-
-`--spk` adds the `cam++` speaker model. JSON segments include `speaker` only when
-the SDK supplies `spk` in `sentence_info`. It does not identify people by name or
-guarantee diarization for every model. SRT grouping respects available speaker
-boundaries, but the CLI's text/SRT/TSV formatters do not print speaker labels.
 
 Hotwords are comma-separated, trimmed, and empty items discarded. The
 `paraformer` alias forwards a space-joined `hotword` string; other aliases forward
@@ -261,6 +298,7 @@ not a string to supply on the command line.
 | `--output-dir` | `-o` | `None` | Omitted: stdout. Otherwise write per-file results to this directory. |
 | `--timestamps` | | `False` | Retain available top-level timestamps; does not request alignment. |
 | `--spk` | | `False` | Add speaker model; JSON speaker fields depend on SDK results. |
+| `--speakers` | | `None` | Known count (1–15) or `auto`. Enable `--spk` and include speaker labels. |
 | `--hotwords` | | `None` | Comma-separated hints, forwarded according to the model alias. |
 | `--verbose` | `-v` | `False` | CLI loading/timing messages to stderr. |
 | `--version` | | Not applicable | Print installed FunASR package version and exit, not a model revision. |

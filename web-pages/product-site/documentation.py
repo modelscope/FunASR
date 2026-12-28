@@ -118,6 +118,10 @@ SEARCH_STARTS = {
         'jev turn completion', 'qwen-audio-jev turn completion',
     ],
     '/docs/quickstart.html': ['funasr'],
+    '/docs/command-line.html': [
+        'speaker subtitles', 'interview subtitles', 'speaker labels', '--speakers',
+        '说话人字幕', '双人访谈', '访谈字幕', '说话人编号',
+    ],
     '/docs/python-api.html': [
         'merge_vad', 'merge_max_gap_s', 'nano missing speech', 'nano 漏句', '长停顿漏句',
     ],

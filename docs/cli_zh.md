@@ -21,7 +21,7 @@ funasr audio.wav --device cpu
 ```
 
 按任务继续阅读：[结构化 JSON](#json)、[多个文件](#advanced-examples)、
-[字幕](#srt)或[说话人与热词](#speakers-and-hotwords)。
+[字幕](#srt)或[双人访谈说话人字幕](#speakers-and-hotwords)。
 输入必须是已存在的本地文件。远程音频需先自行下载；CLI 的位置参数不接受音频 URL。
 
 <span id="multilingual-transcription-on-cpu"></span>
@@ -190,7 +190,7 @@ SRT 使用 `HH:MM:SS,mmm` 时间格式。SRT 和 TSV 都向 SDK 请求
 的文本可能超限。CLI 不会编造均匀分布的词级时间戳。`sentence` 模式保留模型原始句子边界。
 JSON 和 TSV 不执行这种分组。
 
-使用 `--model fun-asr-nano` 且未启用 `--spk` 时，默认 SRT 也会检查同一语音段内
+使用 `--model fun-asr-nano` 且未启用 `--spk` 或 `--speakers` 时，默认 SRT 也会检查同一语音段内
 至少 1 秒的停顿。只有文字和时间戳对齐，且停顿处适合断句时，才会拆分字幕。
 如需保留原始语音段，请使用 `--subtitle-segment-mode sentence`。
 
@@ -205,22 +205,55 @@ JSON 和 TSV 不执行这种分组。
 funasr audio.wav -f tsv -o ./tables
 ```
 
-TSV 包含 `start`、`end`、`text` 三列，将句子起止时间从毫秒换算成秒，保留三位小数。
+TSV 默认包含 `start`、`end`、`text` 三列，将句子起止时间从毫秒换算成秒，保留三位小数。
 没有分段时仅输出一行文本，起止时间均为 `0.000`，不代表推导出的对齐时间。
 
 <span id="speakers-and-hotwords"></span>
 
 ### 说话人与热词
 
+**给双人访谈生成说话人字幕**。先将录音保存为 `interview.wav`。如果 `funasr --help`
+没有列出 `--speakers`，请在已装好 PyTorch 和 torchaudio 的独立环境中用以下命令
+从源码安装。
+
+```bash
+git clone --depth 1 https://github.com/modelscope/FunASR.git
+cd FunASR
+python -m pip install -e .
+```
+
+回到录音所在目录运行以下命令。
+
+```bash
+funasr interview.wav --device cpu --speakers 2 -f srt -o ./subs
+funasr interview.wav --device cpu --speakers auto -f text
+```
+
+打开 `subs/interview.srt`，带标签的字幕会以 `[Speaker 0]`、`[Speaker 1]` 等匿名编号开头。
+第二条命令自动估计人数，逐段打印文本。首次运行会下载 SenseVoiceSmall、FSMN-VAD 和 CAM++。
+
+我们把[普通话](https://modelscope.cn/models/iic/SenseVoiceSmall/resolve/master/example/zh.mp3)和[英语](https://modelscope.cn/models/iic/SenseVoiceSmall/resolve/master/example/en.mp3)
+样例用一秒静音隔开，在 CPU 上测试。自动估计将两段都标为 0。使用 `--speakers 2` 后，
+先播中文或先播英文，两个片段都会分别标为 0 和 1。这个例子只验证了两段分开发言，发布前请核对字幕。
+
+- 短访谈中两人都被标成同一人时，可传入已知的说话人数（1 至 15）辅助聚类。
+  人数填多了，同一人可能被分成多个编号。发言太短或声音重叠时仍可能共用编号。标签缺失或人数不符时，请查看标准错误中的提示。
+  编号只在当前文件中有效。
+- 使用 `--speakers` 时，语音检测将结束静音阈值设为 350 毫秒，以便区分间隔较短的发言。
+  同一个人可能连续出现多行。SenseVoice 按语音活动边界划分发言，省去额外的标点模型。
+  JSON 保留原文并在
+  `segments[].speaker` 中记录编号。TSV 在 `text` 前增加 `speaker` 列。
+  批量处理时，每个文件都使用传入的人数，分别计算编号。
+- 需要原有输出格式时，沿用 `--spk`。它会加载 CAM++，将 SDK 返回的 `sentence_info`
+  中可用的 `spk` 写入 JSON。纯文本、SRT 和 TSV 仍不显示说话人编号。
+
+需要 JSON 时间戳、热词或其他模型时，可以使用以下命令。
+
 ```bash
 funasr meeting.wav --model paraformer --spk --timestamps -f json -o ./meetings
 funasr audio.wav --model paraformer --language zh --hotwords "FunASR,达摩院"
 funasr audio.wav --hub hf --model fun-asr-nano
 ```
-
-`--spk` 增加 `cam++` 说话人模型。仅当 SDK 的 `sentence_info` 中含 `spk` 时，JSON
-分段才包含 `speaker`。这不是实名身份识别，也不保证所有模型组合都能进行说话人分离。
-SRT 分组会遵守已有的说话人边界，但 CLI 的纯文本、SRT、TSV 格式化器不输出说话人标签。
 
 热词使用逗号分隔，去除前后空白并丢弃空项。`paraformer` 别名向 SDK 传入以空格连接的
 `hotword` 字符串；其他别名传入 `hotwords` 列表。是否生效取决于模型，而不只是解析器
@@ -255,6 +288,7 @@ SRT 分组会遵守已有的说话人边界，但 CLI 的纯文本、SRT、TSV �
 | `--output-dir` | `-o` | `None` | 省略时输出到 stdout，否则按输入文件分别写到指定目录。 |
 | `--timestamps` | | `False` | 保留已有顶层时间戳，不请求对齐。 |
 | `--spk` | | `False` | 增加说话人模型，JSON 说话人字段取决于 SDK 返回结果。 |
+| `--speakers` | | `None` | 已知人数（1 至 15）或 `auto`。启用 `--spk` 并输出说话人标签。 |
 | `--hotwords` | | `None` | 逗号分隔的提示词，按模型别名转发。 |
 | `--verbose` | `-v` | `False` | 将 CLI 加载和计时信息写到 stderr。 |
 | `--version` | | 不适用 | 打印已安装的 FunASR 包版本并退出，不是模型修订号。 |
