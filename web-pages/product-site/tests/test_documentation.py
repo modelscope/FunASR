@@ -43,6 +43,20 @@ def test_n8n_form_and_sample_download_without_checkout(output, tmp_path, product
     ):
         article = BeautifulSoup((root / folder / filename).read_text(), 'html.parser').select_one('.docs-article')
         section = article.find(id=fragment)
+        turn = article.find('h2', id='n8n-jev')
+        assert turn and article.select_one('a[href$="#n8n-jev"]')
+        link = article.select_one('a[download="n8n-turn.json"]')
+        assert link and link.find_previous('h2') == turn
+        href = link['href']
+        path = root / href.lstrip('/') if href.startswith('/') else root / folder / href
+        assert path.resolve().is_relative_to(root.resolve() / 'assets')
+        data = path.read_bytes()
+        assert hashlib.sha256(data).hexdigest() == '64555dbf44ddda35ee3f67f981c3990419deb32b5eb37b83b81c8a044113b2db'
+        assert json.loads(data)['active'] is False
+        assert article.select_one('a[href="https://github.com/QwenAudio/Qwen-Audio-Jev"]')
+        steps = turn.find_next('ol').get_text(' ', strip=True)
+        for term in ('Import from File', 'Execute workflow', 'Keep listening', 'Reply', '0.186', '0.998'):
+            assert term in steps
         assert section
         assert section.find_next('ol').select_one(f'a[href="{setup}#{server}"]')
         for source in (repo / 'examples/openai_api/n8n-transcribe.json', SITE_ROOT / 'assets/audio/speech-sample.wav'):
@@ -299,6 +313,7 @@ def test_langflow_starts_with_a_sample_and_a_local_endpoint(output, language, pr
     search = json.loads((output / f'search-{language}.json').read_text())
     starts = next(row['start_for'] for row in search if row['url'] == route)
     assert {'langflow', 'funasr transcription', 'langflow 语音转写'} <= set(starts)
+    assert {'n8n jev', 'n8n turn detection', 'n8n 接话'} <= set(starts)
 
 
 def test_official_native_record_has_local_language_links_and_search(output):

@@ -4,6 +4,8 @@
 
 只想上传录音、下载文字？[跳到 n8n 转写表单](WORKFLOWS_zh.md#n8n-http-request-节点)，用 CPU 和发布版 FunASR 就能试，无需克隆仓库。
 
+说话人停顿时，应该接话还是继续听？[在 n8n 里用 Jev 比较两段录音](WORKFLOWS_zh.md#n8n-jev)，无需自己启动服务。
+
 当你希望让 Dify、Langflow、n8n、HTTP 节点、webhook worker 或其他低代码工作流引擎调用私有 FunASR 语音 API 时，可以从这份配方开始。这些是 multipart HTTP 接入示例，不是对所有工作流产品或版本的兼容保证。
 
 示例服务**没有内置鉴权或上传大小限制**。客户端 URL 中的 `localhost` 不会限制服务端监听地址。本地检查只绑定 loopback；共享前按[安全与网关指南](SECURITY_zh.md)配置 TLS、网关鉴权、上传/时限/速率限制、health/model/schema 私有访问和音频/转写保留策略。占位 API key 不会让服务具备鉴权。
@@ -195,6 +197,18 @@ def transcribe_from_url(audio_url: str) -> dict:
 ### n8n OpenAI Audio 节点
 
 对于发送 `model=whisper-1` 的 OpenAI Audio > Transcribe 节点版本，FunASR 会把该兼容别名映射到服务启动时选择的模型，而不是选择 Whisper checkpoint。Base URL 使用可达服务地址并带 `/v1`。非空占位 key 仅适用于未保护的本地端点，访问鉴权网关时应提供真实凭据。请核验所安装节点版本的请求行为，不要假定所有版本相同。此配方用于纯文本转写；需要显式 `response_format` 或服务支持的说话人选项时使用 HTTP Request 节点，仍受上述响应边界限制。
+
+## n8n Jev
+
+[先听 A 和 B](https://qwenaudio.github.io/qwen-audio-jev/turn-completion/?lang=zh)。两段录音末尾都补了 512 毫秒静音。你觉得谁说完了？
+
+1. [下载 n8n 工作流](../../web-pages/product-site/assets/workflows/n8n-turn.json)。新建工作流，选择 **Import from File**，导入 JSON 文件。
+2. 检查 **Public clips** 和两个 HTTP 请求节点，点击 **Execute workflow**。工作流只把两条公开 WAV 链接发给 [Jev-Tiny 在线演示](https://funaudiollm-qwen-audio-jev.hf.space/?demo=turn-completion)，无需密钥或本机模型。
+3. 分别打开 **Keep listening** 和 **Reply**。本次实测 A 说完的概率为 0.186，B 为 0.998。阈值设为 0.5 时，仅 B 进入接话分支。两个分支都只展示结果，不会发送消息。
+
+在线演示需要排队，适合对比录音。请勿填入私密音频或带签名的链接。若服务休眠，先打开演示页，待服务启动后重试。结果不完整时，工作流会停止。
+
+[查看工作流源码](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/3d3fedf626698209f5d5ad5f151ef498c5b0ca28/examples/tasks/turn_completion/n8n-turn.json) · [Qwen-Audio-Jev 仓库](https://github.com/QwenAudio/Qwen-Audio-Jev) · [本机实时接话](../../docs/agent_integration_zh.md#livekit-agents)。Tiny 权重采用 CC BY-NC-SA 4.0 许可，限非商业用途。
 
 ## Webhook worker 模式
 

@@ -127,6 +127,7 @@ SEARCH_STARTS = {
     ],
     '/docs/workflows.html': [
         'n8n', 'n8n form', 'n8n 转写', 'dify',
+        'n8n jev', 'n8n turn detection', 'n8n 接话', 'jev n8n',
         'langflow', 'funasr transcription', 'langflow asr', 'langflow 语音转写',
     ],
     '/docs/home-assistant.html': ['home assistant', 'wyoming', 'home assistant assist'],
