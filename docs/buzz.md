@@ -31,9 +31,29 @@ Check the base URL before importing. Buzz appends `/audio/transcriptions`. The l
 
 1. Choose **File → Import File…** and open your video.
 2. Set **Model** to **OpenAI Whisper API**, **Task** to **Transcribe** and **Language** to **Detect Language**. If the form asks for an API key, enter `local`.
-3. **Leave Word-level timings unchecked.** Select **SRT** under **Export** and click **Run**. You can also select **VTT** and **TXT**.
-4. Look beside the video for the exported files. Play back the subtitles and check the cue boundaries. When SenseVoice returns text without timestamps, the server estimates timing from the clip duration and text length. A cue can span a pause.
+3. Leave **Word-level timings** unchecked for readable subtitles. Select **SRT** under **Export** and click **Run**. You can also select **VTT** and **TXT**.
+4. Play the video with the exported subtitles. Current source builds use speech regions detected by SenseVoice's voice activity detector when available. For text alone, the server estimates cue boundaries from clip duration and text length. A cue can span a pause.
 
-**Empty SRT despite a successful request?** Disable **Word-level timings** and run again. This SenseVoice path returns segments without individual word times. The [Buzz 1.4.5 file importer](https://github.com/chidiwilliams/buzz/blob/v1.4.5/buzz/transcriber/openai_whisper_api_file_transcriber.py#L193-L285) can skip all segments when that box is checked.
+<a id="buzz-word-timings"></a>
+## Word-level timings and empty subtitles
 
-**Verification.** On Linux, we ran the Buzz 1.4.5 file transcription worker and exporter against FunASR 1.4.30 on CPU. Two MP4 files (5.6 and 14.3 seconds) produced SRT, VTT and TXT. With word timings enabled, the longer clip produced an empty SRT. This check covered file processing and export, without launching the full desktop app.
+**The request succeeded but the SRT is empty.** Uncheck **Word-level timings** and rerun the import. With the FunASR 1.5.0 package, the [Buzz 1.4.5 importer](https://github.com/chidiwilliams/buzz/blob/v1.4.5/buzz/transcriber/openai_whisper_api_file_transcriber.py#L193-L285) can receive text without any timed words to export.
+
+**To get word times**, stop the old server. With Git installed, use the current source in the same Python environment and restart the server. Check **Word-level timings** and import the video again.
+
+```bash
+python -m pip install -U "funasr @ git+https://github.com/modelscope/FunASR.git" fastapi uvicorn python-multipart
+funasr-server --host 127.0.0.1 --device cpu --model sensevoice --port 8000
+```
+
+For a quick API check, run this command in a second terminal with a short recording named `speech.wav`.
+
+```bash
+curl -sS http://127.0.0.1:8000/v1/audio/transcriptions \
+  -F 'file=@speech.wav' -F model=sensevoice \
+  -F response_format=verbose_json -F 'timestamp_granularities[]=word'
+```
+
+Buzz requests only `word`, so the response contains `words` without `segments`. To also get `segments[].words`, add a second field `-F 'timestamp_granularities[]=segment'`. Each entry has a `word` and its `start` and `end` in seconds from the start of the file. SenseVoice aligns model units, often single Chinese characters. These short cues are useful for editing. For comfortable reading, export whole segments. If alignment is incomplete, the server returns HTTP 422. Retry with the box unchecked.
+
+**Tested on Linux CPU** with the Buzz 1.4.5 file worker and exporter. Both MP4s (5.6 and 14.3 seconds) produced SRT, VTT and TXT with word timing on and off using the source build. The full desktop interface was outside this test.

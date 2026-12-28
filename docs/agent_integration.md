@@ -543,7 +543,7 @@ to the WAV. Hermes reads the transcript from standard output and can send the te
 
 ## Subtitle generation
 
-[Import a video in Buzz and export SRT or VTT](buzz.md) with the local CPU server. Leave **Word-level timings** off.
+[Import a video in Buzz and export SRT or VTT](buzz.md) with the local CPU server. Use segment timing for reading or [enable word timings for editing](buzz.md#buzz-word-timings).
 
 The subtitle script in this repository runs `AutoModel` locally. From the prepared
 checkout, with local input files and a suitable inference environment:

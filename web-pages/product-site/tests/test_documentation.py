@@ -849,6 +849,23 @@ def test_jev_mixed_batch_links_the_fixture_to_the_cpu_example(output, language, 
     assert {'jev batch', 'jev 批量推理', 'jev mapped_score', 'jev same_speaker'} <= set(entry['start_for'])
 
 
+@pytest.mark.parametrize(('language', 'prefix'), [('zh', ''), ('en', 'en/')])
+def test_buzz_word_export_and_search(output, language, prefix):
+    route = f'/{prefix}docs/buzz.html'
+    page = BeautifulSoup((output / route.lstrip('/')).read_text(), 'html.parser')
+    article = page.select_one('.docs-article')
+    assert article.select_one('#buzz-word-timings')
+    assert 'segments[].words' in article.get_text() and 'HTTP 422' in article.get_text()
+    commands = [block.get_text() for block in article.select('pre')]
+    curl, = [s for s in commands if 'curl ' in s]
+    fields = shlex.split(curl.replace('\\\n', ' '))
+    assert {'model=sensevoice', 'response_format=verbose_json', 'timestamp_granularities[]=word'} <= set(fields)
+    assert any('git+https://github.com/modelscope/FunASR.git' in s for s in commands)
+    search = json.loads((output / f'search-{language}.json').read_text())
+    entry, = [row for row in search if row['url'] == route]
+    assert {'buzz empty srt', 'buzz 空字幕', 'timestamp_granularities'} <= set(entry['start_for'])
+
+
 @pytest.mark.parametrize(('prefix', 'mirror'), [('en/', ''), ('', 'zh/')])
 def test_local_speech_recipes_link_from_the_guides_and_mirror(output, tmp_path, prefix, mirror):
     from export_docs import export_documentation

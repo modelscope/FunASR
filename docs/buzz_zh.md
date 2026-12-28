@@ -31,9 +31,29 @@ funasr-server --host 127.0.0.1 --device cpu --model sensevoice --port 8000
 
 1. 选择 **File → Import File…**，打开视频。
 2. **Model** 选择 **OpenAI Whisper API**，**Task** 选择 **Transcribe**，**Language** 选择 **Detect Language**。如果导入窗口提示填写 API key，填 `local`。
-3. **不要勾选 Word-level timings（逐词时间）**。在 **Export** 中勾选 **SRT**，点击 **Run**。也可同时勾选 **VTT** 和 **TXT**。
-4. 在视频所在目录查看导出的文件。播放视频核对字幕起止时间。SenseVoice 只返回文本时，服务会按音频时长和文本长度估算时间轴，一条字幕可能跨过停顿。
+3. 先不勾选 **Word-level timings（逐词时间）**，按语音段导出更方便阅读。在 **Export** 中勾选 **SRT**，点击 **Run**。也可同时勾选 **VTT** 和 **TXT**。
+4. 播放视频，核对字幕起止时间。当前源码版会优先使用语音活动检测给出的分段。只有文本时，服务会按音频时长和文本长度估算时间轴，一条字幕可能跨过停顿。
 
-**请求成功但字幕为空？** 取消勾选 **Word-level timings** 后重新运行。这条 SenseVoice 路径没有逐词时间，[Buzz 1.4.5 文件转写模块](https://github.com/chidiwilliams/buzz/blob/v1.4.5/buzz/transcriber/openai_whisper_api_file_transcriber.py#L193-L285) 在逐词模式下可能跳过所有片段。
+<a id="buzz-word-timings"></a>
+## Word-level timings 逐词时间与空字幕排查
 
-**验证范围。** 在 Linux 上运行 Buzz 1.4.5 的文件转写和导出模块，连接使用 CPU 的 FunASR 1.4.30。两段 MP4（5.6 秒和 14.3 秒）均生成 SRT、VTT 和 TXT。开启逐词时间后，较长视频的 SRT 为空。测试覆盖文件处理和导出，未启动完整桌面应用。
+**请求成功但 SRT 为空**时，取消勾选 **Word-level timings**，重新导入视频。使用 FunASR 1.5.0 安装包时，[Buzz 1.4.5 文件转写模块](https://github.com/chidiwilliams/buzz/blob/v1.4.5/buzz/transcriber/openai_whisper_api_file_transcriber.py#L193-L285) 可能收到转写文本，却没有带时间的字词可供导出。
+
+**需要逐词时间时**，先停止旧服务，确认已安装 Git。在同一 Python 环境中安装当前源码版并重启服务，再勾选 **Word-level timings**，重新导入视频。
+
+```bash
+python -m pip install -U "funasr @ git+https://github.com/modelscope/FunASR.git" fastapi uvicorn python-multipart
+funasr-server --host 127.0.0.1 --device cpu --model sensevoice --port 8000
+```
+
+也可以准备一段名为 `speech.wav` 的短录音，在另一个终端检查接口。
+
+```bash
+curl -sS http://127.0.0.1:8000/v1/audio/transcriptions \
+  -F 'file=@speech.wav' -F model=sensevoice \
+  -F response_format=verbose_json -F 'timestamp_granularities[]=word'
+```
+
+Buzz 只请求 `word`，响应顶层的 `words` 包含整段录音的对齐结果，此时省略 `segments`。若还需要分段的 `segments[].words`，在命令末尾追加 `-F 'timestamp_granularities[]=segment'`。每项有 `word`、`start` 和 `end`，时间单位为秒，从文件开头算起。SenseVoice 按模型识别单元对齐，中文常为单字。这类短字幕适合剪辑定位。日常观看建议按语音段导出。若对齐不完整，服务会返回 HTTP 422，取消勾选逐词时间后重试即可。
+
+**验证范围**覆盖 Linux CPU 上的 Buzz 1.4.5 文件转写和导出模块。使用源码版时，两段 MP4（5.6 秒和 14.3 秒）在逐词时间开启和关闭时都能导出 SRT、VTT 和 TXT。未启动完整桌面应用。
