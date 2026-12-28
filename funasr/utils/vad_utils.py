@@ -51,21 +51,43 @@ def slice_padding_audio_samples(speech, speech_lengths, vad_segments, sample_rat
     return speech_list, speech_lengths_list
 
 
-def merge_vad(vad_result, max_length=15000, min_length=0):
-
+def merge_vad(vad_result, max_length=15000, min_length=0, max_gap_ms=None):
     """Merge short VAD segments to reduce fragmentation.
 
     Args:
         vad_result (list): VAD segments [[start_ms, end_ms], ...].
         max_length (int): Maximum merged segment length in ms (default 15000).
         min_length (int): Minimum segment length; shorter ones get merged (default 0).
+        max_gap_ms (float, optional): Keep pauses longer than this out of merged
+            speech. None preserves length-only merging.
 
     Returns:
         list: Merged VAD segments [[start_ms, end_ms], ...].
     """
-    new_result = []
     if len(vad_result) <= 1:
         return vad_result
+    if max_gap_ms is None:
+        return _merge_vad_by_length(vad_result, max_length, min_length)
+
+    # Split first so a length-based cut cannot attach a long pause to either side.
+    ordered = sorted(vad_result)
+    start = 0
+    end = ordered[0][1]
+    merged = []
+    for i, (left, right) in enumerate(ordered[1:], 1):
+        if left - end > max_gap_ms:
+            merged.extend(_merge_vad_by_length(ordered[start:i], max_length, min_length))
+            start = i
+        end = max(end, right)
+    merged.extend(_merge_vad_by_length(ordered[start:], max_length, min_length))
+    return merged
+
+
+def _merge_vad_by_length(vad_result, max_length, min_length):
+    """Apply the original duration rule inside one group of speech regions."""
+    if len(vad_result) == 1:
+        return vad_result
+    new_result = []
     time_step = [t[0] for t in vad_result] + [t[1] for t in vad_result]
     time_step = sorted(list(set(time_step)))
     if len(time_step) == 0:

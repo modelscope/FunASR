@@ -43,6 +43,7 @@
 | `batch_size_threshold_s` | `60` | VAD 片段参与组批的时长阈值，不是 VAD 切分参数。 |
 | `merge_vad` | `False` | 为本次调用启用 VAD 区域合并。 |
 | `merge_length_s` | `15` | `merge_vad=True` 时合并后 VAD 片段的目标长度，单位为秒。本次调用传入的值会覆盖构建时设置的值。 |
+| `merge_max_gap_s` | Nano 系列为 `1.0`，其他模型为 `None` | 开启合并时允许跨过的最长停顿，单位为秒。见[长停顿后漏句](#nano-merge-vad)。 |
 | `cache` | 包装层不维护会话 | 每次流式调用都传入调用方持有的字典。它不是模型下载缓存。 |
 | `sentence_timestamp` | `False` | 请求 VAD 流程输出句子记录，依赖实际时间戳与标点，部分情形可回退到 VAD 区域。 |
 | `return_spk_res` | `True` | 配置 VAD 与说话人模型时输出聚类结果。设为 `False` 并不能省去模型构建或片段说话人特征计算。 |
@@ -54,7 +55,7 @@
 
 ### 为子模型分别指定设备
 
-> **版本要求：** [PyPI 1.4.16](https://pypi.org/project/funasr/1.4.16/) 已包含此设备配置契约，1.4.15 尚不包含。使用 `python -m pip install -U "funasr>=1.4.16"` 安装兼容版本。依赖配置见[安装指南](installation/installation_zh.md)。如从源码安装，请使用包含 [PR #3706](https://github.com/modelscope/FunASR/pull/3706) 的版本（合并提交为 [4d8e087](https://github.com/modelscope/FunASR/commit/4d8e08748c9d7cc10f3e3a01f5f4b927a8948699)）。记录安装版本和实际导入的 `funasr.__file__`，源码安装还应记录 commit；仅凭源码版本号不能确定其包含哪些修复。
+> **版本要求：** [PyPI 1.4.16](https://pypi.org/project/funasr/1.4.16/) 已包含此设备配置契约，1.4.15 尚不包含。使用 `python -m pip install -U funasr` 安装兼容版本。依赖配置见[安装指南](installation/installation_zh.md)。如从源码安装，请使用包含 [PR #3706](https://github.com/modelscope/FunASR/pull/3706) 的版本（合并提交为 [4d8e087](https://github.com/modelscope/FunASR/commit/4d8e08748c9d7cc10f3e3a01f5f4b927a8948699)）。记录安装版本和实际导入的 `funasr.__file__`，源码安装还应记录 commit；仅凭源码版本号不能确定其包含哪些修复。
 
 例如，在 Apple Silicon 上让 ASR 使用 MPS，而 FSMN VAD 和标点使用 CPU：
 
@@ -210,6 +211,24 @@ python speakers.py ./asr ./vad ./punc ./campp ./call.wav --speakers 2
 | 2,048 及以上 | UMAP 和 HDBSCAN | K-means，K = 2 |
 
 只有一条声纹向量时无法区分两个人。即使聚成两组，每句话也只会按累计重叠时长分配一个 `spk` 标签。如果整段对话只有一个标签，先检查句子的起止时间，看是否把两个人的话合在了一句里。使用旧版时，可核对[短录音人数提示修复](https://github.com/modelscope/FunASR/pull/4079)和[长录音 UMAP 0.6.0 兼容修复](https://github.com/modelscope/FunASR/pull/3909)。
+
+<a id="nano-merge-vad"></a>
+### Nano 在长停顿后漏了一句话怎么办？
+
+把录音保存为 `call.wav`。先关闭合并，逐段查看起止时间（毫秒）和文字。这个用法也适用于 PyPI 1.5.0。
+
+```python
+from funasr import AutoModel
+
+model = AutoModel(model="FunAudioLLM/Fun-ASR-Nano-2512", vad_model="fsmn-vad", device="cpu")
+result = model.generate(input="call.wav", merge_vad=False, sentence_timestamp="vad")[0]
+for region in result.get("sentence_info", []):
+    print(region["start"], region["end"], region["text"])
+```
+
+如果两句话分别识别时都在，合并后少了一句，可能是模型在停顿处提前结束了解码。改变字幕分行无法找回缺失的文字。若 VAD 只检出一段，关闭合并也不会产生第二段。
+
+**主分支更新**（[问题 #3702](https://github.com/modelscope/FunASR/issues/3702)）。从源码运行时，`merge_vad=True` 会让 Nano 和 MLT-Nano 保留超过 1 秒的 VAD 间隔，两侧分别识别。较短的间隔仍可按 `merge_length_s` 合并。在 `generate()` 中设置 `merge_max_gap_s=0.5` 可将上限缩短为半秒，设为 `None` 可恢复仅按长度合并。默认仍为 `merge_vad=False`。PyPI 1.5.0 尚无此间隔限制。
 
 ### 返回字段
 

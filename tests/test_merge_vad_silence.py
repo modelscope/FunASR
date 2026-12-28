@@ -61,6 +61,27 @@ class TestMergeVadSilence(unittest.TestCase):
         vad = [[0, 4000], [5000, 9000], [10000, 14000]]
         self.assertEqual(merge_vad(vad, 15000), [[0, 14000]])
 
+    def test_gap_and_length_limits_work_together(self):
+        vad = [[3400, 4300], [200, 400], [500, 1100], [3200, 3300], [4400, 5200]]
+        before = [seg[:] for seg in vad]
+        self.assertEqual(
+            merge_vad(vad, max_length=1500, min_length=350, max_gap_ms=100),
+            [[200, 1100], [3200, 4400], [4400, 5200]],
+        )
+        self.assertEqual(vad, before)
+
+    def test_zero_gap_accepts_touching_or_overlapping_speech(self):
+        vad = [[0, 1000], [100, 200], [900, 1500], [1500, 2000], [2001, 2200]]
+        self.assertEqual(merge_vad(vad, max_gap_ms=0), [[0, 2000], [2001, 2200]])
+
+    def test_short_segments_cannot_override_the_gap_limit(self):
+        self.assertEqual(merge_vad([], max_gap_ms=100), [])
+        self.assertEqual(merge_vad([[300, 400]], max_gap_ms=100), [[300, 400]])
+        vad = [[10, 40], [200, 250], [350, 450]]
+        self.assertEqual(
+            merge_vad(vad, min_length=1000, max_gap_ms=100), [[10, 40], [200, 450]]
+        )
+
     def test_random_inputs(self):
         rng = random.Random(0)
         for _ in range(500):

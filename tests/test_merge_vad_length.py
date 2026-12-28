@@ -32,7 +32,7 @@ class TestMergeVadLength(unittest.TestCase):
             "fs": 16000,
             **init_kwargs,
         }
-        am._reset_runtime_configs = MagicMock()
+        am._store_base_configs()
 
         def mock_inference(data, input_len=None, model=None, kwargs=None, **cfg):
             if model is am.vad_model:
@@ -75,6 +75,34 @@ class TestMergeVadLength(unittest.TestCase):
     def test_generate_merge_length_s_overrides_construction_value(self):
         am = self._make_auto_model(merge_length_s=10)
         self.assertEqual(self._asr_segments(am, merge_length_s=15), [[0, 14000]])
+
+    @patch(__name__ + ".VAD_SEGMENTS", [[770, 6040], [8920, 14100]])
+    def test_nano_preserves_both_sides_of_a_long_pause(self):
+        # Two speech regions in the 13.33 s window from issue #3702.
+        am = self._make_auto_model(model="FunASRNano")
+        self.assertEqual(self._asr_segments(am), VAD_SEGMENTS)
+        self.assertEqual(self._asr_segments(am, merge_max_gap_s=None), [[770, 14100]])
+        self.assertEqual(self._asr_segments(am, merge_max_gap_s=3), [[770, 14100]])
+        self.assertEqual(self._asr_segments(am), VAD_SEGMENTS)
+
+    def test_nano_still_merges_at_the_gap_limit(self):
+        am = self._make_auto_model(model="FunASRNano")
+        self.assertEqual(self._asr_segments(am), [[0, 14000]])
+        self.assertEqual(self._asr_segments(am, merge_max_gap_s=0.999), VAD_SEGMENTS)
+
+    def test_gap_override_without_changing_other_models_default(self):
+        am = self._make_auto_model(model="SenseVoiceSmall", merge_max_gap_s=0.5)
+        self.assertEqual(self._asr_segments(am), VAD_SEGMENTS)
+        self.assertEqual(self._asr_segments(am, merge_max_gap_s=1.0), [[0, 14000]])
+        am = self._make_auto_model(model="SenseVoiceSmall")
+        with patch(__name__ + ".VAD_SEGMENTS", [[0, 1000], [12000, 14000]]):
+            self.assertEqual(self._asr_segments(am), [[0, 14000]])
+
+    def test_invalid_gap_values_are_rejected(self):
+        am = self._make_auto_model(model="FunASRNano")
+        for gap in (-1, float("nan"), float("inf"), True, "1"):
+            with self.subTest(gap=gap), self.assertRaisesRegex(ValueError, "merge_max_gap_s"):
+                self._asr_segments(am, merge_max_gap_s=gap)
 
 
 if __name__ == "__main__":
