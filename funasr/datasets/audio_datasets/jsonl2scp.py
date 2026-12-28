@@ -2,6 +2,7 @@ import os
 import json
 import torch
 import logging
+from itertools import combinations
 import hydra
 from omegaconf import DictConfig, OmegaConf
 import concurrent.futures
@@ -19,6 +20,14 @@ def gen_scp_from_jsonl(jsonl_file, data_type_list, wav_scp_file, text_file):
             wav_scp_file: TODO.
             text_file: TODO.
         """
+    # Opening either output truncates it, so check all three before writing.
+    paths = [os.path.realpath(p) for p in (jsonl_file, wav_scp_file, text_file)]
+    for left, right in combinations(paths, 2):
+        if os.path.normcase(left) == os.path.normcase(right) or (
+            os.path.exists(left) and os.path.exists(right) and os.path.samefile(left, right)
+        ):
+            raise ValueError("JSONL input, wav.scp and text must be distinct files")
+
     wav_f = open(wav_scp_file, "w", encoding="utf-8")
     text_f = open(text_file, "w", encoding="utf-8")
     with open(jsonl_file, encoding="utf-8") as fin:
