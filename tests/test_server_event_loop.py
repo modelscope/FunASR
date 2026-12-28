@@ -166,3 +166,35 @@ def test_a_failed_transcription_does_not_stop_the_next_one(server, monkeypatch):
         asyncio.run(transcribe(routes))
     monkeypatch.setattr(model, "generate", generate)
     assert asyncio.run(transcribe(routes)) == {"text": "transcript"}
+
+
+def test_cancelling_a_request_keeps_the_upload_until_inference_finishes(server, monkeypatch):
+    routes, model = server
+    paths = []
+
+    def generate(**kwargs):
+        paths.append(Path(kwargs["input"]))
+        model.started.set()
+        model.release.wait(timeout=10)
+        return [{"text": "transcript"}]
+
+    monkeypatch.setattr(model, "generate", generate)
+
+    async def scenario():
+        request = asyncio.ensure_future(transcribe(routes))
+        try:
+            assert await asyncio.get_running_loop().run_in_executor(None, model.started.wait, 5)
+            assert paths[0].read_bytes() == b"audio"
+            request.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await request
+            assert paths[0].read_bytes() == b"audio"
+        finally:
+            model.release.set()
+
+        # A second request runs on the same single worker, after cleanup.
+        assert await transcribe(routes) == {"text": "transcript"}
+        assert not paths[0].exists()
+        assert not paths[1].exists()
+
+    asyncio.run(scenario())
