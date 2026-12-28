@@ -974,7 +974,7 @@
 </nav></aside>
 <main class="api-content" id="api-content" tabindex="-1">
 <div class="api-welcome" id="api-welcome"><h2>FunASR Python API</h2><p class="muted">Models, inference, training, and utilities.</p><a class="entry-link" href="#e3">AutoModel <span aria-hidden="true">→</span></a> <a class="entry-link" href="#e673">AutoModelVLLM <span aria-hidden="true">→</span></a> <a class="entry-link" href="#e9">RegisterTables <span aria-hidden="true">→</span></a> <p id="api-practical-guides"><a href="https://www.funasr.com/en/docs/native-transformers.html">Native Transformers quickstart</a> | <a href="https://www.funasr.com/en/docs/python-api.html">Python SDK guide</a></p></div>
-<div class="api-detail" id="e1" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>is_npu_available()</code></h2><div class="dmod">funasr.auto.auto_model · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L37" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>检查NPU是否可用。</p>
+<div class="api-detail" id="e1" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>is_npu_available()</code></h2><div class="dmod">funasr.auto.auto_model · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L38" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>检查NPU是否可用。</p>
 </div><details class="src-block"><summary>Source code</summary><pre><code>def is_npu_available():
     """检查NPU是否可用。"""
     try:
@@ -984,7 +984,7 @@
     except ImportError:
         return False
 </code></pre></details></div>
-<div class="api-detail" id="e2" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>prepare_data_iterator(data_in, input_len=None, data_type=None, key=None, input_format="auto")</code></h2><div class="dmod">funasr.auto.auto_model · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L465" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Prepare inputs, optionally interpreting audio bytes as explicit PCM16.</p>
+<div class="api-detail" id="e2" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>prepare_data_iterator(data_in, input_len=None, data_type=None, key=None, input_format="auto")</code></h2><div class="dmod">funasr.auto.auto_model · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L466" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Prepare inputs, optionally interpreting audio bytes as explicit PCM16.</p>
 </div><details class="src-block"><summary>Source code</summary><pre><code>def prepare_data_iterator(
     data_in, input_len=None, data_type=None, key=None, input_format="auto"
 ):
@@ -1015,8 +1015,8 @@
         if file_extension in filelist:  # filelist: wav.scp, file.jsonl;text.txt;
             with open(data_in, encoding="utf-8-sig") as fin:
                 for line in fin:
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L465" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e3" tabindex="-1"><span class="dtag badge-c">class</span><h2><code>AutoModel(**kwargs)</code></h2><div class="dmod">funasr.auto.auto_model · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L565" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p class="muted">No documentation yet.</p></div><details class="src-block"><summary>Source code</summary><pre><code>class AutoModel:
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L466" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
+<div class="api-detail" id="e3" tabindex="-1"><span class="dtag badge-c">class</span><h2><code>AutoModel(**kwargs)</code></h2><div class="dmod">funasr.auto.auto_model · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L566" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p class="muted">No documentation yet.</p></div><details class="src-block"><summary>Source code</summary><pre><code>class AutoModel:
 
     def __init__(self, **kwargs):
         """Initialize AutoModel with ASR model and optional sub-models.
@@ -1046,7 +1046,7 @@
             **kwargs: Additional model-specific parameters (passed to config.yaml overrides).
 
         Examples:
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L565" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details><h3 class="mt">Constructor</h3><div class="mblk"><a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L567">L567</a><p>Initialize AutoModel with ASR model and optional sub-models.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L566" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details><h3 class="mt">Constructor</h3><div class="mblk"><a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L568">L568</a><p>Initialize AutoModel with ASR model and optional sub-models.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>model (str)</code> — Model name (hub alias or full ID) or local path.</li>
@@ -1076,7 +1076,7 @@
 <p>&gt;&gt;&gt; model = AutoModel(model="paraformer-zh", vad_model="fsmn-vad", punc_model="ct-punc")</p>
 <p>&gt;&gt;&gt; model = AutoModel(model="FunAudioLLM/Fun-ASR-Nano-2512", trust_remote_code=True,</p>
 <p>...                   remote_code="./model.py", vad_model="fsmn-vad", spk_model="cam++", hub="hf")</p>
-</div><h3 class="mt">Methods</h3><div class="mblk"><code>.build_model(**kwargs)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L692" rel="noopener noreferrer" target="_blank">L692</a><div class="mdoc"><p>Download model from hub, build all components, and load pretrained weights.</p>
+</div><h3 class="mt">Methods</h3><div class="mblk"><code>.build_model(**kwargs)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L693" rel="noopener noreferrer" target="_blank">L693</a><div class="mdoc"><p>Download model from hub, build all components, and load pretrained weights.</p>
 <p>This method handles the full model construction pipeline:</p>
 <p>1. Download model files from ModelScope/HuggingFace (if not local)</p>
 <p>2. Parse config.yaml to determine model class, tokenizer, frontend</p>
@@ -1121,7 +1121,7 @@
         if kwargs["model"] in {
             "MOSS-Transcribe-Diarize",
             "OpenMOSS-Team/MOSS-Transcribe-Diarize",
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L692" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.generate(input, input_len=None, progress_callback=None, **cfg)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L886" rel="noopener noreferrer" target="_blank">L886</a><div class="mdoc"><p>Run speech recognition on input audio.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L693" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.generate(input, input_len=None, progress_callback=None, **cfg)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L887" rel="noopener noreferrer" target="_blank">L887</a><div class="mdoc"><p>Run speech recognition on input audio.</p>
 <p>This is the primary user-facing method. It automatically routes to:</p>
 <ul>
 <li>inference() if no vad_model is configured (single utterance)</li>
@@ -1157,6 +1157,10 @@
 <li>batch_size_s (int): Dynamic batch total duration in seconds.</li>
 <li>is_final (bool): Last chunk flag for streaming mode.</li>
 <li>return_spk_res (bool): Return speaker diarization results.</li>
+<li>merge_vad (bool): Merge nearby VAD regions for this call.</li>
+<li>merge_max_gap_s (float or None): Longest pause in seconds that</li>
+<li class="sub">merging can bridge. Defaults to 1.0 for FunASRNano and None</li>
+<li class="sub">for other models. Use None for length-only merging.</li>
 <li>sentence_timestamp (bool or "vad"): Return sentence timestamps.</li>
 <li class="sub">Use "vad" without a punctuation model to retain VAD segments</li>
 <li class="sub">even when the recognizer also supplies token timestamps.</li>
@@ -1200,7 +1204,7 @@
                   decoding. Unlike model-level ``hotword``, this runs on the final text.
                 - postprocess_hotword_file (str): Hotword file path. Each line is a target
                   word or an explicit mapping like ``错误词=&gt;目标词``.
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L886" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.inference(input, input_len=None, model=None, kwargs=None, key=None, progress_callback=None, **cfg)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L955" rel="noopener noreferrer" target="_blank">L955</a><div class="mdoc"><p>Run model inference on input data (internal method).</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L887" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.inference(input, input_len=None, model=None, kwargs=None, key=None, progress_callback=None, **cfg)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L960" rel="noopener noreferrer" target="_blank">L960</a><div class="mdoc"><p>Run model inference on input data (internal method).</p>
 <p>Handles batching, timing, and progress reporting. Called by generate()</p>
 <p>and inference_with_vad(). Typically not called directly by users.</p>
 <h4>Args:</h4>
@@ -1245,7 +1249,7 @@
         if kwargs is None:
             self._reset_runtime_configs()
         kwargs = self.kwargs if kwargs is None else kwargs
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L955" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.inference_with_vad(input, input_len=None, **cfg)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L1080" rel="noopener noreferrer" target="_blank">L1080</a><div class="mdoc"><p>Run ASR with VAD segmentation, punctuation, and optional speaker diarization.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L960" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.inference_with_vad(input, input_len=None, **cfg)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L1085" rel="noopener noreferrer" target="_blank">L1085</a><div class="mdoc"><p>Run ASR with VAD segmentation, punctuation, and optional speaker diarization.</p>
 <p>Pipeline:</p>
 <p>1. VAD: Segment audio into speech regions</p>
 <p>2. ASR: Recognize each segment (sorted by length for efficient batching)</p>
@@ -1290,7 +1294,7 @@
             "fs": kwargs.get("fs", 16000),
             **cfg,
         }
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L1080" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.export(input=None, **cfg)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L1548" rel="noopener noreferrer" target="_blank">L1548</a><div class="mdoc"><p>Export model to ONNX format.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L1085" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.export(input=None, **cfg)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L1563" rel="noopener noreferrer" target="_blank">L1563</a><div class="mdoc"><p>Export model to ONNX format.</p>
 <p>Creates a deep copy of the model to isolate ONNX operator monkey-patching,</p>
 <p>then runs torch.onnx.export. The original model remains usable after export.</p>
 <h4>Args:</h4>
@@ -1335,8 +1339,8 @@
 
         device = cfg.get("device", "cpu")
         
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L1548" rel="noopener noreferrer" target="_blank">View full source →</a></details></div></div>
-<div class="api-detail" id="e4" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>AutoModel.build_model(**kwargs)</code></h2><div class="dmod">funasr.auto.auto_model.AutoModel · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L692" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Download model from hub, build all components, and load pretrained weights.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L1563" rel="noopener noreferrer" target="_blank">View full source →</a></details></div></div>
+<div class="api-detail" id="e4" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>AutoModel.build_model(**kwargs)</code></h2><div class="dmod">funasr.auto.auto_model.AutoModel · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L693" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Download model from hub, build all components, and load pretrained weights.</p>
 <p>This method handles the full model construction pipeline:</p>
 <p>1. Download model files from ModelScope/HuggingFace (if not local)</p>
 <p>2. Parse config.yaml to determine model class, tokenizer, frontend</p>
@@ -1381,8 +1385,8 @@
         if kwargs["model"] in {
             "MOSS-Transcribe-Diarize",
             "OpenMOSS-Team/MOSS-Transcribe-Diarize",
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L692" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e5" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>AutoModel.generate(input, input_len=None, progress_callback=None, **cfg)</code></h2><div class="dmod">funasr.auto.auto_model.AutoModel · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L886" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Run speech recognition on input audio.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L693" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
+<div class="api-detail" id="e5" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>AutoModel.generate(input, input_len=None, progress_callback=None, **cfg)</code></h2><div class="dmod">funasr.auto.auto_model.AutoModel · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L887" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Run speech recognition on input audio.</p>
 <p>This is the primary user-facing method. It automatically routes to:</p>
 <ul>
 <li>inference() if no vad_model is configured (single utterance)</li>
@@ -1418,6 +1422,10 @@
 <li>batch_size_s (int): Dynamic batch total duration in seconds.</li>
 <li>is_final (bool): Last chunk flag for streaming mode.</li>
 <li>return_spk_res (bool): Return speaker diarization results.</li>
+<li>merge_vad (bool): Merge nearby VAD regions for this call.</li>
+<li>merge_max_gap_s (float or None): Longest pause in seconds that</li>
+<li class="sub">merging can bridge. Defaults to 1.0 for FunASRNano and None</li>
+<li class="sub">for other models. Use None for length-only merging.</li>
 <li>sentence_timestamp (bool or "vad"): Return sentence timestamps.</li>
 <li class="sub">Use "vad" without a punctuation model to retain VAD segments</li>
 <li class="sub">even when the recognizer also supplies token timestamps.</li>
@@ -1461,8 +1469,8 @@
                   decoding. Unlike model-level ``hotword``, this runs on the final text.
                 - postprocess_hotword_file (str): Hotword file path. Each line is a target
                   word or an explicit mapping like ``错误词=&gt;目标词``.
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L886" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e6" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>AutoModel.inference(input, input_len=None, model=None, kwargs=None, key=None, progress_callback=None, **cfg)</code></h2><div class="dmod">funasr.auto.auto_model.AutoModel · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L955" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Run model inference on input data (internal method).</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L887" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
+<div class="api-detail" id="e6" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>AutoModel.inference(input, input_len=None, model=None, kwargs=None, key=None, progress_callback=None, **cfg)</code></h2><div class="dmod">funasr.auto.auto_model.AutoModel · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L960" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Run model inference on input data (internal method).</p>
 <p>Handles batching, timing, and progress reporting. Called by generate()</p>
 <p>and inference_with_vad(). Typically not called directly by users.</p>
 <h4>Args:</h4>
@@ -1507,8 +1515,8 @@
         if kwargs is None:
             self._reset_runtime_configs()
         kwargs = self.kwargs if kwargs is None else kwargs
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L955" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e7" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>AutoModel.inference_with_vad(input, input_len=None, **cfg)</code></h2><div class="dmod">funasr.auto.auto_model.AutoModel · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L1080" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Run ASR with VAD segmentation, punctuation, and optional speaker diarization.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L960" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
+<div class="api-detail" id="e7" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>AutoModel.inference_with_vad(input, input_len=None, **cfg)</code></h2><div class="dmod">funasr.auto.auto_model.AutoModel · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L1085" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Run ASR with VAD segmentation, punctuation, and optional speaker diarization.</p>
 <p>Pipeline:</p>
 <p>1. VAD: Segment audio into speech regions</p>
 <p>2. ASR: Recognize each segment (sorted by length for efficient batching)</p>
@@ -1553,8 +1561,8 @@
             "fs": kwargs.get("fs", 16000),
             **cfg,
         }
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L1080" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e8" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>AutoModel.export(input=None, **cfg)</code></h2><div class="dmod">funasr.auto.auto_model.AutoModel · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L1548" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Export model to ONNX format.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L1085" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
+<div class="api-detail" id="e8" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>AutoModel.export(input=None, **cfg)</code></h2><div class="dmod">funasr.auto.auto_model.AutoModel · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L1563" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Export model to ONNX format.</p>
 <p>Creates a deep copy of the model to isolate ONNX operator monkey-patching,</p>
 <p>then runs torch.onnx.export. The original model remains usable after export.</p>
 <h4>Args:</h4>
@@ -1599,7 +1607,7 @@
 
         device = cfg.get("device", "cpu")
         
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L1548" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L1563" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
 <div class="api-detail" id="e671" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>check_vllm_applicable(model_name: str) -&gt; bool</code></h2><div class="dmod">funasr.auto.auto_model_vllm · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model_vllm.py#L70" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Check if a model can use vLLM inference.</p>
 <h4>Args:</h4>
 <ul>
@@ -24415,48 +24423,50 @@
 
     return speech_list, speech_lengths_list
 </code></pre></details></div>
-<div class="api-detail" id="e462" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>merge_vad(vad_result, max_length=15000, min_length=0)</code></h2><div class="dmod">funasr.utils.vad_utils · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/vad_utils.py#L54" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Merge short VAD segments to reduce fragmentation.</p>
+<div class="api-detail" id="e462" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>merge_vad(vad_result, max_length=15000, min_length=0, max_gap_ms=None)</code></h2><div class="dmod">funasr.utils.vad_utils · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/vad_utils.py#L54" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Merge short VAD segments to reduce fragmentation.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>vad_result (list)</code> — VAD segments [[start_ms, end_ms], ...].</li>
 <li><code>max_length (int)</code> — Maximum merged segment length in ms (default 15000).</li>
 <li><code>min_length (int)</code> — Minimum segment length; shorter ones get merged (default 0).</li>
+<li><code>max_gap_ms (float, optional)</code> — Keep pauses longer than this out of merged</li>
+<li class="sub">speech. None preserves length-only merging.</li>
 </ul>
 <h4>Returns:</h4>
 <ul>
 <li><code>list</code> — Merged VAD segments [[start_ms, end_ms], ...].</li>
 </ul>
-</div><details class="src-block"><summary>Source code</summary><pre><code>def merge_vad(vad_result, max_length=15000, min_length=0):
-
+</div><details class="src-block"><summary>Source code</summary><pre><code>def merge_vad(vad_result, max_length=15000, min_length=0, max_gap_ms=None):
     """Merge short VAD segments to reduce fragmentation.
 
     Args:
         vad_result (list): VAD segments [[start_ms, end_ms], ...].
         max_length (int): Maximum merged segment length in ms (default 15000).
         min_length (int): Minimum segment length; shorter ones get merged (default 0).
+        max_gap_ms (float, optional): Keep pauses longer than this out of merged
+            speech. None preserves length-only merging.
 
     Returns:
         list: Merged VAD segments [[start_ms, end_ms], ...].
     """
-    new_result = []
     if len(vad_result) &lt;= 1:
         return vad_result
-    time_step = [t[0] for t in vad_result] + [t[1] for t in vad_result]
-    time_step = sorted(list(set(time_step)))
-    if len(time_step) == 0:
-        return []
-    # Start at the first speech, so leading silence is not merged into it.
-    bg = time_step[0]
-    for i in range(len(time_step) - 1):
-        time = time_step[i]
-        next_length = time_step[i + 1] - bg
-        if time == bg or next_length &lt; max_length:
-            continue
-        # Merge a short segment up to the limit. If it cannot fit, keep it.
-        if time - bg &lt; min_length and next_length == max_length:
-            continue
-        new_result.append([bg, time])
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/vad_utils.py#L54" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
+    if max_gap_ms is None:
+        return _merge_vad_by_length(vad_result, max_length, min_length)
+
+    # Split first so a length-based cut cannot attach a long pause to either side.
+    ordered = sorted(vad_result)
+    start = 0
+    end = ordered[0][1]
+    merged = []
+    for i, (left, right) in enumerate(ordered[1:], 1):
+        if left - end &gt; max_gap_ms:
+            merged.extend(_merge_vad_by_length(ordered[start:i], max_length, min_length))
+            start = i
+        end = max(end, right)
+    merged.extend(_merge_vad_by_length(ordered[start:], max_length, min_length))
+    return merged
+</code></pre></details></div>
 <div class="api-detail" id="e463" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>get_pypi_version(package_name)</code></h2><div class="dmod">funasr.utils.version_checker · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/version_checker.py#L35" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Read the published version with a local connect and read timeout.</p>
 </div><details class="src-block"><summary>Source code</summary><pre><code>def get_pypi_version(package_name):
     """Read the published version with a local connect and read timeout."""
