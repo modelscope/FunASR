@@ -129,6 +129,7 @@ HTTP 节点使用 `POST` 转写端点和 multipart 请求体：二进制文件�
 当 Dify/n8n 运行在容器中时，`localhost` 指该容器而非 FunASR 主机，
 应配置经过预期网关、工作流实际可达的服务地址。
 
+- [用 Langflow 转写录音](../examples/openai_api/WORKFLOWS_zh.md#langflow)
 - [Dify、n8n 与 webhook worker](../examples/openai_api/WORKFLOWS_zh.md) 提供请求连接示例。
 - [JavaScript 和 TypeScript](../examples/openai_api/JAVASCRIPT_zh.md) 提供 SDK 和 multipart 客户端。
 - [Postman](../examples/openai_api/POSTMAN_zh.md) 与[冒烟测试](../examples/openai_api/smoke_test.py) 检查已部署端点。

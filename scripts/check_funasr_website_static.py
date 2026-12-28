@@ -55,10 +55,8 @@ PAGE_CONTRACTS: dict[str, PageContract] = {
     ),
     f"{BASE_URL}/ecosystem.html": PageContract(
         required=(
-            "37K+",
             "/donors.html",
             "LiteLLM",
-            "54.3K stars",
         ),
         visible_required=("api_base",),
         visible_patterns=(
@@ -72,8 +70,10 @@ PAGE_CONTRACTS: dict[str, PageContract] = {
             ("最大 25 MB 音频上传", r"最大 (?<!\d)25 MB 音频上传"),
         ),
         required_links=(
+            "/docs/workflows.html#langflow",
+            "/docs/qwen-audio-jev-finetuning.html#jev-ms-swift",
             "https://marketplace.dify.ai/plugin/langgenius/funasr",
-            "https://github.com/modelscope/FunClip/releases/tag/v2.1.1",
+            "https://github.com/modelscope/FunClip/releases/latest",
             "https://github.com/0xShug0/audio.cpp",
             "https://github.com/0xShug0/audio.cpp/pull/155",
             "https://github.com/0xShug0/audio.cpp/blob/1778b23a5f6a4951c788e4bb0e7baa04f20012a2/docs/models/fun_asr_nano.md",
@@ -83,10 +83,8 @@ PAGE_CONTRACTS: dict[str, PageContract] = {
     ),
     f"{BASE_URL}/en/ecosystem.html": PageContract(
         required=(
-            "37K+",
             "/en/donors.html",
             "LiteLLM",
-            "54.3K stars",
         ),
         visible_required=("api_base",),
         visible_patterns=(
@@ -100,8 +98,10 @@ PAGE_CONTRACTS: dict[str, PageContract] = {
             ("25 MB uploads", r"(?<!\d)25 MB uploads"),
         ),
         required_links=(
+            "/en/docs/workflows.html#langflow",
+            "/en/docs/qwen-audio-jev-finetuning.html#jev-ms-swift",
             "https://marketplace.dify.ai/plugin/langgenius/funasr",
-            "https://github.com/modelscope/FunClip/releases/tag/v2.1.1",
+            "https://github.com/modelscope/FunClip/releases/latest",
             "https://github.com/0xShug0/audio.cpp",
             "https://github.com/0xShug0/audio.cpp/pull/155",
             "https://github.com/0xShug0/audio.cpp/blob/1778b23a5f6a4951c788e4bb0e7baa04f20012a2/docs/models/fun_asr_nano.md",

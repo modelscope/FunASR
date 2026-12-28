@@ -50,32 +50,32 @@ def test_website_contract_accepts_current_public_copy():
             vLLM Acceleration
         """,
         "https://www.funasr.com/ecosystem.html": """
-            <div class="stat-num">37K+</div>
+            <a href="/docs/workflows.html#langflow">FunASR Transcription</a>
+            <a href="/docs/qwen-audio-jev-finetuning.html#jev-ms-swift">Jev-Tiny</a>
             <a href="/donors.html">功德榜</a>
             <a href="https://github.com/BerriAI/litellm">LiteLLM</a>
-            <a href="https://github.com/modelscope/FunClip/releases/tag/v2.1.1">FunClip v2.1.1</a>
+            <a href="https://github.com/modelscope/FunClip/releases/latest">Latest FunClip</a>
             <a href="https://github.com/0xShug0/audio.cpp">audio.cpp</a>
             <a href="https://github.com/0xShug0/audio.cpp/pull/155">merged PR</a>
             <a href="https://github.com/0xShug0/audio.cpp/blob/1778b23a5f6a4951c788e4bb0e7baa04f20012a2/docs/models/fun_asr_nano.md">pinned guide</a>
             <a href="https://github.com/RVC-Boss/GPT-SoVITS/pull/2824">merged Transformers fix</a>
             <div>openai/sensevoice api_base: http://127.0.0.1:8000/v1</div>
-            <div>54.3K stars</div>
             <a href="https://marketplace.dify.ai/plugin/langgenius/funasr">
                 FunASR 官方插件 0.1.4 http://funasr:8000/v1
             </a>
             <div>支持最大 25 MB 音频上传</div>
         """,
         "https://www.funasr.com/en/ecosystem.html": """
-            <div class="stat-num">37K+</div>
+            <a href="/en/docs/workflows.html#langflow">FunASR Transcription</a>
+            <a href="/en/docs/qwen-audio-jev-finetuning.html#jev-ms-swift">Jev-Tiny</a>
             <a href="/en/donors.html">Thanks</a>
             <a href="https://github.com/BerriAI/litellm">LiteLLM</a>
-            <a href="https://github.com/modelscope/FunClip/releases/tag/v2.1.1">FunClip v2.1.1</a>
+            <a href="https://github.com/modelscope/FunClip/releases/latest">Latest FunClip</a>
             <a href="https://github.com/0xShug0/audio.cpp">audio.cpp</a>
             <a href="https://github.com/0xShug0/audio.cpp/pull/155">merged PR</a>
             <a href="https://github.com/0xShug0/audio.cpp/blob/1778b23a5f6a4951c788e4bb0e7baa04f20012a2/docs/models/fun_asr_nano.md">pinned guide</a>
             <a href="https://github.com/RVC-Boss/GPT-SoVITS/pull/2824">merged Transformers fix</a>
             <div>openai/sensevoice api_base: http://127.0.0.1:8000/v1</div>
-            <div>54.3K stars</div>
             <a href="https://marketplace.dify.ai/plugin/langgenius/funasr">
                 FunASR plugin 0.1.4 http://funasr:8000/v1
             </a>
@@ -325,7 +325,7 @@ def test_website_contract_includes_homepage_entrypoints():
 def test_ecosystem_contract_requires_current_release_and_native_runtime():
     checker = _load_module()
     evidence_links = {
-        "https://github.com/modelscope/FunClip/releases/tag/v2.1.1",
+        "https://github.com/modelscope/FunClip/releases/latest",
         "https://github.com/0xShug0/audio.cpp",
         "https://github.com/0xShug0/audio.cpp/pull/155",
         "https://github.com/0xShug0/audio.cpp/blob/1778b23a5f6a4951c788e4bb0e7baa04f20012a2/docs/models/fun_asr_nano.md",
@@ -337,7 +337,9 @@ def test_ecosystem_contract_requires_current_release_and_native_runtime():
         "https://www.funasr.com/en/ecosystem.html",
     ):
         contract = checker.PAGE_CONTRACTS[url]
-        assert "37K+" in contract.required
+        prefix = "/en/" if "/en/" in url else "/"
+        assert f"{prefix}docs/workflows.html#langflow" in contract.required_links
+        assert f"{prefix}docs/qwen-audio-jev-finetuning.html#jev-ms-swift" in contract.required_links
         assert evidence_links <= set(contract.required_links)
 
 
@@ -347,11 +349,11 @@ def test_ecosystem_contract_requires_live_dify_marketplace():
     pages = {
         url: """
             <body>
-            <div class="stat-num">37K+</div>
+            <a href="/en/docs/workflows.html#langflow">FunASR Transcription</a>
+            <a href="/en/docs/qwen-audio-jev-finetuning.html#jev-ms-swift">Jev-Tiny</a>
             <a href="/en/donors.html">Thanks</a>
             <a href="https://github.com/BerriAI/litellm">LiteLLM</a>
             <div>openai/sensevoice api_base: http://127.0.0.1:8000/v1</div>
-            <div>54.3K stars</div>
             <a href="https://github.com/langgenius/dify">Dify</a>
             </body>
         """
@@ -376,16 +378,16 @@ def test_ecosystem_contract_requires_live_dify_marketplace():
 def _valid_english_ecosystem_html():
     return """
         <body>
-        <div class="stat-num">37K+</div>
+        <a href="/en/docs/workflows.html#langflow">FunASR Transcription</a>
+        <a href="/en/docs/qwen-audio-jev-finetuning.html#jev-ms-swift">Jev-Tiny</a>
         <a href="/en/donors.html">Thanks</a>
         <a href="https://github.com/BerriAI/litellm">LiteLLM</a>
-        <a href="https://github.com/modelscope/FunClip/releases/tag/v2.1.1">FunClip v2.1.1</a>
+        <a href="https://github.com/modelscope/FunClip/releases/latest">Latest FunClip</a>
         <a href="https://github.com/0xShug0/audio.cpp">audio.cpp</a>
         <a href="https://github.com/0xShug0/audio.cpp/pull/155">merged PR</a>
         <a href="https://github.com/0xShug0/audio.cpp/blob/1778b23a5f6a4951c788e4bb0e7baa04f20012a2/docs/models/fun_asr_nano.md">pinned guide</a>
         <a href="https://github.com/RVC-Boss/GPT-SoVITS/pull/2824">merged Transformers fix</a>
         <div>openai/sensevoice api_base: http://127.0.0.1:8000/v1</div>
-        <div>54.3K stars</div>
         <a href="https://marketplace.dify.ai/plugin/langgenius/funasr">
             FunASR plugin 0.1.4 http://funasr:8000/v1
         </a>
@@ -401,6 +403,7 @@ def ecosystem_page(request):
     if not language:
         html = (
             html.replace("/en/donors.html", "/donors.html")
+            .replace("/en/docs/", "/docs/")
             .replace("FunASR plugin 0.1.4", "FunASR 官方插件 0.1.4")
             .replace("supports 25 MB uploads", "支持最大 25 MB 音频上传")
         )

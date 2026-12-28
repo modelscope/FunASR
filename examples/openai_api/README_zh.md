@@ -2,6 +2,8 @@
 
 # FunASR OpenAI 兼容 API 服务
 
+[用 Langflow 的 FunASR Transcription 组件转写录音](WORKFLOWS_zh.md#langflow)，可直接上传样音，在 CPU 上核对结果。
+
 FunASR OpenAI 兼容 API 提供 `/v1/audio/transcriptions`，可作为私有语音转写服务接入 OpenAI 风格 SDK 或 multipart HTTP 客户端。它实现的是语音接口子集，不是完整 OpenAI API，也不保证兼容所有 SDK/框架功能。
 
 本页启动仓库中的[示例服务](server.py)。打包的 `funasr-server` 是[另一套实现](../../funasr/bin/_server_app.py)，复用配置前请先看[接口边界](#api-contract)。如果需要进程内 `AutoModel.generate()` 而非 HTTP 请求，请查看 [Python SDK 指南](../../docs/python_api_zh.md)（[English](../../docs/python_api.md)）。

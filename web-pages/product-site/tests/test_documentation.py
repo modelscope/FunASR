@@ -283,6 +283,24 @@ def test_nano_ms_swift_is_reachable_from_training_and_search(output, language, p
     assert {'nano ms-swift', 'fun-asr-nano ms-swift', 'ms-swift nano'} <= set(starts)
 
 
+@pytest.mark.parametrize('language,prefix,server', [('en', 'en/', 'http-server'), ('zh', '', 'http-服务')])
+def test_langflow_starts_with_a_sample_and_a_local_endpoint(output, language, prefix, server):
+    route = f'/{prefix}docs/workflows.html'
+    article = BeautifulSoup((output / route.lstrip('/')).read_text(), 'html.parser').select_one('.docs-article')
+    section = article.find('h2', id='langflow')
+    steps = section.find_next('ol')
+    assert steps.select_one(f'a[href="/{prefix}docs/agent-integration.html#{server}"]')
+    assert steps.select_one('a[download="speech-sample.wav"]')
+    launch = section.find_next('pre').get_text()
+    assert 'python -m pip install langflow lfx-bundles' in launch
+    assert 'LANGFLOW_SSRF_ALLOWED_HOSTS=127.0.0.1 langflow run --host 127.0.0.1' in launch
+    assert 'LANGFLOW_SSRF_PROTECTION_ENABLED=false' not in article.get_text()
+    assert 'FunASR Transcription' in article.get_text()
+    search = json.loads((output / f'search-{language}.json').read_text())
+    starts = next(row['start_for'] for row in search if row['url'] == route)
+    assert {'langflow', 'funasr transcription', 'langflow 语音转写'} <= set(starts)
+
+
 def test_official_native_record_has_local_language_links_and_search(output):
     for language, prefix, suffix in (('zh', '', '_zh'), ('en', 'en/', '')):
         route = '/' + prefix + 'docs/official-native-vllm.html'
