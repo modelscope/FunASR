@@ -31,6 +31,30 @@ class _BatchSampler(dict):
         super().__init__(batch_size=1)
 
 
+@pytest.mark.parametrize("features", [[], [torch.empty(0, 2)]])
+def test_no_frames_preserves_existing_outputs(tmp_path, monkeypatch, features):
+    class EmptyDataset(_FbankDataset):
+        def __init__(self, *args, **kwargs):
+            self.feats = features
+
+    monkeypatch.setitem(tables.dataset_classes, "EmptyDataset", EmptyDataset)
+    monkeypatch.setitem(tables.batch_sampler_classes, "CmvnTestSampler", _BatchSampler)
+    output = tmp_path / "cmvn.json"
+    transform = tmp_path / "am.mvn"
+    output.write_text("previous statistics")
+    transform.write_text("previous transform")
+
+    with pytest.raises(ValueError, match="no feature frames"):
+        compute_audio_cmvn.main(
+            dataset="EmptyDataset",
+            dataset_conf={"batch_sampler": "CmvnTestSampler"},
+            train_data_set_list="unused.jsonl",
+            cmvn_file=str(output),
+        )
+    assert output.read_text() == "previous statistics"
+    assert transform.read_text() == "previous transform"
+
+
 def test_near_constant_features_keep_their_variance(tmp_path, monkeypatch):
     class NearConstantDataset(_FbankDataset):
         def __init__(self, *args, **kwargs):

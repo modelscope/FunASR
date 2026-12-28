@@ -108,6 +108,9 @@ def main(**kwargs):
             var_stats += np.sum(np.square(fbank), axis=0)
         total_frames += fbank.shape[0]
 
+    if total_frames == 0:
+        raise ValueError("Cannot compute CMVN: no feature frames in the selected batches")
+
     cmvn_info = {
         "mean_stats": mean_stats.tolist(),
         "var_stats": var_stats.tolist(),
