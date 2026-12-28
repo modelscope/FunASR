@@ -523,12 +523,12 @@ class FunASRNano(nn.Module):
                 # audio encoder
                 encoder_out, encoder_out_lens = self.encode(speech, speech_lengths)
 
-                # audio_adaptor
-                adaptor_out, adaptor_out_lens = self.audio_adaptor(encoder_out, encoder_out_lens)
-                meta_data["encoder_out"] = encoder_out
-                meta_data["encoder_out_lens"] = encoder_out_lens
-                meta_data["audio_adaptor_out"] = adaptor_out
-                meta_data["audio_adaptor_out_lens"] = adaptor_out_lens
+            # audio_adaptor
+            adaptor_out, adaptor_out_lens = self.audio_adaptor(encoder_out, encoder_out_lens)
+            meta_data["encoder_out"] = encoder_out
+            meta_data["encoder_out_lens"] = encoder_out_lens
+            meta_data["audio_adaptor_out"] = adaptor_out
+            meta_data["audio_adaptor_out_lens"] = adaptor_out_lens
 
         input_ids = batch["input_ids"]
         source_ids = batch["source_ids"]

@@ -695,12 +695,12 @@ class FunASRNano(nn.Module):
                 # audio encoder
                 encoder_out, encoder_out_lens = self.encode(speech, speech_lengths)
 
-                # audio_adaptor
-                adaptor_out, adaptor_out_lens = self.audio_adaptor(encoder_out, encoder_out_lens)
-                meta_data["encoder_out"] = encoder_out
-                meta_data["encoder_out_lens"] = encoder_out_lens
-                meta_data["audio_adaptor_out"] = adaptor_out
-                meta_data["audio_adaptor_out_lens"] = adaptor_out_lens
+            # audio_adaptor
+            adaptor_out, adaptor_out_lens = self.audio_adaptor(encoder_out, encoder_out_lens)
+            meta_data["encoder_out"] = encoder_out
+            meta_data["encoder_out_lens"] = encoder_out_lens
+            meta_data["audio_adaptor_out"] = adaptor_out
+            meta_data["audio_adaptor_out_lens"] = adaptor_out_lens
 
         input_ids = batch["input_ids"]
         source_ids = batch["source_ids"]
@@ -834,6 +834,21 @@ class FunASRNano(nn.Module):
             **kwargs,
         )
 
+    @staticmethod
+    def _segment_kwargs(kwargs, index, count):
+        """Keep the batch dimension when preparing a single cached segment."""
+        if "audio_embedding" not in kwargs or "audio_embedding_lens" not in kwargs:
+            return kwargs
+        features = kwargs["audio_embedding"]
+        lengths = kwargs["audio_embedding_lens"]
+        if len(features) != count or len(lengths) != count:
+            raise ValueError("Expected one audio embedding and length per segment")
+        return dict(
+            kwargs,
+            audio_embedding=features[index : index + 1],
+            audio_embedding_lens=lengths[index : index + 1],
+        )
+
     def _inference_llm_batch(self, data_in, data_lengths, key, tokenizer, frontend, **kwargs):
         """Batched LLM decoding for multiple VAD segments at once.
 
@@ -852,7 +867,12 @@ class FunASRNano(nn.Module):
         for i, d in enumerate(data_in):
             k_i = [key[i]] if key is not None and i < len(key) else None
             emb_i, _c, _b, _s, meta = self.inference_prepare(
-                [d], data_lengths, k_i, tokenizer, frontend, **kwargs
+                [d],
+                data_lengths,
+                k_i,
+                tokenizer,
+                frontend,
+                **self._segment_kwargs(kwargs, i, len(data_in)),
             )
             name = key[i] if key is not None and i < len(key) else f"rand_{i}"
             results.append({"key": name, "text": "", "text_tn": ""})
@@ -949,7 +969,7 @@ class FunASRNano(nn.Module):
                 key=key_i,
                 tokenizer=tokenizer,
                 frontend=frontend,
-                **kwargs,
+                **self._segment_kwargs(kwargs, i, len(data_in)),
             )
             results.extend(results_i)
             self._merge_inference_meta(meta_data, meta_i)
