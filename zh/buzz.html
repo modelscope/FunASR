@@ -174,11 +174,23 @@ funasr-server --host 127.0.0.1 --device cpu --model sensevoice --port 8000
 <ol>
 <li>选择 <strong>File → Import File…</strong>，打开视频。</li>
 <li><strong>Model</strong> 选择 <strong>OpenAI Whisper API</strong>，<strong>Task</strong> 选择 <strong>Transcribe</strong>，<strong>Language</strong> 选择 <strong>Detect Language</strong>。如果导入窗口提示填写 API key，填 <code>local</code>。</li>
-<li><strong>不要勾选 Word-level timings（逐词时间）</strong>。在 <strong>Export</strong> 中勾选 <strong>SRT</strong>，点击 <strong>Run</strong>。也可同时勾选 <strong>VTT</strong> 和 <strong>TXT</strong>。</li>
-<li>在视频所在目录查看导出的文件。播放视频核对字幕起止时间。SenseVoice 只返回文本时，服务会按音频时长和文本长度估算时间轴，一条字幕可能跨过停顿。</li>
+<li>先不勾选 <strong>Word-level timings（逐词时间）</strong>，按语音段导出更方便阅读。在 <strong>Export</strong> 中勾选 <strong>SRT</strong>，点击 <strong>Run</strong>。也可同时勾选 <strong>VTT</strong> 和 <strong>TXT</strong>。</li>
+<li>播放视频，核对字幕起止时间。当前源码版会优先使用语音活动检测给出的分段。只有文本时，服务会按音频时长和文本长度估算时间轴，一条字幕可能跨过停顿。</li>
 </ol>
-<p><strong>请求成功但字幕为空？</strong> 取消勾选 <strong>Word-level timings</strong> 后重新运行。这条 SenseVoice 路径没有逐词时间，<a href="https://github.com/chidiwilliams/buzz/blob/v1.4.5/buzz/transcriber/openai_whisper_api_file_transcriber.py#L193-L285">Buzz 1.4.5 文件转写模块</a> 在逐词模式下可能跳过所有片段。</p>
-<p><strong>验证范围。</strong> 在 Linux 上运行 Buzz 1.4.5 的文件转写和导出模块，连接使用 CPU 的 FunASR 1.4.30。两段 MP4（5.6 秒和 14.3 秒）均生成 SRT、VTT 和 TXT。开启逐词时间后，较长视频的 SRT 为空。测试覆盖文件处理和导出，未启动完整桌面应用。</p></article>
+<p><a id="buzz-word-timings"></a></p>
+<h2 id="word-level-timings-逐词时间与空字幕排查">Word-level timings 逐词时间与空字幕排查</h2>
+<p><strong>请求成功但 SRT 为空</strong>时，取消勾选 <strong>Word-level timings</strong>，重新导入视频。使用 FunASR 1.5.0 安装包时，<a href="https://github.com/chidiwilliams/buzz/blob/v1.4.5/buzz/transcriber/openai_whisper_api_file_transcriber.py#L193-L285">Buzz 1.4.5 文件转写模块</a> 可能收到转写文本，却没有带时间的字词可供导出。</p>
+<p><strong>需要逐词时间时</strong>，先停止旧服务，确认已安装 Git。在同一 Python 环境中安装当前源码版并重启服务，再勾选 <strong>Word-level timings</strong>，重新导入视频。</p>
+<pre id="code-1"><code class="language-bash">python -m pip install -U "funasr @ git+https://github.com/modelscope/FunASR.git" fastapi uvicorn python-multipart
+funasr-server --host 127.0.0.1 --device cpu --model sensevoice --port 8000
+</code></pre>
+<p>也可以准备一段名为 <code>speech.wav</code> 的短录音，在另一个终端检查接口。</p>
+<pre id="code-2"><code class="language-bash">curl -sS http://127.0.0.1:8000/v1/audio/transcriptions \
+  -F 'file=@speech.wav' -F model=sensevoice \
+  -F response_format=verbose_json -F 'timestamp_granularities[]=word'
+</code></pre>
+<p>Buzz 只请求 <code>word</code>，响应顶层的 <code>words</code> 包含整段录音的对齐结果，此时省略 <code>segments</code>。若还需要分段的 <code>segments[].words</code>，在命令末尾追加 <code>-F 'timestamp_granularities[]=segment'</code>。每项有 <code>word</code>、<code>start</code> 和 <code>end</code>，时间单位为秒，从文件开头算起。SenseVoice 按模型识别单元对齐，中文常为单字。这类短字幕适合剪辑定位。日常观看建议按语音段导出。若对齐不完整，服务会返回 HTTP 422，取消勾选逐词时间后重试即可。</p>
+<p><strong>验证范围</strong>覆盖 Linux CPU 上的 Buzz 1.4.5 文件转写和导出模块。使用源码版时，两段 MP4（5.6 秒和 14.3 秒）在逐词时间开启和关闭时都能导出 SRT、VTT 和 TXT。未启动完整桌面应用。</p></article>
 <nav aria-label="相邻文档" class="docs-next">
 <a href="home-assistant.html">← Home Assistant 语音控制</a><a href="https://www.funasr.com/docs/use-cases.html">应用场景与示例 →</a> </nav>
 </div>
@@ -188,6 +200,7 @@ funasr-server --host 127.0.0.1 --device cpu --model sensevoice --port 8000
 <li><a href="#启动-cpu-服务">启动 CPU 服务</a></li>
 <li><a href="#配置-buzz">配置 Buzz</a></li>
 <li><a href="#导出第一份字幕">导出第一份字幕</a></li>
+<li><a href="#word-level-timings-逐词时间与空字幕排查">Word-level timings 逐词时间与空字幕排查</a></li>
 </ul>
 </li>
 </ul>

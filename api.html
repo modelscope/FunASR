@@ -24661,7 +24661,7 @@
         input=[chunk[2] for chunk in chunks], cache={}, is_final=True
     )
 </code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/_server_app.py#L223" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e473" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>build_openai_verbose_json(result, requested_language=None)</code></h2><div class="dmod">funasr.bin._server_app · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/_server_app.py#L281" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Build OpenAI-compatible verbose JSON while preserving FunASR extensions.</p>
+<div class="api-detail" id="e473" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>build_openai_verbose_json(result, requested_language=None)</code></h2><div class="dmod">funasr.bin._server_app · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/_server_app.py#L313" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Build OpenAI-compatible verbose JSON while preserving FunASR extensions.</p>
 </div><details class="src-block"><summary>Source code</summary><pre><code>def build_openai_verbose_json(result, requested_language=None):
     """Build OpenAI-compatible verbose JSON while preserving FunASR extensions."""
     segments = []
@@ -24677,15 +24677,18 @@
             item["speaker"] = segment["speaker"]
         segments.append(item)
 
-    return {
+    response = {
         "task": "transcribe",
         "language": resolve_transcription_language(requested_language, result),
         "duration": result.get("duration", 0),
         "text": result["text"],
         "segments": segments,
     }
+    if "words" in result:
+        response["words"] = result["words"]
+    return response
 </code></pre></details></div>
-<div class="api-detail" id="e474" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>create_app(device: str = "cuda", preload_model: str = "auto", model_path: str = None, hub: str = "ms", spk_model: str = "cam++", cors_origins: Optional[Iterable[str]] = None) -&gt; FastAPI</code></h2><div class="dmod">funasr.bin._server_app · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/_server_app.py#L305" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p class="muted">No documentation yet.</p></div><details class="src-block"><summary>Source code</summary><pre><code>def create_app(
+<div class="api-detail" id="e474" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>create_app(device: str = "cuda", preload_model: str = "auto", model_path: str = None, hub: str = "ms", spk_model: str = "cam++", cors_origins: Optional[Iterable[str]] = None) -&gt; FastAPI</code></h2><div class="dmod">funasr.bin._server_app · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/_server_app.py#L340" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p class="muted">No documentation yet.</p></div><details class="src-block"><summary>Source code</summary><pre><code>def create_app(
     device: str = "cuda",
     preload_model: str = "auto",
     model_path: str = None,
@@ -24715,7 +24718,7 @@
 
     normalized_origins = []
     for origin in cors_origins or []:
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/_server_app.py#L305" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/_server_app.py#L340" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
 <div class="api-detail" id="e475" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>main_hydra(kwargs: DictConfig)</code></h2><div class="dmod">funasr.bin.compute_audio_cmvn · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/compute_audio_cmvn.py#L17" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Main hydra.</p>
 <h4>Args:</h4>
 <ul>

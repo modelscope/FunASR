@@ -532,7 +532,7 @@ voice:
 如果出现 <code>read audio failed</code>，检查 <code>-a</code> 指向的是否是转换后的 WAV。
 Hermes 从标准输出读取转写文字，仍可能将文字发送给配置的语言模型。</p>
 <span data-legacy-doc-anchor="字幕生成" id="subtitle"></span><h2 id="字幕生成">字幕生成</h2>
-<p><a href="buzz.html">用 Buzz 导入视频，导出 SRT 或 VTT</a>。连接本机 CPU 服务后，关闭 <strong>Word-level timings</strong>。</p>
+<p><a href="buzz.html">用 Buzz 导入视频，导出 SRT 或 VTT</a>。观看时建议按语音段导出，剪辑定位时可<a href="buzz.html#buzz-word-timings">开启逐词时间</a>。</p>
 <p>仓库自带的字幕脚本直接在本地运行 <code>AutoModel</code>。
 在已准备好的仓库中，使用本地输入文件及适合的推理环境：</p>
 <pre id="code-22"><code class="language-bash">python examples/subtitle/generate_subtitle.py video.mp4

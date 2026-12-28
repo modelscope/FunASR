@@ -584,7 +584,7 @@ voice:
 temporary WAV before recognition. If you see <code>read audio failed</code>, check that <code>-a</code> points
 to the WAV. Hermes reads the transcript from standard output and can send the text to your configured language model.</p>
 <span data-legacy-doc-anchor="subtitle-generation" id="subtitle"></span><h2 id="subtitle-generation">Subtitle generation</h2>
-<p><a href="buzz.html">Import a video in Buzz and export SRT or VTT</a> with the local CPU server. Leave <strong>Word-level timings</strong> off.</p>
+<p><a href="buzz.html">Import a video in Buzz and export SRT or VTT</a> with the local CPU server. Use segment timing for reading or <a href="buzz.html#buzz-word-timings">enable word timings for editing</a>.</p>
 <p>The subtitle script in this repository runs <code>AutoModel</code> locally. From the prepared
 checkout, with local input files and a suitable inference environment:</p>
 <pre id="code-22"><code class="language-bash">python examples/subtitle/generate_subtitle.py video.mp4
