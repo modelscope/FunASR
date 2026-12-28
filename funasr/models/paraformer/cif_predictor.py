@@ -14,6 +14,22 @@ from funasr.models.transformer.utils.nets_utils import make_pad_mask
 from funasr.utils.amp import autocast
 
 
+def mask_padded_frames(hidden, mask):
+    """Zero the encoder output of padded frames, as in a batch of one.
+
+    The encoder leaves values in padded frames. The predictor reads one frame ahead and
+    gives the tail weight to the first frame after the speech, so they would reach the
+    last token of every utterance that is shorter than the longest one in its batch.
+
+        Args:
+            hidden: Encoder output, (batch, time, dim).
+            mask: True or 1 for speech frames, (batch, 1, time). None means no padding.
+        """
+    if mask is None:
+        return hidden
+    return hidden * mask.transpose(-1, -2).to(hidden.dtype)
+
+
 @tables.register("predictor_classes", "CifPredictor")
 class CifPredictor(torch.nn.Module):
     def __init__(
@@ -71,6 +87,7 @@ class CifPredictor(torch.nn.Module):
                 target_label_length: TODO.
             """
         with autocast(False):
+            hidden = mask_padded_frames(hidden, mask)
             h = hidden
             context = h.transpose(1, 2)
             queries = self.pad(context)
@@ -272,6 +289,7 @@ class CifPredictorV2(torch.nn.Module):
                 target_label_length: TODO.
             """
         with autocast(False):
+            hidden = mask_padded_frames(hidden, mask)
             h = hidden
             context = h.transpose(1, 2)
             queries = self.pad(context)
@@ -540,6 +558,7 @@ class CifPredictorV2Export(torch.nn.Module):
                 hidden: TODO.
                 mask: TODO.
             """
+        hidden = mask_padded_frames(hidden, mask)
         alphas, token_num = self.forward_cnn(hidden, mask)
         mask = mask.transpose(-1, -2).float()
         mask = mask.squeeze(-1)
