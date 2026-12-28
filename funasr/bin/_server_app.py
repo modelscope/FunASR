@@ -5,6 +5,8 @@ Uses vLLM for Fun-ASR-Nano (GPU) or AutoModel for supported models, including
 MOSS-Transcribe-Diarize's joint transcription and anonymous speaker labels.
 """
 
+import asyncio
+import functools
 import io
 import os
 import re
@@ -13,6 +15,7 @@ import time
 import unicodedata
 import logging
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Iterable, Optional
 
@@ -319,6 +322,10 @@ def create_app(
     app.state.fallback_models = {}
     app.state.model_path = model_path
     app.state.hub = hub
+    # A single worker: AutoModel keeps per-call state, so model calls must not overlap.
+    app.state.inference_executor = ThreadPoolExecutor(
+        max_workers=1, thread_name_prefix="funasr-inference"
+    )
     app.state.openai_transcription_model = "custom" if model_path else preload_model
     # Keep legacy form and /asr defaults unless the multilingual preset was selected.
     use_mlt = app.state.openai_transcription_model == "fun-asr-mlt-nano"
@@ -585,6 +592,37 @@ def create_app(
             all_models.append("custom")
         return all_models
 
+    async def _run_inference(func, *args, **kwargs):
+        """Run model work off the event loop so other requests, such as /health, are answered."""
+        call = functools.partial(func, *args, **kwargs)
+        return await asyncio.get_running_loop().run_in_executor(app.state.inference_executor, call)
+
+    def _process_upload(model_name, content, suffix, **options):
+        """Transcribe uploaded bytes with AutoModel, which reads them from a file."""
+        with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
+            tmp.write(content)
+            tmp_path = tmp.name
+        try:
+            return _process_fallback(model_name, tmp_path, **options)
+        finally:
+            os.unlink(tmp_path)
+
+    def _transcribe(model, content, suffix, **options):
+        if model == "fun-asr-nano":
+            _load_vllm_engine()
+            if app.state.use_vllm:
+                audio_data, sr = read_audio(content)
+                return _process_vllm(audio_data, sr, **options)
+        return _process_upload(model, content, suffix, **options)
+
+    def _transcribe_with_timing(content, **options):
+        if not use_mlt:
+            _load_vllm_engine()
+        t0 = time.perf_counter()
+        model = "fun-asr-mlt-nano" if use_mlt else "fun-asr-nano"
+        result = _transcribe(model, content, ".wav", **options)
+        return result, time.perf_counter() - t0
+
     @app.post("/v1/audio/transcriptions")
     async def transcribe(
         file: UploadFile = File(...),
@@ -594,43 +632,17 @@ def create_app(
         spk: bool = Form(default=False),
     ):
         content = await file.read()
-        t0 = time.perf_counter()
         model = resolve_openai_transcription_model(
             model, app.state.openai_transcription_model
         )
-
-        if model == "fun-asr-nano":
-            _load_vllm_engine()
-            if app.state.use_vllm:
-                audio_data, sr = read_audio(content)
-                result = _process_vllm(audio_data, sr, language=language, use_spk=spk)
-            else:
-                suffix = os.path.splitext(file.filename)[1] if file.filename else ".wav"
-                with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
-                    tmp.write(content)
-                    tmp_path = tmp.name
-                try:
-                    result = _process_fallback(
-                        "fun-asr-nano", tmp_path, language=language, use_spk=spk
-                    )
-                finally:
-                    os.unlink(tmp_path)
-        elif model in _available_models():
-            suffix = os.path.splitext(file.filename)[1] if file.filename else ".wav"
-            with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
-                tmp.write(content)
-                tmp_path = tmp.name
-            try:
-                result = _process_fallback(
-                    model, tmp_path, language=language, use_spk=spk
-                )
-            finally:
-                os.unlink(tmp_path)
-        else:
-            available = _available_models()
+        available = _available_models()
+        if model not in available:
             raise HTTPException(400, f"Unknown model '{model}'. Available: {', '.join(available)}")
 
-        t1 = time.perf_counter()
+        suffix = os.path.splitext(file.filename)[1] if file.filename else ".wav"
+        result = await _run_inference(
+            _transcribe, model, content, suffix, language=language, use_spk=spk
+        )
 
         if response_format == "verbose_json":
             return JSONResponse(build_openai_verbose_json(result, requested_language=language))
@@ -648,30 +660,13 @@ def create_app(
     ):
         """Full-featured ASR endpoint with timestamps and speaker diarization."""
         content = await file.read()
-        if not use_mlt:
-            _load_vllm_engine()
         hw_list = [w.strip() for w in hotwords.split(",") if w.strip()] if hotwords else None
 
-        t0 = time.perf_counter()
-        if not use_mlt and app.state.use_vllm:
-            audio_data, sr = read_audio(content)
-            result = _process_vllm(audio_data, sr, language=language, hotwords=hw_list, use_spk=spk)
-        else:
-            suffix = ".wav"
-            with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
-                tmp.write(content)
-                tmp_path = tmp.name
-            try:
-                result = _process_fallback(
-                    "fun-asr-mlt-nano" if use_mlt else "fun-asr-nano",
-                    tmp_path, language=language, use_spk=spk, hotwords=hw_list
-                )
-            finally:
-                os.unlink(tmp_path)
-        t1 = time.perf_counter()
-
-        result["processing_time"] = round(t1 - t0, 3)
-        result["rtf"] = round((t1 - t0) / result["duration"], 4) if result.get("duration", 0) > 0 else 0
+        result, elapsed = await _run_inference(
+            _transcribe_with_timing, content, language=language, hotwords=hw_list, use_spk=spk
+        )
+        result["processing_time"] = round(elapsed, 3)
+        result["rtf"] = round(elapsed / result["duration"], 4) if result.get("duration", 0) > 0 else 0
         return JSONResponse(result)
 
     @app.get("/v1/models")

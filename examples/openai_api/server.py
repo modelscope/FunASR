@@ -14,11 +14,13 @@ Then use with any OpenAI-compatible client:
 """
 
 import argparse
+import asyncio
 import tempfile
 import time
 import os
 import re
 import logging
+from concurrent.futures import ThreadPoolExecutor
 from typing import Optional
 
 import uvicorn
@@ -34,6 +36,9 @@ MODEL_REGISTRY = {}
 DEVICE = "cpu"
 DEFAULT_MODEL = "sensevoice"
 N8N_OPENAI_MODEL_ALIAS = "whisper-1"
+
+# A single worker: AutoModel keeps per-call state, so model calls must not overlap.
+INFERENCE_EXECUTOR = ThreadPoolExecutor(max_workers=1, thread_name_prefix="funasr-inference")
 
 MODEL_CONFIGS = {
     "sensevoice": {
@@ -104,6 +109,21 @@ def resolve_openai_transcription_model(requested_model: str) -> str:
     return requested_model
 
 
+def run_model(model_name: str, content: bytes, suffix: str, language: Optional[str]):
+    """Keep the upload alive until inference finishes, even if the request is cancelled."""
+    asr_model = load_model(model_name)
+    with tempfile.TemporaryDirectory(prefix="funasr-") as folder:
+        path = os.path.join(folder, "audio" + suffix)
+        with open(path, "wb") as audio:
+            audio.write(content)
+        generate_kwargs = {"input": path, "batch_size": 1}
+        if language:
+            generate_kwargs["language"] = language
+        t0 = time.time()
+        result = asr_model.generate(**generate_kwargs)
+        return result, time.time() - t0
+
+
 @app.post("/v1/audio/transcriptions")
 async def transcribe(
     file: UploadFile = File(...),
@@ -129,23 +149,13 @@ async def transcribe(
             detail=f"Model '{model}' not found. Available: {list(MODEL_CONFIGS.keys())}"
         )
 
-    # Save uploaded file
     suffix = os.path.splitext(file.filename)[1] if file.filename else ".wav"
-    with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
-        content = await file.read()
-        tmp.write(content)
-        tmp_path = tmp.name
-
+    content = await file.read()
     try:
-        asr_model = load_model(model)
-        t0 = time.time()
-
-        generate_kwargs = {"input": tmp_path, "batch_size": 1}
-        if language:
-            generate_kwargs["language"] = language
-
-        result = asr_model.generate(**generate_kwargs)
-        elapsed = time.time() - t0
+        # Cancelling this await does not stop a running worker.
+        result, elapsed = await asyncio.get_running_loop().run_in_executor(
+            INFERENCE_EXECUTOR, run_model, model, content, suffix, language
+        )
 
         text = clean_text(result[0]["text"])
 
@@ -172,8 +182,6 @@ async def transcribe(
     except Exception as e:
         logger.error(f"Transcription error: {e}")
         raise HTTPException(status_code=500, detail=str(e))
-    finally:
-        os.unlink(tmp_path)
 
 
 @app.get("/v1/models")
