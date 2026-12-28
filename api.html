@@ -24501,7 +24501,7 @@
     else:
         print(f"You are using the latest version of funasr-{current_version}")
 </code></pre></details></div>
-<div class="api-detail" id="e465" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>extract_language_from_asr_text(text)</code></h2><div class="dmod">funasr.bin._server_app · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/_server_app.py#L45" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Extract a SenseVoice language code before special tokens are removed.</p>
+<div class="api-detail" id="e465" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>extract_language_from_asr_text(text)</code></h2><div class="dmod">funasr.bin._server_app · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/_server_app.py#L48" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Extract a SenseVoice language code before special tokens are removed.</p>
 </div><details class="src-block"><summary>Source code</summary><pre><code>def extract_language_from_asr_text(text):
     """Extract a SenseVoice language code before special tokens are removed."""
     if not isinstance(text, str):
@@ -24509,7 +24509,7 @@
     match = _LANGUAGE_TAG_RE.search(text)
     return match.group(1) if match else None
 </code></pre></details></div>
-<div class="api-detail" id="e466" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>resolve_transcription_language(requested_language, result)</code></h2><div class="dmod">funasr.bin._server_app · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/_server_app.py#L53" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Prefer the caller's language hint, then backend detection, else unknown.</p>
+<div class="api-detail" id="e466" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>resolve_transcription_language(requested_language, result)</code></h2><div class="dmod">funasr.bin._server_app · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/_server_app.py#L56" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Prefer the caller's language hint, then backend detection, else unknown.</p>
 </div><details class="src-block"><summary>Source code</summary><pre><code>def resolve_transcription_language(requested_language, result):
     """Prefer the caller's language hint, then backend detection, else unknown."""
     if requested_language and requested_language.strip().lower() != "auto":
@@ -24519,14 +24519,14 @@
         return detected_language
     return "unknown"
 </code></pre></details></div>
-<div class="api-detail" id="e467" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>resolve_openai_transcription_model(requested_model, default_model)</code></h2><div class="dmod">funasr.bin._server_app · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/_server_app.py#L63" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Map n8n's fixed OpenAI transcription model to the server default.</p>
+<div class="api-detail" id="e467" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>resolve_openai_transcription_model(requested_model, default_model)</code></h2><div class="dmod">funasr.bin._server_app · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/_server_app.py#L66" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Map n8n's fixed OpenAI transcription model to the server default.</p>
 </div><details class="src-block"><summary>Source code</summary><pre><code>def resolve_openai_transcription_model(requested_model, default_model):
     """Map n8n's fixed OpenAI transcription model to the server default."""
     if requested_model == N8N_OPENAI_MODEL_ALIAS:
         return default_model
     return requested_model
 </code></pre></details></div>
-<div class="api-detail" id="e468" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>join_segment_texts(texts)</code></h2><div class="dmod">funasr.bin._server_app · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/_server_app.py#L106" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Join VAD segment texts, keeping the word boundary between spaced scripts.</p>
+<div class="api-detail" id="e468" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>join_segment_texts(texts)</code></h2><div class="dmod">funasr.bin._server_app · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/_server_app.py#L109" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Join VAD segment texts, keeping the word boundary between spaced scripts.</p>
 </div><details class="src-block"><summary>Source code</summary><pre><code>def join_segment_texts(texts):
     """Join VAD segment texts, keeping the word boundary between spaced scripts."""
     parts = []
@@ -24556,7 +24556,7 @@
                 break
     return "".join(parts)
 </code></pre></details></div>
-<div class="api-detail" id="e469" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>build_openai_fallback_segments(text: str, duration: float, max_chars: int = 80)</code></h2><div class="dmod">funasr.bin._server_app · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/_server_app.py#L136" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Build coarse timestamped segments when a backend returns text only.</p>
+<div class="api-detail" id="e469" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>build_openai_fallback_segments(text: str, duration: float, max_chars: int = 80)</code></h2><div class="dmod">funasr.bin._server_app · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/_server_app.py#L139" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Build coarse timestamped segments when a backend returns text only.</p>
 </div><details class="src-block"><summary>Source code</summary><pre><code>def build_openai_fallback_segments(text: str, duration: float, max_chars: int = 80):
     """Build coarse timestamped segments when a backend returns text only."""
     parts = _split_text_for_openai_segments(text, max_chars=max_chars)
@@ -24581,7 +24581,7 @@
 
     return segments
 </code></pre></details></div>
-<div class="api-detail" id="e470" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>read_audio(source)</code></h2><div class="dmod">funasr.bin._server_app · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/_server_app.py#L173" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Decode uploaded bytes or a file path into (samples, sample_rate).</p>
+<div class="api-detail" id="e470" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>read_audio(source)</code></h2><div class="dmod">funasr.bin._server_app · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/_server_app.py#L176" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Decode uploaded bytes or a file path into (samples, sample_rate).</p>
 <p>libsndfile cannot read M4A, MP4 or WebM, so FFmpeg decodes those formats.</p>
 </div><details class="src-block"><summary>Source code</summary><pre><code>def read_audio(source):
     """Decode uploaded bytes or a file path into (samples, sample_rate).
@@ -24614,7 +24614,7 @@
         finally:
             os.unlink(tmp.name)
 </code></pre></details></div>
-<div class="api-detail" id="e471" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>prepare_audio_for_inference(audio_data, sr, target_sr=16000)</code></h2><div class="dmod">funasr.bin._server_app · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/_server_app.py#L205" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Return mono float32 audio at target_sr for ASR inference.</p>
+<div class="api-detail" id="e471" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>prepare_audio_for_inference(audio_data, sr, target_sr=16000)</code></h2><div class="dmod">funasr.bin._server_app · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/_server_app.py#L208" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Return mono float32 audio at target_sr for ASR inference.</p>
 </div><details class="src-block"><summary>Source code</summary><pre><code>def prepare_audio_for_inference(audio_data, sr, target_sr=16000):
     """Return mono float32 audio at target_sr for ASR inference."""
     audio_data = np.asarray(audio_data)
@@ -24629,7 +24629,7 @@
 
     return audio_data.astype(np.float32), sr
 </code></pre></details></div>
-<div class="api-detail" id="e472" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>attach_speaker_labels(audio_data, sr, segments, speaker_model, device)</code></h2><div class="dmod">funasr.bin._server_app · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/_server_app.py#L220" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Run speaker diarization once and attach labels to timestamped segments.</p>
+<div class="api-detail" id="e472" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>attach_speaker_labels(audio_data, sr, segments, speaker_model, device)</code></h2><div class="dmod">funasr.bin._server_app · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/_server_app.py#L223" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Run speaker diarization once and attach labels to timestamped segments.</p>
 </div><details class="src-block"><summary>Source code</summary><pre><code>def attach_speaker_labels(audio_data, sr, segments, speaker_model, device):
     """Run speaker diarization once and attach labels to timestamped segments."""
     if not segments:
@@ -24660,8 +24660,8 @@
     speaker_results = speaker_model.generate(
         input=[chunk[2] for chunk in chunks], cache={}, is_final=True
     )
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/_server_app.py#L220" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e473" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>build_openai_verbose_json(result, requested_language=None)</code></h2><div class="dmod">funasr.bin._server_app · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/_server_app.py#L278" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Build OpenAI-compatible verbose JSON while preserving FunASR extensions.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/_server_app.py#L223" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
+<div class="api-detail" id="e473" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>build_openai_verbose_json(result, requested_language=None)</code></h2><div class="dmod">funasr.bin._server_app · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/_server_app.py#L281" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Build OpenAI-compatible verbose JSON while preserving FunASR extensions.</p>
 </div><details class="src-block"><summary>Source code</summary><pre><code>def build_openai_verbose_json(result, requested_language=None):
     """Build OpenAI-compatible verbose JSON while preserving FunASR extensions."""
     segments = []
@@ -24685,7 +24685,7 @@
         "segments": segments,
     }
 </code></pre></details></div>
-<div class="api-detail" id="e474" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>create_app(device: str = "cuda", preload_model: str = "auto", model_path: str = None, hub: str = "ms", spk_model: str = "cam++", cors_origins: Optional[Iterable[str]] = None) -&gt; FastAPI</code></h2><div class="dmod">funasr.bin._server_app · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/_server_app.py#L302" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p class="muted">No documentation yet.</p></div><details class="src-block"><summary>Source code</summary><pre><code>def create_app(
+<div class="api-detail" id="e474" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>create_app(device: str = "cuda", preload_model: str = "auto", model_path: str = None, hub: str = "ms", spk_model: str = "cam++", cors_origins: Optional[Iterable[str]] = None) -&gt; FastAPI</code></h2><div class="dmod">funasr.bin._server_app · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/_server_app.py#L305" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p class="muted">No documentation yet.</p></div><details class="src-block"><summary>Source code</summary><pre><code>def create_app(
     device: str = "cuda",
     preload_model: str = "auto",
     model_path: str = None,
@@ -24705,17 +24705,17 @@
     app.state.fallback_models = {}
     app.state.model_path = model_path
     app.state.hub = hub
+    # A single worker: AutoModel keeps per-call state, so model calls must not overlap.
+    app.state.inference_executor = ThreadPoolExecutor(
+        max_workers=1, thread_name_prefix="funasr-inference"
+    )
     app.state.openai_transcription_model = "custom" if model_path else preload_model
     # Keep legacy form and /asr defaults unless the multilingual preset was selected.
     use_mlt = app.state.openai_transcription_model == "fun-asr-mlt-nano"
 
     normalized_origins = []
     for origin in cors_origins or []:
-        origin = origin.strip()
-        if origin and origin not in normalized_origins:
-            normalized_origins.append(origin)
-    if normalized_origins:
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/_server_app.py#L302" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/_server_app.py#L305" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
 <div class="api-detail" id="e475" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>main_hydra(kwargs: DictConfig)</code></h2><div class="dmod">funasr.bin.compute_audio_cmvn · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/compute_audio_cmvn.py#L17" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Main hydra.</p>
 <h4>Args:</h4>
 <ul>
