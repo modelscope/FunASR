@@ -5,23 +5,28 @@
 <meta name="description" content="从普通话短录音生成 SRT，转换为 VTT，再回听核对时间与文字，不把导出成功当作对齐合格。">
 <meta property="og:title" content="字幕文件生成了，然后呢？"><meta property="og:description" content="从普通话短录音生成 SRT，转换为 VTT，再回听核对时间与文字，不把导出成功当作对齐合格。"><meta property="og:type" content="article"><meta property="og:url" content="https://www.funasr.com/blog/generate-subtitles-srt-vtt-from-audio-video.html"><meta property="og:image" content="https://www.funasr.com/img/sensevoice-tags-waveform.png">
 <link rel="canonical" href="https://www.funasr.com/blog/generate-subtitles-srt-vtt-from-audio-video.html"><link rel="alternate" hreflang="en" href="https://www.funasr.com/en/blog/generate-subtitles-srt-vtt-from-audio-video.html">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"字幕文件生成了，然后呢？","description":"从普通话短录音生成 SRT，转换为 VTT，再回听核对时间与文字，不把导出成功当作对齐合格。","datePublished":"2026-06-18","dateModified":"2026-12-28","author":{"@type":"Organization","name":"FunASR"},"mainEntityOfPage":{"@type":"WebPage","@id":"https://www.funasr.com/blog/generate-subtitles-srt-vtt-from-audio-video.html"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"字幕文件生成了，然后呢？","description":"从普通话短录音生成 SRT，转换为 VTT，再回听核对时间与文字，不把导出成功当作对齐合格。","datePublished":"2026-06-18","dateModified":"2026-12-29","author":{"@type":"Organization","name":"FunASR"},"mainEntityOfPage":{"@type":"WebPage","@id":"https://www.funasr.com/blog/generate-subtitles-srt-vtt-from-audio-video.html"}}</script>
 <style>body{margin:0;font-family:system-ui,sans-serif;color:#202827;line-height:1.8;background:#fff}*{box-sizing:border-box}.container{max-width:920px;margin:auto;padding:0 24px}a{color:#006a57;text-decoration:underline;text-underline-offset:.15em}.nav{padding:14px 0;border-bottom:1px solid #dce3df}.nav .container{display:flex;gap:20px;align-items:center}.nav-logo{font-weight:700}.nav-links{margin-left:auto}article{padding:48px 0 64px}h1{font-size:2rem;line-height:1.3;letter-spacing:0}h2{font-size:1.4rem;margin-top:36px;letter-spacing:0}.lead{font-size:1.1rem}.meta,figcaption{color:#515c56;font-size:.875rem}figure{margin:24px 0}figure img{display:block;max-width:100%;height:auto}code{overflow-wrap:anywhere}pre{padding:16px;background:#f3f6f5;border:1px solid #dce3df;border-radius:6px;font-size:.875rem;white-space:pre-wrap;overflow-wrap:anywhere}.legacy-page pre[data-example]{white-space:pre-wrap;overflow-wrap:anywhere;padding-top:54px}footer{padding:24px;border-top:1px solid #dce3df}@media(max-width:700px){.container{padding:0 20px}h1{font-size:1.6rem}.nav-links{display:none}}</style>
 </head><body>
 <nav class="nav"><div class="container"><a class="nav-logo" href="/">FunASR</a><div class="nav-links"><a href="/blog/">技术博客</a></div><a href="/en/blog/generate-subtitles-srt-vtt-from-audio-video.html">EN</a><a href="/go/github">GitHub</a></div></nav>
 <article><div class="container">
 <h1>字幕文件生成了，然后呢？</h1>
-<p class="meta">2026-12-28 修订 · 应用实践 · 阅读约 4 分钟</p>
-<p class="lead" data-editorial="opening">给一段访谈配字幕，难点不是把文字写进 SRT，而是让观众在正确的时间读到正确的话。先从一段普通话短录音开始：生成 SRT，转换成网页播放器使用的 VTT，再回听核对。文件能打开，只是第一步。</p>
+<p class="meta">2026-12-29 修订 · 应用实践 · 阅读约 4 分钟</p>
+<p class="lead" data-editorial="opening">选一段短视频或录音，在 CPU 上生成字幕。把字幕加载到播放器中，找一处停顿回放，听听下一行字幕是否在开口时出现。</p>
 <h2>先做一份可以回看的 SRT</h2>
 <p data-editorial="environment">已有能正常运行的 FunASR 环境可以直接使用。新建 CPU 环境时，先按<a data-installation-guide href="/docs/installation.html">安装指南</a>确认 PyTorch 与 torchaudio 配套且能导入。缺少 FunASR 时运行 <code>python -m pip install funasr</code>，再用 <code>python -m pip check</code> 检查依赖。首次运行会下载模型。下文从 SRT 转为 VTT 的步骤需要另装 FFmpeg，可用 <code>ffmpeg -version</code> 检查。</p>
-<p>把有权使用的短录音放到 <code>audio.wav</code>。若只有视频，可以先抽取音轨；多音轨视频要先确认选中的是目标语言的音轨。<code>-n</code> 避免覆盖已有音频：</p>
-<pre data-example="extract">ffmpeg -n -i video.mp4 -vn -ar 16000 -ac 1 audio.wav</pre>
-<p>下面显式选择普通话 Paraformer 路径，而不是 CLI 默认的 SenseVoice。它组合 Paraformer、FSMN-VAD 与标点模型；不是把每个模型的语言和时间戳能力合在一起。请使用新的输出目录，CLI 会覆盖其中已有的同名字幕文件。</p>
+<h3 id="mp4">从 MP4 直接生成字幕</h3>
+<p>将<a href="https://funaudiollm-sensevoice-web.static.hf.space/example/chapters.mp4">九秒普通话视频</a>保存为 <code>chapters.mp4</code>。确认能运行 FFmpeg 后，进入视频所在目录执行下面的命令。</p>
+<pre data-example="mp4">funasr chapters.mp4 --device cpu -f srt -o ./subs</pre>
+<p>用播放器加载 <code>subs/chapters.srt</code>。我们用默认的 SenseVoice 模型生成了三条字幕。也可以<a href="/docs/command-line.html#mp4-to-srt">用 yt-dlp 获取示例或把这份字幕转换为网页格式</a>。请使用新的输出目录，避免覆盖之前的结果。</p>
+<h3>用 Paraformer 转写普通话录音</h3>
+<p>将短录音保存为 <code>audio.wav</code>。如果视频有多条音轨，可以先提取需要的那一条。这里选第一条音轨，如需第二条请改用 <code>0:a:1</code>。</p>
+<pre data-example="extract">ffmpeg -n -i video.mp4 -map 0:a:0 -vn -ar 16000 -ac 1 audio.wav</pre>
+<p>下面的命令指定 Paraformer，搭配 FSMN-VAD 和标点模型处理录音。</p>
 <pre data-example="transcribe">funasr audio.wav --model paraformer --device cpu --output-format srt --output-dir ./subs</pre>
 <p><code>./subs/audio.srt</code> 是输出文件，<code>--output-dir</code> 后面是目录。SRT 模式会请求时间戳，不需要额外添加 <code>--timestamps</code>。默认 <code>readable</code> 模式会重组字幕；需要保留模型句边界时使用 <code>--subtitle-segment-mode sentence</code>，但两种模式都需要回听。</p>
 <h2>同一份字幕，换成 VTT</h2>
-<p>当前 FunASR CLI 的格式选项是 <code>text/json/srt/tsv</code>，没有 <code>vtt</code>。让 FFmpeg 转换已有 SRT，无需再跑一次识别：</p>
+<p>用 FFmpeg 转换上一步生成的 <code>audio.srt</code>，无需重新转写。若 <code>funasr --help</code> 中包含 <code>vtt</code>，也可以<a href="/docs/command-line.html#vtt">直接导出 WebVTT</a>。</p>
 <pre data-example="convert">ffmpeg -n -i ./subs/audio.srt ./subs/audio.vtt</pre>
 <p>下面是本次用官方约 5.55 秒<a href="https://isv-data.oss-cn-hangzhou.aliyuncs.com/ics/MaaS/ASR/test_audio/asr_example_zh.wav">中文短音频</a>运行得到的文件内容。环境为 Linux CPU、FunASR 1.4.15、PyTorch/torchaudio 2.10.0；这是短样本功能验证，不是字幕准确率、速度或长视频质量测试。</p>
 <figure><img src="/img/sensevoice-tags-waveform.png" width="1800" height="450" alt="本次输入的中文短音频实际波形，横轴为秒，纵轴为振幅"><figcaption>同一段输入音频的真实波形，不是模型置信度，也不表示字幕已经准确对齐。</figcaption></figure>

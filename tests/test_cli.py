@@ -1440,3 +1440,35 @@ def test_split_channels_never_writes_a_partial_file(tmp_path, monkeypatch, capsy
     if kind != "untimed":
         factory.return_value.generate.assert_not_called()
 
+
+
+@pytest.mark.parametrize(
+    "fmt,ext",
+    [("srt", "srt"), ("vtt", "vtt"), ("text", "txt"), ("json", "json"), ("tsv", "tsv")],
+)
+@pytest.mark.parametrize("pair", [("clip.mp4", "clip.webm"), ("a/clip.wav", "b/clip.wav")])
+def test_batch_rejects_duplicate_output_before_transcription(tmp_path, capsys, fmt, ext, pair):
+    paths = [tmp_path / name for name in ("first.wav", *pair)]
+    for path in paths:
+        path.parent.mkdir(exist_ok=True)
+        path.touch()
+    out = tmp_path / "subs"
+    argv = ["funasr", *map(str, paths), "-f", fmt, "-o", str(out)]
+    with patch.object(sys, "argv", argv), patch.object(cli, "_transcribe") as transcribe:
+        with pytest.raises(SystemExit) as error:
+            cli.main()
+    assert error.value.code == 2
+    transcribe.assert_not_called()
+    assert not out.exists()
+    message = capsys.readouterr().err
+    for path in [*paths[1:], out / f"clip.{ext}"]:
+        assert str(path) in message
+
+
+def test_same_stem_allowed_when_printing_transcripts(tmp_path):
+    paths = [tmp_path / name for name in ("clip.mp4", "clip.webm")]
+    for path in paths:
+        path.touch()
+    with patch.object(sys, "argv", ["funasr", *map(str, paths)]), patch.object(cli, "_transcribe") as run:
+        cli.main()
+    run.assert_called_once()

@@ -4,7 +4,7 @@
 
 [English](cli.md) | [Python SDK](python_api_zh.md) | [模型选择](model_selection_zh.md)
 
-使用 `funasr` 转写本地音频、保存结构化结果或生成字幕。本指南依据
+使用 `funasr` 转写本地音频或视频、保存结构化结果或生成字幕。本指南依据
 [`funasr/cli.py`](../funasr/cli.py) 的参数解析器与格式化逻辑；这里的命令不是
 HTTP 服务，也不是 Hydra CLI。
 
@@ -21,8 +21,45 @@ funasr audio.wav --device cpu
 ```
 
 按任务继续阅读：[结构化 JSON](#json)、[多个文件](#advanced-examples)、
-[SRT 字幕](#srt)、[网页字幕 WebVTT](#vtt)、[双声道通话字幕](#stereo-calls)或[双人访谈说话人字幕](#speakers-and-hotwords)。
+[MP4 转 SRT](#mp4-to-srt)、[SRT 字幕](#srt)、[网页字幕 WebVTT](#vtt)、[双声道通话字幕](#stereo-calls)或[双人访谈说话人字幕](#speakers-and-hotwords)。
 输入必须是已存在的本地文件。远程音频需先自行下载；CLI 的位置参数不接受音频 URL。
+
+<span id="mp4-to-srt"></span>
+
+## 给 MP4 视频加字幕
+
+将[九秒普通话示例](https://funaudiollm-sensevoice-web.static.hf.space/example/chapters.mp4)保存为 `chapters.mp4`，也可以把命令里的文件名换成自己的单音轨视频。
+在视频所在目录运行下面的命令。已有配套的 PyTorch 和 torchaudio 可跳过第一行。
+用 `ffmpeg -version` 确认解码工具可用。已有可用环境时，只需运行最后一行。
+
+```bash
+python -m pip install torch torchaudio
+python -m pip install -U funasr
+funasr chapters.mp4 --device cpu -f srt -o ./subs
+```
+
+打开 **`subs/chapters.srt`**，或在播放器里将它加载为外挂字幕。示例在 CPU 上生成了三条字幕，
+第一条为“这并不是告别，”。可以[打开同一段视频](https://funaudiollm-sensevoice-web.static.hf.space/?demo=video&lang=zh)对照播放。
+首次使用会下载 SenseVoiceSmall、FSMN-VAD 和标点模型。换用自己的视频时，请确认音轨与画面起点一致。
+多音轨视频请先用 FFmpeg 选择目标音轨，例如 `-map 0:a:1` 选择第二条音轨。
+
+**用 yt-dlp 获取示例（可选）**。在空目录执行下面两行，再运行上面的转写命令。
+也可以换成自己有权下载的单文件 MP4 直链。这个格式选择器要求同一文件里同时有音频和视频。
+
+```bash
+python -m pip install -U yt-dlp
+yt-dlp --ignore-config --no-playlist --no-overwrites -f "best[ext=mp4]" -o "chapters.%(ext)s" "https://funaudiollm-sensevoice-web.static.hf.space/example/chapters.mp4"
+```
+
+**给网页播放器用**。已有 SRT 时，用 FFmpeg 转换即可。`-n` 会保留已有的 VTT 文件。
+
+```bash
+ffmpeg -n -i subs/chapters.srt subs/chapters.vtt
+```
+
+若 `funasr --help` 列出了 `vtt`，也可[直接从视频导出 WebVTT](#vtt)。
+在仓库主线版本中，没有系统 FFmpeg 时，可以用 `python -m pip install imageio-ffmpeg` 给 FunASR 提供解码器。
+上面的格式转换命令仍需系统能找到 `ffmpeg`。
 
 <span id="multilingual-transcription-on-cpu"></span>
 
@@ -163,8 +200,9 @@ funasr ./*.wav -f srt -o ./subs
 
 模型只实例化一次，多个文件依次处理，每次生成使用 `batch_size=1`。通配符由 shell
 展开，这不是并行批推理。输出文件名使用输入文件去掉扩展名后的名称，再加 `.txt`、
-`.json`、`.srt`、`.vtt` 或 `.tsv`。输出目录不存在时会创建。同名文件可能互相覆盖，也可能覆盖
-上一次运行的结果，即使输入来自不同目录。
+`.json`、`.srt`、`.vtt` 或 `.tsv`。输出目录不存在时会创建。请为每个输入使用不同的文件名主干。
+例如 `clip.mp4` 和 `clip.webm` 都会生成 `clip.srt`。主线版本会在加载模型前报告本批次的重名冲突。
+较早的版本可能直接覆盖，已有的输出文件也可能被后续运行覆盖。
 
 不指定 `-o` 时，多份 JSON 会作为独立的多行对象逐个打印，**不是 JSON 数组或 JSONL**。
 
@@ -201,24 +239,19 @@ JSON 和 TSV 不执行这种分组。
 
 ### 网页字幕（WebVTT）
 
-**给网页视频加字幕。** 请从最新 `main` 分支安装，使用 WebVTT 导出功能。
-在 `clip.mp4` 所在目录激活新的 Python 环境，确保命令行能找到 FFmpeg。
-如果已有与视频起点一致的 `clip.wav`，可跳过 FFmpeg 这一步。
+**给网页视频加字幕。** 若 `funasr --help` 中的输出格式包含 `vtt`，直接运行下面的命令。
+否则请按 [MP4 转 SRT](#mp4-to-srt) 的步骤生成并转换字幕。
 
 ```bash
-git clone --depth 1 --branch main https://github.com/modelscope/FunASR.git FunASR-subtitles
-python -m pip install torch torchaudio
-python -m pip install -e ./FunASR-subtitles
-ffmpeg -i clip.mp4 -vn -ac 1 -ar 16000 clip.wav
-funasr clip.wav --device cpu -f vtt -o ./subs
+funasr chapters.mp4 --device cpu -f vtt -o ./subs
 ```
 
-将网页、视频和 `subs/clip.vtt` 部署在同一源下。字幕文件采用 UTF-8 编码，
-请将响应类型设为 `text/vtt`，并按录音语言修改 `srclang` 和 `label`。
+将网页、视频和 `subs/chapters.vtt` 部署在同一源下。字幕文件采用 UTF-8 编码，
+请将响应类型设为 `text/vtt`，并按视频语言修改 `srclang` 和 `label`。
 
 ```html
-<video controls src="clip.mp4">
-  <track kind="captions" src="subs/clip.vtt" srclang="zh" label="中文" default>
+<video controls src="chapters.mp4">
+  <track kind="captions" src="subs/chapters.vtt" srclang="zh" label="中文" default>
 </video>
 ```
 

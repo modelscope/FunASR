@@ -1102,7 +1102,11 @@ def test_download_subtitles_from_cli_or_http(output, language, prefix):
     page = BeautifulSoup((output / cli.lstrip('/')).read_text(), 'html.parser')
     assert page.select_one('#vtt')
     assert page.find('a', href=http + '#http-subtitles')
-    assert 'funasr clip.wav --device cpu -f vtt -o ./subs' in page.get_text()
+    assert page.select_one('#mp4-to-srt')
+    assert page.find('a', href='https://funaudiollm-sensevoice-web.static.hf.space/example/chapters.mp4')
+    assert 'funasr chapters.mp4 --device cpu -f srt -o ./subs' in page.get_text()
+    assert 'ffmpeg -n -i subs/chapters.srt subs/chapters.vtt' in page.get_text()
+    assert 'funasr chapters.mp4 --device cpu -f vtt -o ./subs' in page.get_text()
     server = BeautifulSoup((output / http.lstrip('/')).read_text(), 'html.parser')
     assert server.select_one('#http-subtitles')
     text = server.get_text()
@@ -1111,4 +1115,6 @@ def test_download_subtitles_from_cli_or_http(output, language, prefix):
     search = json.loads((output / f'search-{language}.json').read_text())
     starts = {term: item['url'] for item in search for term in item.get('start_for', [])}
     assert starts['webvtt'] == starts['网页字幕'] == cli
+    for term in ('mp4 to srt', 'mp4 转 srt', 'yt-dlp', '视频转字幕'):
+        assert starts[term] == cli
     assert starts['srt api'] == starts['vtt api'] == starts['字幕接口'] == http

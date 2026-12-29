@@ -2,7 +2,7 @@
 
 [中文](cli_zh.md) | [Python SDK](python_api.md) | [Model selection](model_selection.md)
 
-Use `funasr` to transcribe local audio files, write structured results, or produce
+Use `funasr` to transcribe local audio or video files, write structured results, or produce
 subtitles. This guide follows the parser and formatter in
 [`funasr/cli.py`](../funasr/cli.py); it is not the HTTP server or the Hydra CLI.
 
@@ -17,10 +17,52 @@ funasr audio.wav --device cpu
 ```
 
 Jump to [structured JSON](#json), [multiple files](#advanced-examples),
-[SRT subtitles](#srt), [WebVTT for browsers](#vtt), [stereo calls](#stereo-calls)
+[MP4 to SRT](#mp4-to-srt), [SRT subtitles](#srt), [WebVTT for browsers](#vtt), [stereo calls](#stereo-calls)
 or [interviews with speaker labels](#speakers-and-hotwords).
 Inputs must be existing local files. Download remote audio yourself first; the
 CLI does not accept an audio URL as its positional input.
+
+## MP4 to SRT
+
+Save the [nine-second Mandarin sample](https://funaudiollm-sensevoice-web.static.hf.space/example/chapters.mp4) as `chapters.mp4`, or substitute
+your own video with a single audio track. Run the commands in the video folder.
+Skip the first line if you have matching PyTorch and torchaudio builds.
+Check that `ffmpeg -version` works. With a working installation, run just the last line.
+
+```bash
+python -m pip install torch torchaudio
+python -m pip install -U funasr
+funasr chapters.mp4 --device cpu -f srt -o ./subs
+```
+
+Open **`subs/chapters.srt`** or load it as a subtitle track in your player.
+Our CPU run produced three cues, starting with “这并不是告别，”.
+[Play the same video](https://funaudiollm-sensevoice-web.static.hf.space/?demo=video) to check the words and timing.
+The first run downloads SenseVoiceSmall, FSMN-VAD and a punctuation model.
+Check that the audio starts with the video. For multiple tracks, select the
+intended one with FFmpeg first. For example, `-map 0:a:1` selects the second audio track.
+
+**Optional sample download with yt-dlp.** Run these two lines in an empty
+folder, then run the transcription command above. You can substitute a direct
+MP4 URL you have permission to download. This selector requires audio and video
+in the same file.
+
+```bash
+python -m pip install -U yt-dlp
+yt-dlp --ignore-config --no-playlist --no-overwrites -f "best[ext=mp4]" -o "chapters.%(ext)s" "https://funaudiollm-sensevoice-web.static.hf.space/example/chapters.mp4"
+```
+
+**For a web player**, convert the existing SRT with FFmpeg. The `-n` flag
+prevents overwriting a VTT file.
+
+```bash
+ffmpeg -n -i subs/chapters.srt subs/chapters.vtt
+```
+
+If `funasr --help` lists `vtt`, you can also [export WebVTT directly](#vtt).
+With the repository's main branch, `python -m pip install imageio-ffmpeg`
+provides a decoder for FunASR when FFmpeg is missing from PATH.
+The conversion command above still needs `ffmpeg` on PATH.
 
 ## Multilingual transcription on CPU
 
@@ -163,8 +205,10 @@ funasr ./*.wav -f srt -o ./subs
 One model instance is reused, and files are processed sequentially with
 `batch_size=1`. The shell expands the glob; this is not parallel batch inference.
 Outputs use each input's basename without its extension plus `.txt`, `.json`,
-`.srt`, `.vtt`, or `.tsv`. The output directory is created when needed. Files with the same
-stem can overwrite each other, including results from previous runs.
+`.srt`, `.vtt`, or `.tsv`. The output directory is created when needed. Use distinct stems.
+For example, `clip.mp4` and `clip.webm` would both produce `clip.srt`. The main branch
+reports this conflict before loading the model. Older builds may overwrite results,
+and files from previous runs can still be overwritten.
 
 Without `-o`, multiple JSON results are separate pretty-printed objects, **not** a
 JSON array or JSONL stream.
@@ -204,25 +248,20 @@ duration; inspect timing before publishing subtitles.
 
 ### vtt
 
-**Add captions to a video on your website.** Use the current `main` source
-for WebVTT. Start in the folder containing `clip.mp4` with a fresh Python
-environment and FFmpeg on your path. Skip the FFmpeg line if you already
-have a matching `clip.wav` with the same start time.
+**Add captions to a video on your website.** If `funasr --help` lists `vtt`,
+run this command. Otherwise, follow [MP4 to SRT](#mp4-to-srt) to create
+the subtitles and convert them to WebVTT.
 
 ```bash
-git clone --depth 1 --branch main https://github.com/modelscope/FunASR.git FunASR-subtitles
-python -m pip install torch torchaudio
-python -m pip install -e ./FunASR-subtitles
-ffmpeg -i clip.mp4 -vn -ac 1 -ar 16000 clip.wav
-funasr clip.wav --device cpu -f vtt -o ./subs
+funasr chapters.mp4 --device cpu -f vtt -o ./subs
 ```
 
-Serve the page, video and `subs/clip.vtt` from the same origin. Serve the
+Serve the page, video and `subs/chapters.vtt` from the same origin. Serve the
 UTF-8 caption file as `text/vtt`. Set `srclang` and `label` to match the recording.
 
 ```html
-<video controls src="clip.mp4">
-  <track kind="captions" src="subs/clip.vtt" srclang="en" label="English" default>
+<video controls src="chapters.mp4">
+  <track kind="captions" src="subs/chapters.vtt" srclang="zh" label="Mandarin" default>
 </video>
 ```
 
