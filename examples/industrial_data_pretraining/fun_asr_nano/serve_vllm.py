@@ -39,6 +39,7 @@ try:
 except ImportError:
     raise ImportError("pip install fastapi uvicorn python-multipart")
 
+from funasr.download.name_maps_from_hub import component_hub
 from funasr.models.fun_asr_nano.inference_vllm import FunASRNanoVLLM
 from funasr.models.fsmn_vad_streaming.dynamic_vad import DynamicStreamingVAD
 from funasr import AutoModel
@@ -82,13 +83,19 @@ def load_engine(args):
         logger.info(f"Loading VAD: {args.vad_model}")
         _vad_model = AutoModel(
             model=args.vad_model,
+            hub=component_hub(args.vad_model, args.hub),
             device=args.device,
             disable_update=True,
             max_single_segment_time=30000,
         )
         if args.spk_model:
             logger.info(f"Loading SPK: {args.spk_model}")
-            _spk_model = AutoModel(model=args.spk_model, device=args.device, disable_update=True)
+            _spk_model = AutoModel(
+                model=args.spk_model,
+                hub=component_hub(args.spk_model, args.hub),
+                device=args.device,
+                disable_update=True,
+            )
         else:
             logger.info("SPK disabled")
         logger.info("All models ready!")

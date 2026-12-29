@@ -23,6 +23,7 @@ import numpy as np
 import soundfile as sf
 
 from funasr.bin._subtitle_response import render_subtitles, sentence_segments
+from funasr.download.name_maps_from_hub import component_hub
 from funasr.utils.postprocess_utils import _is_unspaced_char
 
 try:
@@ -433,6 +434,7 @@ def create_app(
         logger.info(f"Loading speaker model: {app.state.spk_model_name}")
         app.state.spk_model = AutoModel(
             model=app.state.spk_model_name,
+            hub=component_hub(app.state.spk_model_name, app.state.hub),
             device=device,
             disable_update=True,
         )
@@ -464,7 +466,7 @@ def create_app(
             logger.info(f"vLLM engine ready in {time.time()-t0:.1f}s")
 
             logger.info("Loading VAD model...")
-            vad_model = _AutoModel(model="fsmn-vad", device=device, disable_update=True)
+            vad_model = _AutoModel(model="fsmn-vad", hub=vllm_hub, device=device, disable_update=True)
             app.state.engine = engine
             app.state.vad_model = vad_model
             app.state.use_vllm = True

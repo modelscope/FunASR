@@ -28,6 +28,7 @@ import regex
 import websockets
 from websockets.exceptions import ConnectionClosed
 
+from funasr.download.name_maps_from_hub import component_hub
 from funasr.utils.postprocess_hotwords import (
     apply_postprocess_hotwords_to_results,
     parse_postprocess_hotwords,
@@ -1327,6 +1328,7 @@ def load_models(args):
             logger.info("Loading VAD: fsmn-vad (streaming)")
             _vad_model = AutoModel(
                 model="fsmn-vad",
+                hub=args.hub,
                 device=getattr(args, "vad_device", "cpu"),
                 ncpu=getattr(args, "vad_ncpu", 1),
                 disable_update=True,
@@ -1340,6 +1342,7 @@ def load_models(args):
             _spk_model = ThreadSafeGenerateModel(
                 AutoModel(
                     model=args.spk_model,
+                    hub=component_hub(args.spk_model, args.hub),
                     device=args.device,
                     disable_update=True,
                 )
