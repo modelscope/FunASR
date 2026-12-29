@@ -6,6 +6,8 @@
 
 说话人停顿时，应该接话还是继续听？[在 n8n 里用 Jev 比较两段录音](WORKFLOWS_zh.md#n8n-jev)，无需自己启动服务。
 
+[在 Open Notebook 中转写录音](WORKFLOWS_zh.md#open-notebook)，可下载 [Compose 配置](funasr-stt.yaml)为已有笔记本添加 CPU 语音服务。
+
 当你希望让 Dify、Langflow、n8n、HTTP 节点、webhook worker 或其他低代码工作流引擎调用私有 FunASR 语音 API 时，可以从这份配方开始。这些是 multipart HTTP 接入示例，不是对所有工作流产品或版本的兼容保证。
 
 示例服务**没有内置鉴权或上传大小限制**。客户端 URL 中的 `localhost` 不会限制服务端监听地址。本地检查只绑定 loopback；共享前按[安全与网关指南](SECURITY_zh.md)配置 TLS、网关鉴权、上传/时限/速率限制、health/model/schema 私有访问和音频/转写保留策略。占位 API key 不会让服务具备鉴权。
@@ -17,6 +19,31 @@
 1. [用 CPU 启动 SenseVoice](../../docs/agent_integration_zh.md#http-服务)，按 [Dify 接入指南](../dify/README_zh.md)先用 [5.5 秒样音](../../web-pages/product-site/assets/audio/speech-sample.wav)核对结果，应看到“欢迎大家来体验达摩院推出的语音识别模型”。
 2. 进入**模型供应商 → FunASR**。仅当插件和服务共用网络命名空间时，才把**服务器地址**设为 `http://127.0.0.1:8000/v1`。在 Docker 中使用插件可访问的受保护内网地址。本机测试时 **API Key** 留空。
 3. 选择 `sensevoice` 作为语音转文字模型，开启应用的语音输入并试录一段话。验证成功后可跳过下面的示例服务配置。
+
+## Open Notebook
+
+把录音添加到 [Open Notebook](https://github.com/lfnovo/open-notebook) 作为可搜索的资料。SenseVoice 在本机 CPU 上转写，聊天和嵌入模型沿用现有配置。其他模型服务仍可能收到**转写后的文字**。
+
+**已用 Docker Compose 运行 Open Notebook** 时，下载 [funasr-stt.yaml](funasr-stt.yaml)，放在原有 `docker-compose.yml` 旁。在 GitHub 上点击 **Download raw file**。进入该目录，沿用现有的 Compose 项目名，执行以下命令。
+
+```bash
+docker compose -f docker-compose.yml -f funasr-stt.yaml up -d --build funasr-stt
+docker compose -f docker-compose.yml -f funasr-stt.yaml ps funasr-stt
+```
+
+等状态变为 **healthy**。首次启动会下载识别和语音检测模型，保存在可复用的数据卷里。如需从 Hugging Face 下载，启动前设置 `FUNASR_HUB=hf`。此文件要求 Compose 支持 `dockerfile_inline`，并使用项目默认网络。语音服务没有鉴权，不向宿主机发布端口，请只让可信容器加入该网络。
+
+**两个程序都直接在本机运行** 时，按 [HTTP 服务安装步骤](../../docs/agent_integration_zh.md#http-服务) 安装，然后用下面的命令启动。选择 8967 端口，给 SurrealDB 留出 8000 端口。
+
+```bash
+funasr-server --host 127.0.0.1 --port 8967 --device cpu --model sensevoice
+```
+
+1. 在 **Manage → Models** 添加 **OpenAI Compatible** 配置，命名为 **FunASR**，**API Key** 留空。**Base URL** 在同一 Compose 项目内填 `http://funasr-stt:8967/v1`，两个程序直接在本机运行时填 `http://127.0.0.1:8967/v1`。
+2. 在 **Discover Models** 里先选 **STT**，再添加 `sensevoice`。进入 **Default Model Assignments**，把 **Speech-to-Text Model** 设为刚添加的模型。连接测试通过仅代表能读取模型列表。
+3. 下载 [5.5 秒普通话样音](../../web-pages/product-site/assets/audio/speech-sample.wav)，在笔记本里作为文件源添加。处理完成后打开该资料，确认能看到“欢迎大家来体验达摩院推出的语音识别模型”，再换成自己的录音。
+
+如果后台进程连不上，请从它所在的网络检查地址。Docker 中的 `127.0.0.1` 指向后台进程所在的容器。地址填写到 `/v1` 即可，客户端会自动加上 `/audio/transcriptions`。
 
 ## Langflow
 

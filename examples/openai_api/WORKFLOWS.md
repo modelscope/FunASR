@@ -6,6 +6,8 @@ Want to upload a recording and download the text? [Start with the n8n form](WORK
 
 Has the speaker finished? [Compare two clips with Jev in n8n](WORKFLOWS.md#n8n-jev) without running a server.
 
+[Transcribe a source in Open Notebook](WORKFLOWS.md#open-notebook) using SenseVoice on CPU, with a [Compose file](funasr-stt.yaml) for an existing notebook.
+
 Use this guide when you want Dify, Langflow, n8n, webhook workers, or another workflow engine to call a private FunASR speech API. These are multipart HTTP recipes, not a compatibility guarantee for every workflow product or version.
 
 The example server has **no built-in authentication or upload limit**. A client URL containing `localhost` does not restrict the server's listening address. Keep local checks on loopback; before sharing, configure TLS, gateway authentication, upload/time/rate limits, private health/model/schema access, and audio/transcript retention using the [security and gateway guide](SECURITY.md). A placeholder API key does not authenticate the server.
@@ -17,6 +19,31 @@ For voice input in a Dify app, install the [official FunASR provider](https://ma
 1. Start [SenseVoice on CPU](../../docs/agent_integration.md#http-server). The [Dify setup guide](../dify/README.md) shows how to check the [5.5-second sample](../../web-pages/product-site/assets/audio/speech-sample.wav) before connecting Dify. Look for “欢迎大家来体验达摩院推出的语音识别模型”.
 2. Under **Model Provider → FunASR**, set **Server URL** to `http://127.0.0.1:8000/v1` only if the plugin shares the server's network namespace. For Docker, use a protected private address reachable from the plugin. Leave **API Key** empty for the local test.
 3. Select `sensevoice` for speech to text, enable voice input in the app and try a short recording. If it works, skip the example server setup below.
+
+## Open Notebook
+
+Turn a recording into a searchable source in [Open Notebook](https://github.com/lfnovo/open-notebook). Keep your chat and embedding settings. The speech service runs SenseVoice on CPU. Your other providers may still receive the **transcript**.
+
+**Already using Open Notebook with Docker Compose?** Download [funasr-stt.yaml](funasr-stt.yaml) next to your existing `docker-compose.yml`. On GitHub choose **Download raw file**. From that directory, use the same Compose project name as your running notebook.
+
+```bash
+docker compose -f docker-compose.yml -f funasr-stt.yaml up -d --build funasr-stt
+docker compose -f docker-compose.yml -f funasr-stt.yaml ps funasr-stt
+```
+
+Wait for **healthy**. The first start downloads the model and voice detector into a reusable volume. To use Hugging Face, set `FUNASR_HUB=hf` before starting. The file requires Compose with `dockerfile_inline` support and the default project network. Only trusted containers should share it. The service has no authentication and publishes no host port.
+
+**Running both apps directly on one computer?** Use the [HTTP server installation steps](../../docs/agent_integration.md#http-server), then start it with the command below. Port 8967 leaves port 8000 free for SurrealDB.
+
+```bash
+funasr-server --host 127.0.0.1 --port 8967 --device cpu --model sensevoice
+```
+
+1. In **Manage → Models**, add an **OpenAI Compatible** configuration named **FunASR**. Leave **API Key** empty. For **Base URL**, use `http://funasr-stt:8967/v1` in the Compose project or `http://127.0.0.1:8967/v1` when running both apps directly.
+2. In **Discover Models**, choose **STT** and add `sensevoice`. Under **Default Model Assignments**, set **Speech-to-Text Model** to this entry. A successful connection test only checks the model list.
+3. Download the [5.5-second Mandarin sample](../../web-pages/product-site/assets/audio/speech-sample.wav), add it as a file source and open the processed source. Look for “欢迎大家来体验达摩院推出的语音识别模型”. You can now add your own recording.
+
+If the worker cannot connect, check the URL from the worker's network. In Docker, `127.0.0.1` points to the worker itself. End the base URL at `/v1`. The client appends `/audio/transcriptions`.
 
 ## Langflow
 
