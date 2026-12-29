@@ -111,6 +111,7 @@ class Cardinal(GraphFst):
         graph_decimal = graph + pynini.cross(".", "点") + pynini.closure(graph_digit_with_zero, 1)
         graph_cardinal = graph | graph_decimal
         signed_cardinal = graph_sign + graph_cardinal
+        self.graph_unsigned = graph_cardinal.optimize()
         self.graph_cardinal = (graph_cardinal | signed_cardinal).optimize()
 
         graph_numstring = self.add_tokens(

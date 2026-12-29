@@ -37,3 +37,21 @@ def test_thousands_do_not_need_a_comma(normalizer, written, spoken):
 )
 def test_common_units_read_the_number_as_a_quantity(normalizer, written, spoken):
     assert normalizer.normalize(written, verbose=False) == spoken
+
+
+@pytest.mark.parametrize(
+    "written,spoken",
+    [
+        ("20-30人", "二十到三十人"),
+        ("1,000-2,000元", "一千到二千元"),
+        ("5~10度", "五到十度"),
+        ("周一-5人", "周一-五人"),
+        ("2024元旦", "二零二四元旦"),
+        ("2025元宵节", "二零二五元宵节"),
+        ("2024人工智能大会", "二零二四人工智能大会"),
+        ("1234人工作", "一千二百三十四人工作"),
+        ("2024元月", "二零二四元月"),
+    ],
+)
+def test_common_units_in_ranges_and_words(normalizer, written, spoken):
+    assert normalizer.normalize(written, verbose=False) == spoken
