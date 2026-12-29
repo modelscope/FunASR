@@ -8,6 +8,8 @@ on:
       - "tests/test_websocket_server_asr_model.py"
       - "tests/test_websocket_server_hotwords.py"
       - "tests/test_websocket_file_finalization.py"
+      - "runtime/python/websocket/two_pass_gateway.py"
+      - "tests/test_websocket_two_pass_gateway.py"
       - "tests/test_websocket_client_exit.py"
       - "tests/test_websocket_client_hotwords.py"
       - "tests/test_websocket_server_audio_fs.py"
@@ -21,6 +23,8 @@ on:
       - "tests/test_websocket_server_asr_model.py"
       - "tests/test_websocket_server_hotwords.py"
       - "tests/test_websocket_file_finalization.py"
+      - "runtime/python/websocket/two_pass_gateway.py"
+      - "tests/test_websocket_two_pass_gateway.py"
       - "tests/test_websocket_client_exit.py"
       - "tests/test_websocket_client_hotwords.py"
       - "tests/test_websocket_server_audio_fs.py"
@@ -52,6 +56,7 @@ jobs:
           tests/test_websocket_server_asr_model.py
           tests/test_websocket_server_hotwords.py
           tests/test_websocket_file_finalization.py
+          tests/test_websocket_two_pass_gateway.py
           tests/test_websocket_client_exit.py
           tests/test_websocket_client_hotwords.py
           tests/test_websocket_server_audio_fs.py
