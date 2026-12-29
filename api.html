@@ -13290,7 +13290,10 @@
         except ModuleNotFoundError as exc:
             if exc.name != "qwen_audio_jev":
                 raise
-            raise ImportError("Install the official Qwen-Audio-Jev checkout in editable mode") from exc
+            raise ImportError(
+                "Install the Jev SDK wheel with the [hf] extra from "
+                "https://github.com/QwenAudio/Qwen-Audio-Jev/releases/latest"
+            ) from exc
         self.checkpoint = str(Path(jev_checkpoint).expanduser().resolve())
         self.work_dir = Path(jev_work_dir).expanduser().resolve() if jev_work_dir else None
         self.seq_length = jev_seq_length
@@ -13301,10 +13304,7 @@
 
     def inference(self, data_in, key, jev_base_dir=None, **kwargs):
         def run(directory):
-            runner = self.runner(self.checkpoint, work_dir=directory, seq_length=self.seq_length,
-                                 gpus=self.gpus)
-            # The SDK can load the weights once for an ordered batch. Keep the
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/qwen_audio_jev/model.py#L10" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details><h3 class="mt">Constructor</h3><div class="mblk"><a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/qwen_audio_jev/model.py#L13">L13</a><p class="muted">No documentation yet.</p></div><h3 class="mt">Methods</h3><div class="mblk"><code>.inference(data_in, key, jev_base_dir=None, **kwargs)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/qwen_audio_jev/model.py#L35" rel="noopener noreferrer" target="_blank">L35</a><div class="mdoc"><p class="muted">No documentation yet.</p></div><details class="src-block"><summary>Source</summary><pre><code>    def inference(self, data_in, key, jev_base_dir=None, **kwargs):
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/qwen_audio_jev/model.py#L10" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details><h3 class="mt">Constructor</h3><div class="mblk"><a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/qwen_audio_jev/model.py#L13">L13</a><p class="muted">No documentation yet.</p></div><h3 class="mt">Methods</h3><div class="mblk"><code>.inference(data_in, key, jev_base_dir=None, **kwargs)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/qwen_audio_jev/model.py#L38" rel="noopener noreferrer" target="_blank">L38</a><div class="mdoc"><p class="muted">No documentation yet.</p></div><details class="src-block"><summary>Source</summary><pre><code>    def inference(self, data_in, key, jev_base_dir=None, **kwargs):
         def run(directory):
             runner = self.runner(self.checkpoint, work_dir=directory, seq_length=self.seq_length,
                                  gpus=self.gpus)
@@ -13326,7 +13326,7 @@
             except RuntimeError as exc:
                 raise RuntimeError("Jev inference failed. Set jev_work_dir to retain private worker logs.") from exc
 </code></pre></details></div></div>
-<div class="api-detail" id="e203" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>QwenAudioJev.inference(data_in, key, jev_base_dir=None, **kwargs)</code></h2><div class="dmod">funasr.models.qwen_audio_jev.QwenAudioJev · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/models/qwen_audio_jev/model.py#L35" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p class="muted">No documentation yet.</p></div><details class="src-block"><summary>Source code</summary><pre><code>    def inference(self, data_in, key, jev_base_dir=None, **kwargs):
+<div class="api-detail" id="e203" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>QwenAudioJev.inference(data_in, key, jev_base_dir=None, **kwargs)</code></h2><div class="dmod">funasr.models.qwen_audio_jev.QwenAudioJev · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/models/qwen_audio_jev/model.py#L38" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p class="muted">No documentation yet.</p></div><details class="src-block"><summary>Source code</summary><pre><code>    def inference(self, data_in, key, jev_base_dir=None, **kwargs):
         def run(directory):
             runner = self.runner(self.checkpoint, work_dir=directory, seq_length=self.seq_length,
                                  gpus=self.gpus)
