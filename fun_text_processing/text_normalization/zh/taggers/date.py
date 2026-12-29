@@ -5,6 +5,7 @@ from fun_text_processing.text_normalization.zh.graph_utils import (
     GraphFst,
     insert_space,
 )
+from fun_text_processing.text_normalization.zh.taggers.cardinal import Cardinal
 from fun_text_processing.text_normalization.zh.utils import get_abs_path
 from pynini.lib import pynutil
 
@@ -28,11 +29,28 @@ class Date(GraphFst):
         delete_date_sign = pynutil.delete("/") | pynutil.delete("-") | pynutil.delete(".")
 
         # 2012年
+        graph_year = graph_digit | graph_zero
+        month = (
+            graph_digit
+            | (pynutil.delete("0") + graph_digit)
+            | pynini.string_map([("10", "十"), ("11", "十一"), ("12", "十二")])
+        )
+        # 98年 is a year only when more text or a month follows it, 10年 alone is a duration
         date_type0 = (
             pynutil.insert('year: "')
-            + pynini.closure(graph_digit | graph_zero, 2, 4)
-            + "年"
-            + pynini.difference(FUN_CHAR, year_whitelist)
+            + (
+                graph_year**4 + "年"
+                | (
+                    graph_year ** (2, 3)
+                    + "年"
+                    + (
+                        pynini.difference(FUN_CHAR, pynini.union(year_whitelist, FUN_DIGIT))
+                        | (month + "月")
+                    )
+                )
+                # 2000年前 -> 二千年前
+                | (Cardinal().graph_cardinal + "年" + pynini.intersect(FUN_CHAR, year_whitelist))
+            )
             + pynutil.insert('"')
         )
 
