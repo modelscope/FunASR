@@ -36,7 +36,7 @@ def gen_jsonl_from_wav_text_list(
         data_type = data_type_list[0]
         data_file = path
         json_dict[data_type] = {}
-        with open(data_file, "r") as f:
+        with open(data_file, "r", encoding="utf-8") as f:
 
             data_file_lists = f.readlines()
             print("")
@@ -63,7 +63,7 @@ def gen_jsonl_from_wav_text_list(
                 res = parse_context_length(data_file_lists, data_type)
                 json_dict[data_type].update(res)
 
-        with open(jsonl_file_out, "w") as f:
+        with open(jsonl_file_out, "w", encoding="utf-8") as f:
             for key in json_dict[data_type_list[0]].keys():
                 jsonl_line = {"key": key}
                 for data_file in data_type_list:
