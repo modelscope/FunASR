@@ -248,9 +248,8 @@ def _get_punc_tokens(text, punc_array, punc_model):
     return expanded_tokens
 
 
-def _punctuate_surface_text(text, punc_array, punc_model):
+def _punctuate_surface_text(text, punc_array, punc_model, tokens):
     """Insert predicted punctuation without changing the ASR surface text."""
-    tokens = _get_punc_tokens(text, punc_array, punc_model)
     if tokens is None:
         return None
 
@@ -303,9 +302,8 @@ def _surface_token_spans(text, tokens):
     return spans
 
 
-def _merge_timestamp_units(text, words, timestamps, punc_array, punc_model):
+def _merge_timestamp_units(expanded_tokens, words, timestamps):
     """Merge timestamp/BPE units to the punctuation model's surface tokens."""
-    expanded_tokens = _get_punc_tokens(text, punc_array, punc_model)
     if expanded_tokens is None:
         return None
 
@@ -1341,6 +1339,7 @@ class AutoModel:
             punc_input_text = None
             punc_res = None
             punc_array = None
+            punc_tokens = None
             if self.punc_model is not None and "timestamps" not in result:
                 raw_text = copy.copy(result["text"])
                 punc_input_text = _join_vad_texts(
@@ -1357,8 +1356,9 @@ class AutoModel:
                 punc_array = punc_res[0].get("punc_array")
                 punctuated_surface = None
                 if aligned_word_text is not None:
+                    punc_tokens = _get_punc_tokens(punc_input_text, punc_array, self.punc_model)
                     punctuated_surface = _punctuate_surface_text(
-                        punc_input_text, punc_array, self.punc_model
+                        punc_input_text, punc_array, self.punc_model, punc_tokens
                     )
                 result["text"] = punctuated_surface or punc_res[0]["text"]
 
@@ -1375,18 +1375,21 @@ class AutoModel:
                 except TypeError:
                     punc_length = -1
                     punc_array = None
-                if aligned_word_text is not None and punc_length == len(aligned_words):
+                # A join in one VAD chunk can cancel a split in another. Equal
+                # counts alone do not guarantee matching word boundaries.
+                if aligned_word_text is not None and punc_length == len(aligned_words) and (
+                    punc_tokens is None or punc_tokens == aligned_words
+                ):
                     timestamp_text = aligned_word_text
                 elif aligned_word_text is not None and punc_length > 0:
                     merged_units = _merge_timestamp_units(
-                        punc_input_text,
-                        aligned_words,
-                        aligned_timestamps,
-                        punc_array,
-                        self.punc_model,
+                        punc_tokens, aligned_words, aligned_timestamps
                     )
                     if merged_units is not None:
                         timestamp_text, sentence_timestamps = merged_units
+                    else:
+                        punc_array = None
+                        punc_alignment_failed = True
                 if punc_array is not None and punc_length != len(sentence_timestamps):
                     punc_array = None
                     punc_alignment_failed = True

@@ -351,6 +351,33 @@ class TestPuncModelNone(unittest.TestCase):
             ],
         )
 
+    def test_equal_token_counts_do_not_prove_timestamp_alignment(self):
+        # The punctuation model joins the two digits and splits the Hangul word.
+        # Both lists still have four entries, but the VAD boundary has moved.
+        am = self._make_auto_model(punc_model=MagicMock())
+        am.inference = MagicMock(side_effect=[
+            [{"key": "bilingual", "value": [[100, 900], [1500, 2200]]}],
+            # The shorter turn is decoded first.
+            [{"text": "생각", "words": ["생각"], "timestamp": [[0, 700]]}],
+            [{
+                "text": "50元",
+                "words": ["5", "0", "元"],
+                "timestamp": [[0, 200], [200, 400], [400, 800]],
+            }],
+            [{"text": "50元。생각。", "punc_array": [1, 3, 1, 3]}],
+        ])
+        result = am.inference_with_vad(
+            np.zeros(35200, dtype=np.float32), sentence_timestamp=True
+        )[0]
+        sentences = result["sentence_info"]
+        self.assertEqual(
+            [(s["text"], s["start"], s["end"]) for s in sentences],
+            [("50元。", 100, 900), ("생각。", 1500, 2200)],
+        )
+        self.assertEqual(sentences[0]["timestamp"], [[100, 500], [500, 900]])
+        self.assertEqual(sentences[1]["timestamp"], [[1500, 1850], [1850, 2200]])
+        self.assertEqual(result["timestamp"], [[100, 300], [300, 500], [500, 900], [1500, 2200]])
+
     def test_speaker_turns_survive_punctuation_timestamp_mismatch(self):
         am = self._make_auto_model(
             punc_model=MagicMock(), spk_model=MagicMock(), spk_mode="punc_segment"
