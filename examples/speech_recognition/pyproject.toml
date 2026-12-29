@@ -7,7 +7,16 @@ name = "funasr-speechrecognition"
 version = "0.1.0"
 description = "Local SenseVoice transcription for SpeechRecognition AudioData"
 requires-python = ">=3.10"
-dependencies = ["SpeechRecognition>=3.19.0", "funasr", "numpy", "torch", "torchaudio"]
+dependencies = [
+    "SpeechRecognition>=3.19.0",
+    "funasr",
+    # Older Numba releases can resolve with recent NumPy but pull in
+    # llvmlite builds that cannot install on Python 3.10 or later.
+    "numba>=0.56",
+    "numpy",
+    "torch",
+    "torchaudio",
+]
 
 [project.urls]
 Source = "https://github.com/modelscope/FunASR/tree/main/examples/speech_recognition"
