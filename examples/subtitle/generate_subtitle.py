@@ -89,6 +89,9 @@ def main():
         sys.exit(1)
 
     output_path = args.output or f"{os.path.splitext(args.input)[0]}.{args.format}"
+    if os.path.exists(output_path) and os.path.samefile(args.input, output_path):
+        parser.error("Subtitle output must be different from the input media file")
+
     print(f"Input:  {args.input}")
     print(f"Output: {output_path}")
 

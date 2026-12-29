@@ -1,4 +1,5 @@
 import importlib.util
+import os
 import sys
 import types
 from pathlib import Path
@@ -12,6 +13,31 @@ def load_generate_subtitle_module():
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
+
+
+@pytest.mark.parametrize("hard_link", [False, True])
+def test_generate_subtitle_rejects_output_pointing_to_input(monkeypatch, tmp_path, capsys, hard_link):
+    module = load_generate_subtitle_module()
+    source = tmp_path / "recording.wav"
+    source.write_bytes(b"original media")
+    output = source
+    if hard_link:
+        output = tmp_path / "recording.srt"
+        try:
+            os.link(source, output)
+        except OSError as exc:
+            pytest.skip(f"Cannot create hard link: {exc}")
+
+    def unexpected_model(**kwargs):
+        pytest.fail("Input and output should be checked before loading the model")
+
+    monkeypatch.setitem(sys.modules, "funasr", types.SimpleNamespace(AutoModel=unexpected_model))
+    monkeypatch.setattr(sys, "argv", ["generate_subtitle.py", str(source), "-o", str(output)])
+    with pytest.raises(SystemExit) as stopped:
+        module.main()
+    assert stopped.value.code == 2
+    assert "output must be different from the input" in capsys.readouterr().err
+    assert source.read_bytes() == b"original media"
 
 
 def test_korean_vtt_uses_vad_and_preserves_speakers(monkeypatch, tmp_path):
