@@ -370,6 +370,15 @@ def _is_audio_container(data: bytes) -> bool:
     # WebM / MKV
     if data[:4] == b"\x1a\x45\xdf\xa3":
         return True
+    # AIFF / AIFF-C – FORM....AIFF
+    if len(data) >= 12 and data[:4] == b"FORM" and data[8:12] in (b"AIFF", b"AIFC"):
+        return True
+    # AMR-NB / AMR-WB storage format – "#!AMR\n" or "#!AMR-WB\n"
+    if data[:5] == b"#!AMR":
+        return True
+    # Core Audio Format – "caff" followed by file version 1
+    if len(data) >= 8 and data[:4] == b"caff" and data[4:6] == b"\x00\x01":
+        return True
     return False
 
 
