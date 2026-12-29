@@ -31140,7 +31140,8 @@ Then run Python (api_key is a placeholder, not authentication):
             target = target.masked_fill(ignore, 0)  # avoid -1 index
             true_dist.scatter_(1, target.unsqueeze(1), self.confidence)
         kl = self.criterion(torch.log_softmax(x, dim=1), true_dist)
-        denom = total if self.normalize_length else batch_size
+        # SeACo drops EOS before scoring, so an empty transcript can leave no targets.
+        denom = max(total, 1) if self.normalize_length else batch_size
         return kl.masked_fill(ignore.unsqueeze(1), 0).sum() / denom
 </code></pre></details></div></div>
 <div class="api-detail" id="e654" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>LabelSmoothingLoss.forward(x, target)</code></h2><div class="dmod">funasr.losses.label_smoothing_loss.LabelSmoothingLoss · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/losses/label_smoothing_loss.py#L42" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Compute loss between x and target.</p>
@@ -31170,10 +31171,11 @@ Then run Python (api_key is a placeholder, not authentication):
             target = target.masked_fill(ignore, 0)  # avoid -1 index
             true_dist.scatter_(1, target.unsqueeze(1), self.confidence)
         kl = self.criterion(torch.log_softmax(x, dim=1), true_dist)
-        denom = total if self.normalize_length else batch_size
+        # SeACo drops EOS before scoring, so an empty transcript can leave no targets.
+        denom = max(total, 1) if self.normalize_length else batch_size
         return kl.masked_fill(ignore.unsqueeze(1), 0).sum() / denom
 </code></pre></details></div>
-<div class="api-detail" id="e655" tabindex="-1"><span class="dtag badge-c">class</span><h2><code>SequenceBinaryCrossEntropy(normalize_length=False, criterion=nn.BCEWithLogitsLoss(reduction="none"))</code></h2><div class="dmod">funasr.losses.label_smoothing_loss · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/losses/label_smoothing_loss.py#L67" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p class="muted">No documentation yet.</p></div><details class="src-block"><summary>Source code</summary><pre><code>class SequenceBinaryCrossEntropy(nn.Module):
+<div class="api-detail" id="e655" tabindex="-1"><span class="dtag badge-c">class</span><h2><code>SequenceBinaryCrossEntropy(normalize_length=False, criterion=nn.BCEWithLogitsLoss(reduction="none"))</code></h2><div class="dmod">funasr.losses.label_smoothing_loss · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/losses/label_smoothing_loss.py#L68" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p class="muted">No documentation yet.</p></div><details class="src-block"><summary>Source code</summary><pre><code>class SequenceBinaryCrossEntropy(nn.Module):
     def __init__(self, normalize_length=False, criterion=nn.BCEWithLogitsLoss(reduction="none")):
         """Initialize SequenceBinaryCrossEntropy.
         
@@ -31197,13 +31199,13 @@ Then run Python (api_key is a placeholder, not authentication):
         loss = self.criterion(pred, label)
         denom = (~pad_mask).sum() if self.normalize_length else pred.shape[0]
         return loss.masked_fill(pad_mask.unsqueeze(-1), 0).sum() / denom
-</code></pre></details><h3 class="mt">Constructor</h3><div class="mblk"><a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/losses/label_smoothing_loss.py#L68">L68</a><p>Initialize SequenceBinaryCrossEntropy.</p>
+</code></pre></details><h3 class="mt">Constructor</h3><div class="mblk"><a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/losses/label_smoothing_loss.py#L69">L69</a><p>Initialize SequenceBinaryCrossEntropy.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>normalize_length</code> — TODO.</li>
 <li><code>criterion</code> — TODO.</li>
 </ul>
-</div><h3 class="mt">Methods</h3><div class="mblk"><code>.forward(pred, label, lengths)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/losses/label_smoothing_loss.py#L79" rel="noopener noreferrer" target="_blank">L79</a><div class="mdoc"><p>Forward pass for training.</p>
+</div><h3 class="mt">Methods</h3><div class="mblk"><code>.forward(pred, label, lengths)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/losses/label_smoothing_loss.py#L80" rel="noopener noreferrer" target="_blank">L80</a><div class="mdoc"><p>Forward pass for training.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>pred</code> — TODO.</li>
@@ -31223,7 +31225,7 @@ Then run Python (api_key is a placeholder, not authentication):
         denom = (~pad_mask).sum() if self.normalize_length else pred.shape[0]
         return loss.masked_fill(pad_mask.unsqueeze(-1), 0).sum() / denom
 </code></pre></details></div></div>
-<div class="api-detail" id="e656" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>SequenceBinaryCrossEntropy.forward(pred, label, lengths)</code></h2><div class="dmod">funasr.losses.label_smoothing_loss.SequenceBinaryCrossEntropy · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/losses/label_smoothing_loss.py#L79" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Forward pass for training.</p>
+<div class="api-detail" id="e656" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>SequenceBinaryCrossEntropy.forward(pred, label, lengths)</code></h2><div class="dmod">funasr.losses.label_smoothing_loss.SequenceBinaryCrossEntropy · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/losses/label_smoothing_loss.py#L80" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Forward pass for training.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>pred</code> — TODO.</li>
@@ -31243,7 +31245,7 @@ Then run Python (api_key is a placeholder, not authentication):
         denom = (~pad_mask).sum() if self.normalize_length else pred.shape[0]
         return loss.masked_fill(pad_mask.unsqueeze(-1), 0).sum() / denom
 </code></pre></details></div>
-<div class="api-detail" id="e657" tabindex="-1"><span class="dtag badge-c">class</span><h2><code>NllLoss(size, padding_idx, normalize_length=False, criterion=nn.NLLLoss(reduction="none"))</code></h2><div class="dmod">funasr.losses.label_smoothing_loss · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/losses/label_smoothing_loss.py#L93" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Nll loss.</p>
+<div class="api-detail" id="e657" tabindex="-1"><span class="dtag badge-c">class</span><h2><code>NllLoss(size, padding_idx, normalize_length=False, criterion=nn.NLLLoss(reduction="none"))</code></h2><div class="dmod">funasr.losses.label_smoothing_loss · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/losses/label_smoothing_loss.py#L94" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Nll loss.</p>
 <p>:param int size: the number of class</p>
 <p>:param int padding_idx: ignored class id</p>
 <p>:param bool normalize_length: normalize loss by sequence length if True</p>
@@ -31278,8 +31280,8 @@ Then run Python (api_key is a placeholder, not authentication):
         :param torch.Tensor x: prediction (batch, seqlen, class)
         :param torch.Tensor target:
             target signal masked with self.padding_id (batch, seqlen)
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/losses/label_smoothing_loss.py#L93" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details><h3 class="mt">Constructor</h3><div class="mblk"><a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/losses/label_smoothing_loss.py#L102">L102</a><p>Construct an NllLoss object.</p>
-</div><h3 class="mt">Methods</h3><div class="mblk"><code>.forward(x, target)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/losses/label_smoothing_loss.py#L117" rel="noopener noreferrer" target="_blank">L117</a><div class="mdoc"><p>Compute loss between x and target.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/losses/label_smoothing_loss.py#L94" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details><h3 class="mt">Constructor</h3><div class="mblk"><a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/losses/label_smoothing_loss.py#L103">L103</a><p>Construct an NllLoss object.</p>
+</div><h3 class="mt">Methods</h3><div class="mblk"><code>.forward(x, target)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/losses/label_smoothing_loss.py#L118" rel="noopener noreferrer" target="_blank">L118</a><div class="mdoc"><p>Compute loss between x and target.</p>
 <p>:param torch.Tensor x: prediction (batch, seqlen, class)</p>
 <p>:param torch.Tensor target:</p>
 <p>target signal masked with self.padding_id (batch, seqlen)</p>
@@ -31306,7 +31308,7 @@ Then run Python (api_key is a placeholder, not authentication):
         denom = total if self.normalize_length else batch_size
         return kl.masked_fill(ignore, 0).sum() / denom
 </code></pre></details></div></div>
-<div class="api-detail" id="e658" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>NllLoss.forward(x, target)</code></h2><div class="dmod">funasr.losses.label_smoothing_loss.NllLoss · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/losses/label_smoothing_loss.py#L117" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Compute loss between x and target.</p>
+<div class="api-detail" id="e658" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>NllLoss.forward(x, target)</code></h2><div class="dmod">funasr.losses.label_smoothing_loss.NllLoss · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/losses/label_smoothing_loss.py#L118" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Compute loss between x and target.</p>
 <p>:param torch.Tensor x: prediction (batch, seqlen, class)</p>
 <p>:param torch.Tensor target:</p>
 <p>target signal masked with self.padding_id (batch, seqlen)</p>
