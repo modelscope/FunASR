@@ -203,6 +203,9 @@ async def run_client(client_id, args, audio_bytes, audio_seconds):
             recv_task.cancel()
             await asyncio.gather(recv_task, return_exceptions=True)
 
+    if sent_bytes and not metrics["final_messages"] and not metrics["errors"]:
+        metrics["errors"].append("audio sent without a final result")
+
     wall_seconds = time.perf_counter() - wall_started_at
     lags = metrics.pop("response_lag_ms")
     send_seconds = metrics.get("send_seconds")
@@ -235,6 +238,10 @@ def summarize(results, elapsed_seconds):
         item["final_after_stop_ms"] for item in results if item["final_after_stop_ms"] is not None
     ]
     lag_p95 = [item["response_lag_ms_p95"] for item in results if item["response_lag_ms_p95"] is not None]
+    completed = [
+        item for item in results
+        if item.get("send_seconds") is not None and item["audio_seconds"] > 0
+    ]
     errors = sum(len(item["errors"]) for item in results)
     return {
         "clients": len(results),
@@ -257,6 +264,9 @@ def summarize(results, elapsed_seconds):
         "client_response_lag_ms_p95_max": round_or_none(max(lag_p95), 1) if lag_p95 else None,
         "partial_messages": sum(item["partial_messages"] for item in results),
         "final_messages": sum(item["final_messages"] for item in results),
+        "clients_missing_final": sum(not item["final_messages"] for item in completed),
+        "clients_missing_stop": sum(not item["stopped"] for item in completed),
+        "clients_with_errors": sum(bool(item["errors"]) for item in results),
         "errors": errors,
     }
 
@@ -276,6 +286,9 @@ def print_summary(summary, results):
     )
     print(f"max client response-lag p95 ms: {summary['client_response_lag_ms_p95_max']}")
     print(f"partial/final messages: {summary['partial_messages']} / {summary['final_messages']}")
+    print(f"clients missing final: {summary['clients_missing_final']}")
+    print(f"clients missing STOP acknowledgement: {summary['clients_missing_stop']}")
+    print(f"clients with errors: {summary['clients_with_errors']}")
     print(f"errors: {summary['errors']}")
     if summary["errors"]:
         for item in results:

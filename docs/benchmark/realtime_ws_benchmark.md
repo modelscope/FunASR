@@ -81,10 +81,16 @@ stress signal, not as user-facing realtime latency.
 | `client_response_lag_ms_p95_max` | Largest per-client p95 of non-final `(client receive time - audio start) - server duration_ms`; useful mainly in paced mode for preview/partial lag |
 | `partial_messages` | Count of non-final result messages with a non-empty `partial` |
 | `final_messages` | Count of final result messages |
-| `errors` | Connection, timeout, protocol, or client-side validation errors |
+| `clients_missing_final` | Clients that sent all nonempty audio but received no final result |
+| `clients_missing_stop` | Clients that sent all nonempty audio but received no STOP acknowledgement |
+| `clients_with_errors` | Number of clients with one or more errors |
+| `errors` | Total number of error entries across all clients, including repeated errors |
 
-A server `error` event is recorded in the client's `errors` list and makes the
-benchmark exit with status 1, even if the server later sends `stopped`.
+A server `error` event or a replay that sent audio without receiving a final
+result makes the benchmark exit with status 1, even if the server sends
+`stopped`. The client's JSONL `errors` list retains the failure details. An
+empty final result is valid; a missing STOP acknowledgement after a final
+result remains visible in `clients_missing_stop`.
 
 If a replay fails, its `audio_seconds` counts only PCM chunks whose WebSocket
 send completed. A failed connection contributes zero seconds. This measures
