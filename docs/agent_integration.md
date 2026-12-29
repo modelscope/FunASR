@@ -400,6 +400,18 @@ frames at the pipeline input rate and leave the service’s `sample_rate` unset.
 Pipecat uses voice activity detection to delimit utterances and resamples each
 segment for the model.
 
+### Should the agent wait for the speaker?
+
+SenseVoice can produce a transcript during a pause. To see when Pipecat actually sends it to the conversation, save [pipecat_turn.py](../examples/qwen_audio_jev/pipecat_turn.py) and [speech-sample.wav](../web-pages/product-site/assets/audio/speech-sample.wav) in one folder. Start there with matching CPU builds of PyTorch and TorchAudio. The example uses [Jev SDK](https://github.com/QwenAudio/Qwen-Audio-Jev/releases/latest) and the [Jev-Tiny](https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny) weights (CC BY-NC-SA 4.0, noncommercial). No API key or language model is needed.
+
+```bash
+python -m pip install "pipecat-ai[funasr]" soundfile "qwen-audio-jev[hf] @ https://github.com/QwenAudio/Qwen-Audio-Jev/releases/download/sdk-v0.6.4/qwen_audio_jev-0.6.4-py3-none-any.whl"
+hf download FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny --revision 63057b786f90c0faf5a98ffaa285e05c9bb76a5d --local-dir jev-tiny
+python pipecat_turn.py speech-sample.wav --checkpoint ./jev-tiny
+```
+
+Each replay adds one second of silence. In our CPU run, the first four seconds ended at “语音。” with text but empty `stops` and `context`. The full 5.55 seconds ended at “语音识别模型。” and produced one context message. The script checks before shutdown, which can flush pending words. Try your own 16 kHz mono PCM16 Mandarin WAV with `--cut 3`. If you already have SenseVoiceSmall, add `--sensevoice /path/to/SenseVoiceSmall` to avoid the first download.
+
 ## Desktop voice input
 
 With the HTTP server already running, use a second terminal in the prepared checkout:

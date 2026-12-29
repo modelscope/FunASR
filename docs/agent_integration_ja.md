@@ -276,6 +276,18 @@ asyncio.run(main())
 フレームのサンプリング周波数をパイプライン入力に合わせ、サービスの `sample_rate` は省略してください。
 Pipecat が音声区間検出で発話を切り出し、区間ごとにリサンプリングします。
 
+### 話し手が間を置いたら、応答してよいか
+
+SenseVoice の文字起こしが出た時点で、Pipecat が会話に何を渡したか確認できます。[pipecat_turn.py](../examples/qwen_audio_jev/pipecat_turn.py) と [speech-sample.wav](../web-pages/product-site/assets/audio/speech-sample.wav) を同じフォルダーに保存し、そこで実行します。対応する CPU 版の PyTorch と TorchAudio を用意してください。[Jev SDK](https://github.com/QwenAudio/Qwen-Audio-Jev/releases/latest) と [Jev-Tiny](https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny) の重み（CC BY-NC-SA 4.0、非商用限定）を使用します。API キーや言語モデルは不要です。
+
+```bash
+python -m pip install "pipecat-ai[funasr]" soundfile "qwen-audio-jev[hf] @ https://github.com/QwenAudio/Qwen-Audio-Jev/releases/download/sdk-v0.6.4/qwen_audio_jev-0.6.4-py3-none-any.whl"
+hf download FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny --revision 63057b786f90c0faf5a98ffaa285e05c9bb76a5d --local-dir jev-tiny
+python pipecat_turn.py speech-sample.wav --checkpoint ./jev-tiny
+```
+
+どちらの音声にも末尾に 1 秒の無音を加えます。CPU での実行例では、最初の 4 秒は「语音。」まで認識しても `stops` と `context` は空でした。5.55 秒の全文を再生すると「语音识别模型。」までの文が一度だけ渡されました。終了処理で残りの文字が送られる前に集計します。手元の中国語音声（16 kHz モノラル PCM16 WAV）では `--cut 3` で区切りを変更できます。ダウンロード済みの場合は `--sensevoice /path/to/SenseVoiceSmall` を追加します。
+
 ## デスクトップ音声入力
 
 HTTP サーバーを起動したまま、準備済みチェックアウトで別のターミナルを開きます。

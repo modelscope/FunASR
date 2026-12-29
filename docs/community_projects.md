@@ -27,6 +27,25 @@ The last command inspects CLI options; it does not start a model-backed conversa
 
 Local STT does not imply an entirely offline voice agent: LLM/TTS backends and their network or API-key requirements are configured separately. The upstream `--log_transcripts` option controls application logs, not the terminal conversation display; terminal output may still contain transcription text. See the pinned [handler](https://github.com/huggingface/speech-to-speech/blob/9e2ed1099190a4e4bc8a972b4a3488949ff1b9f6/src/speech_to_speech/STT/sense_voice_handler.py) and [logging contract](https://github.com/huggingface/speech-to-speech/blob/9e2ed1099190a4e4bc8a972b4a3488949ff1b9f6/src/speech_to_speech/pipeline/transcript_logging.py). No new model, GPU, or complete voice-conversation validation is claimed by this listing.
 
+## bili2text
+
+**Transcribe a local video on CPU.** Download the `.whl` from [bili2text v0.4.2](https://github.com/lanbinleo/bili2text/releases/tag/v0.4.2) into a new folder. In that folder, use Linux Bash with uv, curl and FFmpeg on PATH. If you pick a later release, use its wheel filename. All four model files, including the tokenizer, come from [one ONNX repository](https://modelscope.cn/models/iic/SenseVoiceSmall-onnx).
+
+```bash
+uv venv --python 3.12
+. .venv/bin/activate
+uv pip install --torch-backend cpu "./bili2text-0.4.2-py3-none-any.whl[sensevoice]"
+mkdir -p sensevoice
+for f in model_quant.onnx am.mvn config.yaml chn_jpn_yue_eng_ko_spectok.bpe.model; do
+  curl -fL --retry 3 "https://www.modelscope.cn/models/iic/SenseVoiceSmall-onnx/resolve/master/$f" -o "sensevoice/$f" || exit 1
+done
+curl -fL https://raw.githubusercontent.com/QwenAudio/SenseVoice/main/web/example/chapters.mp4 -o sample.mp4
+bili2text tx sample.mp4 --provider sensevoice --model ./sensevoice </dev/null
+cat .b2t/transcripts/original/*.txt
+```
+
+The sample produced “这并不是告别，这是一个篇章的结束，也是新篇章的开始。” in our CPU run. For your own video, repeat the `bili2text tx` command with its path. `--model` takes the **directory** containing all four files. Redirecting stdin skips interactive setup for this run. Find each result under `.b2t/transcripts/original/`.
+
 ## Handy
 
 [Handy v0.10.3](https://github.com/cjpais/Handy/releases/tag/v0.10.3) is an independently maintained dictation app for Windows, macOS and Linux. Speech recognition runs locally without Python, a server or an API key.
