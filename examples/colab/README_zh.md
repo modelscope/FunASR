@@ -13,8 +13,8 @@
 - 在 Colab 中安装 FunASR 和运行依赖。
 - 如果 Colab runtime 有 GPU，自动使用 `cuda:0`；否则使用 CPU。
 - 使用 `paraformer-zh`、VAD 和标点模型转写公开样例音频。
-- 上传自己的音频文件，并用同一套模型运行转写。
-- 保存 transcript JSON，便于分享、对比或提交 issue。
+- 跳过第 4 步或取消选择文件，在第 5 步下载公开样例的转写结果 `funasr_sample.json`。
+- 想用自己的录音时，在第 4 步选择一个文件上传至 Colab 运行环境。第 5 步将结果保存为 `funasr_transcript.json`。
 
 ## 使用建议
 
@@ -31,6 +31,6 @@
 | 没有 GPU | 通过 `Runtime > Change runtime type > GPU` 切换。没有分配到 GPU 时，短音频 smoke test 仍可用 CPU 跑通。 |
 | 模型下载很慢 | 网络恢复后重跑该单元。第一次运行会下载模型文件，同一个 runtime 后续运行会更快。 |
 | 上传音频失败或文件太大 | 先用短 WAV/MP3 验证。长音频建议截取有代表性的片段再放到 Colab。 |
-| 输出不符合预期 | 保存 transcript JSON 单元输出，提交 issue 时一起附上。 |
+| 输出不符合预期 | 在 issue 中分享示例前，请先检查 JSON 并移除个人信息。 |
 
 Notebook 源文件：[funasr_quickstart.ipynb](https://github.com/modelscope/FunASR/blob/main/examples/colab/funasr_quickstart.ipynb)。
