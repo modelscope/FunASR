@@ -1573,6 +1573,26 @@ def make_client_endpoint_session(module):
     )
 
 
+def test_active_utterance_reuses_capacity_and_releases_it_on_commit():
+    session = make_client_endpoint_session(load_service_module())
+    samples = np.arange(65 * 160, dtype=np.int16)
+    copied = 0
+    for chunk in samples.reshape(-1, 160):
+        previous = session.audio_buffer
+        session.add_audio(chunk.tobytes())
+        if not np.shares_memory(session.audio_buffer, previous):
+            copied += len(previous)
+    del previous
+
+    # Growing the utterance should copy at most a linear amount of prior audio.
+    assert copied < 2 * len(samples)
+    np.testing.assert_array_equal(session.audio_buffer, samples.astype(np.float32) / 32768)
+    storage = weakref.ref(session.audio_buffer.base)
+    session.commit()
+    assert session.vllm_engine.input_lengths == [len(samples)]
+    assert storage() is None
+
+
 def test_client_endpoint_mode_emits_partial_at_first_decode_threshold():
     module = load_service_module()
     session = make_client_endpoint_session(module)
@@ -1878,6 +1898,25 @@ def test_load_models_forwards_hf_overrides_to_vllm(monkeypatch):
     assert vllm_calls[0]["vllm_kwargs"] == {
         "hf_overrides": {"architectures": ["FunASRForCausalLM"]}
     }
+
+
+def test_silence_releases_active_utterance_capacity_and_keeps_lookback():
+    module = load_service_module()
+    vad = SilentVad()
+    session = module.RealtimeASRSession(
+        DummyEngine(), {}, vad, sample_rate=1000, audio_lookback_sec=0.1
+    )
+    vad.current_speech_start = 0
+    for _ in range(5):
+        session.add_audio(np.zeros(100, dtype=np.int16).tobytes())
+    storage = weakref.ref(session.audio_buffer.base)
+
+    vad.current_speech_start = None
+    tail = np.arange(100, dtype=np.int16)
+    session.add_audio(tail.tobytes())
+    assert storage() is None
+    assert session.audio_buffer_start_sample == 500
+    np.testing.assert_array_equal(session.audio_buffer, tail.astype(np.float32) / 32768)
 
 
 def test_two_hour_session_keeps_audio_bounded_and_duration_absolute():
