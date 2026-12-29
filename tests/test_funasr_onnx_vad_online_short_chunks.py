@@ -1,5 +1,6 @@
 """Run against an installed funasr-onnx package."""
 
+import functools
 import importlib.util
 import itertools
 import unittest
@@ -27,15 +28,15 @@ FRONTEND_CONF = {
 EXPECTED = [[[[220, -1]]], [[[-1, 1660]]], [[[2220, -1]]], [[[-1, 3360]]]]
 
 
-def fake_infer(inputs):
+def fake_infer(inputs, loud=0.05, quiet=0.95):
     # Score loud frames as speech instead of running the ONNX session.
-    sil = np.where(inputs[0][0].mean(-1) > 5.0, 0.05, 0.95)
+    sil = np.where(inputs[0][0].mean(-1) > 5.0, loud, quiet)
     scores = np.stack((sil, 1.0 - sil), axis=-1)[None].astype(np.float32)
     # Change the cache so a cache carried into the next stream shows up.
     return scores, [cache + 1.0 for cache in inputs[1:]]
 
 
-def make_model():
+def make_model(**scores):
     # Keep __call__, WavFrontendOnline and E2EVadModel real; no model files.
     model = Fsmn_vad_online.__new__(Fsmn_vad_online)
     model.cmvn_file = None
@@ -43,7 +44,7 @@ def make_model():
     model.config = {"frontend_conf": FRONTEND_CONF, "model_conf": {}}
     model.max_end_sil = 800
     model.encoder_conf = {"fsmn_layers": 1, "proj_dim": 2, "lorder": 2}
-    model.infer = fake_infer
+    model.infer = functools.partial(fake_infer, **scores)
     return model
 
 
@@ -56,9 +57,9 @@ def make_audio():
     return audio
 
 
-def stream(chunk_sizes, param_dict=None):
+def stream(chunk_sizes, param_dict=None, **scores):
     # Feed the audio in chunks, cycling through chunk_sizes; the last chunk is final.
-    model = make_model()
+    model = make_model(**scores)
     audio = make_audio()
     if param_dict is None:
         param_dict = {"in_cache": []}
@@ -88,6 +89,11 @@ def short_stream(sizes, param_dict):
 class FsmnVadOnlineShortChunkTest(unittest.TestCase):
     def test_demo_chunk_size(self):
         self.assertEqual(stream([1600]), EXPECTED)
+
+    def test_silence_scores_that_round_to_zero_or_one(self):
+        for loud, quiet in ((0.05, 1.0), (0.05, 1.0 + 2**-23), (0.0, 0.95)):
+            with self.subTest(loud=loud, quiet=quiet):
+                self.assertEqual(stream([1600], loud=loud, quiet=quiet), EXPECTED)
 
     def test_chunks_shorter_than_first_lfr_frame(self):
         # The first LFR frame needs 720 samples (45 ms), so these first calls yield no features.

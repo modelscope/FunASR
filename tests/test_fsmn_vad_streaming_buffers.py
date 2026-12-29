@@ -6,6 +6,7 @@ import torch
 
 from funasr.frontends.wav_frontend import WavFrontendOnline
 from funasr.models.fsmn_vad_streaming import model as vad_model
+from funasr.register import tables
 
 
 class DummyEncoder(torch.nn.Module):
@@ -474,3 +475,32 @@ def test_inference_rejects_missing_waveform_before_forward():
         )
 
     assert forward_batches == []
+
+
+class LoudnessEncoder(torch.nn.Module):
+    """Score loud frames as speech without model weights."""
+
+    def __init__(self, loud, quiet):
+        super().__init__()
+        self.loud, self.quiet = loud, quiet
+
+    def forward(self, feats, cache=None):
+        silence = torch.where(feats.mean(-1) > 5.0, self.loud, self.quiet)
+        return torch.stack((silence, 1.0 - silence), dim=-1)
+
+
+@pytest.mark.parametrize(
+    "loud, quiet", [(0.05, 0.95), (0.05, 1.0), (0.05, 1.0 + 2**-23), (0.0, 0.95)]
+)
+def test_silence_scores_that_round_to_zero_or_one(loud, quiet):
+    with patch.dict(tables.encoder_classes, {"LoudnessEncoder": LoudnessEncoder}):
+        vad = vad_model.FsmnVADStreaming(
+            encoder="LoudnessEncoder", encoder_conf={"loud": loud, "quiet": quiet}
+        )
+    frontend = WavFrontendOnline(lfr_m=5, dither=0.0)
+    audio = torch.zeros(80000)
+    audio[16000:32000] = 0.3 * torch.sin(torch.arange(16000) * 0.2)
+
+    results, _ = vad.inference([audio], key=["utt"], frontend=frontend, device="cpu")
+
+    assert results == [{"key": "utt", "value": [[730, 2150]]}]
