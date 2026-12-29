@@ -1,4 +1,5 @@
 import asyncio
+import gc
 import importlib.util
 import json
 import subprocess
@@ -6,6 +7,7 @@ import sys
 import threading
 import time
 import types
+import weakref
 from pathlib import Path
 
 import numpy as np
@@ -2109,6 +2111,43 @@ def test_realtime_batching_engine_combines_compatible_concurrent_requests():
     assert len(engine.calls) == 1
     assert len(engine.calls[0][0]) == 3
     assert engine.calls[0][1] == {"language": "zh"}
+
+
+@pytest.mark.parametrize("fail", [False, True])
+def test_realtime_batcher_releases_audio_while_idle(monkeypatch, fail):
+    module = load_service_module()
+    decoded = threading.Event()
+    idle = threading.Event()
+
+    class Decoder:
+        def generate(self, inputs, **kwargs):
+            decoded.set()
+            if fail:
+                raise RuntimeError("decode failed")
+            return [{"text": "ok"} for _ in inputs]
+
+    batcher = module.RealtimeBatchingEngine(Decoder(), batch_wait_ms=0)
+    receive = batcher.requests.get
+
+    def signal_idle(*args, **kwargs):
+        if decoded.is_set():
+            idle.set()
+        return receive(*args, **kwargs)
+
+    monkeypatch.setattr(batcher.requests, "get", signal_idle)
+    audio = np.zeros(160, dtype=np.float32)
+    reference = weakref.ref(audio)
+    if fail:
+        with pytest.raises(RuntimeError, match="decode failed"):
+            batcher.generate([audio])
+    else:
+        assert batcher.generate([audio]) == [{"text": "ok"}]
+    del audio
+
+    # Wait until the worker asks for the next batch, without submitting one.
+    assert idle.wait(timeout=5)
+    gc.collect()
+    assert reference() is None
 
 
 def test_realtime_batching_engine_logs_opt_in_decode_profile(caplog):

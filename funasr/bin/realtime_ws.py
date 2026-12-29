@@ -161,35 +161,37 @@ class RealtimeBatchingEngine:
                 first = self.requests.get()
             else:
                 self.pending_request = None
-            requests = [first]
-            try:
-                requests = self._collect_batch(first)
-            except Exception as error:
-                logger.exception("Realtime batch collection failed")
-                for request in requests:
-                    request.error = error
-                    request.event.set()
-                continue
+            self._process_batch(first)
 
-            groups = {}
-            for request in requests:
-                try:
-                    key = self._freeze(request.kwargs)
-                except Exception as error:
+    def _process_batch(self, first):
+        # Release completed requests and their audio before the worker waits again.
+        try:
+            requests = self._collect_batch(first)
+        except Exception as error:
+            logger.exception("Realtime batch collection failed")
+            first.error = error
+            first.event.set()
+            return
+
+        groups = {}
+        for request in requests:
+            try:
+                key = self._freeze(request.kwargs)
+            except Exception as error:
+                request.error = error
+                request.event.set()
+                continue
+            groups.setdefault(key, []).append(request)
+        for group in groups.values():
+            try:
+                self._generate_group(group)
+            except Exception as error:
+                logger.exception("Realtime batch result distribution failed")
+                for request in group:
+                    if request.event.is_set():
+                        continue
                     request.error = error
                     request.event.set()
-                    continue
-                groups.setdefault(key, []).append(request)
-            for group in groups.values():
-                try:
-                    self._generate_group(group)
-                except Exception as error:
-                    logger.exception("Realtime batch result distribution failed")
-                    for request in group:
-                        if request.event.is_set():
-                            continue
-                        request.error = error
-                        request.event.set()
 
     def _generate_group(self, requests):
         inputs = [item for request in requests for item in request.inputs]
