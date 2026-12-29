@@ -3,6 +3,7 @@
 import os
 import socket
 import tempfile
+from datetime import timedelta
 
 import pytest
 import torch
@@ -113,6 +114,84 @@ def test_ddp_replicas_stay_identical_with_gradient_accumulation(accum_grad, num_
         optim.step()
         optim.zero_grad()
     torch.testing.assert_close(weights[0], reference.linear.weight.detach())
+
+
+def _uneven_token_step(rank, port, out_dir):
+    from funasr.datasets.audio_datasets.samplers import CustomDistributedBatchSampler_fn
+
+    class Dataset:
+        def __len__(self):
+            return 3
+
+        def get_source_len(self, i):
+            return [1, 2, 8][i]
+
+        def __getitem__(self, i):
+            return {"x": torch.full((4,), float(i + 1))}
+
+    class WeightedModel(_TinyModel):
+        def forward(self, x):
+            loss, stats, _ = super().forward(x)
+            return loss, stats, loss.new_tensor(x.size(0))
+
+    dist.init_process_group(
+        "gloo",
+        init_method=f"tcp://127.0.0.1:{port}",
+        rank=rank,
+        world_size=2,
+        timeout=timedelta(seconds=30),
+    )
+    try:
+        data = Dataset()
+        options = CustomDistributedBatchSampler_fn(
+            data,
+            batch_type="token",
+            batch_size=8,
+            shuffle=False,
+            num_workers=0,
+            pin_memory=False,
+        )
+        loader = torch.utils.data.DataLoader(data, **options)
+        # Check before entering any training collectives, so a regression cannot hang.
+        assert list(loader.batch_sampler) == ([[0, 1]] if rank == 0 else [[2]])
+
+        reference = _TinyModel()
+        optim = torch.optim.SGD(reference.parameters(), lr=1e-3)
+        loss, _, _ = reference(torch.stack([data[i]["x"] for i in range(len(data))]))
+        loss.backward()
+        optim.step()
+
+        for trainer_cls in (Trainer, TrainerDS):
+            model = torch.nn.parallel.DistributedDataParallel(WeightedModel())
+            optim = torch.optim.SGD(model.parameters(), lr=1e-3)
+            scheduler = torch.optim.lr_scheduler.LambdaLR(optim, lambda _: 1.0)
+            trainer = trainer_cls(
+                rank=rank,
+                local_rank=rank,
+                world_size=2,
+                device="cpu",
+                use_ddp=True,
+                output_dir=out_dir,
+                accum_grad=2,
+                grad_clip=-1,
+            )
+            trainer.train_epoch(
+                model=model,
+                optim=optim,
+                scheduler=scheduler,
+                dataloader_train=loader,
+                dataloader_val=loader,
+                epoch=0,
+            )
+            assert scheduler.last_epoch == 1
+            torch.testing.assert_close(model.module.linear.weight, reference.linear.weight)
+    finally:
+        dist.destroy_process_group()
+
+
+@pytest.mark.skipif(not dist.is_gloo_available(), reason="gloo backend is required")
+def test_ddp_token_step_matches_combined_batch(tmp_path):
+    mp.spawn(_uneven_token_step, args=(_free_port(), str(tmp_path)), nprocs=2, join=True)
 
 
 @pytest.mark.parametrize("trainer_cls", [Trainer, TrainerDS], ids=["trainer", "trainer_ds"])

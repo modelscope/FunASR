@@ -1,3 +1,5 @@
+from itertools import cycle, islice
+
 import torch
 import numpy as np
 import logging
@@ -283,42 +285,52 @@ class CustomDistributedDynamicBatchSampler(DistributedSampler):
             g.manual_seed(self.epoch)
             indices = torch.randperm(len(self.dataset), generator=g).tolist()
         else:
-            indices = list(range(len(self.dataset)))
+            indices = range(len(self.dataset))
 
-        indices = indices[self.rank : self.total_size : self.num_replicas]
+        if self.is_training and self.num_replicas > 1:
+            # Sharding examples before packing can give ranks different numbers
+            # of backward calls. Form one batch per rank from the same stream.
+            packed = self._pack_batches(indices)
+            first_step = list(islice(packed, self.num_replicas))
+            step = first_step
+            batches = []
+            while step:
+                if len(step) < self.num_replicas:
+                    if self.drop_last:
+                        break
+                    # Repeat from the start, even if the entire epoch is shorter
+                    # than one distributed step.
+                    missing = self.num_replicas - len(step)
+                    step = step + list(islice(cycle(first_step), missing))
+                batches.append(step[self.rank])
+                step = list(islice(packed, self.num_replicas))
+        else:
+            # Validation must not repeat examples to fill a distributed step.
+            batches = list(
+                self._pack_batches(indices[self.rank : self.total_size : self.num_replicas])
+            )
 
-        batches = []
+        del batches[: self.start_step]
+        self.batch_num = len(batches)
+        return iter(batches)
+
+    def _pack_batches(self, indices):
         batch = []
         max_len_in_batch = 0
-        current_batch_length = 0
-
         for idx in indices:
             sample_length = self.dataset.get_source_len(idx)
             if sample_length > self.max_token_length:
                 continue
-            potential_batch_length = (
-                max_len_in_batch if sample_length < max_len_in_batch else sample_length
-            ) * (len(batch) + 1)
+            padded_length = max(max_len_in_batch, sample_length) * (len(batch) + 1)
+            if batch and padded_length > self.batch_size:
+                yield batch
+                batch = []
+                max_len_in_batch = 0
+            batch.append(idx)
+            max_len_in_batch = max(max_len_in_batch, sample_length)
 
-            if potential_batch_length <= self.batch_size:
-                batch.append(idx)
-                if sample_length > max_len_in_batch:
-                    max_len_in_batch = sample_length
-                    # current_batch_length = max_len_in_batch * len(batch)
-            else:
-                if batch:
-                    batches.append(batch)
-                batch = [idx]
-                max_len_in_batch = sample_length
-                # current_batch_length = max_len_in_batch
-
-        # Add the last batch if it's not empty and we're not dropping it
         if batch and (not self.drop_last or len(batch) * max_len_in_batch == self.batch_size):
-            batches.append(batch)
-
-        del batches[:self.start_step]
-        self.batch_num = len(batches)
-        return iter(batches)
+            yield batch
 
     def __len__(self):
 

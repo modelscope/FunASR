@@ -12,7 +12,10 @@ from pathlib import Path
 
 from funasr.train_utils.device_funcs import to_device
 from funasr.train_utils.average_nbest_models import average_checkpoints
-from funasr.train_utils.gradient_accumulation import accumulation_batches
+from funasr.train_utils.gradient_accumulation import (
+    accumulation_batches,
+    distributed_loss as _distributed_loss,
+)
 from funasr.train_utils.checkpoint_metrics import (
     ValidationMetrics, check_resume_ranking, perplexity, record_validation_metrics,
 )
@@ -37,17 +40,6 @@ def maybe_autocast(enabled, dtype=None):
             yield
     else:
         yield
-
-
-def _distributed_loss(loss, weight, world_size):
-    """Scale the local contribution to the weighted mean across workers."""
-    # all_reduce writes in place. Backward may still need the original weight
-    # when its dtype matches the loss and the cast below shares its storage.
-    total_weight = weight.detach().sum()
-    dist.all_reduce(total_weight, op=dist.ReduceOp.SUM)
-    local_sum = (loss * weight.to(loss.dtype)).sum()
-    # DistributedDataParallel averages the gradients across workers.
-    return local_sum / total_weight * world_size
 
 
 class Trainer:
