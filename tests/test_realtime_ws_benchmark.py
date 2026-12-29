@@ -170,6 +170,10 @@ def test_failed_replay_counts_only_completed_sends(monkeypatch, accepted_chunks,
     summary = module.summarize([result], 2.0)
     assert summary["total_audio_seconds"] == expected_seconds
     assert summary["aggregate_audio_per_wall"] == expected_seconds / 2
+    assert summary["errors"] == 1
+    # Six chunks complete the audio replay even if sending STOP fails.
+    assert summary["clients_missing_final"] == (accepted_chunks == 6)
+    assert summary["clients_missing_stop"] == (accepted_chunks == 6)
 
 
 def test_client_ping_timeout_zero_disables_timeout():
@@ -265,40 +269,81 @@ def test_first_text_summary_excludes_missing_text_but_counts_coverage(
     assert summary["first_update_ms_p50"] == 0.0
 
 
-def test_server_error_fails_replay_even_when_stopped_follows(tmp_path, monkeypatch):
+@pytest.mark.parametrize(
+    "case,expected_errors,expected_final,expected_stop,expected_text",
+    [
+        ("missing_final", ["audio sent without a final result"], 0, True, False),
+        (
+            "server_error",
+            ["server error: decode failed", "server error: decode failed"],
+            0,
+            True,
+            False,
+        ),
+        ("missing_stop", [], 1, False, True),
+        ("complete", [], 1, True, True),
+        ("empty_final", [], 1, True, False),
+    ],
+)
+def test_replay_completion_jsonl(
+    tmp_path, case, expected_errors, expected_final, expected_stop, expected_text
+):
     module = load_benchmark_module()
+    wav_path = tmp_path / "audio.wav"
     output_path = tmp_path / "metrics.jsonl"
-    monkeypatch.setattr(module, "load_pcm16_wav", lambda path: (bytes(3200), 0.1))
+    pcm = bytes(32000)
+    with wave.open(str(wav_path), "wb") as audio:
+        audio.setparams((1, 2, 16000, 0, "NONE", "not compressed"))
+        audio.writeframes(pcm)
 
     async def replay_server(ws, *_args):
         assert await ws.recv() == "START"
         await ws.send(json.dumps({"event": "started"}))
-        assert isinstance(await ws.recv(), bytes)
-        assert await ws.recv() == "STOP"
-        await ws.send(json.dumps({"event": "error", "error": "decode failed"}))
-        await ws.send(json.dumps({"event": "stopped"}))
+        received = bytearray()
+        async for message in ws:
+            if message == "STOP":
+                break
+            received.extend(message)
+        assert received == pcm
+        if case == "server_error":
+            for _ in range(2):
+                await ws.send(json.dumps({"event": "error", "error": "decode failed"}))
+        if expected_final:
+            sentences = [{"text": "hello"}] if expected_text else []
+            await ws.send(json.dumps({"is_final": True, "sentences": sentences}))
+        if expected_stop:
+            await ws.send(json.dumps({"event": "stopped"}))
+        await ws.wait_closed()
 
     async def run():
         async with module.websockets.serve(replay_server, "127.0.0.1", 0) as server:
             port = server.sockets[0].getsockname()[1]
             args = module.parse_args(
                 [
-                    "audio.wav",
+                    str(wav_path),
                     "--server",
                     f"ws://127.0.0.1:{port}",
                     "--no-pace",
+                    "--recv-timeout",
+                    "0.5",
                     "--output-jsonl",
                     str(output_path),
                 ]
             )
             return await asyncio.wait_for(module.async_main(args), timeout=5)
 
-    assert asyncio.run(run()) == 1
+    assert asyncio.run(run()) == int(bool(expected_errors))
     client, summary = [json.loads(line) for line in output_path.read_text().splitlines()]
-    assert client["errors"] == ["server error: decode failed"]
-    assert client["stopped"] is True
-    assert client["events"] == {"error": 1, "stopped": 1}
-    assert summary["errors"] == 1
+    assert client["errors"] == expected_errors
+    if case == "server_error":
+        assert client["events"] == {"error": 2, "stopped": 1}
+    assert client["final_messages"] == expected_final
+    assert client["stopped"] is expected_stop
+    assert client["audio_seconds"] == summary["total_audio_seconds"] == 1.0
+    assert summary["errors"] == int(bool(expected_errors))
+    assert summary["clients_missing_final"] == 1 - expected_final
+    assert summary["clients_missing_stop"] == int(not expected_stop)
+    assert summary["clients_with_text"] == int(expected_text)
 
 
 def test_first_text_round_trip_exports_client_and_summary_jsonl(tmp_path, capsys):
