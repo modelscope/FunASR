@@ -461,10 +461,24 @@ except Exception as error:
     _speaker_import_error = error
 
 
+def _decode_audio_bytes(data, input_format):
+    if isinstance(data, bytes):
+        return load_bytes(data, input_format=input_format)
+    if isinstance(data, (list, tuple)) and (
+        input_format != "auto" or any(isinstance(item, bytes) for item in data)
+    ):
+        return [
+            load_bytes(item, input_format=input_format) if isinstance(item, bytes) else item
+            for item in data
+        ]
+    return data
+
+
 def prepare_data_iterator(
-    data_in, input_len=None, data_type=None, key=None, input_format="auto"
+    data_in, input_len=None, data_type=None, key=None, input_format="auto", *,
+    decode_audio_batch=True,
 ):
-    """Prepare inputs, optionally interpreting audio bytes as explicit PCM16."""
+    """Prepare inputs and decode audio bytes before batching."""
     data_list = []
     key_list = []
     filelist = [".scp", ".txt", ".json", ".jsonl", ".text"]
@@ -521,7 +535,8 @@ def prepare_data_iterator(
             data_list_tmp = []
             for data_in_i, data_type_i in zip(data_in, data_type):
                 key_list, data_list_i = prepare_data_iterator(
-                    data_in=data_in_i, data_type=data_type_i, input_format=input_format
+                    data_in=data_in_i, data_type=data_type_i, input_format=input_format,
+                    decode_audio_batch=decode_audio_batch,
                 )
                 data_list_tmp.append(data_list_i)
             # File lists can expand to different lengths. Never drop unpaired samples.
@@ -534,12 +549,8 @@ def prepare_data_iterator(
         else:
             # [audio sample point, fbank, text]
             data_list = data_in
-            if input_format != "auto":
-                data_list = [
-                    load_bytes(item, input_format=input_format)
-                    if isinstance(item, bytes) else item
-                    for item in data_in
-                ]
+            if input_format != "auto" or (decode_audio_batch and data_type in (None, "sound")):
+                data_list = _decode_audio_bytes(data_in, input_format)
             # Pair in-memory waveforms before batching. Paths have their own
             # naming rules and a single fbank tensor may hold several recordings.
             if (
@@ -560,8 +571,7 @@ def prepare_data_iterator(
                 key_list.append(key)
 
     else:  # raw text; audio sample point, fbank; bytes
-        if isinstance(data_in, bytes):  # audio bytes
-            data_in = load_bytes(data_in, input_format=input_format)
+        data_in = _decode_audio_bytes(data_in, input_format)
         if key is None:
             key = "rand_key_" + "".join(random.choice(chars) for _ in range(13))
         data_list = [data_in]
@@ -903,7 +913,7 @@ class AutoModel:
                 - File path (str): "audio.wav", "audio.mp3"
                 - URL (str): "https://..."
                 - numpy array: raw audio samples (float32, 16kHz)
-                - list: batch of file paths or arrays
+                - list or tuple: batch of file paths, arrays, or audio bytes
                 - bytes: raw audio bytes
             input_len (tensor, optional): Length of each input sample.
             progress_callback (callable, optional): fn(current, total) called during processing.
@@ -1025,6 +1035,7 @@ class AutoModel:
             key_list, data_list = prepare_data_iterator(
                 input, input_len=input_len, data_type=kwargs.get("data_type", None), key=key,
                 input_format=kwargs.get("input_format", "auto"),
+                decode_audio_batch=not getattr(model, "_forward_audio_byte_batches", False),
             )
 
         speed_stats = {}
@@ -1119,6 +1130,13 @@ class AutoModel:
             "fs": kwargs.get("fs", 16000),
             **cfg,
         }
+        # Share decoded waveforms between VAD and ASR segmentation.
+        asr_data_type = cfg.get("data_type", kwargs.get("data_type"))
+        vad_data_type = vad_cfg.get("data_type", self.vad_kwargs.get("data_type"))
+        if isinstance(input, bytes) or (
+            asr_data_type in (None, "sound") and vad_data_type in (None, "sound")
+        ):
+            input = _decode_audio_bytes(input, vad_cfg["input_format"])
         # VAD and ASR both write 1best_recog/text. Keep the VAD's own output_dir.
         vad_cfg.pop("output_dir", None)
         # FSMN keeps state for one recording, even when ASR accepts a larger batch.
