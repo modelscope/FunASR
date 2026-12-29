@@ -47,15 +47,24 @@ def detect_and_fix_hallucination(text, max_ngram_length=12, max_occurrences=3):
             source_end += 1
         return text[:source_end].rstrip(), True
 
-    word_pattern = rf'(?<!\S)(?!\d+$)(\w+)(?:\s+\1){{{max_occurrences - 1},}}\Z'
+    # Three spoken words can be intentional emphasis. Require a longer run
+    # for space-separated words, and never shorten a sequence of numbers.
+    word_repeats = max(4, max_occurrences)
+    word_pattern = rf'(?<!\S)(\w+)(?:\s+\1){{{word_repeats - 1},}}\Z'
     match = regex.search(word_pattern, cleaned, regex.IGNORECASE)
     if match:
+        if match.group(1).isdecimal():
+            return text, False
         return truncate_after_first(match)
 
     for length in range(1, max_ngram_length):
         pattern = rf'(?<!\d)(?!\d+\Z)(\S{{{length}}})\1{{{max_occurrences - 1},}}\Z'
         match = regex.search(pattern, cleaned)
         if match:
+            # III, AAA and short sequences such as 谢谢谢谢 can be legitimate.
+            # Apply the short-text guard to the run itself for a single symbol.
+            if length == 1 and len(match.group()) < max_ngram_length * 2:
+                return text, False
             return truncate_after_first(match)
 
     return text, False

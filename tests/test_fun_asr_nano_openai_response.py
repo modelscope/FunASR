@@ -162,6 +162,21 @@ def test_load_engine_limits_vad_segments_to_30_seconds(monkeypatch):
     "text, tokens, repaired, kept",
     [
         (
+            "Please enter meeting code 1 1 1",
+            ["Please", " enter", " meeting", " code", " 1", " 1", " 1"],
+            None, 7,
+        ),
+        (
+            "This chapter covers World War III.",
+            ["This", " chapter", " covers", " World", " War", " III", "."],
+            None, 7,
+        ),
+        (
+            "We need to leave right now now now",
+            ["We", " need", " to", " leave", " right", " now", " now", " now"],
+            None, 8,
+        ),
+        (
             "Please wait wait wait for the next train.",
             "Please wait wait wait for the next train.".split(),
             None, 8,
@@ -197,7 +212,7 @@ def test_load_engine_limits_vad_segments_to_30_seconds(monkeypatch):
             "Please take your seat. abc", None,
         ),
     ],
-    ids=["interior", "suffix", "punctuated-suffix", "speech-after", "number-after",
+    ids=["digits", "roman", "emphasis", "interior", "suffix", "punctuated-suffix", "speech-after", "number-after",
          "split-token", "mismatched-alignment"],
 )
 def test_http_repetition_repair(monkeypatch, endpoint, timestamp, text, tokens, repaired, kept):
