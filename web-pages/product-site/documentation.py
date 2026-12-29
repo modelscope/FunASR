@@ -114,8 +114,14 @@ SEARCH_STARTS = {
         'sensevoice web', 'sensevoice-web', 'sensevoice captions', 'video captions',
         'edit subtitles', 'video subtitles', '视频字幕', '字幕校对', '字幕预览', 'sensevoice 视频字幕',
         'stereo call', 'stereo transcription', 'split channels', '分声道转写', '双声道录音', '双声道通话',
-        'jev listening', 'jev 试听', 'jev 话轮', 'turn completion', '话轮结束', '话轮试听',
-        'jev turn completion', 'qwen-audio-jev turn completion',
+        'jev listening', 'jev 试听',
+    ],
+    '/docs/turn-detection.html': [
+        'turn detection', 'turn completion', 'turn-taking', 'turn taking', 'end-of-turn',
+        'end of turn', 'end of turn detection', 'end-of-turn detection', 'turn detector',
+        'jev turn completion', 'qwen-audio-jev turn completion', 'jev turn detection',
+        '话轮', '话轮检测', '话轮结束', '话轮结束检测', '话轮试听', '轮次检测',
+        'jev 话轮', '说完了吗', '说完了吗？', '接话', '语音接话', '语音助手接话',
     ],
     '/docs/quickstart.html': ['funasr'],
     '/docs/javascript.html': [
@@ -152,7 +158,7 @@ SEARCH_STARTS = {
     '/docs/agent-integration.html': [
         'open webui', 'openwebui', 'chatbox', 'airi', 'hermes agent', 'openclaw', 'openclaw 语音', 'pipecat', 'funasrsttservice',
         'langchain', 'langchain audio', 'audio search', '录音搜索', '录音检索',
-        'livekit', 'livekit agents', 'jev livekit', 'turn detection', '语音接话',
+        'livekit', 'livekit agents', 'jev livekit', 'livekit turn detection', 'livekit 接话',
         'hermes gguf', 'hermes 粤语', 'hermes voice notes',
         'whispering', 'linux dictation', 'linux 听写', 'videocaptioner',
     ],

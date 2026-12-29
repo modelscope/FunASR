@@ -168,6 +168,36 @@ def test_jev_cpu_example_validates_before_download_and_links_to_gpu_and_training
 
 
 @pytest.mark.parametrize('prefix', ['', 'en/'])
+def test_turn_detection_uses_local_paired_audio_and_links_to_workflows(output, prefix):
+    route = f'/{prefix}docs/turn-detection.html'
+    page = BeautifulSoup((output / route[1:]).read_text(), 'html.parser')
+    article = page.select_one('.docs-article')
+    clips = article.select('.turn-clips audio[controls]')
+    assert len(clips) == 2
+    for clip, label, digest in zip(clips, 'ab', (
+        '3fb4b9c1350d50e57b351fd820fedb9299f905165f0e5549aef440865a83627f',
+        'c8bd3bac2e47b12994af10fbfda4155d05680aff974d14d7a746bc378c090256',
+    )):
+        assert clip['aria-label'].endswith(label.upper()) and clip['preload'] == 'none'
+        assert 'autoplay' not in clip.attrs
+        assert clip['src'] == f'/assets/audio/jev-turn-{label}.{digest[:12]}.wav'
+        assert hashlib.sha256((output / clip['src'][1:]).read_bytes()).hexdigest() == digest
+        assert clip.parent.select_one(f'a[download="jev-turn-{label}.wav"]')['href'] == clip['src']
+    reveal = article.select_one('details:not([open])')
+    assert reveal.summary and len(reveal.select('p strong')) == 2
+    assert '0.186' in reveal.get_text() and '0.998' in reveal.get_text()
+    for target in ('streaming-vad.html', 'agent-integration.html#livekit-agents', 'workflows.html#n8n-jev'):
+        assert article.find('a', href=f'/{prefix}docs/{target}')
+    for name in ('streaming-vad', 'qwen-audio-jev'):
+        source = BeautifulSoup((output / prefix / 'docs' / f'{name}.html').read_text(), 'html.parser')
+        assert source.select_one('.docs-article').find('a', href=route)
+    language = 'en' if prefix else 'zh'
+    rows = json.loads((output / f'search-{language}.json').read_text())
+    for query in ('turn detection', 'end of turn', 'end-of-turn', 'turn completion', '话轮检测', '说完了吗', '语音接话'):
+        assert [row['url'] for row in rows if query in row.get('start_for', [])] == [route]
+
+
+@pytest.mark.parametrize('prefix', ['', 'en/'])
 def test_jev_instrument_guide_serves_the_demo_recording_locally(output, prefix):
     guide = output / prefix / 'docs/qwen-audio-jev.html'
     article = BeautifulSoup(guide.read_text(), 'html.parser').select_one('.docs-article')
@@ -469,7 +499,7 @@ def test_search_starting_pages_have_examples_in_both_languages(output):
         assert starts['funasr'] == prefix + '/docs/quickstart.html'
         for client in ('open webui', 'openwebui', 'chatbox', 'airi', 'hermes agent', 'pipecat',
                        'langchain', 'langchain audio', 'audio search', '录音搜索', '录音检索',
-                       'livekit', 'livekit agents', 'jev livekit', 'turn detection', '语音接话',
+                       'livekit', 'livekit agents', 'jev livekit', 'livekit turn detection', 'livekit 接话',
                        'funasrsttservice', 'whispering', 'linux dictation', 'linux 听写', 'videocaptioner'):
             assert starts[client] == prefix + '/docs/agent-integration.html'
         for term in ('ascend', 'ascend npu', '昇腾', '昇腾 npu', 'torch_npu'):
@@ -967,7 +997,7 @@ def test_caption_and_listening_examples_are_localized_and_searchable(output, lan
         assert link.get_text(strip=True), path
     rows = json.loads((output / f'search-{language}.json').read_text())
     models = next(row for row in rows if row['url'] == f'/{product}models.html')
-    for query in ('sensevoice web', 'video captions', '视频字幕', 'jev 试听', 'turn completion',
+    for query in ('sensevoice web', 'video captions', '视频字幕', 'jev 试听',
                   'stereo call', 'split channels', '分声道转写', '双声道录音'):
         assert query in models['start_for']
     for term in ('SenseVoice', 'SRT', 'VTT', 'Jev'):

@@ -42,6 +42,19 @@
         </div>
         <audio controls preload="none" src="{{ assets['audio/jev-instrument.wav'] }}" aria-label="{{ '播放四秒乐器录音' if language == 'zh' else 'Play the four-second instrument clip' }}"></audio>
       </div>
+    {% elif doc_entry.slug == 'turn-detection' %}
+      <p>{{ '先听 A 和 B。哪位说话人已经说完，可以接话了？' if language == 'zh' else 'Listen to A and B. Which speaker has finished their turn?' }}</p>
+      <div class="turn-clips">
+        {% for letter, seconds in (('A', '5.95'), ('B', '6.19')) %}
+        {% set clip = assets['audio/jev-turn-' ~ (letter | lower) ~ '.wav'] %}
+        {% set label = ('录音 ' if language == 'zh' else 'Clip ') ~ letter %}
+        <div>
+          <strong>{{ label }} <small>{{ seconds }}{{ " 秒" if language == "zh" else " s" }}</small></strong>
+          <audio controls preload="none" aria-label="{{ label }}" src="{{ clip }}"></audio>
+          <a href="{{ clip }}" download="jev-turn-{{ letter | lower }}.wav" aria-label="{{ label }} · {{ '下载 WAV' if language == 'zh' else 'Download WAV' }}">{{ '下载 WAV' if language == 'zh' else 'Download WAV' }}</a>
+        </div>
+        {% endfor %}
+      </div>
     {% endif %}{{ content_html | safe }}</article>
     <nav class="docs-next" aria-label="{{ '相邻文档' if language == 'zh' else 'Adjacent documents' }}">
       {% if previous %}<a href="{{ ('/docs/' if language == 'zh' else '/en/docs/') ~ previous.slug ~ '.html' }}">&larr; {{ previous[language] }}</a>{% endif %}

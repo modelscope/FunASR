@@ -112,6 +112,7 @@ def test_every_product_page_footer_surfaces_official_repositories(tmp_path):
         } == {
             '/go/fun-asr': 'Fun-ASR',
             '/go/sensevoice': 'SenseVoice',
+            'https://github.com/QwenAudio/Qwen-Audio-Jev': 'Qwen-Audio-Jev',
             '/go/funclip': 'FunClip',
         }
 
@@ -132,12 +133,14 @@ def test_home_surfaces_attributed_ecosystem_repositories(tmp_path):
             'funasr',
             'fun-asr',
             'sensevoice',
+            'qwen-audio-jev',
             'funclip',
         ]
         assert {link.get('href') for link in section.select('a[href]')} == {
             '/go/github',
             '/go/fun-asr',
             '/go/sensevoice',
+            'https://github.com/QwenAudio/Qwen-Audio-Jev',
             '/go/funclip',
         }
         text = section.get_text(' ', strip=True)

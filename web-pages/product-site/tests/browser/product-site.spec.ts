@@ -28,13 +28,24 @@ for (const prefix of ['', '/en']) {
     test(`Jev tasks from ${prefix}/ at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
       const row = page.locator('[data-jev-guides]');
-      for (const slug of ['qwen-audio-jev', 'qwen-audio-jev-finetuning']) {
+      for (const slug of ['qwen-audio-jev', 'qwen-audio-jev-finetuning', 'turn-detection']) {
         await page.goto(`${prefix}/`);
         await expect(row.getByRole('heading', { name: 'Qwen-Audio-Jev' })).toBeVisible();
         const href = `${prefix}/docs/${slug}.html`;
         await row.locator(`a[href="${href}"]`).click();
         await expect(page).toHaveURL(new RegExp(`${href}$`));
         await expect(page.locator('.docs-article')).toContainText('Jev');
+        if (slug === 'turn-detection') {
+          const clips = page.locator('.turn-clips audio');
+          await expect(clips).toHaveCount(2);
+          const answer = page.locator('.docs-article details');
+          await expect(answer.locator('p').first()).toBeHidden();
+          await answer.locator('summary').click();
+          await expect(answer.locator('strong').first()).toBeVisible();
+          await expect(answer).toContainText('0.186');
+          await expect(answer).toContainText('0.998');
+          expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+        }
       }
       await page.goto(`${prefix}/`);
       const player = page.locator('.audio-proof audio');
@@ -132,10 +143,10 @@ for (const viewport of viewports) {
 }
 
 for (const viewport of [
-  { name: 'mobile', width: 390, height: 844, expectedRows: 4 },
+  { name: 'mobile', width: 390, height: 844, expectedRows: 5 },
   { name: 'desktop', width: 1440, height: 900, expectedRows: 1 },
 ]) {
-  test(`four-project selector is stable at ${viewport.name}`, async ({ page }) => {
+  test(`project selector is stable at ${viewport.name}`, async ({ page }) => {
     await page.setViewportSize(viewport);
     const consoleErrors: string[] = [];
     const networkErrors: string[] = [];
@@ -147,12 +158,12 @@ for (const viewport of [
     for (const route of ['/', '/en/']) {
       await page.goto(route);
       const projects = page.locator('#projects [data-project]');
-      await expect(projects).toHaveCount(4);
+      await expect(projects).toHaveCount(5);
       expect(
         await projects.evaluateAll((nodes) =>
           nodes.map((node) => node.getAttribute('data-project')),
         ),
-      ).toEqual(['funasr', 'fun-asr', 'sensevoice', 'funclip']);
+      ).toEqual(['funasr', 'fun-asr', 'sensevoice', 'qwen-audio-jev', 'funclip']);
 
       const layout = await projects.evaluateAll((nodes) => ({
         overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,

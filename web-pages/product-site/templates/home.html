@@ -74,6 +74,7 @@
       <a href="{{ '/docs/qwen-audio-jev.html' if language == 'zh' else '/en/docs/qwen-audio-jev.html' }}">{{ '识别乐器' if language == 'zh' else 'Identify an instrument' }}</a>
       <a href="{{ '/deploy/qwen-audio-jev.html' if language == 'zh' else '/en/deploy/qwen-audio-jev.html' }}">{{ '本地部署 Jev' if language == 'zh' else 'Deploy Jev locally' }}</a>
       <a href="{{ '/docs/qwen-audio-jev-finetuning.html' if language == 'zh' else '/en/docs/qwen-audio-jev-finetuning.html' }}">{{ '用自己的录音微调' if language == 'zh' else 'Fine-tune on your audio' }}</a>
+      <a href="{{ '/docs/turn-detection.html' if language == 'zh' else '/en/docs/turn-detection.html' }}">{{ '话轮检测' if language == 'zh' else 'Turn detection' }}</a>
       <a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/9e2d72772d6bd57ae703ff9b9c13c3a21a6fdecb/docs/transcript-review.md{{ '#中文指南' if language == 'zh' else '' }}">{{ '按音质复听 · GitHub' if language == 'zh' else 'Review clips · GitHub' }}</a>
     </div>
   </div>
@@ -266,6 +267,12 @@ curl -fsS https://www.funasr.com{{ assets['audio/speech-sample.wav'] }} |
       <h3>SenseVoice</h3>
       <p>{{ '覆盖语音识别、语言、情感与音频事件的多语言理解模型。' if language == 'zh' else 'Multilingual understanding across speech recognition, language, emotion, and audio events.' }}</p>
       <a class="text-link" href="/go/sensevoice">{{ '查看 SenseVoice' if language == 'zh' else 'Open SenseVoice on GitHub' }} <img src="{{ assets['lucide/arrow-right.svg'] }}" alt=""></a>
+    </article>
+    <article data-project="qwen-audio-jev">
+      <p class="repository-role">{{ '音频决策' if language == 'zh' else 'Audio decisions' }}</p>
+      <h3>Qwen-Audio-Jev</h3>
+      <p>{{ '判断说话人是否说完、识别声音类别，或为通话音质打分。' if language == 'zh' else 'Detect when a speaker has finished, classify sounds or rate call quality.' }}</p>
+      <a class="text-link" href="https://github.com/QwenAudio/Qwen-Audio-Jev">{{ '查看 Qwen-Audio-Jev' if language == 'zh' else 'Open Jev on GitHub' }} <img src="{{ assets['lucide/arrow-right.svg'] }}" alt=""></a>
     </article>
     <article data-project="funclip">
       <p class="repository-role">{{ '智能视频剪辑' if language == 'zh' else 'AI video editing' }}</p>
