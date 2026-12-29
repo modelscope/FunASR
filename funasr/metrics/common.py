@@ -13,7 +13,6 @@ from itertools import groupby
 
 from rapidfuzz.distance import Levenshtein
 import numpy as np
-import six
 
 
 def end_detect(ended_hyps, i, M=3, D_end=np.log(1 * np.exp(-10))):
@@ -30,23 +29,21 @@ def end_detect(ended_hyps, i, M=3, D_end=np.log(1 * np.exp(-10))):
     """
     if len(ended_hyps) == 0:
         return False
-    count = 0
-    best_hyp = sorted(ended_hyps, key=lambda x: x["score"], reverse=True)[0]
-    for m in six.moves.range(M):
-        # get ended_hyps with their length is i - m
-        hyp_length = i - m
-        hyps_same_length = [x for x in ended_hyps if len(x["yseq"]) == hyp_length]
-        if len(hyps_same_length) > 0:
-            best_hyp_same_length = sorted(hyps_same_length, key=lambda x: x["score"], reverse=True)[
-                0
-            ]
-            if best_hyp_same_length["score"] - best_hyp["score"] < D_end:
-                count += 1
+    # The global best may fall outside the M lengths used for stopping.
+    best_score = ended_hyps[0]["score"]
+    best_by_length = {}
+    for hyp in ended_hyps:
+        score = hyp["score"]
+        if score > best_score:
+            best_score = score
+        length = len(hyp["yseq"])
+        if i - M < length <= i:
+            if length not in best_by_length or score > best_by_length[length]:
+                best_by_length[length] = score
 
-    if count == M:
-        return True
-    else:
-        return False
+    return len(best_by_length) == M and all(
+        score - best_score < D_end for score in best_by_length.values()
+    )
 
 
 # TODO(takaaki-hori): add different smoothing methods

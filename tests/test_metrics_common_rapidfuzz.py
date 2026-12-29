@@ -85,3 +85,25 @@ def test_ctc_cer_counts_insertions_on_empty_references():
 
     assert calc(predictions, references, is_ctc=True) == 1 / 2
     assert calc(predictions[1:], references[1:], is_ctc=True) is None
+
+
+def test_end_detect_needs_every_recent_length_and_uses_the_best_score():
+    end_detect = _load_metrics_common().end_detect
+
+    def hyp(length, score):
+        return {"yseq": [0] * length, "score": score}
+
+    # At step 8 the last three lengths are 6, 7 and 8. A shorter hypothesis
+    # can still be the global best against which they are compared.
+    ended = [hyp(4, -1), hyp(8, -20), hyp(6, -18), hyp(8, -15)]
+    assert not end_detect([], 8)
+    assert not end_detect(ended, 8)
+    ended.append(hyp(7, -12))
+    assert end_detect(ended, 8)
+    # Equality at the threshold is insufficient, even if a worse hypothesis
+    # of the same length also finished.
+    ended.append(hyp(6, -11))
+    assert not end_detect(ended, 8)
+    assert not end_detect(ended[::-1], 8)
+    assert end_detect(ended, 8, M=2)
+    assert not end_detect(ended, 8, M=2, D_end=-11)
