@@ -36,21 +36,23 @@ command exit with an error. A genuine exact match still reports `0.00%`.
 
 ## Producing hypotheses
 
-FunASR (this runtime), per clip:
+Choose **one** command per clip. Set `k` to the WAV path without the extension,
+for example `k="voice note"`. Each command writes the transcript to `"$k.txt"`.
+Use a separate output directory per system to avoid overwriting earlier results.
+
+SenseVoice and Paraformer print text by default with the released GGUF models.
+Only use `--ids` if you need raw token IDs for a separate decoder.
+
 ```bash
-# SenseVoice / Paraformer: ids -> detok
-build/bin/llama-funasr-sensevoice -m sensevoice-small.gguf -a $k.wav > $k.ids
-python ../sensevoice/detok.py <model>/chn_jpn_yue_eng_ko_spectok.bpe.model $k.ids > $k.txt
-build/bin/llama-funasr-paraformer -m paraformer.gguf -a $k.wav > $k.ids
-python ../paraformer/detok_paraformer.py <model>/tokens.json $k.ids > $k.txt
-# Fun-ASR-Nano: text directly
-build/bin/llama-funasr-cli --enc funasr-encoder.gguf -m qwen3-0.6b-q8_0.gguf -a $k.wav --chunk 15 > $k.txt
+build/bin/llama-funasr-sensevoice -m sensevoice-small.gguf -a "$k.wav" > "$k.txt"
+build/bin/llama-funasr-paraformer -m paraformer.gguf -a "$k.wav" > "$k.txt"
+build/bin/llama-funasr-cli --enc funasr-encoder.gguf -m qwen3-0.6b-q8_0.gguf -a "$k.wav" --chunk 15 > "$k.txt"
 ```
 Compute time is on each tool's stderr (`encode … s` / `enc … dec … s`).
 
 whisper.cpp, per clip (forced Chinese, no timestamps):
 ```bash
-whisper-cli -m models/ggml-<size>.bin -l zh -nt -t 8 $k.wav > $k.txt   # 2>stderr has "total time"/"load time"
+whisper-cli -m models/ggml-<size>.bin -l zh -nt -t 8 "$k.wav" > "$k.txt"   # 2>stderr has "total time"/"load time"
 ```
 RTF compute time = `(total − load) ms`.
 

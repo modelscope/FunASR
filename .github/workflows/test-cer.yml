@@ -3,6 +3,7 @@ name: Transcript scoring
 on:
   pull_request:
     paths: &paths
+      - 'runtime/llama.cpp/benchmarks/README.md'
       - 'runtime/llama.cpp/benchmarks/compute_cer.py'
       - 'tests/test_compute_cer.py'
       - '.github/workflows/test-cer.yml'
