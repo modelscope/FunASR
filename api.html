@@ -29807,7 +29807,7 @@ Then run Python (api_key is a placeholder, not authentication):
             """
         return data_dict.get("target_len", 0)
 </code></pre></details></div>
-<div class="api-detail" id="e617" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>gen_scp_from_jsonl(jsonl_file, data_type_list, wav_scp_file, text_file)</code></h2><div class="dmod">funasr.datasets.jsonl2scp · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/datasets/audio_datasets/jsonl2scp.py#L12" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Gen scp from jsonl.</p>
+<div class="api-detail" id="e617" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>gen_scp_from_jsonl(jsonl_file, data_type_list, wav_scp_file, text_file)</code></h2><div class="dmod">funasr.datasets.jsonl2scp · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/datasets/audio_datasets/jsonl2scp.py#L13" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Gen scp from jsonl.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>jsonl_file</code> — TODO.</li>
@@ -29825,6 +29825,14 @@ Then run Python (api_key is a placeholder, not authentication):
             wav_scp_file: TODO.
             text_file: TODO.
         """
+    # Opening either output truncates it, so check all three before writing.
+    paths = [os.path.realpath(p) for p in (jsonl_file, wav_scp_file, text_file)]
+    for left, right in combinations(paths, 2):
+        if os.path.normcase(left) == os.path.normcase(right) or (
+            os.path.exists(left) and os.path.exists(right) and os.path.samefile(left, right)
+        ):
+            raise ValueError("JSONL input, wav.scp and text must be distinct files")
+
     wav_f = open(wav_scp_file, "w", encoding="utf-8")
     text_f = open(text_file, "w", encoding="utf-8")
     with open(jsonl_file, encoding="utf-8") as fin:
@@ -29837,16 +29845,8 @@ Then run Python (api_key is a placeholder, not authentication):
             source_len = data.get("source_len", 1)
             target_len = data.get("target_len", 0)
             if "aishell" in source:
-                target = target.replace(" ", "")
-            key = data["key"]
-            wav_f.write(f"{key}\t{source}\n")
-            wav_f.flush()
-            text_f.write(f"{key}\t{target}\n")
-            text_f.flush()
-
-    wav_f.close()
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/datasets/audio_datasets/jsonl2scp.py#L12" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e618" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>main_hydra(cfg: DictConfig)</code></h2><div class="dmod">funasr.datasets.jsonl2scp · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/datasets/audio_datasets/jsonl2scp.py#L46" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Main hydra.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/datasets/audio_datasets/jsonl2scp.py#L13" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
+<div class="api-detail" id="e618" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>main_hydra(cfg: DictConfig)</code></h2><div class="dmod">funasr.datasets.jsonl2scp · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/datasets/audio_datasets/jsonl2scp.py#L55" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Main hydra.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>cfg</code> — Configuration overrides.</li>
