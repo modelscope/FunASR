@@ -426,6 +426,8 @@ def test_visible_version_boundary_separates_pinned_recipe_from_current_main(site
     text = visible_text(notice)
     for value in ("1.4.15", "response_format=text", "application/json", "text/plain", "main"):
         assert value in text, (value, text)
+    assert notice.find("a", href=f"/{prefix}docs/http-server.html#http-subtitles")
+    assert "application/x-subrip" in text and "text/vtt" in text
     assert notice.select_one('a[href="https://github.com/modelscope/FunASR/pull/3874"]')
     source = "https://github.com/modelscope/FunASR/blob/be264e9382b4fef735536f3d278ee14514098a1a/funasr/bin/_server_app.py"
     assert notice.select_one(f'a[href="{source}"]')
@@ -438,12 +440,19 @@ def test_current_packaged_text_format_returns_plain_text():
                    if isinstance(node, ast.AsyncFunctionDef) and node.name == "transcribe")
     comparisons = [node for node in ast.walk(handler) if isinstance(node, ast.Compare)
                    and isinstance(node.left, ast.Name) and node.left.id == "response_format"]
-    assert {node.comparators[0].value for node in comparisons} == {"verbose_json", "text"}
+    formats = set()
+    for comparison in comparisons:
+        value = ast.literal_eval(comparison.comparators[0])
+        if isinstance(comparison.ops[0], ast.In):
+            assert isinstance(value, tuple)
+            formats.update(value)
+        else:
+            assert isinstance(comparison.ops[0], ast.Eq)
+            formats.add(value)
+    assert formats == {"verbose_json", "text", "srt", "vtt"}
     text_branch = next(node for node in ast.walk(handler) if isinstance(node, ast.If)
-                       and isinstance(node.test, ast.Compare)
-                       and isinstance(node.test.left, ast.Name)
-                       and node.test.left.id == "response_format"
-                       and node.test.comparators[0].value == "text")
+                       and node.test in comparisons
+                       and ast.literal_eval(node.test.comparators[0]) == "text")
     returned = text_branch.body[0].value
     assert isinstance(returned, ast.Call) and returned.func.id == "PlainTextResponse"
     assert ast.dump(returned.args[0]) == ast.dump(ast.parse('result["text"]', mode="eval").body)
