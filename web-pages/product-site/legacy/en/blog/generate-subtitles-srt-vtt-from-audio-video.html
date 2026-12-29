@@ -12,7 +12,9 @@
 <article><div class="container">
 <h1>You have a subtitle file. Is it ready?</h1>
 <p class="meta">Revised 2026-12-29 · Application guide · 4 min read</p>
-<p class="lead" data-editorial="opening">Start with a short MP4 or WAV and create subtitles on CPU. Load the result in a player and listen across a pause. Does each line appear when the speaker starts talking?</p>
+<p class="lead" data-editorial="opening">Already have an SRT or WebVTT file? <a href="https://funaudiollm-sensevoice-web.static.hf.space/?demo=edit">Open it in SenseVoice Web</a> to correct the text without transcribing again. Drop in the original video to check whether the next line appears when the speaker starts talking.</p>
+<p>Select <strong>Open subtitles</strong> and choose a plain UTF-8 file (up to 1 MB and 2,000 cues). To listen along, select <strong>Add media</strong>. Files stay on your device. No model download is needed.</p>
+<p>Select <strong>Edit text</strong>, make corrections and choose <strong>Apply edits</strong>. Use <strong>Save SRT</strong> or <strong>Save VTT</strong> to download a copy with <code>-edited</code> in its name.</p>
 <h2>Make one SRT you can review</h2>
 <p data-editorial="environment">Keep a working FunASR environment. For a new CPU environment, follow the <a data-installation-guide href="/en/docs/installation.html">installation guide</a> and verify that matching PyTorch and torchaudio builds import successfully. If FunASR is missing, run <code>python -m pip install funasr</code>. Check dependencies with <code>python -m pip check</code>. The first run downloads the models. For the SRT to VTT conversion below, install FFmpeg separately and check <code>ffmpeg -version</code>.</p>
 <h3 id="mp4">Caption an MP4 directly</h3>

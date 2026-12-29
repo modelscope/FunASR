@@ -12,7 +12,9 @@
 <article><div class="container">
 <h1>字幕文件生成了，然后呢？</h1>
 <p class="meta">2026-12-29 修订 · 应用实践 · 阅读约 4 分钟</p>
-<p class="lead" data-editorial="opening">选一段短视频或录音，在 CPU 上生成字幕。把字幕加载到播放器中，找一处停顿回放，听听下一行字幕是否在开口时出现。</p>
+<p class="lead" data-editorial="opening">已有 SRT 或 WebVTT 文件？<a href="https://funaudiollm-sensevoice-web.static.hf.space/?demo=edit&amp;lang=zh">用 SenseVoice Web 打开字幕</a>，直接校对文字，无需重新转写。也可以拖入原视频，找一处停顿回放，看看下一行字幕是否在开口时出现。</p>
+<p>点<strong>打开字幕</strong>，选择 UTF-8 编码的纯文本字幕（最大 1 MB，最多 2,000 条）。需要回听时再点<strong>添加音视频</strong>。文件留在本机，无需下载模型。</p>
+<p>点<strong>修改文字</strong>，校对后点<strong>应用修改</strong>，再点<strong>下载 SRT</strong> 或<strong>下载 VTT</strong>，得到文件名带 <code>-edited</code> 的副本。</p>
 <h2>先做一份可以回看的 SRT</h2>
 <p data-editorial="environment">已有能正常运行的 FunASR 环境可以直接使用。新建 CPU 环境时，先按<a data-installation-guide href="/docs/installation.html">安装指南</a>确认 PyTorch 与 torchaudio 配套且能导入。缺少 FunASR 时运行 <code>python -m pip install funasr</code>，再用 <code>python -m pip check</code> 检查依赖。首次运行会下载模型。下文从 SRT 转为 VTT 的步骤需要另装 FFmpeg，可用 <code>ffmpeg -version</code> 检查。</p>
 <h3 id="mp4">从 MP4 直接生成字幕</h3>

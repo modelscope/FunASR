@@ -24,6 +24,11 @@ CLI does not accept an audio URL as its positional input.
 
 ## MP4 to SRT
 
+**Already have subtitles?** [Open the local editor](https://funaudiollm-sensevoice-web.static.hf.space/?demo=edit)
+and drop in a plain UTF-8 SRT or WebVTT file (up to 1 MB and 2,000 cues).
+To check the timing, drop in the matching video too. Both files stay on your
+device. No model download or second transcription is needed.
+
 Save the [nine-second Mandarin sample](https://funaudiollm-sensevoice-web.static.hf.space/example/chapters.mp4) as `chapters.mp4`, or substitute
 your own video with a single audio track. Run the commands in the video folder.
 Skip the first line if you have matching PyTorch and torchaudio builds.

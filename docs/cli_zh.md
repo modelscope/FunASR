@@ -28,6 +28,10 @@ funasr audio.wav --device cpu
 
 ## 给 MP4 视频加字幕
 
+**已有字幕？** [打开本地字幕编辑器](https://funaudiollm-sensevoice-web.static.hf.space/?demo=edit&lang=zh)，
+拖入 UTF-8 编码的纯文本 SRT 或 WebVTT 文件（最大 1 MB，最多 2,000 条）。
+也可以同时拖入原视频，边播放边校对。文件留在本机，无需下载模型或重新转写。
+
 将[九秒普通话示例](https://funaudiollm-sensevoice-web.static.hf.space/example/chapters.mp4)保存为 `chapters.mp4`，也可以把命令里的文件名换成自己的单音轨视频。
 在视频所在目录运行下面的命令。已有配套的 PyTorch 和 torchaudio 可跳过第一行。
 用 `ffmpeg -version` 确认解码工具可用。已有可用环境时，只需运行最后一行。

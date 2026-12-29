@@ -35,7 +35,12 @@ def test_subtitle_story_has_a_bounded_reader_path(root, prefix):
     assert article.select_one(f'a[href="/{prefix}docs/command-line.html#mp4-to-srt"]')
     assert article.select_one(f'a[href="/{prefix}docs/command-line.html#vtt"]')
     assert "subs/chapters.srt" in article.get_text()
-    assert article.select_one('[data-editorial="opening"]')
+    editor = "https://funaudiollm-sensevoice-web.static.hf.space/?demo=edit"
+    if not prefix:
+        editor += "&lang=zh"
+    opening = article.select_one('[data-editorial="opening"]')
+    assert opening.find("a", href=editor)
+    assert opening.find_next(attrs={"data-editorial": "environment"})
     assert article.select_one('[data-editorial="timing-boundary"]')
     assert article.select_one('[data-editorial="native-boundary"] a[href$="native-transformers.html"]')
     assert article.select_one('a[data-installation-guide]')
