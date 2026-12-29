@@ -88,10 +88,34 @@ class ParaformerOnlineShortChunkTest(unittest.TestCase):
         model.infer = Mock(return_value=[{"preds": ("hello", ["hello"])}])
         return model
 
+    def test_short_final_chunk_keeps_every_frame(self):
+        audio = (0.1 * np.sin(np.arange(10559) * 2 * np.pi * 440 / 16000)).astype(np.float32)
+        for samples, split in (
+            (400, 0), (879, 480), (9601, 9600), (10000, 9600), (10559, 9600), (10559, 10559),
+        ):
+            with self.subTest(samples=samples, split=split):
+                model = self.make_model()
+                expected, _ = model.frontend.extract_fbank(
+                    audio[None, :samples], np.array([samples]), is_final=True
+                )
+                feats = []
+                model.pe = Mock()
+                model.pe.forward.side_effect = lambda x, start_idx: feats.append(x / 2) or x
+                cache = {}
+                if split:
+                    model(audio[:split], param_dict={"cache": cache})
+                model(audio[split:samples], param_dict={"cache": cache, "is_final": True})
+                np.testing.assert_allclose(np.concatenate(feats, axis=1), expected, rtol=1e-4)
+                self.assertTrue(cache["last_chunk"])
+                self.assertEqual(cache["frontend"], (None, [], None))
+
     def test_first_chunk_without_lfr_frame_returns_no_result(self):
-        # A 25 ms fbank window needs 400 samples; the first LFR frame needs 880.
-        for final in (False, True):
-            for samples in (0, 1, 160, 320, 399, 400, 480, 560, 879):
+        # A 25 ms fbank window needs 400 samples; the first LFR frame needs 880 unless it is final.
+        for final, sizes in (
+            (False, (0, 1, 160, 320, 399, 400, 480, 560, 879)),
+            (True, (0, 1, 160, 320, 399)),
+        ):
+            for samples in sizes:
                 with self.subTest(final=final, samples=samples):
                     model = self.make_model()
                     cache = {}

@@ -324,7 +324,9 @@ class WavFrontendOnline(WavFrontend):
                         np.expand_dims(feats[i][0, :], axis=0).repeat((self.lfr_m - 1) // 2, axis=0)
                     )
 
-            if feats_lengths[0] + self.lfr_splice_cache[0].shape[0] >= self.lfr_m:
+            num_frames = feats_lengths[0] + self.lfr_splice_cache[0].shape[0]
+            # A final call pads the last window, so it only needs one frame past the left context.
+            if num_frames >= self.lfr_m or (is_final and num_frames > (self.lfr_m - 1) // 2):
                 lfr_splice_cache_np = np.stack(self.lfr_splice_cache)  # B T D
                 feats = np.concatenate((lfr_splice_cache_np, feats), axis=1)
                 feats_lengths += lfr_splice_cache_np[0].shape[0]
