@@ -163,7 +163,7 @@ def parse_context_length(data_list: list, data_type: str, id=0):
         if data_type == "source" and os.path.exists(line):
             waveform, _ = librosa.load(line, sr=16000)
             sample_num = len(waveform)
-            context_len = int(sample_num / 16000 * 1000 / 10)
+            context_len = sample_num // 160  # Complete 10 ms frames at 16 kHz.
         else:
             context_len = len(line.split()) if " " in line else len(line)
         if data_type == "source":

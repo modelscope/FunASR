@@ -58,7 +58,7 @@ def update_data(lines, i):
     if os.path.exists(wav_path):
         waveform, _ = librosa.load(wav_path, sr=16000)
         sample_num = len(waveform)
-        source_len = int(sample_num / 16000 * 1000 / 10)
+        source_len = sample_num // 160  # Complete 10 ms frames at 16 kHz.
         data["source_len"] = source_len
         data["source"] = wav_path
         jsonl_line = json.dumps(data, ensure_ascii=False)

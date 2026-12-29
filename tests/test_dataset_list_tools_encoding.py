@@ -110,6 +110,21 @@ def test_jsonl2scp_writes_utf8(tmp_path, gbk_locale):
     assert text.read_text(encoding="utf-8") == f"utt1\t{TEXT}\n"
 
 
+@pytest.mark.parametrize("samples, expected", [(32159, 200), (32160, 201), (32161, 201)])
+def test_source_length_at_frame_boundaries(tmp_path, samples, expected):
+    from funasr.datasets.audio_datasets import scp2len
+
+    wav = tmp_path / "sample.wav"
+    soundfile.write(str(wav), np.zeros(samples, dtype="float32"), 16000)
+    for tool in (scp2jsonl, scp2len, sensevoice2jsonl):
+        info = tool.parse_context_length([f"utt {wav}"], "source")
+        assert info["utt"]["source_len"] == expected
+
+    lines = [json.dumps({"source": str(wav)})]
+    update_jsonl.update_data(lines, 0)
+    assert json.loads(lines[0])["source_len"] == expected
+
+
 def test_update_jsonl_reads_and_writes_utf8(tmp_path, gbk_locale):
     wav = tmp_path / "语音.wav"
     _write_wav(wav)
