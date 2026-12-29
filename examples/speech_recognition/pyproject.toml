@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "funasr-speechrecognition"
+version = "0.1.0"
+description = "Local SenseVoice transcription for SpeechRecognition AudioData"
+requires-python = ">=3.10"
+dependencies = ["SpeechRecognition>=3.19.0", "funasr", "numpy", "torch", "torchaudio"]
+
+[project.urls]
+Source = "https://github.com/modelscope/FunASR/tree/main/examples/speech_recognition"
+
+[project.entry-points.speech_recognition]
+funasr = "funasr_recognizer"
+
+[tool.setuptools]
+py-modules = ["funasr_recognizer"]
