@@ -1,5 +1,8 @@
+import tempfile
 import unittest
+from pathlib import Path
 
+import kaldiio
 import numpy as np
 import torch
 
@@ -7,6 +10,22 @@ from funasr.utils.load_utils import load_audio_text_image_video
 
 
 class TestIntegerPcmWaveformInput(unittest.TestCase):
+    def test_kaldi_archive_uses_recording_rate_and_first_channel(self):
+        with tempfile.TemporaryDirectory() as directory:
+            ark = Path(directory) / "audio.ark"
+            scp = Path(directory) / "audio.scp"
+            for rate, size in ((8000, 800), (48000, 4800), (8000, 0), (16000, 1600)):
+                with self.subTest(rate=rate, size=size):
+                    pcm = np.round(np.sin(np.arange(size) / 10.0) * 12000).astype(np.int16)
+                    stereo = np.column_stack((pcm, -pcm))
+                    kaldiio.save_ark(str(ark), {"utt": (rate, stereo)}, scp=str(scp))
+                    spec = scp.read_text(encoding="utf-8").strip().split(maxsplit=1)[1]
+
+                    actual = load_audio_text_image_video(spec, data_type="kaldi_ark", fs=16000)
+                    expected = load_audio_text_image_video(pcm, audio_fs=rate, fs=16000)
+                    self.assertEqual(actual.shape, (1600 if size else 0,))
+                    np.testing.assert_allclose(actual, expected, atol=1e-6, rtol=0)
+
     def test_int32_array_is_scaled_to_float_range(self):
         pcm = np.array([0, 2**30, -(2**30), 2**31 - 1, -(2**31)], dtype=np.int32)
         out = load_audio_text_image_video(pcm)

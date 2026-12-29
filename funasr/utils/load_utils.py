@@ -176,7 +176,8 @@ def load_audio_text_image_video(
             mat = mat / 32768
         if mat.ndim == 2:
             mat = mat[:, 0]
-        data_or_path_or_list = mat
+        # The shared resampling path expects a tensor, even for empty recordings.
+        data_or_path_or_list = torch.from_numpy(mat) if audio_fs != fs else mat
     else:
         pass
         # print(f"unsupport data type: {data_or_path_or_list}, return raw data")
