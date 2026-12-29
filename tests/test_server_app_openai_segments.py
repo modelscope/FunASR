@@ -13,8 +13,9 @@ SERVER_CLI_PATH = REPO_ROOT / "funasr" / "bin" / "server.py"
 
 
 class PlainTextResponseStub:
-    def __init__(self, content=None):
+    def __init__(self, content=None, media_type=None):
         self.content = content
+        self.media_type = media_type
 
 
 def load_server_app(monkeypatch):
@@ -155,14 +156,14 @@ class DummyUpload:
         return b"not-a-real-wave-file"
 
 
-def transcribe_nano(app):
+def transcribe_nano(app, response_format="json"):
     transcribe = app.routes[("POST", "/v1/audio/transcriptions")]
     return asyncio.run(
         transcribe(
             file=DummyUpload(),
             model="fun-asr-nano",
             language=None,
-            response_format="json",
+            response_format=response_format,
             spk=False,
         )
     )
@@ -794,6 +795,16 @@ def test_vllm_text_keeps_word_boundaries_between_vad_segments(monkeypatch, texts
     app = module.create_app(device="cuda", preload_model="fun-asr-nano", hub="ms")
 
     assert transcribe_nano(app) == {"text": expected}
+    result = transcribe_nano(app, "vtt")
+    assert result.media_type == "text/vtt"
+    assert result.content.startswith("WEBVTT\n\n00:00:00.000 --> 00:00:01.000\n")
+    assert result.content.count(" --> ") == sum(bool(text.strip()) for text in texts)
+    for i, text in enumerate(texts):
+        cue = f"00:00:{i:02d}.000 --> 00:00:{i + 1:02d}.000"
+        if text.strip():
+            assert f"{cue}\n{text.strip()}\n" in result.content
+        else:
+            assert cue not in result.content
 
 
 WEBM = b"\x1a\x45\xdf\xa3" + bytes(64)

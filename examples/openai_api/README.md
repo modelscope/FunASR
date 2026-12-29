@@ -6,9 +6,43 @@
 
 An OpenAI-style `/v1/audio/transcriptions` endpoint for private speech transcription. This example implements a speech API subset, not the entire OpenAI API or a compatibility guarantee for every SDK/framework feature.
 
-This page starts the repository's [example server](server.py). The packaged `funasr-server` is a [different implementation](../../funasr/bin/_server_app.py); see [API boundaries](#api-contract) before reusing its settings. For in-process `AutoModel.generate()` rather than HTTP requests, use the [Python SDK guide](../../docs/python_api.md) ([中文](../../docs/python_api_zh.md)).
+The quick start below uses the repository's [example server](server.py). The packaged `funasr-server` is a [different implementation](../../funasr/bin/_server_app.py); see [API boundaries](#api-contract) before reusing its settings. For in-process `AutoModel.generate()` rather than HTTP requests, use the [Python SDK guide](../../docs/python_api.md) ([中文](../../docs/python_api_zh.md)).
 
 For the maintained packaged-service route, start with [Agent integration](../../docs/agent_integration.md). The example has **no built-in authentication or upload limit**; `api_key="not-needed"` does not authenticate it. Keep local testing on loopback. Before sharing, configure TLS, gateway authentication, upload/time/rate limits, audio/transcript retention, and private health/model/schema access using the [security guide](SECURITY.md).
+
+<a id="http-subtitles"></a>
+
+## Download SRT or WebVTT subtitles
+
+Use SRT in a video editor or WebVTT in a browser. Start the CPU server from **current `main`**. The older checkout in Quick Start and the FunASR 1.5.0 package can return JSON for subtitle requests.
+
+```sh
+git clone --depth 1 --branch main https://github.com/modelscope/FunASR.git FunASR-subtitles
+cd FunASR-subtitles
+python3.11 -m venv .venv
+. .venv/bin/activate
+python -m pip install torch torchaudio
+python -m pip install -e . fastapi uvicorn python-multipart
+funasr-server --host 127.0.0.1 --model sensevoice --device cpu --port 8000
+```
+
+Once the model loads, open a second terminal in the folder containing `clip.wav`. Run the request for the format you need. Running both transcribes the file twice.
+
+```sh
+url=http://127.0.0.1:8000/v1/audio/transcriptions
+mime=$(curl -fsS "$url" -F file=@clip.wav -F model=sensevoice -F response_format=srt \
+  -o clip.srt.part -w '%{content_type}') &&
+  [ "${mime%%;*}" = application/x-subrip ] && mv clip.srt.part clip.srt
+
+mime=$(curl -fsS "$url" -F file=@clip.wav -F model=sensevoice -F response_format=vtt \
+  -o clip.vtt.part -w '%{content_type}') &&
+  [ "${mime%%;*}" = text/vtt ] && mv clip.vtt.part clip.vtt
+```
+
+Each command checks the response type before saving the final UTF-8 file. If only a `.part` file appears, check `echo "$mime"`. For `application/json`, restart the server from the checkout above. For browser playback, serve `clip.vtt` alongside the video and add `<track kind="captions" src="clip.vtt" default>` inside `<video>`.
+
+- Both `funasr-server` and `examples/openai_api/server.py` use model or VAD timing when available. Without timed segments, the transcript becomes one cue spanning the known audio duration. Speech with neither source of timing returns HTTP 422. Silence yields an empty SRT or just the WebVTT header.
+- Cues retain available speaker labels. Only `funasr-server` accepts `spk=true`. For a plain transcript, use `response_format=text`.
 
 ## API Contract
 

@@ -155,7 +155,7 @@ def test_sphinx_cli_pages_keep_unique_legacy_anchors(tmp_path):
         ids = [node['id'] for node in soup.select('[id]')]
         assert len(ids) == len(set(ids)), name
         for anchor in ('command-line-interface', 'installation', 'basic-usage', 'options',
-                       'output-formats', 'text-default', 'json', 'srt', 'tsv',
+                       'output-formats', 'text-default', 'json', 'srt', 'vtt', 'tsv',
                        'advanced-examples', 'models', 'legacy-cli'):
             assert anchor in ids, (name, anchor)
 
@@ -168,7 +168,7 @@ def test_existing_public_anchors_and_local_links_remain_valid(path):
                          'html.parser')
     ids = [node['id'] for node in soup.select('[id]')]
     expected = {'command-line-interface', 'installation', 'basic-usage', 'options',
-                'output-formats', 'text-default', 'json', 'srt', 'tsv',
+                'output-formats', 'text-default', 'json', 'srt', 'vtt', 'tsv',
                 'advanced-examples', 'models', 'legacy-cli'}
     assert expected <= set(ids)
     assert len(ids) == len(set(ids))
@@ -241,3 +241,31 @@ def test_multilingual_subtitles_work_from_the_published_package(path, parser):
     assert f'--model {args.model}' in server
     assert f'model={args.model}' in request and 'language=ar' in request
     assert 'response_format=verbose_json' in request
+
+
+@pytest.mark.parametrize('path', DOCS, ids=lambda p: p.name)
+def test_webvtt_example_matches_browser_track_and_http_guide(path, parser):
+    text = source(path)
+    install = next(block for block in blocks(text, 'bash') if '-f vtt' in block)
+    assert '--branch main' in install and 'pip install -e' in install
+    args = parser.parse_args(shlex.split(install.splitlines()[-1])[1:])
+    assert args.output_format == 'vtt' and args.device == 'cpu'
+    assert args.audio == ['clip.wav']
+    output = Path(args.output_dir) / Path(args.audio[0]).with_suffix('.vtt')
+    video = BeautifulSoup(blocks(text, 'html')[0], 'html.parser')
+    track = video.select_one('video[src="clip.mp4"] > track[kind="captions"][default]')
+    assert track['src'] == output.as_posix()
+    language = 'zh' if path == DOCS[1] else 'en'
+    assert track['srclang'] == language
+
+    catalogue = renderer.load_catalogue()
+    pages = {page['slug']: page for page in catalogue['pages']}
+
+    def rendered(slug):
+        page = renderer.render_source(pages[slug], language, catalogue)
+        return BeautifulSoup(page['content_html'], 'html.parser')
+
+    guide = rendered('command-line')
+    assert guide.find('a', href='#vtt')
+    assert guide.find('a', href=renderer.doc_route('http-server', language) + '#http-subtitles')
+    assert rendered('http-server').find(id='http-subtitles')

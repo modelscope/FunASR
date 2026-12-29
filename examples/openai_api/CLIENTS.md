@@ -151,6 +151,8 @@ When the workflow system cannot send files directly, upload audio to an internal
 
 ## Response formats
 
+For [SRT or WebVTT downloads](README.md#http-subtitles) ([中文](README_zh.md#http-subtitles)), run either server from current `main`. Read the UTF-8 body directly for `response_format=srt` (`application/x-subrip`), `response_format=vtt` (`text/vtt`), or `response_format=text` (`text/plain`). Check the HTTP status and media type before saving. Older servers can return JSON with HTTP 200.
+
 `response_format=json` returns a compact response:
 
 ```json

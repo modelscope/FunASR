@@ -22,6 +22,7 @@ from typing import Iterable, List, Optional
 import numpy as np
 import soundfile as sf
 
+from funasr.bin._subtitle_response import render_subtitles, sentence_segments
 from funasr.utils.postprocess_utils import _is_unspaced_char
 
 try:
@@ -203,6 +204,20 @@ def read_audio(source):
             return _decode_with_ffmpeg(tmp.name, input_format), 16000
         finally:
             os.unlink(tmp.name)
+
+
+def recording_duration(audio_path):
+    """Return seconds and any audio decoded to measure the duration."""
+    decoded = None
+    try:
+        duration = float(sf.info(audio_path).duration)
+    except Exception:
+        try:
+            decoded = read_audio(audio_path)
+            duration = len(decoded[0]) / decoded[1]
+        except Exception:
+            duration = 0.0
+    return duration, decoded
 
 
 def prepare_audio_for_inference(audio_data, sr, target_sr=16000):
@@ -567,18 +582,10 @@ def create_app(
         elif language:
             kwargs["language"] = language
         model = _load_fallback(model_name)
-        decoded = None
-        try:
-            duration = float(sf.info(audio_path).duration)
-        except Exception:
-            try:
-                decoded = read_audio(audio_path)
-                duration = len(decoded[0]) / decoded[1]
-            except Exception:
-                duration = 0.0
+        duration, decoded = recording_duration(audio_path)
         if hotwords:
             kwargs["hotwords"] = hotwords
-        if timing_mode:
+        if timing_mode and model_name not in NATIVE_DIARIZATION_MODELS and model_name != "custom":
             kwargs["sentence_timestamp"] = "vad"
             if timing_mode == "word":
                 kwargs["output_timestamp"] = True
@@ -586,20 +593,8 @@ def create_app(
         raw_text = result[0]["text"]
         detected_language = extract_language_from_asr_text(raw_text)
         text = re.sub(r'<\|[^|]*\|>', '', raw_text).strip()
-        segments = []
-        if "sentence_info" in result[0]:
-            for s in result[0]["sentence_info"]:
-                segment = {
-                    "start": s.get("start", 0)/1000,
-                    "end": s.get("end", 0)/1000,
-                    "text": re.sub(
-                        r'<\|[^|]*\|>', '', s.get("text") or s.get("sentence", "")
-                    ).strip(),
-                }
-                if s.get("spk") is not None:
-                    segment["speaker"] = s["spk"]
-                segments.append(segment)
-        if not segments and text:
+        segments = sentence_segments(result[0])
+        if not segments and text and timing_mode != "subtitle":
             segments = build_openai_fallback_segments(text, duration)
         response = {
             "text": text,
@@ -651,12 +646,14 @@ def create_app(
         finally:
             os.unlink(tmp_path)
 
-    def _transcribe(model, content, suffix, **options):
+    def _transcribe(model, content, suffix, subtitle=False, **options):
         if model == "fun-asr-nano":
             _load_vllm_engine()
             if app.state.use_vllm:
                 audio_data, sr = read_audio(content)
                 return _process_vllm(audio_data, sr, **options)
+        if subtitle:
+            options["timing_mode"] = "subtitle"
         return _process_upload(model, content, suffix, **options)
 
     def _transcribe_with_timing(content, **options):
@@ -690,7 +687,9 @@ def create_app(
         suffix = os.path.splitext(file.filename)[1] if file.filename else ".wav"
         word_only = False
         options = {}
-        if model == "sensevoice" and response_format == "verbose_json":
+        if response_format in ("srt", "vtt"):
+            options["subtitle"] = True
+        elif model == "sensevoice" and response_format == "verbose_json":
             requested = (timestamp_granularities or []) + (timestamp_granularities_array or [])
             options["timing_mode"] = "word" if "word" in requested else "segment"
             word_only = "word" in requested and "segment" not in requested and not spk
@@ -705,6 +704,14 @@ def create_app(
                 # use the standard top-level list in seconds without segments.
                 del response["segments"]
             return JSONResponse(response)
+        elif response_format in ("srt", "vtt"):
+            try:
+                body, media_type = render_subtitles(
+                    response_format, result["text"], result["segments"], result["duration"]
+                )
+            except ValueError as exc:
+                raise HTTPException(422, str(exc)) from exc
+            return PlainTextResponse(body, media_type=media_type)
         elif response_format == "text":
             return PlainTextResponse(result["text"])
         else:

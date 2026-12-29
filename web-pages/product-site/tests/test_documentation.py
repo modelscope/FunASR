@@ -986,3 +986,22 @@ def test_hermes_voice_notes_decode_opus_before_running_sensevoice(output, lang, 
     assert '-a {output_dir}/voice.wav' in transcribe
     rows = json.loads((output / f'search-{lang}.json').read_text())
     assert [r['url'] for r in rows if query in r.get('start_for', [])] == [route]
+
+
+@pytest.mark.parametrize(('language', 'prefix'), [('zh', ''), ('en', 'en/')])
+def test_download_subtitles_from_cli_or_http(output, language, prefix):
+    cli = f'/{prefix}docs/command-line.html'
+    http = f'/{prefix}docs/http-server.html'
+    page = BeautifulSoup((output / cli.lstrip('/')).read_text(), 'html.parser')
+    assert page.select_one('#vtt')
+    assert page.find('a', href=http + '#http-subtitles')
+    assert 'funasr clip.wav --device cpu -f vtt -o ./subs' in page.get_text()
+    server = BeautifulSoup((output / http.lstrip('/')).read_text(), 'html.parser')
+    assert server.select_one('#http-subtitles')
+    text = server.get_text()
+    for term in ('response_format=srt', 'response_format=vtt', 'application/x-subrip', 'text/vtt'):
+        assert term in text
+    search = json.loads((output / f'search-{language}.json').read_text())
+    starts = {term: item['url'] for item in search for term in item.get('start_for', [])}
+    assert starts['webvtt'] == starts['网页字幕'] == cli
+    assert starts['srt api'] == starts['vtt api'] == starts['字幕接口'] == http

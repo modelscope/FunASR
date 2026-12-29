@@ -2,6 +2,7 @@
 
 import argparse
 from copy import deepcopy
+from html import escape
 import json
 import logging
 import os
@@ -26,6 +27,9 @@ MODEL_CONFIGS = {
 
 NANO_MODELS = {"fun-asr-nano", "fun-asr-mlt-nano"}
 
+SUBTITLE_FORMATS = ("srt", "vtt")
+TIMED_FORMATS = (*SUBTITLE_FORMATS, "tsv")
+
 SUBTITLE_CONTINUATION_PUNCTUATION = (
     "，",
     ",",
@@ -49,13 +53,13 @@ def clean_text(text):
     return re.sub(r"<\|[^|]*\|>", "", text).strip()
 
 
-def _srt_time(ms):
+def _subtitle_time(ms, decimal=","):
     ms = max(0, int(round(ms)))
     h = ms // 3600000
     m = (ms % 3600000) // 60000
     sec = (ms % 60000) // 1000
     ms_rem = ms % 1000
-    return f"{h:02d}:{m:02d}:{sec:02d},{ms_rem:03d}"
+    return f"{h:02d}:{m:02d}:{sec:02d}{decimal}{ms_rem:03d}"
 
 
 def _labelled_line(segment):
@@ -70,8 +74,30 @@ def format_srt(segments, *, labels=False):
     lines = []
     for i, seg in enumerate(segments, 1):
         text = _labelled_line(seg) if labels else seg.get("text", "")
-        lines += [str(i), f"{_srt_time(seg.get('start',0))} --> {_srt_time(seg.get('end',0))}", text, ""]
+        lines += [str(i), f"{_subtitle_time(seg.get('start',0))} --> {_subtitle_time(seg.get('end',0))}", text, ""]
     return "\n".join(lines)
+
+
+def format_vtt(segments, *, labels=False):
+    """Write WebVTT cues from millisecond timestamps, treating transcripts as plain text."""
+    cues = []
+    for seg in segments:
+        try:
+            start = max(0, round(float(seg.get("start", 0))))
+            end = round(float(seg.get("end", 0)))
+        except (TypeError, ValueError, OverflowError):
+            continue
+        if end <= start or not (seg.get("text") or "").strip():
+            continue
+        text = _labelled_line(seg) if labels else seg["text"]
+        # Empty lines end a cue. Keep intentional wraps and escape markup and arrows.
+        text = "\n".join(line for line in text.splitlines() if line.strip())
+        cues.append((start, end, escape(text.replace("\0", "\ufffd"), quote=False)))
+
+    lines = []
+    for start, end, text in sorted(cues, key=lambda cue: cue[0]):
+        lines.extend([f"{_subtitle_time(start, '.')} --> {_subtitle_time(end, '.')}", text, ""])
+    return "WEBVTT\n\n" + "\n".join(lines)
 
 
 def _subtitle_body_length(text):
@@ -700,24 +726,31 @@ def _format_output(text, segments, timestamps, fmt, audio_path, model_name, lang
             audio_dur = None
         obj.update({"file": os.path.basename(audio_path), "model": model_name, "language": language or "auto", "audio_duration_s": audio_dur, "processing_s": round(elapsed, 3)})
         return json.dumps(obj, ensure_ascii=False, indent=2)
+    elif fmt == "vtt" and not text and not segments:
+        return format_vtt([])
     elif (labels or model_name in NANO_MODELS) and not text and not segments:
         # VAD found no speech. Do not invent a cue for the whole recording.
         return format_tsv([], labels=labels, channels=channels) if fmt == "tsv" else ""
-    elif fmt == "srt":
-        if segments:
+    elif fmt in SUBTITLE_FORMATS:
+        if not segments:
+            # Use token bounds or the recording duration when no sentences were returned.
+            bounds = _timestamp_bounds_ms({"timestamp": timestamps})
+            if bounds:
+                start_ms, end_ms = bounds
+            else:
+                start_ms = 0
+                try:
+                    import soundfile as sf
+                    end_ms = int(sf.info(audio_path).duration * 1000)
+                except Exception:
+                    end_ms = 0
+            segments = [{"start": start_ms, "end": end_ms, "text": text}]
+        if fmt == "srt":
             return format_srt(segments, labels=labels)
-        # No per-sentence timestamps: emit one valid cue spanning the known
-        # timestamp/audio bounds instead of a bogus 99:59:59 end time.
-        timestamp_bounds = _timestamp_bounds_ms({"timestamp": timestamps})
-        if timestamp_bounds:
-            start_ms, end_ms = timestamp_bounds
-            return f"1\n{_srt_time(start_ms)} --> {_srt_time(end_ms)}\n{text}\n"
-        try:
-            import soundfile as sf
-            dur_ms = int(sf.info(audio_path).duration * 1000)
-        except Exception:
-            dur_ms = 0
-        return f"1\n00:00:00,000 --> {_srt_time(dur_ms)}\n{text}\n"
+        output = format_vtt(segments, labels=labels)
+        if text and output == "WEBVTT\n\n":
+            sys.exit(f"Error: {audio_path}: no usable timing for WebVTT output")
+        return output
     elif fmt == "tsv":
         return format_tsv(segments or [{"text": text}], labels=labels, channels=channels)
 
@@ -758,6 +791,7 @@ def main():
                "  funasr audio.wav\n"
                "  funasr audio.wav --model sensevoice -f json\n"
                "  funasr audio.wav -f srt -o ./subs\n"
+               "  funasr audio.wav -f vtt -o ./subs\n"
                "  funasr interview.wav --speakers 2 -f srt -o ./subs\n"
                "  funasr call.wav --split-channels -f srt -o ./subs\n"
                "  funasr audio.wav --spk --timestamps -f json\n"
@@ -769,12 +803,12 @@ def main():
     p.add_argument("--hub", "-H", default="ms", choices=["ms", "hf"], help="Model hub: ms (ModelScope) or hf (Hugging Face). Default: ms")
     p.add_argument("--language", "-l", default=None, help="Language hint, e.g. zh, en, ja, ko, yue, auto, or ar with fun-asr-mlt-nano")
     p.add_argument("--device", default=None, help="Device: cuda:0, cpu (default: auto)")
-    p.add_argument("--output-format", "-f", default="text", choices=["text", "json", "srt", "tsv"], help="Output format (default: text)")
+    p.add_argument("--output-format", "-f", default="text", choices=["text", "json", *TIMED_FORMATS], help="Output format (default: text)")
     p.add_argument(
         "--subtitle-segment-mode",
         choices=["readable", "sentence"],
         default="readable",
-        help="SRT cue grouping: readable (default) or raw model sentence boundaries",
+        help="SRT/WebVTT cue grouping: readable (default) or raw model sentence boundaries",
     )
     p.add_argument("--output-dir", "-o", default=None, help="Write output files to directory")
     p.add_argument("--timestamps", action="store_true", help="Retain available timestamps in JSON without requesting alignment")
@@ -793,6 +827,8 @@ def main():
         version = _get_version()
     p.add_argument("--version", action="version", version=f"%(prog)s {version}")
     args = p.parse_args()
+    if args.output_format == "vtt" and len(args.audio) > 1 and not args.output_dir:
+        p.error("WebVTT needs --output-dir (-o) for multiple input files")
     if args.split_channels and (args.spk or args.speakers is not None):
         p.error("--split-channels cannot be combined with --speakers or --spk")
     if args.model == "fun-asr-mlt-nano":
@@ -824,7 +860,7 @@ def main():
 
 
 def _result_segments(result, args):
-    readable = args.output_format == "srt" and args.subtitle_segment_mode == "readable"
+    readable = args.output_format in SUBTITLE_FORMATS and args.subtitle_segment_mode == "readable"
     diarize = args.spk or args.speakers is not None
     segments = []
     sentence_words = _sentence_timestamp_words(result) if readable else None
@@ -890,7 +926,7 @@ def _transcribe(args, output_stream):
     # ct-punc can insert punctuation between syllables of a Korean word.
     korean_subtitles = (
         args.model == "sensevoice" and args.language == "ko"
-        and args.output_format in ("srt", "tsv")
+        and args.output_format in TIMED_FORMATS
     )
     if labels or args.split_channels:
         # A long end-of-speech timeout can bridge a short reply on another track.
@@ -898,7 +934,7 @@ def _transcribe(args, output_stream):
     if labels and (args.model == "sensevoice" or args.model in NANO_MODELS):
         config["spk_mode"] = "vad_segment"
     if args.model == "sensevoice":
-        if not (args.split_channels or labels or korean_subtitles) and args.output_format in ("srt", "tsv"):
+        if not (args.split_channels or labels or korean_subtitles) and args.output_format in TIMED_FORMATS:
             config.setdefault("punc_model", "ct-punc")
     elif args.model not in NANO_MODELS:
         # Paraformer needs punctuation to restore natural spacing between words.
@@ -933,7 +969,7 @@ def _transcribe(args, output_stream):
             else:
                 gen_kw["hotwords"] = hotwords
 
-        if args.split_channels or args.output_format in ("srt", "tsv"):
+        if args.split_channels or args.output_format in TIMED_FORMATS:
             # Nano supplies punctuation. Speaker mode already uses full VAD turns.
             use_vad = (
                 (args.split_channels and args.model == "sensevoice")
@@ -962,7 +998,7 @@ def _transcribe(args, output_stream):
                 _warn_about_speakers(audio_path, segments, args.speakers)
         elapsed = time.time() - t0
 
-        if args.output_format == "srt" and args.subtitle_segment_mode == "readable":
+        if args.output_format in SUBTITLE_FORMATS and args.subtitle_segment_mode == "readable":
             if korean_subtitles:
                 segments = _korean_subtitle_segments(segments)
             else:
@@ -971,7 +1007,7 @@ def _transcribe(args, output_stream):
                 # Splitting a long cue may put its last part after an overlapping reply.
                 segments.sort(key=lambda seg: seg["start"])
 
-        if not args.timestamps and args.output_format not in ("srt", "tsv"):
+        if not args.timestamps and args.output_format not in TIMED_FORMATS:
             timestamps = None
         output = _format_output(
             text, segments, timestamps, args.output_format, audio_path, args.model,
@@ -979,7 +1015,7 @@ def _transcribe(args, output_stream):
         )
 
         if args.output_dir:
-            ext = {"text": "txt", "json": "json", "srt": "srt", "tsv": "tsv"}[args.output_format]
+            ext = "txt" if args.output_format == "text" else args.output_format
             out_path = os.path.join(args.output_dir, os.path.splitext(os.path.basename(audio_path))[0] + "." + ext)
             with open(out_path, "w", encoding="utf-8") as f:
                 f.write(output)

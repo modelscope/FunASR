@@ -18,6 +18,7 @@ def test_cli_help_from_source_without_installed_packages():
         check=True, capture_output=True, text=True,
     )
     assert "--subtitle-segment-mode" in result.stdout
+    assert "vtt" in result.stdout
 
 
 @pytest.mark.parametrize("failure", [FileNotFoundError(), subprocess.CalledProcessError(1, "ffmpeg")])
@@ -119,7 +120,7 @@ def test_cli_rejects_invalid_audio_paths_before_loading_model(tmp_path, capsys, 
     assert not out_dir.exists()
 
 
-@pytest.mark.parametrize("fmt", ["json", "text", "srt", "tsv"])
+@pytest.mark.parametrize("fmt", ["json", "text", "srt", "vtt", "tsv"])
 @pytest.mark.parametrize("verbose", [False, True])
 def test_cli_reserves_stdout_for_results(tmp_path, monkeypatch, capsys, fmt, verbose):
     audio = tmp_path / "audio.wav"
@@ -156,6 +157,7 @@ def test_cli_reserves_stdout_for_results(tmp_path, monkeypatch, capsys, fmt, ver
         assert out == {
             "text": "hello\n",
             "srt": "1\n00:00:00,000 --> 00:00:01,200\nhello\n\n",
+            "vtt": "WEBVTT\n\n00:00:00.000 --> 00:00:01.200\nhello\n\n",
             "tsv": "start\tend\ttext\n0.000\t0.000\thello\n",
         }[fmt]
     for message in ("version lookup", "model import", "funasr version: fixture", "inference diagnostic"):
@@ -295,7 +297,7 @@ def test_cli_srt_requests_sentence_timestamps_and_writes_segmented_output(tmp_pa
     )
 
 
-@pytest.mark.parametrize("fmt", ["srt", "tsv"])
+@pytest.mark.parametrize("fmt", ["srt", "vtt", "tsv"])
 def test_nano_subtitles_use_separate_vad_cues_with_token_timestamps(tmp_path, monkeypatch, fmt):
     audio = tmp_path / "my clip.wav"
     audio.touch()
@@ -331,6 +333,11 @@ def test_nano_subtitles_use_separate_vad_cues_with_token_timestamps(tmp_path, mo
     rows = audio.with_suffix("." + fmt).read_text(encoding="utf-8").splitlines()
     if fmt == "tsv":
         assert rows == ["start\tend\ttext", "0.120\t0.840\tHello!", "5.160\t5.820\tWelcome."]
+    elif fmt == "vtt":
+        assert rows == [
+            "WEBVTT", "", "00:00:00.120 --> 00:00:00.840", "Hello!", "",
+            "00:00:05.160 --> 00:00:05.820", "Welcome.",
+        ]
     else:
         assert rows == [
             "1", "00:00:00,120 --> 00:00:00,840", "Hello!", "",
@@ -439,7 +446,7 @@ def test_nano_silence_does_not_emit_an_empty_cue(fmt, expected):
     assert cli._format_output("", [], [], fmt, "silence.wav", "fun-asr-nano", None, 0) == expected
 
 
-@pytest.mark.parametrize("fmt", ["srt", "tsv"])
+@pytest.mark.parametrize("fmt", ["srt", "vtt", "tsv"])
 @pytest.mark.parametrize("spk", [False, True])
 def test_sensevoice_korean_subtitles_preserve_vad_boundaries(tmp_path, monkeypatch, fmt, spk):
     audio = tmp_path / "ko.wav"
@@ -467,6 +474,11 @@ def test_sensevoice_korean_subtitles_preserve_vad_boundaries(tmp_path, monkeypat
     rows = audio.with_suffix("." + fmt).read_text(encoding="utf-8").splitlines()
     if fmt == "tsv":
         assert rows[1:] == ["0.120\t0.530\t네", "0.610\t1.700\t맞습니다"]
+    elif fmt == "vtt":
+        assert rows == [
+            "WEBVTT", "", "00:00:00.120 --> 00:00:00.530", "네", "",
+            "00:00:00.610 --> 00:00:01.700", "맞습니다",
+        ]
     else:
         assert rows[1:3] == ["00:00:00,120 --> 00:00:00,530", "네"]
         assert rows[5:7] == ["00:00:00,610 --> 00:00:01,700", "맞습니다"]
@@ -554,6 +566,82 @@ def test_cli_srt_supports_readable_and_sentence_segment_modes(tmp_path):
         "1\n00:00:00,000 --> 00:00:00,500\n甲，\n\n"
         "2\n00:00:00,600 --> 00:00:01,200\n乙。\n"
     )
+
+
+def test_vtt_escapes_plain_text_and_keeps_overlapping_cues_in_time_order():
+    segments = [
+        {"start": 1000, "end": 3601123, "text": "later"},
+        {"start": 1, "end": 1200, "text": '<b>A & B</b>\r\n\r\n"X" --> Y'},
+        {"start": 1, "end": 100, "text": "same time"},
+        {"start": 2, "end": 5, "text": " \n", "speaker": 0},
+        {"start": 6, "end": 6, "text": "empty range"},
+        {"start": 12, "end": 10, "text": "inverted"},
+        {"start": float("nan"), "end": 10, "text": "bad time"},
+    ]
+    assert cli.format_vtt(segments, labels=True) == (
+        "WEBVTT\n\n"
+        '00:00:00.001 --> 00:00:01.200\n&lt;b&gt;A &amp; B&lt;/b&gt;\n"X" --&gt; Y\n\n'
+        "00:00:00.001 --> 00:00:00.100\nsame time\n\n"
+        "00:00:01.000 --> 01:00:01.123\nlater\n"
+    )
+    assert segments[0]["text"] == "later"
+
+
+@pytest.mark.parametrize("mode", ["readable", "sentence"])
+def test_vtt_matches_srt_grouping(tmp_path, monkeypatch, mode):
+    audio = tmp_path / "中文.wav"
+    audio.touch()
+    monkeypatch.setattr(sys, "argv", [
+        "funasr", str(audio), "-f", "vtt", "-o", str(tmp_path), "--subtitle-segment-mode", mode,
+    ])
+    with patch("funasr.AutoModel", ContinuationSubtitleAutoModel):
+        cli.main()
+    model = ContinuationSubtitleAutoModel.instances[-1]
+    assert model.kwargs["punc_model"] == "ct-punc"
+    assert model.generate_kwargs["sentence_timestamp"] is True
+    assert model.generate_kwargs["output_timestamp"] and model.generate_kwargs["return_time_stamps"]
+    data = audio.with_suffix(".vtt").read_text(encoding="utf-8")
+    if mode == "readable":
+        assert data == "WEBVTT\n\n00:00:00.000 --> 00:00:01.200\n甲，乙。\n"
+    else:
+        assert data == (
+            "WEBVTT\n\n00:00:00.000 --> 00:00:00.500\n甲，\n\n"
+            "00:00:00.600 --> 00:00:01.200\n乙。\n"
+        )
+
+
+@pytest.mark.parametrize("model", ["sensevoice", "fun-asr-nano", "fun-asr-mlt-nano"])
+def test_vtt_silence_and_fallback_bounds(tmp_path, model):
+    import soundfile as sf
+
+    audio = tmp_path / "demo.wav"
+    sf.write(audio, [0.1] * 8000, 16000)
+
+    def render(text, timestamps=None):
+        return cli._format_output(text, [], timestamps, "vtt", str(audio), model, None, 0)
+
+    assert render("") == "WEBVTT\n\n"
+    assert render("A&B") == "WEBVTT\n\n00:00:00.000 --> 00:00:00.500\nA&amp;B\n"
+    assert render("Hello", [[60, 420]]) == "WEBVTT\n\n00:00:00.060 --> 00:00:00.420\nHello\n"
+
+
+def test_vtt_requires_separate_files_for_multiple_inputs(monkeypatch, capsys):
+    monkeypatch.setattr(sys, "argv", ["funasr", "a.wav", "b.wav", "-f", "vtt"])
+    with pytest.raises(SystemExit) as exc:
+        cli.main()
+    assert exc.value.code == 2
+    assert "--output-dir (-o) for multiple input files" in capsys.readouterr().err
+
+
+def test_vtt_no_timing_keeps_previous_export(tmp_path, monkeypatch):
+    audio = tmp_path / "missing-duration.wav"
+    audio.touch()
+    output = audio.with_suffix(".vtt")
+    output.write_text("previous", encoding="utf-8")
+    monkeypatch.setattr(sys, "argv", ["funasr", str(audio), "-f", "vtt", "-o", str(tmp_path)])
+    with patch("funasr.AutoModel", DummyAutoModel), pytest.raises(SystemExit, match="WebVTT"):
+        cli.main()
+    assert output.read_text(encoding="utf-8") == "previous"
 
 
 def test_merge_subtitle_segments_groups_continuation_cues():
@@ -1082,7 +1170,7 @@ def test_mlt_subtitles_use_speech_intervals(tmp_path, monkeypatch, capsys):
     assert "00:00:00,120 --> 00:00:01,420\nأهلاً، كيف حالك؟" in capsys.readouterr().out
     assert cli._format_output("", [], [], "srt", str(audio), "fun-asr-mlt-nano", "ar", 0) == ""
 
-@pytest.mark.parametrize("fmt", ["text", "json", "srt", "tsv"])
+@pytest.mark.parametrize("fmt", ["text", "json", "srt", "vtt", "tsv"])
 def test_cli_speakers_hint_exports_labels_without_changing_words(tmp_path, monkeypatch, capsys, fmt):
     files = [tmp_path / "interview.wav", tmp_path / "second.wav"]
     for f in files:
@@ -1118,6 +1206,11 @@ def test_cli_speakers_hint_exports_labels_without_changing_words(tmp_path, monke
             assert result.splitlines() == [
                 "1", "00:00:00,000 --> 00:00:00,450", "[Speaker 0] Hi", "",
                 "2", "00:00:00,450 --> 00:00:01,400", "[Speaker 1] there!",
+            ]
+        elif fmt == "vtt":
+            assert result.splitlines() == [
+                "WEBVTT", "", "00:00:00.000 --> 00:00:00.450", "[Speaker 0] Hi", "",
+                "00:00:00.450 --> 00:00:01.400", "[Speaker 1] there!",
             ]
         elif fmt == "tsv":
             assert result.splitlines() == [
@@ -1183,7 +1276,7 @@ def test_speakers_handles_silence_and_missing_labels(tmp_path, monkeypatch, caps
 
 
 
-@pytest.mark.parametrize("fmt", ["text", "srt", "tsv", "json"])
+@pytest.mark.parametrize("fmt", ["text", "srt", "vtt", "tsv", "json"])
 def test_split_channels_keeps_the_call_clock(tmp_path, monkeypatch, capsys, fmt):
     import numpy as np
     import soundfile as sf
@@ -1235,6 +1328,13 @@ def test_split_channels_keeps_the_call_clock(tmp_path, monkeypatch, capsys, fmt)
             "1\n00:00:00,000 --> 00:00:00,300\n[L] Hi",
             "2\n00:00:00,100 --> 00:00:00,420\n[R] OK",
             "3\n00:00:00,450 --> 00:00:00,900\n[L] Yes.",
+        ]
+    elif fmt == "vtt":
+        assert out.strip().split("\n\n") == [
+            "WEBVTT",
+            "00:00:00.000 --> 00:00:00.300\n[L] Hi",
+            "00:00:00.100 --> 00:00:00.420\n[R] OK",
+            "00:00:00.450 --> 00:00:00.900\n[L] Yes.",
         ]
     else:
         assert out.splitlines() == ["[L] Hi", "[R] OK", "[L] Yes."]

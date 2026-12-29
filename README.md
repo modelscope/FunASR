@@ -286,6 +286,8 @@ funasr *.wav --output-format srt --output-dir ./output
 
 [Subtitle a two-person interview](docs/cli.md#speakers-and-hotwords) with `funasr interview.wav --speakers 2 -f srt -o ./subs`. If `--speakers` is missing from the help, follow the source installation steps in the guide.
 
+From current source, [export WebVTT for a browser player](docs/cli.md#vtt) or [download SRT and WebVTT over HTTP](examples/openai_api/README.md#http-subtitles).
+
 Available models: `sensevoice` (default), `paraformer`, `paraformer-en`, `fun-asr-nano`, [`fun-asr-mlt-nano` for 31 languages](docs/cli.md#multilingual-transcription-on-cpu)
 
 ---

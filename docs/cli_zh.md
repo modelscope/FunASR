@@ -21,7 +21,7 @@ funasr audio.wav --device cpu
 ```
 
 按任务继续阅读：[结构化 JSON](#json)、[多个文件](#advanced-examples)、
-[字幕](#srt)、[双声道通话字幕](#stereo-calls)或[双人访谈说话人字幕](#speakers-and-hotwords)。
+[SRT 字幕](#srt)、[网页字幕 WebVTT](#vtt)、[双声道通话字幕](#stereo-calls)或[双人访谈说话人字幕](#speakers-and-hotwords)。
 输入必须是已存在的本地文件。远程音频需先自行下载；CLI 的位置参数不接受音频 URL。
 
 <span id="multilingual-transcription-on-cpu"></span>
@@ -163,7 +163,7 @@ funasr ./*.wav -f srt -o ./subs
 
 模型只实例化一次，多个文件依次处理，每次生成使用 `batch_size=1`。通配符由 shell
 展开，这不是并行批推理。输出文件名使用输入文件去掉扩展名后的名称，再加 `.txt`、
-`.json`、`.srt` 或 `.tsv`；输出目录不存在时会创建。同名文件可能互相覆盖，也可能覆盖
+`.json`、`.srt`、`.vtt` 或 `.tsv`。输出目录不存在时会创建。同名文件可能互相覆盖，也可能覆盖
 上一次运行的结果，即使输入来自不同目录。
 
 不指定 `-o` 时，多份 JSON 会作为独立的多行对象逐个打印，**不是 JSON 数组或 JSONL**。
@@ -180,7 +180,7 @@ funasr audio.wav -f srt -o ./subs
 funasr audio.wav -f srt --subtitle-segment-mode sentence -o ./raw-subs
 ```
 
-SRT 使用 `HH:MM:SS,mmm` 时间格式。SRT 和 TSV 都向 SDK 请求
+SRT 使用 `HH:MM:SS,mmm` 时间格式。SRT、WebVTT 和 TSV 都向 SDK 请求
 `sentence_timestamp`、`output_timestamp` 和 `return_time_stamps`。默认的 SenseVoice
 字幕路径还会增加 `ct-punc`；结果仍取决于模型是否返回可用的 `sentence_info` 和时间信息。
 
@@ -190,12 +190,45 @@ SRT 使用 `HH:MM:SS,mmm` 时间格式。SRT 和 TSV 都向 SDK 请求
 的文本可能超限。CLI 不会编造均匀分布的词级时间戳。`sentence` 模式保留模型原始句子边界。
 JSON 和 TSV 不执行这种分组。
 
-使用 `--model fun-asr-nano` 且未启用 `--spk` 或 `--speakers` 时，默认 SRT 也会检查同一语音段内
+使用 `--model fun-asr-nano` 且未启用 `--spk` 或 `--speakers` 时，SRT 和 WebVTT 默认也会检查同一语音段内
 至少 1 秒的停顿。只有文字和时间戳对齐，且停顿处适合断句时，才会拆分字幕。
 如需保留原始语音段，请使用 `--subtitle-segment-mode sentence`。
 
 没有句子分段时，SRT 回退为单条字幕，先使用可用的时间戳范围，再尝试音频时长。
 两者都不可用时，回退字幕可能是零时长；发布字幕前应检查时间信息。
+
+<span id="vtt"></span>
+
+### 网页字幕（WebVTT）
+
+**给网页视频加字幕。** 请从最新 `main` 分支安装，使用 WebVTT 导出功能。
+在 `clip.mp4` 所在目录激活新的 Python 环境，确保命令行能找到 FFmpeg。
+如果已有与视频起点一致的 `clip.wav`，可跳过 FFmpeg 这一步。
+
+```bash
+git clone --depth 1 --branch main https://github.com/modelscope/FunASR.git FunASR-subtitles
+python -m pip install torch torchaudio
+python -m pip install -e ./FunASR-subtitles
+ffmpeg -i clip.mp4 -vn -ac 1 -ar 16000 clip.wav
+funasr clip.wav --device cpu -f vtt -o ./subs
+```
+
+将网页、视频和 `subs/clip.vtt` 部署在同一源下。字幕文件采用 UTF-8 编码，
+请将响应类型设为 `text/vtt`，并按录音语言修改 `srclang` 和 `label`。
+
+```html
+<video controls src="clip.mp4">
+  <track kind="captions" src="subs/clip.vtt" srclang="zh" label="中文" default>
+</video>
+```
+
+- 打开字幕文件，检查开头的 `WEBVTT` 和 `00:00:01.250` 这样的时间码。
+  静音录音只输出文件头。有识别文本却没有可用时间信息时，命令会报错退出，保留之前的文件。
+- WebVTT 沿用 [SRT 的分段规则](#srt)。[双人访谈](#speakers-and-hotwords)
+  可加 `--speakers 2` 标注说话人。要标注左右声道，请对[原始双声道录音](#stereo-calls)
+  使用 `--split-channels`。
+- 单个输入可省略 `-o` 以输出到标准输出，处理多个文件时必须指定 `-o`。
+  使用服务端时，参见[通过 HTTP 下载字幕](../examples/openai_api/README_zh.md#http-subtitles)。
 
 <span id="tsv"></span>
 
@@ -274,7 +307,7 @@ funasr interview.wav --device cpu --speakers auto -f text
   `segments[].speaker` 中记录编号。TSV 在 `text` 前增加 `speaker` 列。
   批量处理时，每个文件都使用传入的人数，分别计算编号。
 - 需要原有输出格式时，沿用 `--spk`。它会加载 CAM++，将 SDK 返回的 `sentence_info`
-  中可用的 `spk` 写入 JSON。纯文本、SRT 和 TSV 仍不显示说话人编号。
+  中可用的 `spk` 写入 JSON。纯文本、SRT、WebVTT 和 TSV 仍不显示说话人编号。
 
 需要 JSON 时间戳、热词或其他模型时，可以使用以下命令。
 
@@ -312,9 +345,9 @@ funasr audio.wav --hub hf --model fun-asr-nano
 | `--hub` | `-H` | `ms` | `ms`（ModelScope）或 `hf`（Hugging Face）。 |
 | `--language` | `-l` | `None` | 省略时不向模型传语言参数。`zh`、`en`、`ja`、`ko`、`yue`、`auto` 等显式提示是否支持取决于模型。 |
 | `--device` | | `None` | CUDA 可用时自动选择 `cuda:0`，否则 `cpu`；显式设备字符串覆盖自动选择。 |
-| `--output-format` | `-f` | `text` | `text`、`json`、`srt`、`tsv`。 |
-| `--subtitle-segment-mode` | | `readable` | `readable` 或 `sentence`，仅影响 SRT。 |
-| `--output-dir` | `-o` | `None` | 省略时输出到 stdout，否则按输入文件分别写到指定目录。 |
+| `--output-format` | `-f` | `text` | `text`、`json`、`srt`、[`vtt`](#vtt)、`tsv`。 |
+| `--subtitle-segment-mode` | | `readable` | `readable` 或 `sentence`，适用于 SRT 和 WebVTT。 |
+| `--output-dir` | `-o` | `None` | 按输入文件分别写到指定目录。批量导出 WebVTT 时必填，省略时写到标准输出。 |
 | `--timestamps` | | `False` | 保留已有顶层时间戳，不请求对齐。 |
 | `--spk` | | `False` | 增加说话人模型，JSON 说话人字段取决于 SDK 返回结果。 |
 | `--speakers` | | `None` | 已知人数（1 至 15）或 `auto`。启用 `--spk` 并输出说话人标签。 |

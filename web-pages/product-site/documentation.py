@@ -118,7 +118,11 @@ SEARCH_STARTS = {
         'jev turn completion', 'qwen-audio-jev turn completion',
     ],
     '/docs/quickstart.html': ['funasr'],
+    '/docs/http-server.html': [
+        'srt api', 'vtt api', 'webvtt api', 'subtitle api', 'response_format', '字幕接口', '字幕下载',
+    ],
     '/docs/command-line.html': [
+        'webvtt', 'vtt', 'webvtt subtitles', 'browser subtitles', '网页字幕', '浏览器字幕',
         'speaker subtitles', 'interview subtitles', 'speaker labels', '--speakers',
         'stereo subtitles', 'call subtitles', '--split-channels', 'left and right channels',
         '双声道字幕', '分轨字幕', '通话字幕', '左右声道字幕',
