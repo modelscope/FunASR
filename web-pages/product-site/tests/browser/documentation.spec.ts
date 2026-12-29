@@ -308,7 +308,13 @@ for (const prefix of ['', '/en']) {
       await expect(page).toHaveURL(new RegExp(`${route}$`));
       await expect(page.locator('[data-source-link]')).toHaveAttribute('href',
         new RegExp(`/docs/agent_integration${prefix ? '' : '_zh'}.md$`));
-      await expect(page.locator('.docs-article h2')).toHaveCount(10);
+      await expect(page.locator('.docs-article h2')).toHaveCount(11);
+      await page.locator('.docs-article a[href="#hermes-agent"]').click();
+      await expect(page.locator('.docs-article h2#hermes-agent')).toBeInViewport();
+      const hermes = page.locator('.docs-article pre').filter({ hasText: 'command: funasr --device cpu {input_path}' });
+      await hermes.locator('button').click();
+      expect((await page.evaluate(() => navigator.clipboard.readText())).trim())
+        .toBe((await hermes.locator('code').innerText()).trim());
       await page.locator('.docs-article a[href="#langchain"]').click();
       await expect(page.locator('.docs-article h2#langchain')).toBeInViewport();
       const search = page.locator('.docs-article pre').filter({ hasText: 'search_audio.py' });
