@@ -11,8 +11,9 @@ ROOT = Path(__file__).resolve().parents[1]
     params=[
         "funasr/utils/postprocess_utils.py",
         "runtime/python/onnxruntime/funasr_onnx/utils/postprocess_utils.py",
+        "runtime/python/libtorch/funasr_torch/utils/postprocess_utils.py",
     ],
-    ids=["funasr", "onnx"],
+    ids=["funasr", "onnx", "torch"],
 )
 def sentence_postprocess(request):
     spec = importlib.util.spec_from_file_location(
