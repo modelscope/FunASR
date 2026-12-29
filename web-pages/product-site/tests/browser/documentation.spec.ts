@@ -176,6 +176,8 @@ for (const prefix of ['', '/en']) {
       ['FunASRNano SRT', '/blog/generate-subtitles-srt-vtt-from-audio-video.html'],
       ['Fun-ASR-Nano WebVTT', '/blog/generate-subtitles-srt-vtt-from-audio-video.html'],
       ['Sense Voice', '/blog/sensevoice-deployment-guide.html'],
+      ['SenseVoice Offline', '/docs/sensevoice-offline.html'],
+      ['离线版下载', '/docs/sensevoice-offline.html'],
       ['SenseVoiceSmall GGUF', '/deploy/llama-cpp.html'],
     ]) {
       await query.fill(model);

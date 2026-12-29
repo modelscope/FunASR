@@ -18,6 +18,7 @@
     {"slug": "native-transformers", "group": "start", "zh": "Transformers 快速开始", "en": "Transformers quickstart", "source_zh": "docs/transformers_native_zh.md", "source_en": "docs/transformers_native.md"},
     {"slug": "installation", "group": "start", "zh": "安装与环境验证", "en": "Installation & environment checks", "source_zh": "docs/installation/installation_zh.md", "source_en": "docs/installation/installation.md"},
     {"slug": "quickstart", "group": "start", "zh": "第一次转写", "en": "Your first transcription", "source_zh": "docs/tutorial/README_zh.md", "source_en": "docs/tutorial/README.md"},
+    {"slug": "sensevoice-offline", "group": "start", "zh": "SenseVoice 离线版下载", "en": "Download SenseVoice Offline", "source_zh": "docs/sensevoice_offline_zh.md", "source_en": "docs/sensevoice_offline.md"},
     {"slug": "python-api", "group": "start", "zh": "Python SDK: AutoModel", "en": "Python SDK: AutoModel", "source_zh": "docs/python_api_zh.md", "source_en": "docs/python_api.md"},
     {"slug": "model-selection", "group": "start", "zh": "选择第一个模型", "en": "Choose your first model", "source_zh": "docs/model_selection_zh.md", "source_en": "docs/model_selection.md"},
     {"slug": "command-line", "group": "start", "zh": "命令行转写", "en": "Command-line transcription", "source_zh": "docs/cli_zh.md", "source_en": "docs/cli.md"},

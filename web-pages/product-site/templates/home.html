@@ -28,9 +28,9 @@
         <span class="sample-label">{{ '中文样本' if language == 'zh' else 'Chinese sample' }} · <a href="#transcribe-sample"><u>{{ '用本机 API 转写' if language == 'zh' else 'Transcribe via local API' }}</u></a></span>
         <p>欢迎大家来体验达摩院推出的语音识别模型。</p>
         <p>
-          <a href="https://funaudiollm-sensevoice-web.static.hf.space/?demo=video{{ '&lang=zh' if language == 'zh' else '' }}"><u>{{ '校对 9 秒视频字幕' if language == 'zh' else 'Edit captions on a 9-second video' }}</u></a>
-          {{ '或' if language == 'zh' else 'or' }}
-          <a href="https://funaudiollm-sensevoice-web.static.hf.space/{{ '?lang=zh' if language == 'zh' else '' }}"><u>{{ '在本机转写自己的文件' if language == 'zh' else 'transcribe your own file locally' }}</u></a>
+          <a href="https://funaudiollm-sensevoice-web.static.hf.space/?demo=video{{ '&lang=zh' if language == 'zh' else '' }}"><u>{{ '校对样片字幕' if language == 'zh' else 'Edit captions' }}</u></a> ·
+          <a href="https://funaudiollm-sensevoice-web.static.hf.space/{{ '?lang=zh' if language == 'zh' else '' }}"><u>{{ '转写本地文件' if language == 'zh' else 'Transcribe a file' }}</u></a> ·
+          <a href="{{ docs_url }}sensevoice-offline.html"><u>{{ '离线版下载' if language == 'zh' else 'Download offline ZIP' }}</u></a>
         </p>
       </div>
       <audio controls preload="metadata" src="{{ assets['audio/speech-sample.wav'] }}" aria-label="{{ '播放公开中文样本' if language == 'zh' else 'Play public Chinese sample' }}"></audio>

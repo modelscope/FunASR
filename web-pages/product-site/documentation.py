@@ -124,6 +124,12 @@ SEARCH_STARTS = {
         'jev 话轮', '说完了吗', '说完了吗？', '接话', '语音接话', '语音助手接话',
     ],
     '/docs/quickstart.html': ['funasr'],
+    '/docs/sensevoice-offline.html': [
+        'sensevoice offline', 'sensevoice-offline', 'sensevoice offline download', 'sensevoice offline zip',
+        'offline transcription', 'offline subtitles', 'offline download', 'download sensevoice offline',
+        'sensevoice 离线', 'sensevoice 离线版', 'sensevoice 离线版下载', 'sensevoice离线版', 'sensevoice离线版下载',
+        '离线版下载', '离线下载', '离线转写', '离线字幕', '离线包',
+    ],
     '/docs/javascript.html': [
         'vercel ai sdk', 'ai sdk', 'ai sdk transcription', 'ai sdk 转写',
         'vercel ai sdk 转写', 'funasrtranscription',
