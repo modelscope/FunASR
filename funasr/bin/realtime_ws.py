@@ -664,9 +664,8 @@ class RealtimeASRSession:
         self.audio_lookback_samples = max(0, int(sample_rate * audio_lookback_sec))
         self.first_decode_done = False
 
-        self.audio_buffer = np.array([], dtype=np.float32)
-        self.audio_buffer_start_sample = 0
         self.total_samples = 0
+        self._release_audio_buffer()
         self.prev_text = ""
         self.last_partial_text = ""
         self.last_partial_start_ms = 0
@@ -688,11 +687,26 @@ class RealtimeASRSession:
         self.use_context = True
         self.is_active = False
 
+    def _append_audio(self, samples):
+        used = len(self.audio_buffer)
+        end = used + len(samples)
+        if end > len(self._audio_storage):
+            # Grow geometrically while speech continues. During silence the
+            # lookback buffer is trimmed every packet, so don't overallocate.
+            capacity = end
+            if self.vad.current_speech_start is not None:
+                capacity = max(end, 2 * used)
+            storage = np.empty(capacity, dtype=np.float32)
+            storage[:used] = self.audio_buffer
+            self._audio_storage = storage
+        self._audio_storage[used:end] = samples
+        self.audio_buffer = self._audio_storage[:end]
+
     def add_audio(self, pcm_bytes):
         audio_int16 = np.frombuffer(pcm_bytes, dtype=np.int16)
         audio_float = audio_int16.astype(np.float32) / 32768.0
         chunk_start_sample = self.total_samples
-        self.audio_buffer = np.concatenate([self.audio_buffer, audio_float])
+        self._append_audio(audio_float)
         self.total_samples += len(audio_float)
 
         if len(audio_float) > 0:
@@ -732,10 +746,12 @@ class RealtimeASRSession:
             # A copy is required here; a slice would keep the discarded backing
             # array alive and recreate the long-session memory leak.
             self.audio_buffer = self.audio_buffer[drop_samples:].copy()
+            self._audio_storage = self.audio_buffer
             self.audio_buffer_start_sample = keep_from
 
     def _release_audio_buffer(self):
         self.audio_buffer = np.array([], dtype=np.float32)
+        self._audio_storage = self.audio_buffer
         self.audio_buffer_start_sample = self.total_samples
 
     def _reset_partial_history(self, preserve_best=False):
@@ -1256,9 +1272,8 @@ class RealtimeASRSession:
         return stats
 
     def reset(self):
-        self.audio_buffer = np.array([], dtype=np.float32)
-        self.audio_buffer_start_sample = 0
         self.total_samples = 0
+        self._release_audio_buffer()
         self.first_decode_done = False
         self.vad.reset()
         self.prev_text = ""
