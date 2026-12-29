@@ -143,6 +143,7 @@ FunASR host; configure a reachable service address behind the intended gateway.
 - [Transcribe a recording in Langflow](../examples/openai_api/WORKFLOWS.md#langflow)
 - [Dify, n8n and webhook workers](../examples/openai_api/WORKFLOWS.md) provide request wiring examples.
 - [JavaScript and TypeScript](../examples/openai_api/JAVASCRIPT.md) cover SDK and multipart clients.
+- [Get segment timestamps with the Vercel AI SDK](../examples/openai_api/JAVASCRIPT.md#vercel-ai-sdk)
 - [Postman](../examples/openai_api/POSTMAN.md) and the [smoke test](../examples/openai_api/smoke_test.py) check a deployed endpoint.
 - [Gradio](../examples/openai_api/GRADIO.md) provides a browser upload/microphone example.
 - [OpenAPI](../examples/openai_api/OPENAPI.md) distinguishes the checked-in example schema from the deployed packaged schema.

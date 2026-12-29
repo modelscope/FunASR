@@ -132,6 +132,7 @@ HTTP 节点使用 `POST` 转写端点和 multipart 请求体：二进制文件�
 - [用 Langflow 转写录音](../examples/openai_api/WORKFLOWS_zh.md#langflow)
 - [Dify、n8n 与 webhook worker](../examples/openai_api/WORKFLOWS_zh.md) 提供请求连接示例。
 - [JavaScript 和 TypeScript](../examples/openai_api/JAVASCRIPT_zh.md) 提供 SDK 和 multipart 客户端。
+- [使用 Vercel AI SDK 获取分段时间戳](../examples/openai_api/JAVASCRIPT_zh.md#vercel-ai-sdk)
 - [Postman](../examples/openai_api/POSTMAN_zh.md) 与[冒烟测试](../examples/openai_api/smoke_test.py) 检查已部署端点。
 - [Gradio](../examples/openai_api/GRADIO_zh.md) 提供浏览器上传及麦克风示例。
 - [OpenAPI](../examples/openai_api/OPENAPI_zh.md) 区分仓库内示例 schema 与已部署打包服务的 schema。

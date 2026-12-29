@@ -630,14 +630,14 @@ class JavaScriptDocsContract(unittest.TestCase):
 
     def test_javascript_preserves_headings_and_resolves_guide_links(self):
         legacy = [
-            "JavaScript and TypeScript Recipes for the FunASR OpenAI-Compatible API|Preflight|OpenAI JavaScript SDK|Built-in fetch without an SDK|TypeScript helper|Next.js route handler|Production checklist|Troubleshooting",
-            "FunASR OpenAI 兼容 API JavaScript/TypeScript 接入配方|预检查|OpenAI JavaScript SDK|不依赖 SDK 的内置 fetch 写法|TypeScript helper|Next.js route handler|生产检查清单|故障排查",
+            "JavaScript and TypeScript Recipes for the FunASR OpenAI-Compatible API|Vercel AI SDK|Preflight|OpenAI JavaScript SDK|Built-in fetch without an SDK|TypeScript helper|Next.js route handler|Production checklist|Troubleshooting",
+            "FunASR OpenAI 兼容 API JavaScript/TypeScript 接入配方|Vercel AI SDK|预检查|OpenAI JavaScript SDK|不依赖 SDK 的内置 fetch 写法|TypeScript helper|Next.js route handler|生产检查清单|故障排查",
         ]
         for path, expected in zip(JAVASCRIPT_DOCS, legacy):
             text = path.read_text(encoding="utf-8")
             prose = re.sub(r"^```[^\n]*\n.*?^```[^\n]*$", "", text, flags=re.M | re.S)
             self.assertEqual(re.findall(r"(?m)^#{1,6} (.+)$", prose), expected.split("|"))
-            self.assertEqual([len(level) for level in re.findall(r"(?m)^(#{1,6}) ", prose)], [1] + [2] * 7)
+            self.assertEqual([len(level) for level in re.findall(r"(?m)^(#{1,6}) ", prose)], [1] + [2] * 8)
             suffix = "_zh" if path.stem.endswith("_zh") else ""
             links = re.findall(r"\[[^\]]+\]\(([^)]+)\)", text)
             self.assertIn(f"../../docs/moss_transcribe_diarize{suffix}.md", links)
@@ -655,11 +655,12 @@ class JavaScriptDocsContract(unittest.TestCase):
     def test_javascript_startup_and_smoke_use_explicit_source_options(self):
         for path in JAVASCRIPT_DOCS:
             text = path.read_text(encoding="utf-8")
-            prefix = text.split("```bash", 1)[0]
+            preflight = text.split("## 预检查" if "_zh" in path.name else "## Preflight", 1)[1]
+            prefix = preflight.split("```bash", 1)[0]
             suffix = "_zh" if path.stem.endswith("_zh") else ""
             self.assertIn(f"](README{suffix}.md", prefix)
-            self.assertIn(f"](SECURITY{suffix}.md)", prefix)
-            startup = blocks(text, "bash")[0]
+            self.assertIn(f"](SECURITY{suffix}.md)", text.split("## Vercel AI SDK", 1)[0])
+            startup = blocks(preflight, "bash")[0]
             self.assertIn("cd examples/openai_api", startup)
             self.assertIn("source ../../.venv/bin/activate", startup)
             found = set()
@@ -693,13 +694,20 @@ class JavaScriptDocsContract(unittest.TestCase):
         texts = [path.read_text(encoding="utf-8") for path in JAVASCRIPT_DOCS]
         for language in ("javascript", "typescript"):
             examples = [blocks(text, language) for text in texts]
-            self.assertEqual([len(items) for items in examples], [2, 2])
+            count = 3 if language == "javascript" else 2
+            self.assertEqual([len(items) for items in examples], [count, count])
             self.assertEqual(examples[0], examples[1])
         for text in texts:
             shell = "\n".join(blocks(text, "bash"))
+            self.assertIn("npm install ai zod", shell.splitlines())
+            self.assertIn("node listen.mjs", shell.splitlines())
+            self.assertIn("funasrTranscription()", blocks(text, "javascript")[0])
             self.assertIn("node transcribe.mjs meeting.wav", shell)
             self.assertIn("node transcribe-fetch.mjs meeting.wav", shell)
-            self.assertRegex(shell, r"npm install openai@\d+\.\d+\.\d+")
+            self.assertIn("npm install openai", shell.splitlines())
+            self.assertIn("npm install --save-dev typescript @types/node", text)
+            self.assertNotRegex(text, r"(?:openai|typescript|@types/node)@[~^=]?\d")
+            self.assertNotRegex(text, r"Node\.js\s+v?\d")
             self.assertIn("app/api/transcribe/route.ts", text)
             self.assertIn("funasr-client.ts", text)
             for code in blocks(text, "javascript") + blocks(text, "typescript"):
@@ -708,7 +716,7 @@ class JavaScriptDocsContract(unittest.TestCase):
     def test_javascript_sdk_stream_lifecycle_is_owned_by_the_caller(self):
         for path in JAVASCRIPT_DOCS:
             text = path.read_text(encoding="utf-8")
-            for code in (blocks(text, "javascript")[0], blocks(text, "typescript")[0]):
+            for code in (blocks(text, "javascript")[1], blocks(text, "typescript")[0]):
                 with self.subTest(path=path.name, helper="typescript" if "interface" in code else "javascript"):
                     self.assertIn('from "node:fs/promises"', code)
                     self.assertIn('from "node:stream/promises"', code)
@@ -748,7 +756,7 @@ class JavaScriptDocsContract(unittest.TestCase):
         for path in JAVASCRIPT_DOCS:
             text = path.read_text(encoding="utf-8")
             self.assertIn("](CLIENTS.md#response-formats)", text)
-            for marker in ("sentence_info", "segments=[]", "spk=true", "ctc_timestamps", "use_itn", "hotwords", "Node.js 22"):
+            for marker in ("sentence_info", "segments=[]", "spk=true", "ctc_timestamps", "use_itn", "hotwords", "Node.js"):
                 self.assertIn(marker, text)
             before_route = text.split("## Next.js route handler", 1)[1].split("```typescript", 1)[0]
             markers = ("not implemented", "authentication", "upload", "build") if path.name == "JAVASCRIPT.md" else (
@@ -779,7 +787,7 @@ class JavaScriptDocsContract(unittest.TestCase):
 
     def test_javascript_fetch_cli_does_not_log_raw_upstream_errors(self):
         for path in JAVASCRIPT_DOCS:
-            code = blocks(path.read_text(encoding="utf-8"), "javascript")[1]
+            code = blocks(path.read_text(encoding="utf-8"), "javascript")[2]
             self.assertRegex(code, r"AbortSignal\.timeout\(120_?000\)")
             self.assertRegex(code, r'redirect:\s*[\"\']error[\"\']')
             self.assertIn("process.exitCode = 1", code)

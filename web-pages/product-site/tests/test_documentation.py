@@ -316,6 +316,33 @@ def test_langflow_starts_with_a_sample_and_a_local_endpoint(output, language, pr
     assert {'n8n jev', 'n8n turn detection', 'n8n 接话'} <= set(starts)
 
 
+@pytest.mark.parametrize('language,prefix,server', [('en', 'en/', 'http-server'), ('zh', '', 'http-服务')])
+def test_vercel_ai_sdk_downloads_match_the_local_example(output, language, prefix, server):
+    route = f'/{prefix}docs/javascript.html'
+    page = BeautifulSoup((output / route.lstrip('/')).read_text(), 'html.parser')
+    article = page.select_one('.docs-article')
+    section = article.find('h2', id='vercel-ai-sdk')
+    assert section
+    steps = section.find_next('ol')
+    assert steps and steps.find_previous('h2') == section
+    assert steps.select_one(f'a[href="/{prefix}docs/agent-integration.html#{server}"]')
+    for folder, source in (
+        ('examples', SITE_ROOT.parents[1] / 'examples/openai_api/funasr-transcription.mjs'),
+        ('audio', SITE_ROOT / 'assets/audio/speech-sample.wav'),
+    ):
+        content = source.read_bytes()
+        digest = hashlib.sha256(content).hexdigest()[:12]
+        href = f'/assets/{folder}/{source.stem}.{digest}{source.suffix}'
+        assert steps.select_one(f'a[download="{source.name}"][href="{href}"]')
+        assert (output / href.lstrip('/')).read_bytes() == content
+    assert 'funasrTranscription()' in article.get_text()
+    assert 'npm install ai zod' in article.get_text()
+    search = json.loads((output / f'search-{language}.json').read_text())
+    starts = next(row['start_for'] for row in search if row['url'] == route)
+    assert {'vercel ai sdk', 'ai sdk', 'ai sdk transcription', 'ai sdk 转写',
+            'vercel ai sdk 转写', 'funasrtranscription'} <= set(starts)
+
+
 def test_official_native_record_has_local_language_links_and_search(output):
     for language, prefix, suffix in (('zh', '', '_zh'), ('en', 'en/', '')):
         route = '/' + prefix + 'docs/official-native-vllm.html'

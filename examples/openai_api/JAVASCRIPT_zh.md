@@ -4,6 +4,46 @@
 
 示例服务**没有内置鉴权或上传大小限制**。本地检查只使用 loopback。共享前按[安全指南](SECURITY_zh.md)配置 TLS、网关鉴权、上传/时限/速率限制、health/model/schema 私有访问和音频/转写保留策略。占位 API key 不提供鉴权。
 
+## Vercel AI SDK
+
+用 Node.js 的 [`transcribe`](https://ai-sdk.dev/docs/ai-sdk-core/transcription) 获取全文和每段的起止时间。录音交给本机的 SenseVoice 处理，无需云端密钥。
+
+1. [在 CPU 上启动安装包自带的 HTTP 服务](../../docs/agent_integration_zh.md#http-服务)，保持 `127.0.0.1:8000` 上的进程运行。跳过下一节的示例服务。
+2. 新建文件夹，按原名保存 [funasr-transcription.mjs](funasr-transcription.mjs) 和 [speech-sample.wav](../../web-pages/product-site/assets/audio/speech-sample.wav)。在 GitHub 上打开文件后，选择 **Download raw file**。
+3. 使用 [AI SDK](https://ai-sdk.dev/docs/ai-sdk-core/transcription) 支持的 Node.js 环境和提供 v4 转写模型接口的 SDK。项目中已有兼容的 `ai` 和 `zod` 时可跳过安装。
+
+```bash
+npm install ai zod
+```
+
+将下面的代码保存为同一文件夹里的 `listen.mjs`。
+
+```javascript
+import { readFile } from "node:fs/promises";
+import { transcribe } from "ai";
+import { funasrTranscription } from "./funasr-transcription.mjs";
+
+const result = await transcribe({
+  model: funasrTranscription(),
+  audio: await readFile(process.argv[2] ?? "speech-sample.wav"),
+  abortSignal: AbortSignal.timeout(120_000),
+  maxRetries: 0,
+});
+
+console.log(result.text);
+for (const { startSecond, endSecond, text } of result.segments) {
+  console.log(startSecond, endSecond, text);
+}
+```
+
+```bash
+node listen.mjs
+```
+
+首行应包含“欢迎大家来体验”，随后会打印每段的起止秒数和文字。用自己的短录音时，运行 `node listen.mjs meeting.wav`。脚本会把整个文件读入内存。
+
+如果使用 OpenAI 提供程序时 HTTP 返回 200，客户端却提示 `Invalid JSON response`，可能是它在校验分段时要求提供 Whisper 的 `avg_logprob` 等字段。这里的 `funasrTranscription()` 直接读取 FunASR 的 `verbose_json`，保留服务返回的时间边界，部分时间可能是估算值。若还需要 SenseVoice 的词级时间，在调用中加上 `timestampGranularities: ["word"]`。旧服务可能只返回分段，请先检查 `result.words` 再做逐词高亮。
+
 ## 预检查
 
 先按[示例 README](README_zh.md#快速开始)准备 checkout 和 Python 环境。其中源码 revision 不是依赖或权重锁定，也不是全新安装成功声明。从该 checkout 根目录开始，假定 `.venv` 已准备好，启动一个本地示例服务：
@@ -46,10 +86,10 @@ OpenAI SDK baseURL: http://127.0.0.1:8000/v1
 
 ## OpenAI JavaScript SDK
 
-这些配方使用 Node.js 22，将独立 HTTP 客户端固定为 `openai@7.10.0`。此依赖选择不代表所有 Node/SDK/框架版本均兼容，也不代表已验证声学模型。请在自己的可写 Node 客户端项目目录安装 SDK，与 Python 服务 checkout 分开：
+使用支持 ES 模块的 Node.js 和导出 `toStreamingFile` 的 `openai` 客户端。已有环境满足要求时可以跳过安装。需要安装或更新时，请在独立于 Python 服务的 Node.js 客户端项目目录中运行以下命令。
 
 ```bash
-npm install openai@7.10.0
+npm install openai
 ```
 
 在该客户端目录创建 `transcribe.mjs`。运行时提供已有 WAV 文件 `meeting.wav`（或绝对路径）。`.mjs` 选择 ESM 并允许顶层 await；客户端不会创建或下载音频文件。
@@ -111,7 +151,7 @@ node transcribe.mjs meeting.wav
 
 ## 不依赖 SDK 的内置 fetch 写法
 
-同一 Node.js 22 环境提供 `fetch`、`FormData` 和 `Blob`，此替代方案不需要 OpenAI SDK。在客户端目录保存为 `transcribe-fetch.mjs`。WAV 示例会将整个本地文件读入内存，用于共享 worker 前应先做大小/准入限制。不要手动设置 multipart `Content-Type` header，由 FormData 提供 boundary。
+这个示例使用 Node.js 内置的 `fetch`、`FormData` 和 `Blob`，无需安装 OpenAI SDK。在客户端目录保存为 `transcribe-fetch.mjs`。WAV 示例会将整个本地文件读入内存，用于共享 worker 前应先做大小/准入限制。不要手动设置 multipart `Content-Type` header，由 FormData 提供 boundary。
 
 ```javascript
 import { readFile } from "node:fs/promises";
@@ -164,7 +204,7 @@ node transcribe-fetch.mjs meeting.wav
 ## TypeScript helper
 
 - 在已配置 TypeScript 且使用同一 OpenAI 依赖的项目中，将 helper 放入 `funasr-client.ts`。不要把 `.ts` 当作独立 `.mjs` 命令运行。
-- 编译器依赖选择为 `typescript@5.9.3` 和 `@types/node@22.18.6`，配合 Node.js 22.13.1。按项目配置 Node 模块解析（`module`/`moduleResolution` 为 `NodeNext`）、ES2022 target 与 `ES2022`/`DOM` libraries。这些设置不认证 Next.js build 或部署。
+- 如果项目缺少编译器或 Node.js 类型声明，运行 `npm install --save-dev typescript @types/node`。按需将 `module` 和 `moduleResolution` 设为 `NodeNext`，将 `target` 设为 `ES2022`，在 `lib` 中包含 `ES2022` 和 `DOM`。请单独验证 Next.js 构建和部署。
 - 这个由应用维护的小型字段子集不是运行时校验，末尾类型断言不会验证服务端 JSON，也不证明精确对齐。使用前要检查可选字段，包括缺失/为 null 的说话人标签。
 
 ```typescript
