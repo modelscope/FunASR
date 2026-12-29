@@ -108,8 +108,7 @@ def test_ctc_decoder_multi_segment_input_uses_single_segment_fallback(monkeypatc
     assert meta["batch_data_time"] == 2.0
 
 
-@pytest.mark.parametrize("ctc", [True, False])
-def test_hotwords_do_not_fill_a_silent_channel_or_drop_quiet_audio(monkeypatch, ctc):
+def _make_nano(monkeypatch, ctc):
     instance = object.__new__(nano_model.FunASRNano)
     torch.nn.Module.__init__(instance)
     instance.ctc_decoder = _FakeCTCDecoder() if ctc else None
@@ -128,6 +127,41 @@ def test_hotwords_do_not_fill_a_silent_channel_or_drop_quiet_audio(monkeypatch, 
         "forced_align",
         lambda *a: [{"token": 1, "start_time": 0.0, "end_time": 1.0}],
     )
+    return instance
+
+
+@pytest.mark.parametrize("ctc", [True, False])
+def test_cached_encoder_outputs_reach_the_llm_in_segment_order(monkeypatch, ctc):
+    instance = _make_nano(monkeypatch, ctc)
+    cached = torch.arange(16, dtype=torch.float32).reshape(2, 2, 4)
+    received = []
+
+    def generate(inputs_embeds, **kwargs):
+        received.append(inputs_embeds[:, 1:3])
+        return torch.ones(len(inputs_embeds), 1, dtype=torch.long)
+
+    instance.encode = lambda *_: pytest.fail("cached speech was encoded again")
+    instance.audio_adaptor = lambda features, lengths: (features + 1, lengths)
+    instance.llm.generate = generate
+    options = dict(
+        key=["a", "b"],
+        tokenizer=_FakeTokenizer(),
+        frontend=SimpleNamespace(fs=16000, frame_shift=10, lfr_n=6),
+        device="cpu",
+        audio_embedding=cached,
+        audio_embedding_lens=torch.tensor([2, 2]),
+    )
+    data = [torch.ones(160), torch.ones(160)]
+    instance.inference(data, **options)
+    torch.testing.assert_close(torch.cat(received), cached + 1)
+
+    with pytest.raises(ValueError, match="per segment"):
+        instance.inference(data, **dict(options, audio_embedding=cached[:1]))
+
+
+@pytest.mark.parametrize("ctc", [True, False])
+def test_hotwords_do_not_fill_a_silent_channel_or_drop_quiet_audio(monkeypatch, ctc):
+    instance = _make_nano(monkeypatch, ctc)
     options = dict(
         tokenizer=_FakeTokenizer(),
         frontend=SimpleNamespace(fs=16000, frame_shift=10, lfr_n=6),
