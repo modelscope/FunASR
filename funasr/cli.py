@@ -783,6 +783,12 @@ def _get_version():
         return "unknown"
 
 
+def _output_path(args, audio_path):
+    stem = os.path.splitext(os.path.basename(audio_path))[0]
+    ext = "txt" if args.output_format == "text" else args.output_format
+    return os.path.join(args.output_dir, f"{stem}.{ext}")
+
+
 def main():
     p = argparse.ArgumentParser(
         prog="funasr",
@@ -790,7 +796,7 @@ def main():
         epilog="Examples:\n"
                "  funasr audio.wav\n"
                "  funasr audio.wav --model sensevoice -f json\n"
-               "  funasr audio.wav -f srt -o ./subs\n"
+               "  funasr chapters.mp4 --device cpu -f srt -o ./subs\n"
                "  funasr audio.wav -f vtt -o ./subs\n"
                "  funasr interview.wav --speakers 2 -f srt -o ./subs\n"
                "  funasr call.wav --split-channels -f srt -o ./subs\n"
@@ -798,7 +804,7 @@ def main():
                "  funasr audio.wav --hub hf --model fun-asr-nano\n",
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
-    p.add_argument("audio", nargs="+", help="Audio file(s) to transcribe")
+    p.add_argument("audio", nargs="+", help="Local audio or video files to transcribe")
     p.add_argument("--model", "-m", default="sensevoice", choices=list(MODEL_CONFIGS), help="Model (default: sensevoice)")
     p.add_argument("--hub", "-H", default="ms", choices=["ms", "hf"], help="Model hub: ms (ModelScope) or hf (Hugging Face). Default: ms")
     p.add_argument("--language", "-l", default=None, help="Language hint, e.g. zh, en, ja, ko, yue, auto, or ar with fun-asr-mlt-nano")
@@ -852,6 +858,18 @@ def main():
                 p.error(f"--split-channels: cannot open {audio_path} with SoundFile: {exc}")
             if channels != 2:
                 p.error(f"--split-channels expects two channels in {audio_path}, got {channels}")
+
+    if args.output_dir:
+        destinations = {}
+        for audio_path in args.audio:
+            target = _output_path(args, audio_path)
+            key = os.path.normcase(target)
+            if key in destinations:
+                p.error(
+                    f"{destinations[key]} and {audio_path} would both write to {target}. "
+                    "Rename one file or use separate output directories."
+                )
+            destinations[key] = audio_path
 
     # Keep dependency and model diagnostics out of the result stream.
     output_stream = sys.stdout
@@ -1015,8 +1033,7 @@ def _transcribe(args, output_stream):
         )
 
         if args.output_dir:
-            ext = "txt" if args.output_format == "text" else args.output_format
-            out_path = os.path.join(args.output_dir, os.path.splitext(os.path.basename(audio_path))[0] + "." + ext)
+            out_path = _output_path(args, audio_path)
             with open(out_path, "w", encoding="utf-8") as f:
                 f.write(output)
             if args.verbose:

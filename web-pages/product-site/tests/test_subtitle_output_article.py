@@ -28,6 +28,13 @@ def root(request, tmp_path_factory):
 def test_subtitle_story_has_a_bounded_reader_path(root, prefix):
     soup = BeautifulSoup((root / prefix / "blog" / f"{SLUG}.html").read_text(), "html.parser")
     article = soup.select_one("article")
+    video = article.select_one('pre[data-example="mp4"]')
+    assert video and shlex.split(video.get_text()) == [
+        "funasr", "chapters.mp4", "--device", "cpu", "-f", "srt", "-o", "./subs",
+    ]
+    assert article.select_one(f'a[href="/{prefix}docs/command-line.html#mp4-to-srt"]')
+    assert article.select_one(f'a[href="/{prefix}docs/command-line.html#vtt"]')
+    assert "subs/chapters.srt" in article.get_text()
     assert article.select_one('[data-editorial="opening"]')
     assert article.select_one('[data-editorial="timing-boundary"]')
     assert article.select_one('[data-editorial="native-boundary"] a[href$="native-transformers.html"]')
@@ -74,7 +81,7 @@ def test_subtitle_story_has_a_bounded_reader_path(root, prefix):
     assert not article.select("pre code.language-python")
     metadata = json.loads(soup.select_one('script[type="application/ld+json"]').get_text())
     assert metadata["datePublished"] == "2026-06-18"
-    assert metadata["dateModified"] == "2026-12-28"
+    assert metadata["dateModified"] == "2026-12-29"
     assert metadata["headline"] == article.h1.get_text()
     assert soup.select_one('link[rel="canonical"]')["href"] == f"https://www.funasr.com/{prefix}blog/{SLUG}.html"
     image = article.select_one("figure img")

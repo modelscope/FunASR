@@ -42,7 +42,7 @@ use_ffmpeg = is_ffmpeg_installed()
 if not use_ffmpeg:
     # Package discovery imports this module before the CLI can redirect diagnostics.
     print(
-        "FFmpeg is unavailable. Install ffmpeg to enable the FFmpeg audio backend.",
+        "No working ffmpeg found on PATH. Audio decoding can also use imageio-ffmpeg.",
         file=sys.stderr,
     )
 
@@ -541,7 +541,7 @@ def _load_audio_ffmpeg(file, sr: int = 16000, input_sr: int = None):
     """
 
     # This launches a subprocess to decode audio while down-mixing
-    # and resampling as necessary.  Requires the ffmpeg CLI in PATH.
+    # and resampling as necessary.
     # fmt: off
     pcm_params = []
     stdin_data = None
@@ -573,9 +573,19 @@ def _load_audio_ffmpeg(file, sr: int = 16000, input_sr: int = None):
         "-"
     ]
     # fmt: on
+    if shutil.which("ffmpeg") is None:
+        try:
+            from imageio_ffmpeg import get_ffmpeg_exe
+
+            cmd[0] = get_ffmpeg_exe()
+        except (ImportError, OSError, RuntimeError) as exc:
+            raise RuntimeError(
+                "FFmpeg is required to decode this audio. Install ffmpeg on PATH "
+                "or run python -m pip install imageio-ffmpeg."
+            ) from exc
     try:
         out = run(cmd, input=stdin_data, capture_output=True, check=True).stdout
     except CalledProcessError as e:
-        raise RuntimeError(f"Failed to load audio: {e.stderr.decode()}") from e
+        raise RuntimeError(f"Failed to load audio: {e.stderr.decode(errors='replace')}") from e
 
     return np.frombuffer(out, np.int16).flatten().astype(np.float32) / 32768.0

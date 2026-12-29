@@ -44,6 +44,8 @@
 
 Found FunASR useful? [Star the project](https://github.com/modelscope/FunASR) so more builders can find it.
 
+**[Create SRT captions from an MP4 on CPU](./docs/cli.md#mp4-to-srt)** with `funasr chapters.mp4 --device cpu -f srt -o ./subs`. Try the nine-second sample and convert the result to WebVTT.
+
 **One voice per channel?** [Listen to the left and right channels](https://funaudiollm-sensevoice-web.static.hf.space/?demo=stereo) or [export time-ordered SRT with L/R labels](./docs/cli.md#stereo-calls).
 
 **[Create SRT subtitles offline on Windows 10/11 x64](https://www.funasr.com/en/deploy/llama-cpp.html#windows-subtitles)** · Verify the ZIP, extract it and open `FunASR.exe`. Drop in a WAV, MP3 or FLAC. The app includes SenseVoiceSmall and runs on CPU without Python.
@@ -271,8 +273,8 @@ funasr audio.wav
 # JSON output (for AI agents)
 funasr audio.wav --output-format json
 
-# SRT subtitles
-funasr audio.wav --output-format srt --output-dir ./subs
+# Caption a video with one audio track
+funasr chapters.mp4 --device cpu -f srt -o ./subs
 
 # Speaker diarization + timestamps
 funasr audio.wav --spk --timestamps -f json

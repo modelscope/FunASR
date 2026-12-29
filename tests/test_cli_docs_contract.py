@@ -244,19 +244,39 @@ def test_multilingual_subtitles_work_from_the_published_package(path, parser):
 
 
 @pytest.mark.parametrize('path', DOCS, ids=lambda p: p.name)
+def test_captioning_one_mp4_needs_no_intermediate_audio_or_source_checkout(path, parser):
+    text = source(path)
+    assert '](#mp4-to-srt)' in text
+    shell = blocks(text, 'bash')
+    command = next(b for b in shell if 'funasr chapters.mp4' in b)
+    assert 'git clone' not in command and 'ffmpeg -i' not in command
+    args = parser.parse_args(shlex.split(command.splitlines()[-1])[1:])
+    assert args.audio == ['chapters.mp4'] and args.device == 'cpu'
+    assert args.output_format == 'srt' and Path(args.output_dir) == Path('subs')
+    fetch = next(b for b in shell if 'yt-dlp --ignore-config' in b)
+    argv = shlex.split(fetch.splitlines()[-1])
+    assert '--no-playlist' in argv and '--no-overwrites' in argv
+    assert argv[argv.index('-f') + 1] == 'best[ext=mp4]'
+    assert argv[argv.index('-o') + 1] == 'chapters.%(ext)s'
+    assert argv[-1] == 'https://funaudiollm-sensevoice-web.static.hf.space/example/chapters.mp4'
+    assert any(shlex.split(b) == ['ffmpeg', '-n', '-i', 'subs/chapters.srt',
+                                 'subs/chapters.vtt'] for b in shell)
+
+
+@pytest.mark.parametrize('path', DOCS, ids=lambda p: p.name)
 def test_webvtt_example_matches_browser_track_and_http_guide(path, parser):
     text = source(path)
     install = next(block for block in blocks(text, 'bash') if '-f vtt' in block)
-    assert '--branch main' in install and 'pip install -e' in install
+    assert 'funasr --help' in text and 'ffmpeg -i' not in install
     args = parser.parse_args(shlex.split(install.splitlines()[-1])[1:])
     assert args.output_format == 'vtt' and args.device == 'cpu'
-    assert args.audio == ['clip.wav']
+    assert args.audio == ['chapters.mp4']
     output = Path(args.output_dir) / Path(args.audio[0]).with_suffix('.vtt')
     video = BeautifulSoup(blocks(text, 'html')[0], 'html.parser')
-    track = video.select_one('video[src="clip.mp4"] > track[kind="captions"][default]')
+    track = video.select_one('video[src="chapters.mp4"] > track[kind="captions"][default]')
     assert track['src'] == output.as_posix()
     language = 'zh' if path == DOCS[1] else 'en'
-    assert track['srclang'] == language
+    assert track['srclang'] == 'zh'  # Both guides use the same Mandarin recording.
 
     catalogue = renderer.load_catalogue()
     pages = {page['slug']: page for page in catalogue['pages']}
@@ -266,6 +286,7 @@ def test_webvtt_example_matches_browser_track_and_http_guide(path, parser):
         return BeautifulSoup(page['content_html'], 'html.parser')
 
     guide = rendered('command-line')
+    assert guide.find(id='mp4-to-srt')
     assert guide.find('a', href='#vtt')
     assert guide.find('a', href=renderer.doc_route('http-server', language) + '#http-subtitles')
     assert rendered('http-server').find(id='http-subtitles')

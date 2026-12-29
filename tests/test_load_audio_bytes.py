@@ -258,6 +258,50 @@ class TestLoadAudioBytes(unittest.TestCase):
         expected = _sine_pcm(16000).astype(np.float32) / 32768.0
         np.testing.assert_allclose(actual, expected, atol=1e-6, rtol=0)
 
+    def test_ffmpeg_uses_optional_binary_for_stream_when_not_on_path(self):
+        provider = mock.Mock()
+        provider.get_ffmpeg_exe.return_value = "/optional/bin/ffmpeg"
+        samples = np.array([8192, -8192], dtype=np.int16)
+        with (
+            mock.patch.object(LOAD_UTILS, "torchaudio", None),
+            mock.patch("soundfile.read", side_effect=RuntimeError("unsupported container")),
+            mock.patch("shutil.which", return_value=None),
+            mock.patch.dict(sys.modules, {"imageio_ffmpeg": provider}),
+            mock.patch.object(LOAD_UTILS, "run", return_value=mock.Mock(stdout=samples.tobytes())) as run,
+        ):
+            audio = LOAD_UTILS.load_audio_text_image_video(io.BytesIO(b"audio stream"))
+
+        provider.get_ffmpeg_exe.assert_called_once_with()
+        self.assertEqual(run.call_args.args[0][0], "/optional/bin/ffmpeg")
+        self.assertIn("pipe:0", run.call_args.args[0])
+        self.assertEqual(run.call_args.kwargs["input"], b"audio stream")
+        np.testing.assert_array_equal(audio.numpy(), [0.25, -0.25])
+
+    def test_ffmpeg_does_not_retry_decode_errors_with_another_binary(self):
+        provider = mock.Mock()
+        failure = subprocess.CalledProcessError(1, "ffmpeg", stderr=b"invalid media")
+        with (
+            mock.patch("shutil.which", return_value="/system/bin/ffmpeg"),
+            mock.patch.dict(sys.modules, {"imageio_ffmpeg": provider}),
+            mock.patch.object(LOAD_UTILS, "run", side_effect=failure) as run,
+        ):
+            with self.assertRaisesRegex(RuntimeError, "invalid media") as error:
+                LOAD_UTILS._load_audio_ffmpeg("broken.mp4")
+
+        self.assertIs(error.exception.__cause__, failure)
+        run.assert_called_once()
+        self.assertIn(run.call_args.args[0][0], ("ffmpeg", "/system/bin/ffmpeg"))
+        provider.get_ffmpeg_exe.assert_not_called()
+
+    def test_missing_ffmpeg_suggests_optional_install(self):
+        with (
+            mock.patch("shutil.which", return_value=None),
+            mock.patch.dict(sys.modules, {"imageio_ffmpeg": None}),
+            mock.patch.object(LOAD_UTILS, "run", side_effect=FileNotFoundError),
+        ):
+            with self.assertRaisesRegex(RuntimeError, "pip install imageio-ffmpeg"):
+                LOAD_UTILS._load_audio_ffmpeg("recording.mp4")
+
     @unittest.skipUnless(LOAD_UTILS.is_ffmpeg_installed(), "ffmpeg is required")
     def test_ffmpeg_decodes_file_like_audio(self):
         samples = _sine_pcm(16000)
