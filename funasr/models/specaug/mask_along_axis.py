@@ -4,6 +4,12 @@ from typing import Sequence
 from typing import Union
 
 
+def _sample_mask_positions(mask_length: torch.Tensor, axis_size: int) -> torch.Tensor:
+    """Sample each start from 0 through axis_size - width, inclusive."""
+    num_starts = (axis_size - mask_length + 1).clamp_min(1)
+    return (torch.rand_like(mask_length, dtype=torch.float32) * num_starts).long()
+
+
 def mask_along_axis(
     spec: torch.Tensor,
     spec_lengths: torch.Tensor,
@@ -37,9 +43,7 @@ def mask_along_axis(
     ).unsqueeze(2)
 
     # mask_pos: (B, num_mask, 1)
-    mask_pos = torch.randint(
-        0, max(1, D - mask_length.max()), (B, num_mask), device=spec.device
-    ).unsqueeze(2)
+    mask_pos = _sample_mask_positions(mask_length, D)
 
     # aran: (1, 1, D)
     aran = torch.arange(D, device=spec.device)[None, None, :]
@@ -100,18 +104,11 @@ def mask_along_axis_lfr(
         (B, num_mask),
         device=spec.device,
     ).unsqueeze(2)
+    # Sample once per mask, then repeat the same frequency band in each stacked frame.
+    mask_pos = _sample_mask_positions(mask_length, D)
     if lfr_rate > 1:
         mask_length = mask_length.repeat(1, lfr_rate, 1)
-    # mask_pos: (B, num_mask, 1)
-    mask_pos = torch.randint(
-        0, max(1, D - mask_length.max()), (B, num_mask), device=spec.device
-    ).unsqueeze(2)
-    if lfr_rate > 1:
-        mask_pos_raw = mask_pos.clone()
-        mask_pos = torch.zeros((B, 0, 1), device=spec.device, dtype=torch.int32)
-        for i in range(lfr_rate):
-            mask_pos_i = mask_pos_raw + D * i
-            mask_pos = torch.cat((mask_pos, mask_pos_i), dim=1)
+        mask_pos = torch.cat([mask_pos + D * i for i in range(lfr_rate)], dim=1)
     # aran: (1, 1, D)
     D = spec.shape[dim]
     aran = torch.arange(D, device=spec.device)[None, None, :]
