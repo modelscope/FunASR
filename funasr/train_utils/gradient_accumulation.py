@@ -1,6 +1,8 @@
 from collections import deque
 from itertools import islice
 
+import torch.distributed as dist
+
 
 def accumulation_batches(dataloader, accum_grad):
     """Yield each batch with its actual window size and optimizer-step flag."""
@@ -22,3 +24,14 @@ def accumulation_batches(dataloader, accum_grad):
         while window:
             batch = window.popleft()
             yield batch, size, not window
+
+
+def distributed_loss(loss, weight, world_size):
+    """Scale the local contribution to the weighted mean across workers."""
+    # all_reduce writes in place. Backward may still need the original weight
+    # when its dtype matches the loss and the cast below shares its storage.
+    total_weight = weight.detach().sum()
+    dist.all_reduce(total_weight, op=dist.ReduceOp.SUM)
+    local_sum = (loss * weight.to(loss.dtype)).sum()
+    # DistributedDataParallel averages the gradients across workers.
+    return local_sum / total_weight * world_size

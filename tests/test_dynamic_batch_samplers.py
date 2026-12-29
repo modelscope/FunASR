@@ -117,6 +117,65 @@ def test_espnet_style_sampler_keeps_normal_and_mixed_batches(monkeypatch):
     assert len(batch_sampler) == 3
 
 
+@pytest.mark.parametrize(
+    "lengths, world, drop_last, expected",
+    [
+        # A rank-first split would produce four batches on rank 0 and one on rank 1.
+        ([8, 1] * 4, 2, False, [[[0], [2], [4], [6]], [[1], [3], [5], [7]]]),
+        ([8, 1, 8, 1, 8], 2, True, [[[0], [2]], [[1], [3]]]),
+        ([8, 1, 8, 1, 8], 2, False, [[[0], [2], [4]], [[1], [3], [0]]]),
+        ([9, 1, 9, 2, 9, 1], 2, False, [[[1, 3, 5]], [[1, 3, 5]]]),
+        ([8], 3, False, [[[0]], [[0]], [[0]]]),
+        ([8], 3, True, [[], [], []]),
+        ([9, 9], 2, False, [[], []]),
+    ],
+)
+def test_unsorted_token_batches_keep_ranks_in_step(
+    monkeypatch, lengths, world, drop_last, expected
+):
+    _load(monkeypatch, "funasr.register", "funasr/register.py")
+    samplers = _load(
+        monkeypatch, "samplers_under_test", "funasr/datasets/audio_datasets/samplers.py"
+    )
+    monkeypatch.setattr(samplers.dist, "get_world_size", lambda: world)
+
+    class Dataset:
+        def __len__(self):
+            return len(lengths)
+
+        def get_source_len(self, idx):
+            return lengths[idx]
+
+    for rank, batches in enumerate(expected):
+        monkeypatch.setattr(samplers.dist, "get_rank", lambda rank=rank: rank)
+        for start_step in (0, 1, len(batches)):
+            sampler = samplers.CustomDistributedBatchSampler_fn(
+                Dataset(),
+                batch_type="token",
+                batch_size=8,
+                max_token_length=8,
+                sort_size=-1,
+                shuffle=False,
+                drop_last=drop_last,
+                start_step=start_step,
+            )["batch_sampler"]
+            assert list(sampler) == batches[start_step:]
+            assert len(sampler) == len(batches[start_step:])
+
+        # Evaluation still visits each eligible example on just its original rank.
+        validation = samplers.CustomDistributedBatchSampler_fn(
+            Dataset(),
+            batch_type="token",
+            batch_size=8,
+            max_token_length=8,
+            is_training=False,
+            shuffle=False,
+        )["batch_sampler"]
+        assert [i for batch in validation for i in batch] == [
+            i for i in range(rank, len(lengths), world) if lengths[i] <= 8
+        ]
+
+
 @pytest.mark.parametrize("kind", ["example", "buffered_example", "token", "sorted_token"])
 @pytest.mark.parametrize("rank", [0, 1])
 @pytest.mark.parametrize("drop_last", [True, False])

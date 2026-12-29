@@ -14,7 +14,7 @@ from torch.distributed.fsdp import FullyShardedDataParallel as FSDP
 from funasr.train_utils.device_funcs import accelerator_device, to_device
 from funasr.train_utils.recursive_op import recursive_average
 from funasr.train_utils.average_nbest_models import average_checkpoints
-from funasr.train_utils.gradient_accumulation import accumulation_batches
+from funasr.train_utils.gradient_accumulation import accumulation_batches, distributed_loss
 from funasr.train_utils.checkpoint_metrics import (
     ValidationMetrics, check_resume_ranking, perplexity, record_validation_metrics,
 )
@@ -667,6 +667,11 @@ class Trainer:
                 time2 = time.perf_counter()
 
                 self.forward_step(model, batch, loss_dict=loss_dict)
+                if self.use_ddp and not self.use_deepspeed:
+                    # Token batches may have different weights on each rank.
+                    loss_dict["loss"] = distributed_loss(
+                        loss_dict["loss"], loss_dict["weight"], dist.get_world_size()
+                    )
 
                 time3 = time.perf_counter()
                 loss_dict["speed_stats"]["forward_time"] = f"{time3 - time2:0.3f}"
