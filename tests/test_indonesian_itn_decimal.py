@@ -20,6 +20,10 @@ def normalizer():
         ("kurang dua puluh koma lima", "-20,5"),
         ("dua belas koma lima juta", "12,5 juta"),
         ("apel koma jeruk", "apel koma jeruk"),
+        ("tiga koma lima persen", "3,5%"),
+        ("tiga point lima", "3,5"),
+        ("dua koma tiga koma empat", "2,3,4"),
+        ("a koma b at c dot c o m", "a,b@c.com"),
     ],
 )
 def test_koma_separates_the_decimals(normalizer, spoken, written):

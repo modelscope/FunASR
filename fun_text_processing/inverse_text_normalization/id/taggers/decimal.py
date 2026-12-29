@@ -70,7 +70,7 @@ class DecimalFst(GraphFst):
         graph_decimal = pynini.closure(graph_decimal + delete_space) + graph_decimal
         self.graph = graph_decimal
 
-        point = pynutil.delete("koma")
+        point = pynutil.delete(pynini.union("koma", "point"))
 
         optional_graph_negative = pynini.closure(
             pynutil.insert("negative: ") + pynini.cross("kurang", '"true"') + delete_extra_space,
