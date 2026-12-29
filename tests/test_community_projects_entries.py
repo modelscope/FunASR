@@ -119,3 +119,15 @@ def test_openclaw_growth_record_keeps_history_and_current_disposition_separate()
     assert "closed without merging" in section
     assert "#issuecomment-6542645321" in section
     assert "not a merged integration or adoption result" in section
+
+
+def test_ragflow_guide_uses_server_ids_and_the_go_provider():
+    for suffix in ("", "_zh"):
+        text = (ROOT / f"docs/community_projects{suffix}.md").read_text()
+        guide = text.split("## RAGFlow", 1)[1].split("\n## ", 1)[0]
+        assert "(#ragflow)" in text
+        assert "funasr-server --host 127.0.0.1 --port 8000 --model sensevoice --device cpu" in guide
+        assert "/v1/audio/transcriptions -F model=sensevoice -F file=@speech-sample.wav" in guide
+        assert "SenseVoiceSmall" in guide and "HTTP 400" in guide
+        assert "internal/entity/models/funasr.go" in guide
+        assert "rag/llm/sequence2txt_model.py" not in text
