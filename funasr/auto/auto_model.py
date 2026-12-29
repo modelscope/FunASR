@@ -1255,6 +1255,7 @@ class AutoModel:
                 index = sorted_data[j][1]
                 restored_data[index] = results_sorted[j]
             result = {}
+            speaker_embeddings = []
 
             # results combine for texts, timestamps, speaker embeddings and others
             # TODO: rewrite for clean code
@@ -1280,10 +1281,7 @@ class AutoModel:
                                 t[1] = int(t[1]) + int(vadsegments[j][0])
                         result[k].extend(restored_data[j][k])
                     elif k == "spk_embedding":
-                        if k not in result:
-                            result[k] = restored_data[j][k]
-                        else:
-                            result[k] = torch.cat([result[k], restored_data[j][k]], dim=0)
+                        speaker_embeddings.append(v)
                     elif k == "language" and isinstance(v, str):
                         result[k] = _join_vad_languages([result.get(k, ""), v])
                     elif "text" in k:
@@ -1419,8 +1417,14 @@ class AutoModel:
                     elif spk_mode != "vad_segment":
                         logging.error("Missing punc_model, which is required by spk_model.")
                 all_segments = sorted(all_segments, key=lambda x: x[0])
+                # Join in VAD order once instead of copying every growing prefix.
+                spk_embedding = (
+                    speaker_embeddings[0]
+                    if len(speaker_embeddings) == 1
+                    else torch.cat(speaker_embeddings, dim=0)
+                )
                 # Reuse one CPU copy for clustering and NumPy speaker centers.
-                spk_embedding = result["spk_embedding"].detach().cpu()
+                spk_embedding = spk_embedding.detach().cpu()
                 if spk_embedding.dtype == torch.bfloat16:
                     spk_embedding = spk_embedding.float()
                 labels = self.cb_model(
@@ -1432,8 +1436,7 @@ class AutoModel:
                         all_segments, None, labels, spk_embedding_np, return_spk_center=True
                     )
                     # Per-speaker ERes2NetV2 centroids, indexed by the `spk` id in
-                    # sentence_info. Kept on the result for downstream voiceprint use
-                    # (the per-chunk spk_embedding below is still deleted to keep output small).
+                    # sentence_info. Kept on the result for downstream voiceprint use.
                     result["spk_embedding_center"] = spk_center
                 else:
                     sv_output = postprocess(all_segments, None, labels, spk_embedding_np)
@@ -1534,8 +1537,6 @@ class AutoModel:
                             return_raw_text=return_raw_text,
                         )
                 result["sentence_info"] = sentence_list
-            if "spk_embedding" in result:
-                del result["spk_embedding"]
 
             result["key"] = key
             results_ret_list.append(result)
