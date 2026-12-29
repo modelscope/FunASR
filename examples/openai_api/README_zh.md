@@ -6,9 +6,43 @@
 
 FunASR OpenAI 兼容 API 提供 `/v1/audio/transcriptions`，可作为私有语音转写服务接入 OpenAI 风格 SDK 或 multipart HTTP 客户端。它实现的是语音接口子集，不是完整 OpenAI API，也不保证兼容所有 SDK/框架功能。
 
-本页启动仓库中的[示例服务](server.py)。打包的 `funasr-server` 是[另一套实现](../../funasr/bin/_server_app.py)，复用配置前请先看[接口边界](#api-contract)。如果需要进程内 `AutoModel.generate()` 而非 HTTP 请求，请查看 [Python SDK 指南](../../docs/python_api_zh.md)（[English](../../docs/python_api.md)）。
+下方的快速开始使用仓库中的[示例服务](server.py)。打包的 `funasr-server` 是[另一套实现](../../funasr/bin/_server_app.py)，复用配置前请先看[接口边界](#api-contract)。如果需要进程内 `AutoModel.generate()` 而非 HTTP 请求，请查看 [Python SDK 指南](../../docs/python_api_zh.md)（[English](../../docs/python_api.md)）。
 
 打包服务的维护入口见 [Agent 接入指南](../../docs/agent_integration_zh.md)。示例服务**没有内置鉴权或上传大小限制**，`api_key="not-needed"` 也不提供鉴权。本地测试应绑定回环地址；共享前需配置 TLS、网关鉴权、上传/超时/速率限制、音频及转写保留策略，并限制健康检查、模型列表和 schema 的访问，参见[安全指南](SECURITY_zh.md)。
+
+<a id="http-subtitles"></a>
+
+## 直接下载 SRT 或 WebVTT 字幕
+
+剪辑软件可以导入 SRT，网页播放器可以加载 WebVTT。请用 **`main` 最新源码**启动 CPU 服务。下方快速开始固定的旧提交和 FunASR 1.5.0 都可能在请求字幕时返回 JSON。
+
+```sh
+git clone --depth 1 --branch main https://github.com/modelscope/FunASR.git FunASR-subtitles
+cd FunASR-subtitles
+python3.11 -m venv .venv
+. .venv/bin/activate
+python -m pip install torch torchaudio
+python -m pip install -e . fastapi uvicorn python-multipart
+funasr-server --host 127.0.0.1 --model sensevoice --device cpu --port 8000
+```
+
+模型加载完成后，另开终端，进入 `clip.wav` 所在目录，按需选择一种格式。两条请求都执行会转写两次。
+
+```sh
+url=http://127.0.0.1:8000/v1/audio/transcriptions
+mime=$(curl -fsS "$url" -F file=@clip.wav -F model=sensevoice -F response_format=srt \
+  -o clip.srt.part -w '%{content_type}') &&
+  [ "${mime%%;*}" = application/x-subrip ] && mv clip.srt.part clip.srt
+
+mime=$(curl -fsS "$url" -F file=@clip.wav -F model=sensevoice -F response_format=vtt \
+  -o clip.vtt.part -w '%{content_type}') &&
+  [ "${mime%%;*}" = text/vtt ] && mv clip.vtt.part clip.vtt
+```
+
+命令会先核对响应类型，再将 UTF-8 字幕保存为 `clip.srt` 或 `clip.vtt`。如果只看到 `.part` 文件，运行 `echo "$mime"` 查看类型。若返回 `application/json`，请用上面的最新源码重启服务。网页播放时，将 `clip.vtt` 和视频放在同一目录，在 `<video>` 内加入 `<track kind="captions" src="clip.vtt" default>`。
+
+- `funasr-server` 和 `examples/openai_api/server.py` 都优先使用模型或语音活动检测（VAD）提供的时间信息。没有分段时间时，服务会用已知的音频时长生成一条覆盖整段录音的字幕。有转写文本但缺少两种时间信息时，返回 HTTP 422。静音录音对应空 SRT 或只有文件头的 WebVTT。
+- 字幕保留已有的说话人标签。仅 `funasr-server` 接受 `spk=true`。只需纯文本时用 `response_format=text`。
 
 ## API Contract
 

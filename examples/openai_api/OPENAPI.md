@@ -40,7 +40,9 @@ Replace them with the URL reachable from your app, container, or workflow runtim
 | `file` | binary | yes | Audio file such as wav, mp3, flac, m4a, ogg, or webm. |
 | `model` | string | no | Defaults to `sensevoice`; `/v1/models` also lists `moss-transcribe-diarize` for offline long-form transcription with native anonymous speaker labels. |
 | `language` | string | no | Optional language hint. |
-| `response_format` | string | no | Use `json` or `verbose_json`. |
+| `response_format` | string | no | `json` (default), `verbose_json`, `text`, `srt`, or `vtt`. |
+
+[Download subtitles from current `main`](README.md#http-subtitles). For `text`, `srt`, and `vtt`, read the UTF-8 response body directly. The media types are `text/plain`, `application/x-subrip`, and `text/vtt`, respectively. A subtitle request returns HTTP 422 if the transcript has text but the server has neither usable segment timing nor audio duration.
 
 ## Validate against a running server
 

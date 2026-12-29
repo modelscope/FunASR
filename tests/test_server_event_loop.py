@@ -84,10 +84,9 @@ def server(request, monkeypatch):
     cors = types.ModuleType("fastapi.middleware.cors")
     cors.CORSMiddleware = object
     responses = types.ModuleType("fastapi.responses")
-    responses.JSONResponse = responses.PlainTextResponse = lambda content=None: content
+    responses.JSONResponse = lambda content=None: content
+    responses.PlainTextResponse = lambda content, media_type="text/plain": (content, media_type)
     model = SlowModel()
-    funasr = types.ModuleType("funasr")
-    funasr.AutoModel = model
     for stub in (fastapi, middleware, cors, responses, types.ModuleType("uvicorn")):
         monkeypatch.setitem(sys.modules, stub.__name__, stub)
 
@@ -95,7 +94,9 @@ def server(request, monkeypatch):
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     # The servers import AutoModel when they load a model, after their own imports.
-    monkeypatch.setitem(sys.modules, "funasr", funasr)
+    import funasr
+
+    monkeypatch.setitem(funasr.__dict__, "AutoModel", model)
     if request.param == "packaged":
         app = module.create_app(device="cpu", preload_model="sensevoice")
     else:
@@ -198,3 +199,75 @@ def test_cancelling_a_request_keeps_the_upload_until_inference_finishes(server, 
         assert not paths[1].exists()
 
     asyncio.run(scenario())
+
+
+def request_format(routes, fmt):
+    return asyncio.run(routes["/v1/audio/transcriptions"](
+        file=Upload(), model="whisper-1", language=None, response_format=fmt
+    ))
+
+
+def test_subtitle_formats_use_real_segment_times_and_keep_json_unchanged(server, monkeypatch):
+    routes, model = server
+    calls = []
+
+    def generate(**kwargs):
+        calls.append(kwargs)
+        return [{
+            "text": "<|en|>One & two",
+            "sentence_info": [
+                {"start": 1678, "end": 2360, "text": "two"},
+                {"start": 40, "end": 1750, "spk": 0, "sentence": "<|en|>One &"},
+            ],
+        }]
+
+    monkeypatch.setattr(model, "generate", generate)
+    assert request_format(routes, "srt") == (
+        "1\n00:00:00,040 --> 00:00:01,750\n[Speaker 0] One &\n\n"
+        "2\n00:00:01,678 --> 00:00:02,360\ntwo\n",
+        "application/x-subrip; charset=utf-8",
+    )
+    assert request_format(routes, "vtt") == (
+        "WEBVTT\n\n00:00:00.040 --> 00:00:01.750\n[Speaker 0] One &amp;\n\n"
+        "00:00:01.678 --> 00:00:02.360\ntwo\n",
+        "text/vtt",
+    )
+    assert request_format(routes, "text") == ("One & two", "text/plain")
+    assert request_format(routes, "json") == {"text": "One & two"}
+    assert [call.get("sentence_timestamp") for call in calls] == ["vad", "vad", None, None]
+
+
+def test_silent_subtitle_response(server, monkeypatch):
+    routes, model = server
+    monkeypatch.setattr(model, "generate", lambda **kw: [{"text": "<|nospeech|>"}])
+    assert request_format(routes, "srt")[0] == ""
+    assert request_format(routes, "vtt")[0] == "WEBVTT\n\n"
+
+
+def test_untimed_speech_uses_one_cue_for_the_recording(server, monkeypatch):
+    import soundfile
+
+    routes, model = server
+    text = "a long transcript. " * 8
+    monkeypatch.setattr(model, "generate", lambda **kw: [{"text": text}])
+    monkeypatch.setattr(soundfile, "info", lambda path: types.SimpleNamespace(duration=12.345))
+    assert request_format(routes, "srt")[0] == f"1\n00:00:00,000 --> 00:00:12,345\n{text.strip()}\n"
+
+
+def test_untimed_speech_without_a_duration_returns_422(server, monkeypatch):
+    routes, model = server
+    monkeypatch.setattr(model, "generate", lambda **kw: [{"text": "untimed"}])
+    with pytest.raises(FakeHTTPException) as error:
+        request_format(routes, "vtt")
+    assert error.value.status_code == 422
+
+
+def test_subtitles_do_not_silently_drop_untimed_speech(server, monkeypatch):
+    routes, model = server
+    row = {"text": "A B", "sentence_info": [
+        {"start": 120, "end": 930, "text": "A"}, {"text": "B"},
+    ]}
+    monkeypatch.setattr(model, "generate", lambda **kw: [row])
+    with pytest.raises(FakeHTTPException) as error:
+        request_format(routes, "srt")
+    assert error.value.status_code == 422

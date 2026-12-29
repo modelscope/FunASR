@@ -16,8 +16,9 @@ funasr audio.wav --model paraformer
 funasr audio.wav --device cpu
 ```
 
-Choose the next task: [structured JSON](#json), [multiple files](#advanced-examples),
-[subtitles](#srt), [stereo call subtitles](#stereo-calls), or [interview subtitles with speaker labels](#speakers-and-hotwords).
+Jump to [structured JSON](#json), [multiple files](#advanced-examples),
+[SRT subtitles](#srt), [WebVTT for browsers](#vtt), [stereo calls](#stereo-calls)
+or [interviews with speaker labels](#speakers-and-hotwords).
 Inputs must be existing local files. Download remote audio yourself first; the
 CLI does not accept an audio URL as its positional input.
 
@@ -162,7 +163,7 @@ funasr ./*.wav -f srt -o ./subs
 One model instance is reused, and files are processed sequentially with
 `batch_size=1`. The shell expands the glob; this is not parallel batch inference.
 Outputs use each input's basename without its extension plus `.txt`, `.json`,
-`.srt`, or `.tsv`. The output directory is created when needed. Files with the same
+`.srt`, `.vtt`, or `.tsv`. The output directory is created when needed. Files with the same
 stem can overwrite each other, including results from previous runs.
 
 Without `-o`, multiple JSON results are separate pretty-printed objects, **not** a
@@ -179,7 +180,7 @@ funasr audio.wav -f srt -o ./subs
 funasr audio.wav -f srt --subtitle-segment-mode sentence -o ./raw-subs
 ```
 
-SRT uses `HH:MM:SS,mmm` cue times. SRT and TSV request
+SRT uses `HH:MM:SS,mmm` cue times. SRT, WebVTT and TSV request
 `sentence_timestamp`, `output_timestamp`, and `return_time_stamps` from the SDK.
 The default SenseVoice subtitle path also adds `ct-punc`; output still depends on
 the model returning usable `sentence_info` and timing data.
@@ -192,14 +193,47 @@ not a guarantee that every cue fits: unalignable or indivisible text can remain
 over the limits. The CLI does not invent evenly spaced word timestamps.
 `sentence` mode keeps raw model sentence boundaries. JSON and TSV are not grouped.
 
-For `--model fun-asr-nano` without `--spk` or `--speakers`, readable SRT can also split a single
-speech segment at pauses of at least one second. This requires a safe text
+For `--model fun-asr-nano` without `--spk` or `--speakers`, readable
+SRT and WebVTT can also split a single speech segment at pauses of at least one second. This requires a safe text
 boundary and token times that match the segment. Use
 `--subtitle-segment-mode sentence` to keep the original segment intact.
 
 Without sentence segments, SRT falls back to one cue using available timestamp
 bounds, then audio duration. If neither is available, the fallback can have zero
 duration; inspect timing before publishing subtitles.
+
+### vtt
+
+**Add captions to a video on your website.** Use the current `main` source
+for WebVTT. Start in the folder containing `clip.mp4` with a fresh Python
+environment and FFmpeg on your path. Skip the FFmpeg line if you already
+have a matching `clip.wav` with the same start time.
+
+```bash
+git clone --depth 1 --branch main https://github.com/modelscope/FunASR.git FunASR-subtitles
+python -m pip install torch torchaudio
+python -m pip install -e ./FunASR-subtitles
+ffmpeg -i clip.mp4 -vn -ac 1 -ar 16000 clip.wav
+funasr clip.wav --device cpu -f vtt -o ./subs
+```
+
+Serve the page, video and `subs/clip.vtt` from the same origin. Serve the
+UTF-8 caption file as `text/vtt`. Set `srclang` and `label` to match the recording.
+
+```html
+<video controls src="clip.mp4">
+  <track kind="captions" src="subs/clip.vtt" srclang="en" label="English" default>
+</video>
+```
+
+- Check the file for a `WEBVTT` header and times like `00:00:01.250`.
+  Silence yields just the header. If speech has no usable timing, the CLI
+  exits with an error before writing that file.
+- WebVTT follows the [SRT grouping rules](#srt). Use `--speakers 2` for
+  [two speakers](#speakers-and-hotwords) or `--split-channels` on an
+  [original stereo recording](#stereo-calls) to label left and right.
+- Omit `-o` to print one track to stdout. Multiple inputs require `-o`.
+  For a running service, see [download subtitles over HTTP](../examples/openai_api/README.md#http-subtitles).
 
 ### tsv
 
@@ -282,8 +316,8 @@ This checks one pair of separate turns. Review labels before sharing subtitles.
   the plain transcript and stores IDs in `segments[].speaker`. TSV adds a
   `speaker` column before `text`. The count applies separately to each input.
 - Keep `--spk` alone for the original output formats. It adds CAM++ and copies
-  `spk` from `sentence_info` into JSON when available. Text, SRT and TSV stay
-  unlabeled.
+  `spk` from `sentence_info` into JSON when available. Text, SRT, WebVTT and TSV
+  stay unlabeled.
 
 For JSON timestamps, hotwords or a different model, try the following commands.
 
@@ -325,9 +359,9 @@ not a string to supply on the command line.
 | `--hub` | `-H` | `ms` | `ms` (ModelScope) or `hf` (Hugging Face). |
 | `--language` | `-l` | `None` | Omitted: no language argument is forwarded. Explicit hints such as `zh`, `en`, `ja`, `ko`, `yue`, `auto` depend on the model. |
 | `--device` | | `None` | Automatically `cuda:0` if CUDA is available, otherwise `cpu`; explicit device string overrides this. |
-| `--output-format` | `-f` | `text` | `text`, `json`, `srt`, `tsv`. |
-| `--subtitle-segment-mode` | | `readable` | `readable` or `sentence`; affects SRT only. |
-| `--output-dir` | `-o` | `None` | Omitted: stdout. Otherwise write per-file results to this directory. |
+| `--output-format` | `-f` | `text` | `text`, `json`, `srt`, [`vtt`](#vtt), `tsv`. |
+| `--subtitle-segment-mode` | | `readable` | `readable` or `sentence` for SRT and WebVTT. |
+| `--output-dir` | `-o` | `None` | Write one result per input here. Required for multiple WebVTT inputs. Omit for stdout. |
 | `--timestamps` | | `False` | Retain available top-level timestamps; does not request alignment. |
 | `--spk` | | `False` | Add speaker model; JSON speaker fields depend on SDK results. |
 | `--speakers` | | `None` | Known count (1–15) or `auto`. Enable `--spk` and include speaker labels. |

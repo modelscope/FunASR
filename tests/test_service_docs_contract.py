@@ -77,7 +77,7 @@ def form_defaults(node, *, use_mlt=False):
 
 def headings(text):
     text = re.sub(r"^```[^\n]*\n.*?^```[^\n]*$", "", text, flags=re.M | re.S)
-    result = set()
+    result = set(re.findall(r'^<a id="([^"]+)"></a>$', text, re.M))
     counts = {}
     for heading in re.findall(r"^#{1,6}\s+(.+?)\s*#*\s*$", text, re.M):
         slug = re.sub(r"[^\w\- ]", "", heading.lower()).replace(" ", "-")
@@ -139,6 +139,32 @@ class ServiceDocsContract(unittest.TestCase):
                     if args[:2] == ["docker", "run"]:
                         self.assertEqual(args[args.index("-p") + 1], "127.0.0.1:8000:8000")
             self.assertNotRegex(text, r"(?:170|120|3\.6)[x×倍]")
+
+    def test_subtitle_recipes_match_the_example_schema(self):
+        spec = json.loads((EXAMPLE / "openapi.json").read_text(encoding="utf-8"))
+        fields = spec["components"]["schemas"]["TranscriptionRequest"]["properties"]
+        responses = spec["paths"]["/v1/audio/transcriptions"]["post"]["responses"]
+        self.assertIn("422", responses)
+        self.assertEqual(fields["response_format"]["default"], "json")
+        content = responses["200"]["content"]
+        formats = {"text": "text/plain", "srt": "application/x-subrip", "vtt": "text/vtt"}
+        for fmt, mime in formats.items():
+            self.assertIn(fmt, fields["response_format"]["enum"])
+            self.assertEqual(content[mime]["schema"]["type"], "string")
+
+        recipes = [blocks(path.read_text(encoding="utf-8"), "sh") for path in READMES[:2]]
+        self.assertEqual(*recipes)
+        startup, download = recipes[0]
+        for code in (startup, download):
+            result = subprocess.run(["sh", "-n"], input=code, text=True, capture_output=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("--branch main", startup)
+        self.assertIn("funasr-server --host 127.0.0.1", startup)
+        self.assertIn("http://127.0.0.1:8000/v1/audio/transcriptions", download)
+        for fmt in ("srt", "vtt"):
+            self.assertIn(f"-F model=sensevoice -F response_format={fmt}", download)
+            self.assertIn(formats[fmt], download)
+            self.assertIn(f"mv clip.{fmt}.part clip.{fmt}", download)
 
     def test_readme_clients_close_files_and_use_supported_form_fields(self):
         allowed = set(form_defaults(function(EXAMPLE / "server.py", "transcribe"))) | {"file"}

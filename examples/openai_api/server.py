@@ -25,7 +25,7 @@ from typing import Optional
 
 import uvicorn
 from fastapi import FastAPI, UploadFile, File, Form, HTTPException
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, PlainTextResponse
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 logger = logging.getLogger(__name__)
@@ -109,7 +109,7 @@ def resolve_openai_transcription_model(requested_model: str) -> str:
     return requested_model
 
 
-def run_model(model_name: str, content: bytes, suffix: str, language: Optional[str]):
+def run_model(model_name: str, content: bytes, suffix: str, language: Optional[str], subtitle_format=None):
     """Keep the upload alive until inference finishes, even if the request is cancelled."""
     asr_model = load_model(model_name)
     with tempfile.TemporaryDirectory(prefix="funasr-") as folder:
@@ -119,9 +119,30 @@ def run_model(model_name: str, content: bytes, suffix: str, language: Optional[s
         generate_kwargs = {"input": path, "batch_size": 1}
         if language:
             generate_kwargs["language"] = language
+        if subtitle_format:
+            try:
+                from funasr.bin._subtitle_response import render_subtitles, sentence_segments
+                from funasr.bin._server_app import recording_duration
+            except ImportError as exc:
+                raise HTTPException(
+                    501, "Install FunASR from the same source checkout as server.py for SRT and WebVTT."
+                ) from exc
+            if model_name != "moss-transcribe-diarize":
+                generate_kwargs["sentence_timestamp"] = "vad"
         t0 = time.time()
         result = asr_model.generate(**generate_kwargs)
-        return result, time.time() - t0
+        elapsed = time.time() - t0
+        if subtitle_format:
+            segments = sentence_segments(result[0])
+            duration, _ = recording_duration(path)
+            try:
+                body, media_type = render_subtitles(
+                    subtitle_format, result[0]["text"], segments, duration
+                )
+            except ValueError as exc:
+                raise HTTPException(422, str(exc)) from exc
+            return PlainTextResponse(body, media_type=media_type), elapsed
+        return result, elapsed
 
 
 @app.post("/v1/audio/transcriptions")
@@ -138,7 +159,7 @@ async def transcribe(
     - file: Audio file (wav, mp3, flac, m4a, ogg, webm)
     - model: Model to use (sensevoice, paraformer, fun-asr-nano, moss-transcribe-diarize)
     - language: Optional language hint
-    - response_format: json or verbose_json
+    - response_format: json, verbose_json, text, srt or vtt
     """
     model = resolve_openai_transcription_model(model)
 
@@ -152,10 +173,13 @@ async def transcribe(
     suffix = os.path.splitext(file.filename)[1] if file.filename else ".wav"
     content = await file.read()
     try:
+        subtitle_format = response_format if response_format in ("srt", "vtt") else None
         # Cancelling this await does not stop a running worker.
         result, elapsed = await asyncio.get_running_loop().run_in_executor(
-            INFERENCE_EXECUTOR, run_model, model, content, suffix, language
+            INFERENCE_EXECUTOR, run_model, model, content, suffix, language, subtitle_format
         )
+        if subtitle_format:
+            return result
 
         text = clean_text(result[0]["text"])
 
@@ -176,9 +200,13 @@ async def transcribe(
                 "duration": round(elapsed, 3),
                 "model": model,
             })
+        elif response_format == "text":
+            return PlainTextResponse(text)
         else:
             return JSONResponse({"text": text})
 
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Transcription error: {e}")
         raise HTTPException(status_code=500, detail=str(e))

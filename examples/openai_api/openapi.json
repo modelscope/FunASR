@@ -36,7 +36,7 @@
           "Transcription"
         ],
         "summary": "Transcribe an audio file",
-        "description": "Upload an audio file with multipart/form-data and receive an OpenAI-compatible transcript response. Set response_format=verbose_json to include segments and timing metadata.",
+        "description": "Upload an audio file with multipart/form-data. Choose JSON, verbose JSON with segments, plain text, SRT, or WebVTT using response_format.",
         "operationId": "createTranscription",
         "requestBody": {
           "required": true,
@@ -88,6 +88,24 @@
                     }
                   }
                 }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "Welcome to FunASR."
+              },
+              "application/x-subrip": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "1\n00:00:00,000 --> 00:00:01,600\nWelcome to FunASR.\n\n"
+              },
+              "text/vtt": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "WEBVTT\n\n00:00:00.000 --> 00:00:01.600\nWelcome to FunASR.\n\n"
               }
             }
           },
@@ -102,7 +120,7 @@
             }
           },
           "422": {
-            "description": "Invalid multipart request"
+            "description": "Invalid multipart request or a nonempty transcript without usable segment timing or audio duration for subtitles."
           },
           "500": {
             "description": "Transcription runtime error",
@@ -196,10 +214,13 @@
             "type": "string",
             "enum": [
               "json",
-              "verbose_json"
+              "verbose_json",
+              "text",
+              "srt",
+              "vtt"
             ],
             "default": "json",
-            "description": "Use verbose_json to include segments and timing metadata."
+            "description": "Use verbose_json for segments and timing metadata, text for a transcript, or srt or vtt for UTF-8 subtitles."
           }
         }
       },
