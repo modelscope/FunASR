@@ -147,7 +147,7 @@ def load_audio_text_image_video(
                     ).squeeze()  # [n_samples,]
                     audio_fs = fs
         elif data_type == "text" and tokenizer is not None:
-            with open(data_or_path_or_list, "r") as f:
+            with open(data_or_path_or_list, "r", encoding="utf-8-sig") as f:
                 data_or_path_or_list = tokenizer.encode(f.read().strip())
         elif data_type == "image":  # undo
             pass
