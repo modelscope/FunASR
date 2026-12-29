@@ -56,3 +56,10 @@ name_maps_openai = {
     "Whisper-large": "large",
     "Whisper-large-v3-turbo": "turbo",
 }
+
+
+def component_hub(model, hub):
+    """Inherit the selected hub for mapped components; retain the ModelScope default otherwise."""
+    if hub in ("hf", "huggingface") and model in name_maps_hf:
+        return hub
+    return "ms"

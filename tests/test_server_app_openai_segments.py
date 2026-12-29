@@ -516,9 +516,20 @@ def test_fallback_reads_sentence_info_sentence_field(monkeypatch):
     ]
 
 
-def test_spk_request_lazily_loads_and_reuses_speaker_model(monkeypatch):
+@pytest.mark.parametrize(
+    ("hub", "speaker", "speaker_hub", "preset"),
+    [
+        ("ms", "cam++", "ms", "fun-asr-nano"),
+        ("hf", "cam++", "hf", "fun-asr-nano"),
+        ("hf", "iic/speech_eres2netv2_sv_zh-cn_16k-common", "ms", "sensevoice"),
+    ],
+)
+def test_spk_request_lazily_loads_and_reuses_speaker_model(
+    monkeypatch, hub, speaker, speaker_hub, preset
+):
     module = load_server_app(monkeypatch)
     DummyAutoModel = install_dummy_funasr(monkeypatch)
+    install_dummy_vllm(monkeypatch)
     monkeypatch.setattr(module.sf, "info", lambda path: types.SimpleNamespace(duration=1.25))
     monkeypatch.setattr(
         module.sf,
@@ -535,13 +546,14 @@ def test_spk_request_lazily_loads_and_reuses_speaker_model(monkeypatch):
     monkeypatch.setattr(module, "attach_speaker_labels", fake_attach, raising=False)
     app = module.create_app(
         device="cpu",
-        preload_model="sensevoice",
-        spk_model="iic/speech_eres2netv2_sv_zh-cn_16k-common",
+        preload_model=preset,
+        spk_model=speaker,
+        hub=hub,
     )
     transcribe = app.routes[("POST", "/v1/audio/transcriptions")]
 
     assert not any(
-        instance.get("model") == "iic/speech_eres2netv2_sv_zh-cn_16k-common"
+        instance.get("model") == speaker
         for instance in DummyAutoModel.instances
     )
 
@@ -549,7 +561,7 @@ def test_spk_request_lazily_loads_and_reuses_speaker_model(monkeypatch):
         response = asyncio.run(
             transcribe(
                 file=DummyUpload(),
-                model="sensevoice",
+                model=preset,
                 language=None,
                 response_format="verbose_json",
                 spk=True,
@@ -560,12 +572,13 @@ def test_spk_request_lazily_loads_and_reuses_speaker_model(monkeypatch):
     speaker_models = [
         instance
         for instance in DummyAutoModel.instances
-        if instance.get("model") == "iic/speech_eres2netv2_sv_zh-cn_16k-common"
+        if instance.get("model") == speaker
     ]
     assert len(speaker_models) == 1
+    assert speaker_models[0].get("hub", "ms") == speaker_hub
     assert attach_calls == [
-        (16000, "iic/speech_eres2netv2_sv_zh-cn_16k-common", "cpu"),
-        (16000, "iic/speech_eres2netv2_sv_zh-cn_16k-common", "cpu"),
+        (16000, speaker, "cpu"),
+        (16000, speaker, "cpu"),
     ]
 
 
@@ -697,16 +710,18 @@ def test_server_configures_normalized_trusted_origins(monkeypatch):
     ]
 
 
-def test_default_fun_asr_nano_uses_requested_modelscope_hub(monkeypatch):
+@pytest.mark.parametrize("hub", ["ms", "hf"])
+def test_default_fun_asr_nano_uses_requested_hub(monkeypatch, hub):
     module = load_server_app(monkeypatch)
     DummyAutoModel = install_dummy_funasr(monkeypatch)
     DummyVLLM = install_dummy_vllm(monkeypatch)
 
-    module.create_app(device="cuda", preload_model="fun-asr-nano", hub="ms")
+    module.create_app(device="cuda", preload_model="fun-asr-nano", hub=hub)
 
     assert DummyVLLM.calls[0]["model"] == "FunAudioLLM/Fun-ASR-Nano-2512"
-    assert DummyVLLM.calls[0]["hub"] == "ms"
+    assert DummyVLLM.calls[0]["hub"] == hub
     assert DummyAutoModel.instances[0]["model"] == "fsmn-vad"
+    assert DummyAutoModel.instances[0].get("hub", "ms") == hub
 
 
 def test_default_fun_asr_nano_fallback_uses_requested_modelscope_hub(monkeypatch):

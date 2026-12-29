@@ -32,6 +32,8 @@ import numpy as np
 import torch
 import torch.nn as nn
 
+from funasr.download.name_maps_from_hub import component_hub
+
 logger = logging.getLogger(__name__)
 
 dtype_map = {"bf16": torch.bfloat16, "fp16": torch.float16, "fp32": torch.float32}
@@ -100,7 +102,8 @@ class FunASRNanoVLLMPipeline:
         self.vad_model = None
         if vad_model is not None:
             from funasr import AutoModel
-            vad_kw = vad_kwargs or {}
+            vad_kw = dict(vad_kwargs or {})
+            vad_kw.setdefault("hub", component_hub(vad_model, hub))
             self.vad_model = AutoModel(
                 model=vad_model, device=device, disable_update=True, **vad_kw
             )
@@ -111,7 +114,8 @@ class FunASRNanoVLLMPipeline:
         if spk_model is not None:
             from funasr import AutoModel
             from funasr.models.campplus.cluster_backend import ClusterBackend
-            spk_kw = spk_kwargs or {}
+            spk_kw = dict(spk_kwargs or {})
+            spk_kw.setdefault("hub", component_hub(spk_model, hub))
             self.spk_model = AutoModel(
                 model=spk_model, device=device, disable_update=True, **spk_kw
             )
