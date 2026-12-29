@@ -823,6 +823,55 @@ class ContainerUpload:
         return self.content
 
 
+@pytest.mark.parametrize(
+    "path, response_format",
+    [
+        ("/asr", None),
+        ("/v1/audio/transcriptions", "verbose_json"),
+        ("/v1/audio/transcriptions", "srt"),
+        ("/v1/audio/transcriptions", "vtt"),
+    ],
+)
+def test_vllm_empty_vad_returns_empty_transcription(monkeypatch, path, response_format):
+    module = load_server_app(monkeypatch)
+    DummyAutoModel = install_dummy_funasr(monkeypatch)
+    DummyVLLM = install_dummy_vllm(monkeypatch)
+    decoder_calls = []
+    speaker_calls = []
+
+    def decode(self, inputs, **kwargs):
+        decoder_calls.extend(len(audio) for audio in inputs)
+        return [{"text": "transcript"} for _ in inputs]
+
+    monkeypatch.setattr(DummyAutoModel, "generate", lambda self, **kwargs: [{"value": []}])
+    monkeypatch.setattr(DummyVLLM, "generate", decode)
+    monkeypatch.setattr(module, "attach_speaker_labels", lambda *args: speaker_calls.append(args))
+    app = module.create_app(device="cuda", preload_model="fun-asr-nano")
+    wav = module.io.BytesIO()
+    module.sf.write(wav, module.np.zeros(16000), 16000, format="WAV")
+    options = {"language": None, "spk": True}
+    if path == "/asr":
+        options["hotwords"] = ""
+    else:
+        options.update(model="fun-asr-nano", response_format=response_format)
+
+    result = asyncio.run(
+        app.routes[("POST", path)](file=ContainerUpload(wav.getvalue()), **options)
+    )
+
+    assert decoder_calls == []
+    assert speaker_calls == []
+    assert app.state.spk_model is None
+    if response_format == "srt":
+        assert result.content == ""
+    elif response_format == "vtt":
+        assert result.content == "WEBVTT\n\n"
+    else:
+        assert result["text"] == ""
+        assert result["segments"] == []
+        assert result["duration"] == 1.0
+
+
 def install_dummy_ffmpeg(monkeypatch, module, samples=32000):
     """Record each FFmpeg input as (format, content, path)."""
     decoded = []
