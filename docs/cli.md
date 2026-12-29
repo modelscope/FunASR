@@ -17,7 +17,7 @@ funasr audio.wav --device cpu
 ```
 
 Choose the next task: [structured JSON](#json), [multiple files](#advanced-examples),
-[subtitles](#srt), or [interview subtitles with speaker labels](#speakers-and-hotwords).
+[subtitles](#srt), [stereo call subtitles](#stereo-calls), or [interview subtitles with speaker labels](#speakers-and-hotwords).
 Inputs must be existing local files. Download remote audio yourself first; the
 CLI does not accept an audio URL as its positional input.
 
@@ -211,6 +211,38 @@ By default TSV has `start`, `end`, and `text` columns, with start/end converted 
 milliseconds to seconds at three decimal places. Without segments, it emits one
 text row with `0.000` start and end, not inferred alignment.
 
+### Stereo calls
+
+**Does your recorder put the caller on the left and the agent on the right?**
+[Listen to an example](https://funaudiollm-sensevoice-web.static.hf.space/?demo=stereo) or save [this 8 kHz WAV](https://funaudiollm-sensevoice-web.static.hf.space/example/alternating.wav) as `call.wav`.
+The sample places the same voice on the left, right and left again. The browser
+preview uses saved captions. To transcribe the file locally, check
+`funasr --help` for `--split-channels`. If it is missing, use the
+[source install below](#speakers-and-hotwords) and return to the recording folder.
+
+```bash
+funasr call.wav --device cpu --split-channels -f srt -o ./subs
+```
+
+Open `subs/call.srt`. In our CPU run, SenseVoiceSmall returned these cues in order:
+
+```text
+[L] 这并不是告别
+[R] 这是一个篇章的结束
+[L] 也是新篇章的开始
+```
+
+- L and R identify channels. For voices mixed on one track, use
+  [speaker labels](#speakers-and-hotwords) instead. You cannot combine
+  `--split-channels` with `--spk` or `--speakers`.
+- Choose a two-channel file that SoundFile can read. The model loads once and
+  processes each side at the recorded sample rate. Silent tracks produce no cues.
+  Simultaneous speech can yield overlapping subtitles. Check the text and timing
+  before sharing.
+- Use `-f text` for labeled lines, `-f tsv` for a `channel` column or `-f json`
+  for `segments[].channel`. Timings stay with their segments so overlapping
+  channels can share the same time range.
+
 ### Speakers and Hotwords
 
 **Who said what in a two-person interview?** Save `interview.wav` locally.
@@ -299,6 +331,7 @@ not a string to supply on the command line.
 | `--timestamps` | | `False` | Retain available top-level timestamps; does not request alignment. |
 | `--spk` | | `False` | Add speaker model; JSON speaker fields depend on SDK results. |
 | `--speakers` | | `None` | Known count (1–15) or `auto`. Enable `--spk` and include speaker labels. |
+| `--split-channels` | | `False` | Transcribe left and right separately, then sort labeled turns by start time. |
 | `--hotwords` | | `None` | Comma-separated hints, forwarded according to the model alias. |
 | `--verbose` | `-v` | `False` | CLI loading/timing messages to stderr. |
 | `--version` | | Not applicable | Print installed FunASR package version and exit, not a model revision. |

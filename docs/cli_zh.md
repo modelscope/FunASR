@@ -21,7 +21,7 @@ funasr audio.wav --device cpu
 ```
 
 按任务继续阅读：[结构化 JSON](#json)、[多个文件](#advanced-examples)、
-[字幕](#srt)或[双人访谈说话人字幕](#speakers-and-hotwords)。
+[字幕](#srt)、[双声道通话字幕](#stereo-calls)或[双人访谈说话人字幕](#speakers-and-hotwords)。
 输入必须是已存在的本地文件。远程音频需先自行下载；CLI 的位置参数不接受音频 URL。
 
 <span id="multilingual-transcription-on-cpu"></span>
@@ -208,6 +208,35 @@ funasr audio.wav -f tsv -o ./tables
 TSV 默认包含 `start`、`end`、`text` 三列，将句子起止时间从毫秒换算成秒，保留三位小数。
 没有分段时仅输出一行文本，起止时间均为 `0.000`，不代表推导出的对齐时间。
 
+<span id="stereo-calls"></span>
+
+### 双声道通话字幕
+
+**电话录音里，客户和客服各占一个声道？** [先听样例](https://funaudiollm-sensevoice-web.static.hf.space/?demo=stereo&lang=zh)，
+或将[这段 8 kHz 双声道 WAV](https://funaudiollm-sensevoice-web.static.hf.space/example/alternating.wav) 保存为 `call.wav`。
+样例把同一个人的三句话依次放在左、右、左声道。网页预览使用预存字幕。
+要在本机重新转写，请先查看 `funasr --help`。如果没有 `--split-channels`，
+请按[下方说明从源码安装](#speakers-and-hotwords)，再回到录音所在目录运行。
+
+```bash
+funasr call.wav --device cpu --split-channels -f srt -o ./subs
+```
+
+打开 `subs/call.srt`。用 SenseVoiceSmall 在 CPU 上实测，三句字幕依次为：
+
+```text
+[L] 这并不是告别
+[R] 这是一个篇章的结束
+[L] 也是新篇章的开始
+```
+
+- L 和 R 分别表示左右声道。若两个人的声音已经混在同一轨，请改用
+  [说话人编号](#speakers-and-hotwords)。分声道转写不能与 `--spk` 或 `--speakers` 同用。
+- 选择 SoundFile 可读取的双声道文件。模型只加载一次，按录音的实际采样率分别读取两路音频。
+  静音声道不会生成字幕。双方同时说话时，字幕时间可能重叠，请在分享前校对文字和时间。
+- `-f text` 输出带标签的文本，`-f tsv` 增加 `channel` 列，`-f json` 用
+  `segments[].channel` 标记声道。时间戳保留在各段内，两路可以共用同一段时间。
+
 <span id="speakers-and-hotwords"></span>
 
 ### 说话人与热词
@@ -289,6 +318,7 @@ funasr audio.wav --hub hf --model fun-asr-nano
 | `--timestamps` | | `False` | 保留已有顶层时间戳，不请求对齐。 |
 | `--spk` | | `False` | 增加说话人模型，JSON 说话人字段取决于 SDK 返回结果。 |
 | `--speakers` | | `None` | 已知人数（1 至 15）或 `auto`。启用 `--spk` 并输出说话人标签。 |
+| `--split-channels` | | `False` | 左右声道分别转写，按起始时间排列并标注声道。 |
 | `--hotwords` | | `None` | 逗号分隔的提示词，按模型别名转发。 |
 | `--verbose` | `-v` | `False` | 将 CLI 加载和计时信息写到 stderr。 |
 | `--version` | | 不适用 | 打印已安装的 FunASR 包版本并退出，不是模型修订号。 |
