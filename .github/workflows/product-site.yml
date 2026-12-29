@@ -23,6 +23,7 @@ on:
       - 'examples/qwen_audio_jev/README*.md'
       - 'examples/qwen_audio_jev/pipecat_turn.py'
       - 'examples/speech_recognition/**'
+      - 'examples/markitdown/**'
       - 'examples/qwen_audio_jev/finetune/README*.md'
       - 'scripts/gen_api_docs.py'
       - 'scripts/sync_vllm_guide.py'
@@ -56,6 +57,7 @@ on:
       - 'examples/qwen_audio_jev/README*.md'
       - 'examples/qwen_audio_jev/pipecat_turn.py'
       - 'examples/speech_recognition/**'
+      - 'examples/markitdown/**'
       - 'examples/qwen_audio_jev/finetune/README*.md'
       - 'scripts/gen_api_docs.py'
       - 'scripts/sync_vllm_guide.py'
@@ -140,6 +142,11 @@ jobs:
           python -m pip install 'SpeechRecognition>=3.19.0' numpy
           python -m pip install --no-deps /tmp/funasr-site-a/assets/downloads/funasr-speechrecognition.zip
           python -I examples/speech_recognition/check_plugin.py
+      - name: Verify the downloadable MarkItDown plugin without model weights
+        run: |
+          python -m pip install 'markitdown>=0.1.10' 'av>=14' numpy
+          python -m pip install --no-deps /tmp/funasr-site-a/assets/downloads/markitdown-funasr.zip
+          python -I examples/markitdown/check_plugin.py
 
   browser:
     # Playwright 1.55 supports Ubuntu 24.04, not the moving ubuntu-latest image.

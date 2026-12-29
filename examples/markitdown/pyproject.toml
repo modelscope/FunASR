@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "markitdown-funasr"
+version = "0.1.0"
+description = "Local, timestamped SenseVoice audio transcripts in MarkItDown"
+requires-python = ">=3.10"
+dependencies = [
+    "markitdown>=0.1.10",
+    "av>=14",
+    "funasr>=1.5.0",
+    "numba>=0.56",
+    "numpy",
+    "torch",
+    "torchaudio",
+]
+
+[project.urls]
+Source = "https://github.com/modelscope/FunASR/tree/main/examples/markitdown"
+
+[project.entry-points."markitdown.plugin"]
+funasr = "markitdown_funasr"
+
+[tool.setuptools]
+py-modules = ["markitdown_funasr"]

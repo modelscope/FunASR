@@ -2,7 +2,21 @@
 
 # FunASR 社区集成
 
-可以使用 [FunASR 提供的 SpeechRecognition 插件](#speechrecognition)，也可以查看[已在上游集成的项目](#speech-to-speech)。上游条目均已对照项目默认分支核验，有合并记录时附上对应链接。各项目自行决定发布节奏、硬件支持和 API 兼容性。
+可以将[录音转为 Markdown](#markitdown)、使用 [SpeechRecognition 插件](#speechrecognition)，也可以查看[已在上游集成的项目](#speech-to-speech)。上游条目均已对照项目默认分支核验，有合并记录时附上对应链接。各项目自行决定发布节奏、硬件支持和 API 兼容性。
+
+## MarkItDown
+
+**把录音转成带时间标记的 Markdown。** 在新建的 Python 3.10 或更高版本虚拟环境中安装 [FunASR 为 Microsoft MarkItDown 提供的插件](https://github.com/modelscope/FunASR/tree/main/examples/markitdown)。将 [speech-sample.wav](../web-pages/product-site/assets/audio/speech-sample.wav) 保存到当前目录。
+
+```bash
+python -m pip install https://www.funasr.com/assets/downloads/markitdown-funasr.zip
+markitdown --list-plugins
+markitdown --use-plugins speech-sample.wav -o notes.md
+```
+
+确认插件列表里有 `funasr`，再执行最后一条命令。打开 `notes.md` 即可查看转写，**00:00** 表示样音第一段话的起点。换成自己的 WAV、MP3、M4A、MP4 或 FLAC 文件即可处理 30 分钟以内的录音。SenseVoice 在 CPU 上自动识别普通话、粤语、英语、日语和韩语。
+
+首次运行时会下载本地尚未缓存的 SenseVoiceSmall 和 FSMN-VAD。离线使用时，分别将 `FUNASR_MARKITDOWN_MODEL` 和 `FUNASR_MARKITDOWN_VAD` 设为两个模型的本地目录。命令行会启用环境中所有已安装的插件。处理私密录音时，请使用[禁用内置转换器的 Python 示例](https://github.com/modelscope/FunASR/tree/main/examples/markitdown#local-files-only)。
 
 ## SpeechRecognition
 
