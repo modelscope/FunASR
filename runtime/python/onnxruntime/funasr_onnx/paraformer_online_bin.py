@@ -285,8 +285,13 @@ class Paraformer:
         list_frames = []
         cache_alphas = []
         cache_hiddens = []
-        alphas[:, : self.chunk_size[0]] = 0.0
-        alphas[:, sum(self.chunk_size[:2]) :] = 0.0
+        left, center, right = self.chunk_size
+        end = left + center
+        if cache is not None and not cache.get("last_chunk", False):
+            # Short packets still cache the full right context for the next call.
+            end = min(end, max(left, len_time - right))
+        alphas[:, :left] = 0.0
+        alphas[:, end:] = 0.0
         if cache is not None and "cif_alphas" in cache and "cif_hidden" in cache:
             hidden = np.concatenate((cache["cif_hidden"], hidden), axis=1)
             alphas = np.concatenate((cache["cif_alphas"], alphas), axis=1)

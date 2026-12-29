@@ -58,5 +58,34 @@ class AddOverlapChunkTest(unittest.TestCase):
         np.testing.assert_array_equal(cache["feats"], overlap[:, 20 - 5 : 20, :])
 
 
+class CifLookaheadTest(unittest.TestCase):
+    def test_each_frame_contributes_once_across_short_packets(self):
+        for chunk_size, packets in (
+            ([5, 10, 5], [10, 1, 0]),  # short packet then empty final
+            ([5, 10, 5], [2, 3, 1, 4]),  # multiple short packets
+            ([0, 8, 4], [8, 1, 0]),
+            ([5, 10, 5], [10, 10, 5]),
+            ([0, 10, 0], [3, 1, 2]),
+        ):
+            with self.subTest(chunk_size=chunk_size, packets=packets):
+                model = make_model(chunk_size)
+                model.cif_threshold = 1.0
+                model.tail_threshold = 0.45
+                cache = make_cache(chunk_size, is_final=False, dims=1)
+                # One fire per real frame makes repeated context visible as duplicate IDs.
+                ids = np.arange(1, sum(packets) + 1, dtype=np.float32)
+                emitted = []
+                offset = 0
+                for i, size in enumerate(packets):
+                    cache["is_final"] = cache["last_chunk"] = i == len(packets) - 1
+                    chunk = ids[offset : offset + size].reshape(1, size, 1)
+                    hidden = model.add_overlap_chunk(chunk, cache)
+                    alphas = (hidden[:, :, 0] > 0).astype(np.float32)
+                    embeds, _ = model.cif_search(hidden, alphas, cache)
+                    emitted.extend(embeds[0, :, 0])
+                    offset += size
+                np.testing.assert_array_equal(emitted, ids)
+
+
 if __name__ == "__main__":
     unittest.main()
