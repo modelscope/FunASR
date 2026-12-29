@@ -10,6 +10,23 @@ from funasr.models.campplus.utils import distribute_spk, postprocess
 from funasr.utils.timestamp_tools import timestamp_sentence, timestamp_sentence_en
 
 
+def test_distribute_spk_handles_overlapping_turns_and_out_of_order_sentences():
+    timeline = [(0, 2, 7), (1, 3, 9), (3, 4, 7), (5, 6, 1)]
+    sentences = [
+        {"start": 4000, "end": 5000},  # touches two turns without overlapping either
+        {"start": 500, "end": 4000},  # speaker 7 wins across two turns
+        {"start": 1000, "end": 2000},  # tie goes to the first turn
+        {"start": 2000, "end": 3000},
+    ]
+    assert [s["spk"] for s in distribute_spk(sentences, timeline)] == [0, 7, 7, 9]
+
+
+def test_distribute_spk_keeps_long_turn_containing_a_shorter_one():
+    timeline = [(0, 10, 7), (1, 2, 9), (3, 4, 5)]
+    sentences = [{"start": 6000, "end": 9000}]
+    assert distribute_spk(sentences, timeline)[0]["spk"] == 7
+
+
 def test_distribute_spk_does_not_double_count_the_first_overlap():
     sentences = [{"start": 0, "end": 10000, "text": "first and second"}]
 
