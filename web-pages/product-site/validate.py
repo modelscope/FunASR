@@ -18,6 +18,9 @@ from bs4 import BeautifulSoup
 
 BASE_URL = 'https://www.funasr.com'
 LOCAL_HOSTS = {'funasr.com', 'www.funasr.com'}
+# These immutable files are served separately from the generated site.
+SENSEVOICE_ZIP = f'{BASE_URL}/downloads/sensevoice/1a8d6c268544/SenseVoice-Offline.zip'
+SEPARATE_DOWNLOADS = {SENSEVOICE_ZIP, SENSEVOICE_ZIP + '.sha256'}
 REQUIRED_DEPLOYMENT_SECTIONS = {
     'fit',
     'commands',
@@ -56,6 +59,8 @@ def route_path(root: Path, route: str) -> Path:
 
 
 def _local_route(reference: str, current_route: str) -> str | None:
+    if reference in SEPARATE_DOWNLOADS:
+        return None
     if not reference or reference.startswith(('#', 'mailto:', 'tel:', 'javascript:', 'data:')):
         return None
     resolved = urlparse(urljoin(f'{BASE_URL}{current_route}', reference))

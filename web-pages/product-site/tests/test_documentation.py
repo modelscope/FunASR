@@ -616,6 +616,42 @@ def test_browser_transcription_from_home_demos_and_get_started(output, product, 
         assert detail in note.get_text()
 
 
+@pytest.mark.parametrize(('language', 'prefix', 'query'), [('en', 'en/', ''), ('zh', '', '?lang=zh')])
+def test_sensevoice_offline_download_from_home_and_search(output, language, prefix, query):
+    path = prefix + 'docs/sensevoice-offline.html'
+    home = BeautifulSoup((output / prefix / 'index.html').read_text(), 'html.parser')
+    link = home.select_one(f'.audio-proof a[href="/{path}"]')
+    assert link and link.get_text(strip=True) == ('Download offline ZIP' if prefix else '离线版下载')
+    index = json.loads((output / f'search-{language}.json').read_text())
+    row = next(item for item in index if item['url'] == '/' + path)
+    assert {'sensevoice offline', 'offline transcription', '离线版下载', '离线转写'} <= set(row['start_for'])
+
+    page = BeautifulSoup((output / path).read_text(), 'html.parser')
+    article = page.select_one('.docs-article')
+    links = [a['href'] for a in article.select('a[href]')]
+    archive = 'https://www.funasr.com/downloads/sensevoice/1a8d6c268544/SenseVoice-Offline.zip'
+    assert links[:2] == [archive, archive + '.sha256']
+    assert 'https://funaudiollm-sensevoice-web.static.hf.space/' + query in links
+    assert f'/{prefix}deploy/llama-cpp.html#windows-subtitles' in links
+    assert 'https://github.com/QwenAudio/SenseVoice/tree/main/web/portable' in links
+    assert article.select_one('pre').get_text(strip=True) == '我想问我在滨海新区有房。'
+    for detail in ('SenseVoice-Offline/index.html', '0.25', '5 minutes' if prefix else '5 分钟',
+                   '32 MB', 'Save SRT' if prefix else '下载 SRT', 'Open subtitles' if prefix else '打开字幕'):
+        assert detail in article.get_text()
+
+
+def test_only_exact_sensevoice_download_urls_are_served_separately():
+    from validate import _local_route
+
+    page = '/docs/sensevoice-offline.html'
+    archive = 'https://www.funasr.com/downloads/sensevoice/1a8d6c268544/SenseVoice-Offline.zip'
+    for url in (archive, archive + '.sha256'):
+        assert _local_route(url, page) is None
+    for url in (archive + '.bak', archive + '?download=true', archive.replace('1a8d6c268544', 'latest'),
+                archive.replace('https:', 'http:'), urlsplit(archive).path):
+        assert _local_route(url, page) is not None
+
+
 def test_github_pages_hubs_have_task_navigation_and_search_handoff():
     root = SITE_ROOT.parents[1]
     for relative, destination in (('index.html', '/en/docs/'), ('zh/index.html', '/docs/')):
