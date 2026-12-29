@@ -11,6 +11,7 @@
 # https://www.nist.gov/sites/default/files/documents/2016/10/07/sre16_eval_plan_v1.3.pdf
 # for more details about the metric.
 from __future__ import print_function
+from math import isfinite
 from operator import itemgetter
 import sys, argparse, os
 
@@ -89,9 +90,13 @@ def ComputeErrorRates(scores, labels):
             scores: TODO.
             labels: TODO.
         """
-    sorted_indexes, thresholds = zip(
-        *sorted([(index, threshold) for index, threshold in enumerate(scores)], key=itemgetter(1))
-    )
+    indexed_scores = []
+    for index, score in enumerate(scores):
+        if not isfinite(score):
+            raise ValueError(f"Expected a finite score at index {index}, got {score}")
+        indexed_scores.append((index, score))
+    indexed_scores.sort(key=itemgetter(1))
+    sorted_indexes, thresholds = zip(*indexed_scores)
     labels = [labels[i] for i in sorted_indexes]
     fns = []
     tns = []

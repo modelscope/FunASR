@@ -23,6 +23,17 @@ def test_min_dcf_cannot_separate_identical_scores(tmp_path, order):
     assert _load_helper().compute_min_dcf(str(scores), str(trials)) == (1.0, 0.5)
 
 
+@pytest.mark.parametrize("value", ["nan", "inf", "-inf"])
+def test_min_dcf_rejects_nonfinite_scores(tmp_path, value):
+    trials = tmp_path / "trials"
+    scores = tmp_path / "scores"
+    trials.write_text("a b target\na c nontarget\n", encoding="utf-8")
+    scores.write_text(f"a c 0.2\na b {value}\n", encoding="utf-8")
+
+    with pytest.raises(ValueError, match="finite"):
+        _load_helper().compute_min_dcf(scores, trials)
+
+
 @pytest.mark.parametrize("p_target,c_miss,c_fa", [(0.8, 1, 1), (0.1, 20, 1)])
 def test_min_dcf_can_accept_all_trials(p_target, c_miss, c_fa):
     metrics = _load_helper()
