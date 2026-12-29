@@ -30578,7 +30578,7 @@ Then run Python (api_key is a placeholder, not authentication):
         if os.path.exists(line):
             waveform, _ = librosa.load(line, sr=16000)
             sample_num = len(waveform)
-            context_len = int(sample_num / 16000 * 1000 / 10)
+            context_len = sample_num // 160  # Complete 10 ms frames at 16 kHz.
         else:
             context_len = len(line.split()) if " " in line else len(line)
         res[key] = {data_type: line, f"{data_type}_len": context_len}
@@ -30694,7 +30694,7 @@ Then run Python (api_key is a placeholder, not authentication):
         if data_type == "source" and os.path.exists(line):
             waveform, _ = librosa.load(line, sr=16000)
             sample_num = len(waveform)
-            context_len = int(sample_num / 16000 * 1000 / 10)
+            context_len = sample_num // 160  # Complete 10 ms frames at 16 kHz.
         else:
             context_len = len(line.split()) if " " in line else len(line)
         if data_type == "source":
@@ -30791,7 +30791,7 @@ Then run Python (api_key is a placeholder, not authentication):
     if os.path.exists(wav_path):
         waveform, _ = librosa.load(wav_path, sr=16000)
         sample_num = len(waveform)
-        source_len = int(sample_num / 16000 * 1000 / 10)
+        source_len = sample_num // 160  # Complete 10 ms frames at 16 kHz.
         data["source_len"] = source_len
         data["source"] = wav_path
         jsonl_line = json.dumps(data, ensure_ascii=False)
