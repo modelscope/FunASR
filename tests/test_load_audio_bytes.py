@@ -229,6 +229,55 @@ class TestLoadAudioBytes(unittest.TestCase):
             expected = expected.detach().cpu().numpy()
         np.testing.assert_allclose(actual, expected, atol=1e-6, rtol=0)
 
+    def test_aiff_amr_and_caf_never_fall_back_to_raw_pcm(self):
+        headers = {
+            "aiff": b"FORM\x00\x00\x00\x2eAIFFCOMM",
+            "aifc": b"FORM\x00\x00\x00\x2eAIFCFVER",
+            "amr": b"#!AMR\n" + b"\x3c" + b"\x00" * 31,
+            "amr-wb": b"#!AMR-WB\n" + b"\x04" + b"\x00" * 17,
+            "caf": b"caff\x00\x01\x00\x00desc",
+        }
+        for name, data in headers.items():
+            with self.subTest(name), mock.patch.object(
+                LOAD_UTILS,
+                "load_audio_text_image_video",
+                side_effect=RuntimeError("decoder unavailable"),
+            ):
+                with self.assertRaisesRegex(RuntimeError, "complete supported audio file"):
+                    LOAD_UTILS.load_bytes(data)
+
+    @unittest.skipUnless(LOAD_UTILS.is_ffmpeg_installed(), "ffmpeg is required")
+    def test_decodes_aiff_amr_and_caf_consistently_with_file_path(self):
+        samples = _sine_pcm(16000, duration=0.25)
+        # AMR-NB storage file with 12.2 kbit/s frames; ffmpeg ships the decoder
+        # but often not the encoder, so build the frames directly.
+        rng = np.random.default_rng(0)
+        amr = b"#!AMR\n" + b"".join(
+            b"\x3c" + rng.integers(0, 256, 31, dtype=np.uint8).tobytes() for _ in range(10)
+        )
+        with tempfile.TemporaryDirectory() as tmpdir:
+            wav_path = Path(tmpdir) / "tone.wav"
+            wav_path.write_bytes(_wav_bytes(samples, 16000))
+            paths = []
+            for suffix in (".aiff", ".caf"):
+                path = Path(tmpdir) / f"tone{suffix}"
+                subprocess.run(
+                    ["ffmpeg", "-y", "-v", "error", "-i", str(wav_path), str(path)],
+                    check=True,
+                )
+                paths.append(path)
+            amr_path = Path(tmpdir) / "noise.amr"
+            amr_path.write_bytes(amr)
+            paths.append(amr_path)
+
+            for path in paths:
+                with self.subTest(path.suffix):
+                    expected = LOAD_UTILS.load_audio_text_image_video(str(path), fs=16000)
+                    actual = LOAD_UTILS.load_bytes(path.read_bytes())
+                    if hasattr(expected, "detach"):
+                        expected = expected.detach().cpu().numpy()
+                    np.testing.assert_allclose(actual, expected, atol=1e-6, rtol=0)
+
     def test_decodes_no_id3_mp3_consistently_with_file_path(self):
         with tempfile.NamedTemporaryFile(suffix=".mp3") as mp3_file:
             mp3_file.write(NO_ID3_MP3)
