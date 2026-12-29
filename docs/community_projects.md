@@ -2,9 +2,30 @@
 
 # FunASR Community Integrations
 
-This page lists maintained projects where FunASR, Fun-ASR-Nano, SenseVoice, or an official FunASR model is already integrated upstream. Each entry below was checked against the project's default branch and, where available, a linked merged change.
+Use the [FunASR plugin for SpeechRecognition](#speechrecognition) or browse [projects with upstream integrations](#speech-to-speech). We check upstream entries against each project's default branch and link merged changes where available. Each project controls its releases, hardware support and API stability.
 
-These integrations are community-maintained. Their release cadence, hardware support, and API stability are controlled by the upstream project, not by the FunASR maintainers.
+## SpeechRecognition
+
+**Transcribe a WAV file on CPU** with the [optional plugin maintained by FunASR](https://github.com/modelscope/FunASR/tree/main/examples/speech_recognition). It uses SpeechRecognition's experimental plugin API and installs separately. Start in a fresh Python 3.10+ virtual environment.
+
+```bash
+python -m pip install https://www.funasr.com/assets/downloads/funasr-speechrecognition.zip
+```
+
+Save [speech-sample.wav](../web-pages/product-site/assets/audio/speech-sample.wav) in the working directory. Call `load_recognizer_plugins()` once at startup. It loads all installed SpeechRecognition plugins, so use an environment where you trust each one.
+
+```python
+import speech_recognition as sr
+from speech_recognition.experimental.plugins import load_recognizer_plugins
+
+load_recognizer_plugins()
+r = sr.Recognizer()
+with sr.AudioFile("speech-sample.wav") as source:
+    audio = r.record(source)
+print(r.recognize_funasr(audio, language="auto"))
+```
+
+The first run downloads `iic/SenseVoiceSmall` from ModelScope unless cached. To use local weights, add `model="/path/to/SenseVoiceSmall"` to `recognize_funasr()`. To transcribe your own WAV, change the path in `sr.AudioFile()`.
 
 <a id="speech-to-speech"></a>
 ## Hugging Face speech-to-speech: SenseVoice

@@ -8,6 +8,7 @@ import json
 import shutil
 import tempfile
 import xml.etree.ElementTree as ET
+import zipfile
 from pathlib import Path
 from typing import Any
 
@@ -94,6 +95,20 @@ GUIDE_DOWNLOADS = {
     'web-pages/product-site/assets/workflows/n8n-turn.json': 'workflows/n8n-turn.json',
     'web-pages/product-site/assets/audio/speech-sample.wav': 'audio/speech-sample.wav',
 }
+
+
+def _write_speechrecognition_zip(stage: Path) -> Path:
+    """Publish the two plugin sources without local timestamps or build artifacts."""
+    source = SITE_ROOT.parents[1] / 'examples/speech_recognition'
+    destination = stage / 'assets/downloads/funasr-speechrecognition.zip'
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(destination, 'w') as archive:
+        for name in ('pyproject.toml', 'funasr_recognizer.py'):
+            entry = zipfile.ZipInfo(f'funasr-speechrecognition/{name}')
+            entry.create_system = 3  # Unix file mode, also when building on Windows.
+            entry.external_attr = 0o100644 << 16
+            archive.writestr(entry, (source / name).read_bytes())
+    return destination
 
 
 def _copy_hashed_assets(stage: Path) -> tuple[dict[str, str], dict[str, str]]:
@@ -233,6 +248,8 @@ def build(output_dir: Path) -> dict[str, Any]:
             (SITE_ROOT / 'data' / 'navigation.json').read_text(encoding='utf-8')
         )
         assets, asset_hashes = _copy_hashed_assets(stage)
+        plugin = _write_speechrecognition_zip(stage)
+        asset_hashes['/' + plugin.relative_to(stage).as_posix()] = sha256(plugin)
         environment = Environment(
             loader=FileSystemLoader(SITE_ROOT / 'templates'),
             autoescape=select_autoescape(('html', 'xml')),

@@ -6,6 +6,7 @@ import re
 import shlex
 import sys
 import xml.etree.ElementTree as ET
+import zipfile
 from urllib.parse import unquote, urlsplit
 
 from bs4 import BeautifulSoup
@@ -13,7 +14,7 @@ import pytest
 
 SITE_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(SITE_ROOT))
-from build import build
+from build import _write_speechrecognition_zip, build
 from documentation import write_search_indexes
 
 
@@ -66,6 +67,40 @@ def test_n8n_form_and_sample_download_without_checkout(output, tmp_path, product
             assert asset.resolve().is_relative_to(root.resolve() / 'assets')
             assert hashlib.sha256(source.read_bytes()).hexdigest()[:12] in asset.name
             assert asset.read_bytes() == source.read_bytes()
+
+
+def test_speechrecognition_zip_is_reproducible_and_matches_sources(output, tmp_path):
+    url = '/assets/downloads/funasr-speechrecognition.zip'
+    package = output / url.lstrip('/')
+    payload = package.read_bytes()
+    assert _write_speechrecognition_zip(tmp_path).read_bytes() == payload
+    manifest = json.loads((output / 'deployment-manifest.json').read_text())
+    assert manifest['assets'][url] == hashlib.sha256(payload).hexdigest()
+
+    source = SITE_ROOT.parents[1] / 'examples/speech_recognition'
+    with zipfile.ZipFile(package) as archive:
+        names = ['pyproject.toml', 'funasr_recognizer.py']
+        assert archive.namelist() == [f'funasr-speechrecognition/{name}' for name in names]
+        for entry in archive.infolist():
+            assert entry.external_attr >> 16 == 0o100644
+            assert archive.read(entry) == (source / Path(entry.filename).name).read_bytes()
+
+
+@pytest.mark.parametrize('prefix', ['', 'en/'])
+def test_speechrecognition_local_audio_example(output, prefix):
+    page = BeautifulSoup((output / prefix / 'docs/community.html').read_text(), 'html.parser')
+    heading = page.select_one('.docs-article h2#speechrecognition')
+    install, example = heading.find_all_next('pre', limit=2)
+    url = 'https://www.funasr.com/assets/downloads/funasr-speechrecognition.zip'
+    assert shlex.split(install.get_text()) == ['python', '-m', 'pip', 'install', url]
+    sample = heading.find_next('a', download='speech-sample.wav')
+    assert sample.find_previous('h2') == heading
+    assert (output / sample['href'].lstrip('/')).read_bytes() == (
+        SITE_ROOT / 'assets/audio/speech-sample.wav').read_bytes()
+    code = example.get_text()
+    ast.parse(code)
+    assert 'load_recognizer_plugins()' in code and 'speech-sample.wav' in code
+    assert 'recognize_funasr(' in code
 
 
 @pytest.mark.parametrize('prefix', ['', 'en/'])

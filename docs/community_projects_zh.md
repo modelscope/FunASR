@@ -2,9 +2,30 @@
 
 # FunASR 社区集成
 
-本页收录已经在上游项目中落地、仍在维护的 FunASR、Fun-ASR-Nano、SenseVoice 或其他官方 FunASR 模型集成。下面每一项都已对照项目默认分支核验；如有对应的已合并 PR，文中也提供了链接。
+可以使用 [FunASR 提供的 SpeechRecognition 插件](#speechrecognition)，也可以查看[已在上游集成的项目](#speech-to-speech)。上游条目均已对照项目默认分支核验，有合并记录时附上对应链接。各项目自行决定发布节奏、硬件支持和 API 兼容性。
 
-这些集成由社区项目维护，其发布节奏、硬件支持和 API 稳定性由上游项目决定，不属于 FunASR 维护者的兼容性承诺。
+## SpeechRecognition
+
+**在 CPU 上转写 WAV 文件。** [FunASR 维护的独立插件](https://github.com/modelscope/FunASR/tree/main/examples/speech_recognition) 使用 SpeechRecognition 的实验性插件接口，需要单独安装。请用 Python 3.10 或更高版本新建虚拟环境。
+
+```bash
+python -m pip install https://www.funasr.com/assets/downloads/funasr-speechrecognition.zip
+```
+
+把 [speech-sample.wav](../web-pages/product-site/assets/audio/speech-sample.wav) 保存到当前目录。程序启动时调用一次 `load_recognizer_plugins()`，它会加载当前环境中所有已安装的 SpeechRecognition 插件，请确认这些插件都可信。
+
+```python
+import speech_recognition as sr
+from speech_recognition.experimental.plugins import load_recognizer_plugins
+
+load_recognizer_plugins()
+r = sr.Recognizer()
+with sr.AudioFile("speech-sample.wav") as source:
+    audio = r.record(source)
+print(r.recognize_funasr(audio, language="auto"))
+```
+
+默认在 CPU 上运行，首次使用时从 ModelScope 下载未缓存的 `iic/SenseVoiceSmall`。已有模型时，给 `recognize_funasr()` 加上 `model="/path/to/SenseVoiceSmall"`，指向本地权重目录。换用自己的 WAV 文件时，修改 `sr.AudioFile()` 中的路径。
 
 <a id="speech-to-speech"></a>
 ## Hugging Face speech-to-speech：SenseVoice
