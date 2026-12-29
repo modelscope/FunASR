@@ -268,8 +268,6 @@ async def record_from_scp(chunk_begin, chunk_size, completion_queue, cpp_request
 
     print("hotword", hotword_msg)
 
-    sample_rate = args.audio_fs
-    wav_format = "pcm"
     use_itn = True
     if args.use_itn == 0:
         use_itn = False
@@ -278,6 +276,8 @@ async def record_from_scp(chunk_begin, chunk_size, completion_queue, cpp_request
         wavs = wavs[chunk_begin: chunk_begin + chunk_size]
 
     for wav in wavs:
+        sample_rate = args.audio_fs
+        wav_format = "pcm"
         if args.audio_in.endswith(".scp"):
             fields = wav.strip().split(maxsplit=1)
             if not fields:
