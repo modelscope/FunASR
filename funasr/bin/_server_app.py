@@ -590,7 +590,8 @@ def create_app(
         duration, decoded = recording_duration(audio_path)
         if hotwords:
             kwargs["hotwords"] = hotwords
-        if timing_mode and model_name not in NATIVE_DIARIZATION_MODELS and model_name != "custom":
+        native_diarization = model_name in NATIVE_DIARIZATION_MODELS
+        if (timing_mode or use_spk) and not native_diarization and model_name != "custom":
             kwargs["sentence_timestamp"] = "vad"
             if timing_mode == "word":
                 kwargs["output_timestamp"] = True
@@ -609,7 +610,7 @@ def create_app(
         }
         if timing_mode == "word":
             response["words"] = _attach_sensevoice_words(result[0], segments)
-        if use_spk and model_name not in NATIVE_DIARIZATION_MODELS and segments:
+        if use_spk and not native_diarization and segments:
             audio_data, sr = decoded or read_audio(audio_path)
             attach_speaker_labels(
                 audio_data,
