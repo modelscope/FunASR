@@ -2,7 +2,21 @@
 
 # FunASR Community Integrations
 
-Use the [FunASR plugin for SpeechRecognition](#speechrecognition) or browse [projects with upstream integrations](#speech-to-speech). We check upstream entries against each project's default branch and link merged changes where available. Each project controls its releases, hardware support and API stability.
+Convert [recordings to Markdown](#markitdown), use [SpeechRecognition](#speechrecognition) or browse [projects with upstream integrations](#speech-to-speech). We check upstream entries against each project's default branch and link merged changes where available. Each project controls its releases, hardware support and API stability.
+
+## MarkItDown
+
+**Turn a recording into Markdown with timestamps.** Use the [FunASR plugin for Microsoft MarkItDown](https://github.com/modelscope/FunASR/tree/main/examples/markitdown) in a fresh Python 3.10+ environment. Save [speech-sample.wav](../web-pages/product-site/assets/audio/speech-sample.wav) in the working directory.
+
+```bash
+python -m pip install https://www.funasr.com/assets/downloads/markitdown-funasr.zip
+markitdown --list-plugins
+markitdown --use-plugins speech-sample.wav -o notes.md
+```
+
+Check that `funasr` is listed before enabling plugins. Open `notes.md` to read the transcript. **00:00** marks the first speech segment in this sample. Replace the filename with a WAV, MP3, M4A, MP4 or FLAC recording up to 30 minutes long. SenseVoice detects Mandarin, Cantonese, English, Japanese and Korean on CPU.
+
+The first run downloads SenseVoiceSmall and FSMN-VAD unless cached. For offline use, set `FUNASR_MARKITDOWN_MODEL` and `FUNASR_MARKITDOWN_VAD` to the respective local model directories. The CLI enables all installed plugins. For private recordings, use the [isolated Python example](https://github.com/modelscope/FunASR/tree/main/examples/markitdown#local-files-only) with built-in converters disabled.
 
 ## SpeechRecognition
 

@@ -14,7 +14,7 @@ import pytest
 
 SITE_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(SITE_ROOT))
-from build import _write_speechrecognition_zip, build
+from build import _write_plugin_zip, build
 from documentation import write_search_indexes
 
 
@@ -69,21 +69,41 @@ def test_n8n_form_and_sample_download_without_checkout(output, tmp_path, product
             assert asset.read_bytes() == source.read_bytes()
 
 
-def test_speechrecognition_zip_is_reproducible_and_matches_sources(output, tmp_path):
-    url = '/assets/downloads/funasr-speechrecognition.zip'
+@pytest.mark.parametrize('name,folder,module', [
+    ('funasr-speechrecognition', 'speech_recognition', 'funasr_recognizer.py'),
+    ('markitdown-funasr', 'markitdown', 'markitdown_funasr.py'),
+])
+def test_plugin_zip_is_reproducible_and_matches_sources(output, tmp_path, name, folder, module):
+    url = f'/assets/downloads/{name}.zip'
     package = output / url.lstrip('/')
     payload = package.read_bytes()
-    assert _write_speechrecognition_zip(tmp_path).read_bytes() == payload
+    assert _write_plugin_zip(tmp_path, name).read_bytes() == payload
     manifest = json.loads((output / 'deployment-manifest.json').read_text())
     assert manifest['assets'][url] == hashlib.sha256(payload).hexdigest()
 
-    source = SITE_ROOT.parents[1] / 'examples/speech_recognition'
+    source = SITE_ROOT.parents[1] / 'examples' / folder
     with zipfile.ZipFile(package) as archive:
-        names = ['pyproject.toml', 'funasr_recognizer.py']
-        assert archive.namelist() == [f'funasr-speechrecognition/{name}' for name in names]
+        names = ['pyproject.toml', module]
+        assert archive.namelist() == [f'{name}/{item}' for item in names]
         for entry in archive.infolist():
             assert entry.external_attr >> 16 == 0o100644
             assert archive.read(entry) == (source / Path(entry.filename).name).read_bytes()
+
+
+@pytest.mark.parametrize('prefix', ['', 'en/'])
+def test_markitdown_plugin_commands_and_audio(output, prefix):
+    page = BeautifulSoup((output / prefix / 'docs/community.html').read_text(), 'html.parser')
+    heading = page.select_one('.docs-article h2#markitdown')
+    lines = heading.find_next('pre').get_text().strip().splitlines()
+    url = 'https://www.funasr.com/assets/downloads/markitdown-funasr.zip'
+    assert [shlex.split(line) for line in lines] == [
+        ['python', '-m', 'pip', 'install', url],
+        ['markitdown', '--list-plugins'],
+        ['markitdown', '--use-plugins', 'speech-sample.wav', '-o', 'notes.md'],
+    ]
+    sample = heading.find_next('a', download='speech-sample.wav')
+    assert sample.find_previous('h2') == heading
+    assert (output / sample['href'].lstrip('/')).is_file()
 
 
 @pytest.mark.parametrize('prefix', ['', 'en/'])
