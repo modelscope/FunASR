@@ -1294,7 +1294,7 @@
             "fs": kwargs.get("fs", 16000),
             **cfg,
         }
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L1085" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.export(input=None, **cfg)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L1563" rel="noopener noreferrer" target="_blank">L1563</a><div class="mdoc"><p>Export model to ONNX format.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L1085" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.export(input=None, **cfg)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L1556" rel="noopener noreferrer" target="_blank">L1556</a><div class="mdoc"><p>Export model to ONNX format.</p>
 <p>Creates a deep copy of the model to isolate ONNX operator monkey-patching,</p>
 <p>then runs torch.onnx.export. The original model remains usable after export.</p>
 <h4>Args:</h4>
@@ -1339,7 +1339,7 @@
 
         device = cfg.get("device", "cpu")
         
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L1563" rel="noopener noreferrer" target="_blank">View full source →</a></details></div></div>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L1556" rel="noopener noreferrer" target="_blank">View full source →</a></details></div></div>
 <div class="api-detail" id="e4" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>AutoModel.build_model(**kwargs)</code></h2><div class="dmod">funasr.auto.auto_model.AutoModel · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L693" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Download model from hub, build all components, and load pretrained weights.</p>
 <p>This method handles the full model construction pipeline:</p>
 <p>1. Download model files from ModelScope/HuggingFace (if not local)</p>
@@ -1562,7 +1562,7 @@
             **cfg,
         }
 </code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L1085" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e8" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>AutoModel.export(input=None, **cfg)</code></h2><div class="dmod">funasr.auto.auto_model.AutoModel · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L1563" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Export model to ONNX format.</p>
+<div class="api-detail" id="e8" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>AutoModel.export(input=None, **cfg)</code></h2><div class="dmod">funasr.auto.auto_model.AutoModel · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L1556" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Export model to ONNX format.</p>
 <p>Creates a deep copy of the model to isolate ONNX operator monkey-patching,</p>
 <p>then runs torch.onnx.export. The original model remains usable after export.</p>
 <h4>Args:</h4>
@@ -1607,7 +1607,7 @@
 
         device = cfg.get("device", "cpu")
         
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L1563" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L1556" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
 <div class="api-detail" id="e671" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>check_vllm_applicable(model_name: str) -&gt; bool</code></h2><div class="dmod">funasr.auto.auto_model_vllm · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model_vllm.py#L70" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Check if a model can use vLLM inference.</p>
 <h4>Args:</h4>
 <ul>
@@ -23487,7 +23487,10 @@
             assert len(inputs[i].shape) == 1, "modelscope error: Input array should be [N, T]"
             data = inputs[i]
             if data.dtype in ["int16", "int32", "int64"]:
-                data = (data / (1 &lt;&lt; 15)).astype("float32")
+                # Integer PCM is scaled by the full range of its dtype, so
+                # int32/int64 samples land in [-1, 1) like int16 samples.
+                scale = float(1 &lt;&lt; (np.iinfo(data.dtype).bits - 1))
+                data = (data.astype("float64") / scale).astype("float32")
             else:
                 data = data.astype("float32")
             data = torch.from_numpy(data)
@@ -23495,10 +23498,8 @@
             raise ValueError(
                 "modelscope error: The input type is restricted to audio address and nump array."
             )
-        output.append(data)
-    return output
-</code></pre></details></div>
-<div class="api-detail" id="e429" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>sv_chunk(vad_segments: list, fs=16000) -&gt; list</code></h2><div class="dmod">funasr.utils.speaker_utils · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/speaker_utils.py#L70" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Sv chunk.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/speaker_utils.py#L39" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
+<div class="api-detail" id="e429" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>sv_chunk(vad_segments: list, fs=16000) -&gt; list</code></h2><div class="dmod">funasr.utils.speaker_utils · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/speaker_utils.py#L73" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Sv chunk.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>vad_segments</code> — TODO.</li>
@@ -23534,8 +23535,8 @@
                 break
             last_chunk_ed = chunk_ed
             chunk_st = max(0, chunk_ed - chunk_len)
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/speaker_utils.py#L70" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e430" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>extract_feature(audio)</code></h2><div class="dmod">funasr.utils.speaker_utils · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/speaker_utils.py#L113" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Extract feature.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/speaker_utils.py#L73" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
+<div class="api-detail" id="e430" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>extract_feature(audio)</code></h2><div class="dmod">funasr.utils.speaker_utils · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/speaker_utils.py#L116" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Extract feature.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>audio</code> — TODO.</li>
@@ -23554,7 +23555,7 @@
     features = torch.cat(features)
     return features
 </code></pre></details></div>
-<div class="api-detail" id="e431" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>postprocess(segments: list, vad_segments: list, labels: np.ndarray, embeddings: np.ndarray) -&gt; list</code></h2><div class="dmod">funasr.utils.speaker_utils · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/speaker_utils.py#L128" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Postprocess.</p>
+<div class="api-detail" id="e431" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>postprocess(segments: list, vad_segments: list, labels: np.ndarray, embeddings: np.ndarray) -&gt; list</code></h2><div class="dmod">funasr.utils.speaker_utils · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/speaker_utils.py#L131" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Postprocess.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>segments</code> — TODO.</li>
@@ -23592,8 +23593,8 @@
         """Is overlapped.
         
             Args:
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/speaker_utils.py#L128" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e432" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>correct_labels(labels)</code></h2><div class="dmod">funasr.utils.speaker_utils · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/speaker_utils.py#L178" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Correct labels.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/speaker_utils.py#L131" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
+<div class="api-detail" id="e432" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>correct_labels(labels)</code></h2><div class="dmod">funasr.utils.speaker_utils · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/speaker_utils.py#L181" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Correct labels.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>labels</code> — TODO.</li>
@@ -23614,7 +23615,7 @@
         new_labels.append(id2id[i])
     return np.array(new_labels)
 </code></pre></details></div>
-<div class="api-detail" id="e433" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>merge_seque(distribute_res)</code></h2><div class="dmod">funasr.utils.speaker_utils · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/speaker_utils.py#L195" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Merge seque.</p>
+<div class="api-detail" id="e433" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>merge_seque(distribute_res)</code></h2><div class="dmod">funasr.utils.speaker_utils · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/speaker_utils.py#L198" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Merge seque.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>distribute_res</code> — TODO.</li>
@@ -23633,7 +23634,7 @@
             res[-1][1] = distribute_res[i][1]
     return res
 </code></pre></details></div>
-<div class="api-detail" id="e434" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>smooth(res, mindur=1)</code></h2><div class="dmod">funasr.utils.speaker_utils · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/speaker_utils.py#L210" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Smooth.</p>
+<div class="api-detail" id="e434" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>smooth(res, mindur=1)</code></h2><div class="dmod">funasr.utils.speaker_utils · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/speaker_utils.py#L213" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Smooth.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>res</code> — TODO.</li>
@@ -23666,7 +23667,7 @@
 
     return res
 </code></pre></details></div>
-<div class="api-detail" id="e435" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>distribute_spk(sentence_list, sd_time_list)</code></h2><div class="dmod">funasr.utils.speaker_utils · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/speaker_utils.py#L238" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Distribute spk.</p>
+<div class="api-detail" id="e435" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>distribute_spk(sentence_list, sd_time_list)</code></h2><div class="dmod">funasr.utils.speaker_utils · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/speaker_utils.py#L241" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Distribute spk.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>sentence_list</code> — TODO.</li>
