@@ -194,6 +194,7 @@ SEARCH_STARTS = {
     '/docs/qwen-audio-jev.html': [
         'jev batch', 'jev 批量推理', 'qwen-audio-jev batch', 'qwen-audio-jev 批量推理',
         'jev mapped_score', 'jev same_speaker', 'jev infer_batch',
+        'rate my speech', 'speech quality', 'jev cpu', '语音质量评分', '录音打分',
     ],
     '/docs/qwen-audio-jev-finetuning.html': [
         'qwen-audio-jev finetune', 'qwen-audio-jev fine-tuning', 'qwen-audio-jev 微调',

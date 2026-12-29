@@ -123,6 +123,13 @@
   <p>{{ '本例使用的 Tiny 权重采用' if zh else 'The Tiny checkpoint used here is licensed under' }} <a class="text-link" href="https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny/blob/63057b786f90c0faf5a98ffaa285e05c9bb76a5d/LICENSE">CC BY-NC-SA 4.0</a>{{ '。' if zh else '.' }}</p>
   <p><a class="text-link" href="{{ guide }}">{{ '听四秒录音，试用 FunASR Python 示例' if zh else 'Listen to the four-second clip and try the FunASR Python example' }} &rarr;</a>
     · <a class="text-link" href="https://funaudiollm-qwen-audio-jev.hf.space/?demo=tiny-instrument">{{ '在线试用 Tiny' if zh else 'Try Tiny in your browser' }} &nearr;</a></p>
+  <p>
+    {% if zh %}
+    <a class="text-link" href="https://funaudiollm-qwen-audio-jev.hf.space/?demo=rate-my-speech">给自己的语音录音打分</a>。选择或录制最长 30 秒的语音会将它上传到公开演示服务。点击 <strong>Decide with Tiny</strong>，查看 1 到 5 分的 <strong>mapped score</strong>。私密录音请<a class="text-link" href="{{ guide }}#jev-cpu">在本机用 CPU 评分</a>。
+    {% else %}
+    <a class="text-link" href="https://funaudiollm-qwen-audio-jev.hf.space/?demo=rate-my-speech">Rate your own speech recording</a>. Choosing a file or recording up to 30 seconds sends the audio to the public demo. Select <strong>Decide with Tiny</strong> and read the <strong>mapped score</strong> from 1 to 5. For private clips, <a class="text-link" href="{{ guide }}#jev-cpu">run the CPU example locally</a>.
+    {% endif %}
+  </p>
   {% endif %}
   {% if entry.get('runtime_paths') %}
   {% for path in entry.runtime_paths %}
