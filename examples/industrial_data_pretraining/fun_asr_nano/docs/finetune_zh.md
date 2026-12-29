@@ -140,11 +140,19 @@ python decode.py \
   ++output_file=output.txt
 ```
 
-解码结束后，需要对标注和识别结果做文本逆归一化，然后计算 WER：
+在同一环境中安装评分工具。`data/val_text.txt` 和 `output.txt` 每行以语音 ID 开头，
+后接转写文本。两个文件的 ID 应一一对应。`decode.py` 使用 `data/val_wav.scp`
+第一列作为语音 ID。
 
-```
+先对标注和识别结果做归一化，再计算错误率。
+
+```bash
+python -m pip install -r requirements-eval.txt
 python tools/whisper_mix_normalize.py data/val_text.txt data/val_norm.txt
 python tools/whisper_mix_normalize.py output.txt output_norm.txt
 compute-wer data/val_norm.txt output_norm.txt cer.txt
 tail -n8 cer.txt
 ```
+
+如需按日语假名评分，另行安装 `pyopenjtalk-plus`，并在两条归一化命令末尾都加上 `kana`。
+随后运行相同的 `compute-wer` 命令。
