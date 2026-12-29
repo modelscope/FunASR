@@ -46,6 +46,51 @@ The client appends events to `asr_logs/meeting_0_0/events.jsonl`. Read the
 nonempty `2pass-offline` text for the corrected segment. The empty end
 acknowledgement is separate. Stop the server with Ctrl+C in terminal A.
 
+## Stream meeting captions as JSON Lines
+
+To build a live transcript, keep the Python server in Terminal A running.
+Use [two_pass_gateway.py](two_pass_gateway.py) in Terminal B instead of the
+file client. It sends mono, 16 kHz PCM16 WAV audio to the loopback server
+at playback speed. It needs the same `websockets` dependency.
+
+```sh
+python FunASR/runtime/python/websocket/two_pass_gateway.py FunASR/runtime/funasr_api/asr_example.wav
+```
+
+Each output line is one JSON object. The example assigns a segment number
+within this recording. In a meeting UI, use the recording and segment number
+as the row key. Here is a short simulated correction.
+
+```jsonl
+{"event":"partial","segment":1,"text":"门"}
+{"event":"partial","segment":1,"text":"门电"}
+{"event":"segment","segment":1,"text":"门店"}
+{"event":"done"}
+```
+
+- **partial** replaces the preview for that row. The example has already
+  joined the server's `2pass-online` text fragments.
+- **segment** replaces that preview with the `2pass-offline` result.
+  If the text is empty, remove just this preview. Keep earlier rows.
+- **done** confirms the recording finished. The client asks for an end
+  acknowledgement with `{"is_speaking":false,"is_end":true}` and keeps
+  reading. A segment's `is_final` alone cannot confirm the recording ended.
+  If the client exits without `done`, mark the recording incomplete.
+
+The example passes through `timestamp` and `sentence_info` when present.
+Check their time origin before plotting them on a meeting timeline.
+`spk_name` and `spk_score` describe a match against enrolled speakers.
+Without enrollment, `unknown` can cover multiple people.
+
+Run the loopback tests from the repository root with
+`python -m unittest discover -s tests -p test_websocket_two_pass_gateway.py`.
+They use synthetic replies and require no model weights.
+
+**中文**　接入实时会议字幕时，按录音和段号定位同一行。用 `partial` 整行更新预览，
+用 `segment` 替换为校正结果。校正文本为空时只撤销本段预览，保留已确认的段落。
+收到 `done` 才标记整场完成。连接中断时保留已确认内容，并提示转写未完成。
+说话人字段用于匹配已登记的声纹，不能把所有 `unknown` 当成同一个人。
+
 ## Server options
 
 The example works without a speaker database. The server skips the CAM++
