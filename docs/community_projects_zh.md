@@ -2,7 +2,7 @@
 
 # FunASR 社区集成
 
-可以将[录音转为 Markdown](#markitdown)、使用 [SpeechRecognition 插件](#speechrecognition)，也可以查看[已在上游集成的项目](#speech-to-speech)。上游条目均已对照项目默认分支核验，有合并记录时附上对应链接。各项目自行决定发布节奏、硬件支持和 API 兼容性。
+可以将[录音转为 Markdown](#markitdown)、[接入 RAGFlow](#ragflow)、使用 [SpeechRecognition 插件](#speechrecognition)，也可以查看[已在上游集成的项目](#speech-to-speech)。上游条目均已对照项目默认分支核验，有合并记录时附上对应链接。各项目自行决定发布节奏、硬件支持和 API 兼容性。
 
 ## MarkItDown
 
@@ -17,6 +17,27 @@ markitdown --use-plugins speech-sample.wav -o notes.md
 确认插件列表里有 `funasr`，再执行最后一条命令。打开 `notes.md` 即可查看转写，**00:00** 表示样音第一段话的起点。换成自己的 WAV、MP3、M4A、MP4 或 FLAC 文件即可处理 30 分钟以内的录音。SenseVoice 在 CPU 上自动识别普通话、粤语、英语、日语和韩语。
 
 首次运行时会下载本地尚未缓存的 SenseVoiceSmall 和 FSMN-VAD。离线使用时，分别将 `FUNASR_MARKITDOWN_MODEL` 和 `FUNASR_MARKITDOWN_VAD` 设为两个模型的本地目录。命令行会启用环境中所有已安装的插件。处理私密录音时，请使用[禁用内置转换器的 Python 示例](https://github.com/modelscope/FunASR/tree/main/examples/markitdown#local-files-only)。
+
+## RAGFlow
+
+**用本地模型转写 RAGFlow 中的音频文件。** 如果 RAGFlow 与语音服务运行在同一台主机上，可在新的 Python 环境中启动 CPU 服务。首次运行会下载 SenseVoiceSmall 和 FSMN-VAD。
+
+```bash
+python -m pip install funasr fastapi uvicorn python-multipart
+funasr-server --host 127.0.0.1 --port 8000 --model sensevoice --device cpu
+```
+
+把[示例音频 speech-sample.wav](../web-pages/product-site/assets/audio/speech-sample.wav) 保存到当前目录。另开一个终端运行以下命令，确认返回的 `text` 字段包含转写文字。
+
+```bash
+curl -fsS http://127.0.0.1:8000/v1/audio/transcriptions -F model=sensevoice -F file=@speech-sample.wav
+```
+
+1. 在 RAGFlow 中选择 **FunASR** 服务商，基础地址填写 `http://127.0.0.1:8000/v1`。[服务商适配器](https://github.com/infiniflow/ragflow/blob/v1.1.0/internal/entity/models/funasr.go) 会自动拼接转写路径。
+2. 选择语音转文字类型（`asr`），模型 ID 填写 `sensevoice`。如果自动发现将它归到聊天模型，请手动指定类型。先用同一段示例音频试转写，再批量导入。
+3. 如果[模型目录](https://github.com/infiniflow/ragflow/blob/v1.1.0/conf/models/funasr.json) 发送 `SenseVoiceSmall` 后收到 HTTP 400，请手动填写 `sensevoice`。FunASR 主分支的服务已兼容这两个名称。如果客户端只能从目录选模型，可在最新 FunASR 源码根目录运行 `python -m pip install .` 后重启服务。
+
+**Docker 部署时**，容器内的 `127.0.0.1` 指向容器自身。请填写 RAGFlow 执行任务的容器能访问的地址。例如，名为 `funasr` 的服务在同一私有网络内监听时，可使用 `http://funasr:8000/v1`。服务默认没有鉴权，请勿将端口暴露在公网。
 
 ## SpeechRecognition
 
@@ -128,7 +149,7 @@ CPU 实测样例输出为“这并不是告别，这是一个篇章的结束，�
 | [wyoming-faster-whisper](https://github.com/OHF-Voice/wyoming-faster-whisper) | [在 Home Assistant 中接入 SenseVoiceSmall](./home_assistant_zh.md)。使用 Whisper 应用或在 Linux CPU 上运行 Wyoming 服务，支持普通话、粤语、英语、日语和韩语。 | [FunASR handler](https://github.com/OHF-Voice/wyoming-faster-whisper/blob/main/wyoming_faster_whisper/funasr_handler.py)、[模型注册](https://github.com/OHF-Voice/wyoming-faster-whisper/blob/main/wyoming_faster_whisper/models.py) 和已合并 [#95](https://github.com/OHF-Voice/wyoming-faster-whisper/pull/95)。 |
 | [Dify FunASR 插件](https://marketplace.dify.ai/plugin/langgenius/funasr) | 安装官方语音转写插件，将服务地址设为插件能访问的地址。若同一 Docker 网络中的服务名为 `funasr`，可填 `http://funasr:8000/v1`。默认选择 `sensevoice`，也可按服务端模型选择 `paraformer`、`paraformer-en` 或 `fun-asr-nano`。预置模型的单文件上限为 25 MB。 | [官方插件源码](https://github.com/langgenius/dify-official-plugins/tree/main/models/funasr)、[provider 实现](https://github.com/langgenius/dify-official-plugins/blob/main/models/funasr/provider/funasr.py)、[0.1.4 配置说明](https://github.com/langgenius/dify-official-plugins/blob/910192dc6d7f05b557fca1dac77bfeb5870adaaf/models/funasr/README.md)及[初始集成](https://github.com/langgenius/dify-official-plugins/pull/3281)和[预置模型更新](https://github.com/langgenius/dify-official-plugins/pull/3498)。 |
 | [Langflow](https://github.com/langflow-ai/langflow) | 通过已发布的 `lfx-bundles` 添加 **FunASR Transcription**，上传录音，用本地 SenseVoice 服务得到文字。 | [用样音试跑](../examples/openai_api/WORKFLOWS_zh.md#langflow) · [lfx-bundles](https://pypi.org/project/lfx-bundles/) · [#14225](https://github.com/langflow-ai/langflow/pull/14225) |
-| [RAGFlow](https://github.com/infiniflow/ragflow) | RAG 与 Agent 平台，提供本地 FunASR / SenseVoice speech-to-text provider，适合自托管文档和媒体摄取工作流；同时可通过 Tongyi-Qianwen provider 使用托管 Fun-ASR-Flash speech-to-text。 | [Provider 注册](https://github.com/infiniflow/ragflow/blob/main/rag/llm/sequence2txt_model.py)、[支持模型文档](https://github.com/infiniflow/ragflow/blob/main/docs/guides/models/supported_models.mdx)、已合并 [#16473](https://github.com/infiniflow/ragflow/pull/16473) 和已合并 [#16844](https://github.com/infiniflow/ragflow/pull/16844)。 |
+| [RAGFlow](https://github.com/infiniflow/ragflow) | RAG 与 Agent 平台，提供本地 FunASR / SenseVoice speech-to-text provider，适合自托管文档和媒体摄取工作流；同时可通过 Tongyi-Qianwen provider 使用托管 Fun-ASR-Flash speech-to-text。 | [Provider 注册](https://github.com/infiniflow/ragflow/blob/v1.1.0/internal/entity/models/funasr.go)、[模型目录](https://github.com/infiniflow/ragflow/blob/v1.1.0/conf/models/funasr.json)、已合并 [#16473](https://github.com/infiniflow/ragflow/pull/16473) 和已合并 [#16844](https://github.com/infiniflow/ragflow/pull/16844)。 |
 | [LiveTalking](https://github.com/lipku/LiveTalking) | 实时交互数字人服务，包含本地 FunASR/SenseVoice ASR server 路径；已合并修复会串行化共享模型访问，避免并发请求在懒加载模型或 `generate()` 时竞争。 | [ASR server](https://github.com/lipku/LiveTalking/blob/main/server/asr_server.py)、[项目 README](https://github.com/lipku/LiveTalking#readme) 和已合并 [#611](https://github.com/lipku/LiveTalking/pull/611)。 |
 | [Sokuji](https://github.com/kizuna-ai-lab/sokuji) | 实时语音翻译应用，本地推理 sidecar 支持通过 FunASR 使用 GPU-native SenseVoice，并在内置模型目录中提供离线 CPU/GPU Fun-ASR-Nano 与 Fun-ASR-MLT-Nano ASR。 | [Sidecar 模型目录](https://github.com/kizuna-ai-lab/sokuji/blob/main/sidecar/sokuji_sidecar/catalog.py)、[native model catalog](https://github.com/kizuna-ai-lab/sokuji/blob/main/src/lib/local-inference/native/nativeCatalog.ts)、已合并 [#268](https://github.com/kizuna-ai-lab/sokuji/pull/268)、已合并 [#270](https://github.com/kizuna-ai-lab/sokuji/pull/270) 和已合并 [#329](https://github.com/kizuna-ai-lab/sokuji/pull/329)。 |
 | [SayIt](https://github.com/crosswk/SayIt) | 本地语音输入助手，提供 FunASR 与 SenseVoice ASR 模式；已合并的热词说明明确哪些模式支持 FunASR hotwords，帮助用户在录音前选择正确 backend。 | [项目 README](https://github.com/crosswk/SayIt#readme)、[ASR package](https://github.com/crosswk/SayIt/tree/main/packages/asr) 和已合并 [#23](https://github.com/crosswk/SayIt/pull/23)。 |
@@ -144,7 +165,7 @@ CPU 实测样例输出为“这并不是告别，这是一个篇章的结束，�
 | [Xinference](https://github.com/xorbitsai/inference) | 通过 Xinference 统一推理 API 提供 SenseVoiceSmall、Fun-ASR-Nano-2512 和 Fun-ASR-MLT-Nano-2512 内置音频模型规格。 | [音频模型规格](https://github.com/xorbitsai/inference/blob/main/xinference/model/audio/model_spec.json) 和已合并 [#5140](https://github.com/xorbitsai/inference/pull/5140) 中的 FunASR 1.3 兼容性更新。 |
 | [MLX Audio](https://github.com/Blaizzy/mlx-audio) | 面向 Apple Silicon 的原生 MLX Fun-ASR-Nano 转换与转写路径，覆盖 Python、CLI 和 OpenAI 兼容的 `POST /v1/audio/transcriptions`，支持语种提示与 hotwords/context。当前公开 checkpoint 路径仅转写、无时间戳；VAD 与说话人分离需要在外部完成。 | [Fun-ASR-Nano 模型指南](https://github.com/Blaizzy/mlx-audio/blob/main/docs/models/stt/fun-asr-nano.md)、[服务端指南](https://github.com/Blaizzy/mlx-audio/blob/main/docs/guides/web-ui-api-server.md) 和 hotword 支持已合并 [#885](https://github.com/Blaizzy/mlx-audio/pull/885)。 |
 | [OpenMAIC](https://github.com/THU-MAIC/OpenMAIC) | 多智能体互动课堂，已内置本地 FunASR provider。它把 WAV 音频发送到 OpenAI 兼容转写端点，无需 API Key，并可在模型选择器中使用 SenseVoiceSmall、Paraformer 和 Fun-ASR-Nano。 | [FunASR 本地 ASR 配置](https://github.com/THU-MAIC/OpenMAIC#funasr-local-asr)，设置 `ASR_FUNASR_BASE_URL`，并参见已合并 provider [#1044](https://github.com/THU-MAIC/OpenMAIC/pull/1044)。 |
-| [Optimum Intel](https://github.com/huggingface/optimum-intel) | 通过 Hugging Face Optimum Intel 支持 Fun-ASR 模型的 OpenVINO 导出与推理，包括 FunASR 专用 modeling 代码以及 ASR、export、quantization 覆盖。 | [FunASR OpenVINO modeling](https://github.com/huggingface/optimum-intel/blob/main/optimum/intel/openvino/modeling_funasr.py)、[支持模型文档](https://github.com/huggingface/optimum-intel/blob/main/docs/source/openvino/models.mdx) 和已合并 [#1801](https://github.com/huggingface/optimum-intel/pull/1801)。 |
+| [Optimum Intel](https://github.com/huggingface/optimum-intel) | 通过 Hugging Face Optimum Intel 支持 Fun-ASR 模型的 OpenVINO 导出与推理，包括 FunASR 专用 modeling 代码以及 ASR、export、quantization 覆盖。 | [FunASR OpenVINO modeling](https://github.com/huggingface/optimum-intel/blob/main/optimum/intel/openvino/modeling_funasr.py)、[模型目录](https://github.com/huggingface/optimum-intel/blob/main/docs/source/openvino/models.mdx) 和已合并 [#1801](https://github.com/huggingface/optimum-intel/pull/1801)。 |
 | [OpenVINO Notebooks](https://github.com/openvinotoolkit/openvino_notebooks) | OpenVINO 官方 FunASR-Nano 教程资料，包含 helper 代码和 NPU device 修复，方便用户在 Intel 加速路径上运行 notebook。 | [FunASR-Nano notebook](https://github.com/openvinotoolkit/openvino_notebooks/tree/latest/notebooks/funasr-nano)、[OpenVINO FunASR helper](https://github.com/openvinotoolkit/openvino_notebooks/blob/latest/notebooks/funasr-nano/ov_funasr_helper.py)、已合并 [#3497](https://github.com/openvinotoolkit/openvino_notebooks/pull/3497) 和 NPU 修复 [#3517](https://github.com/openvinotoolkit/openvino_notebooks/pull/3517)。 |
 | [SGLang Omni](https://github.com/sgl-project/sglang-omni) | 面向 omni models 的 multi-stage pipeline runtime，已内置 Fun-ASR 与 MOSS-Transcribe-Diarize 支持、OpenAI 兼容服务、cookbook 文档、benchmark 任务和格式化输出测试。 | [Fun-ASR cookbook](https://github.com/sgl-project/sglang-omni/blob/main/docs/cookbook/fun_asr.md)、[Fun-ASR 模型 runtime](https://github.com/sgl-project/sglang-omni/tree/main/sglang_omni/models/fun_asr)、已合并 Fun-ASR [#1078](https://github.com/sgl-project/sglang-omni/pull/1078) 和 [#1079](https://github.com/sgl-project/sglang-omni/pull/1079)，以及已合并的原生 MOSS pipeline 与 H100 验证 [#914](https://github.com/sgl-project/sglang-omni/pull/914)。 |
 | [Fun-ASR-vLLM](https://github.com/yuekaizhang/Fun-ASR-vllm) | 面向 Fun-ASR-Nano 和 Fun-ASR-MLT-Nano 的社区 vLLM 推理实现，包含批量评测和 NVIDIA Triton 部署。 | [安装与 Benchmark](https://github.com/yuekaizhang/Fun-ASR-vllm#readme) 和已合并 [#20](https://github.com/yuekaizhang/Fun-ASR-vllm/pull/20) 中的确定性 ASR 解码修复。 |

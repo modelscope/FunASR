@@ -66,9 +66,13 @@ def resolve_transcription_language(requested_language, result):
 
 
 def resolve_openai_transcription_model(requested_model, default_model):
-    """Map n8n's fixed OpenAI transcription model to the server default."""
+    """Resolve n8n's default and explicit RAGFlow catalog names to local presets."""
     if requested_model == N8N_OPENAI_MODEL_ALIAS:
         return default_model
+    if requested_model == "SenseVoiceSmall":
+        return "sensevoice"
+    if requested_model == "Fun-ASR-MLT-Nano":
+        return "fun-asr-mlt-nano"
     return requested_model
 
 

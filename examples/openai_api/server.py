@@ -103,9 +103,11 @@ def clean_text(text: str) -> str:
 
 
 def resolve_openai_transcription_model(requested_model: str) -> str:
-    """Map n8n's fixed OpenAI transcription model to the started model."""
+    """Resolve n8n's default and explicit RAGFlow catalog names to local presets."""
     if requested_model == N8N_OPENAI_MODEL_ALIAS:
         return DEFAULT_MODEL
+    if requested_model == "SenseVoiceSmall":
+        return "sensevoice"
     return requested_model
 
 

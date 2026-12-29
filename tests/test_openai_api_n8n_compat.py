@@ -23,3 +23,13 @@ def test_example_server_maps_n8n_whisper_alias_to_started_model():
 
     assert module.resolve_openai_transcription_model("whisper-1") == "moss-transcribe-diarize"
     assert module.resolve_openai_transcription_model("sensevoice") == "sensevoice"
+
+
+def test_ragflow_catalog_routes_only_supported_models():
+    module = load_example_server()
+    module.DEFAULT_MODEL = "paraformer"
+
+    resolve = module.resolve_openai_transcription_model
+    assert resolve("SenseVoiceSmall") == "sensevoice"
+    assert resolve("Fun-ASR-MLT-Nano") == "Fun-ASR-MLT-Nano"
+    assert resolve("org/SenseVoiceSmall") == "org/SenseVoiceSmall"

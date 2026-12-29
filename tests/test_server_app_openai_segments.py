@@ -343,6 +343,22 @@ def test_n8n_whisper_model_alias_uses_preloaded_model(monkeypatch):
     ]
 
 
+def test_ragflow_catalog_selects_sensevoice_independently_of_default(monkeypatch):
+    module = load_server_app(monkeypatch)
+    models = install_dummy_funasr(monkeypatch)
+    monkeypatch.setattr(module.sf, "info", lambda path: types.SimpleNamespace(duration=1.25))
+    app = module.create_app(device="cpu", preload_model="paraformer")
+    transcribe = app.routes[("POST", "/v1/audio/transcriptions")]
+
+    for name in ("SenseVoiceSmall", "sensevoice"):
+        response = asyncio.run(
+            transcribe(file=DummyUpload(), model=name, language=None, response_format="json", spk=False)
+        )
+        assert response == {"text": "transcript"}
+    assert len(models.instances) == 2
+    assert models.instances[-1]["model"] == "iic/SenseVoiceSmall"
+
+
 def test_text_response_format_returns_plain_text(monkeypatch):
     module = load_server_app(monkeypatch)
     install_dummy_funasr(monkeypatch, generated_text='say "hi"')
@@ -1154,7 +1170,9 @@ def test_mlt_preload_routes_both_endpoints_without_loading_nano(monkeypatch):
     })
     app = module.create_app(device="cpu", preload_model="fun-asr-mlt-nano", hub="hf")
     transcribe = app.routes[("POST", "/v1/audio/transcriptions")]
-    for options in ({}, {"model": "whisper-1"}, {"model": "fun-asr-mlt-nano"}):
+    for options in (
+        {}, {"model": "whisper-1"}, {"model": "fun-asr-mlt-nano"}, {"model": "Fun-ASR-MLT-Nano"}
+    ):
         result = asyncio.run(transcribe(file=DummyUpload(), language="ar",
                                         response_format="verbose_json", **options))
         assert result["language"] == "ar"
