@@ -595,6 +595,23 @@ class ContextualParaformer(Paraformer):
         # for None
         if hotword_list_or_file is None:
             hotword_list = None
+        # for a list of hotwords, one hotword per item
+        elif isinstance(hotword_list_or_file, (list, tuple)):
+            logging.info("Attempting to parse hotwords as list...")
+            hotword_list = []
+            hotword_str_list = []
+            for hw in hotword_list_or_file:
+                hw = str(hw).strip()
+                if not hw:
+                    continue
+                hw_list = hw.split()
+                if seg_dict is not None:
+                    hw_list = seg_tokenize(hw_list, seg_dict)
+                hotword_str_list.append(hw)
+                hotword_list.append(tokenizer.tokens2ids(hw_list))
+            hotword_list.append([self.sos])
+            hotword_str_list.append("<s>")
+            logging.info("Hotword list: {}.".format(hotword_str_list))
         # for local txt inputs
         elif os.path.exists(hotword_list_or_file) and hotword_list_or_file.endswith(".txt"):
             logging.info("Attempting to parse hotwords from local txt...")
