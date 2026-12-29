@@ -168,6 +168,22 @@ def test_jev_cpu_example_validates_before_download_and_links_to_gpu_and_training
 
 
 @pytest.mark.parametrize('prefix', ['', 'en/'])
+def test_jev_quality_demo_and_private_cpu_path(output, prefix):
+    path = 'qwen-audio-jev.html'
+    demo = 'https://funaudiollm-qwen-audio-jev.hf.space/?demo=rate-my-speech'
+    guide = f'/{prefix}docs/{path}'
+    deploy = BeautifulSoup((output / prefix / 'deploy' / path).read_text(), 'html.parser')
+    note = deploy.find('a', href=demo).parent
+    assert note.find('a', href=guide + '#jev-cpu')
+    assert '30' in note.get_text() and 'mapped score' in note.get_text()
+    page = BeautifulSoup((output / guide[1:]).read_text(), 'html.parser')
+    article = page.select_one('.docs-article')
+    assert article.find('a', href=demo) and article.find(id='jev-cpu')
+    commands = '\n'.join(block.get_text() for block in article.select('pre code'))
+    assert commands.index('mapped_score') < commands.index('git clone')
+
+
+@pytest.mark.parametrize('prefix', ['', 'en/'])
 def test_turn_detection_uses_local_paired_audio_and_links_to_workflows(output, prefix):
     route = f'/{prefix}docs/turn-detection.html'
     page = BeautifulSoup((output / route[1:]).read_text(), 'html.parser')
@@ -223,7 +239,9 @@ def test_jev_vllm_guide_is_searchable_from_the_model_and_engine_guides(output, l
     assert '/v1/systemone' in jev.select_one('.docs-article').get_text()
     demo = 'https://funaudiollm-qwen-audio-jev.hf.space/?demo=tiny-instrument'
     link = jev.select_one(f'.docs-article a[href="{demo}"]')
-    assert link and 'Decide with Tiny' in link.parent.get_text()
+    assert link and link.parent.find('a', href=demo.replace('tiny-instrument', 'rate-my-speech'))
+    instructions = link.parent.find_next_sibling('p')
+    assert 'Decide with Tiny' in instructions.get_text() and instructions.find('a', href='#jev-cpu')
     for preset in ('tiny-speakers', 'tiny-score'):
         url = f'https://funaudiollm-qwen-audio-jev.hf.space/?demo={preset}'
         assert jev.select_one(f'.docs-article a[href="{url}"]')
@@ -910,9 +928,10 @@ def test_jev_mixed_batch_links_the_fixture_to_the_cpu_example(output, language, 
     article = page.select_one('.docs-article')
     fixture = article.select_one('a[href$="/examples/batch.jsonl"]')
     commands = [block.get_text() for block in article.select('pre')]
-    setup, = [s for s in commands if 'switch --detach' in s]
-    revision = re.search(r'switch --detach ([a-f0-9]{40})', setup).group(1)
-    assert fixture and f'/blob/{revision}/' in fixture['href']
+    repo = 'https://github.com/QwenAudio/Qwen-Audio-Jev'
+    setup, = [s for s in commands if 'export FUNASR_SOURCE=' in s]
+    assert f'git clone {repo}.git\n' in setup and 'switch --detach' not in setup
+    assert fixture and fixture['href'] == f'{repo}/blob/main/examples/batch.jsonl'
     example, = [s for s in commands if 'batch_size=3' in s]
     assert all(field in example for field in ('jev_base_dir', 'instrument_family', 'same_speaker', 'mapped_score'))
     search = json.loads((output / f'search-{language}.json').read_text())

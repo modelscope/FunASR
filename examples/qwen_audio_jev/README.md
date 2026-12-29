@@ -1,22 +1,97 @@
-# Identify an instrument with FunASR and Qwen-Audio-Jev
+# Audio decisions with FunASR and Qwen-Audio-Jev
 
 [简体中文](README_zh.md)
 
-Want to check one recording first? [Deploy Jev-Tiny on CPU](https://www.funasr.com/en/deploy/qwen-audio-jev.html) and try the same instrument question from the command line. Follow this guide to integrate the result into Python.
+[Which instrument is playing?](https://funaudiollm-qwen-audio-jev.hf.space/?demo=tiny-instrument) · [Rate your own speech recording](https://funaudiollm-qwen-audio-jev.hf.space/?demo=rate-my-speech)
 
-To train Jev on your own labelled audio, see the [FunASR fine-tuning recipe](finetune/README.md).
+In the browser, choose **Decide with Tiny**. Selecting or recording audio sends it to the public demo. For private clips, [run Tiny locally](#jev-cpu). You can classify music or score recording quality without a GPU or a source checkout.
 
-Suppose you are tagging a four-second music clip. A transcript answers "what was said?" Here the question is "which of these ten instruments do I hear?" Use the FunASR Python SDK to ask Jev-Tiny the latter question and write one machine-readable `decision.json`.
+[Command-line setup](https://www.funasr.com/en/deploy/qwen-audio-jev.html) · [Source examples and JSON export](#jev-source) · [GPU batching](#jev-vllm) · [Fine-tuning](finetune/README.md) · [Choose a model](../../docs/model_selection.md)
 
-[Listen to the four-second clip in your browser](https://funaudiollm-qwen-audio-jev.hf.space/?demo=tiny-instrument) and select **Decide with Tiny**. See if the model picks `bass` from the ten instruments before you install anything.
+<a id="jev-cpu"></a>
 
-Changed the options? Open **Run this Tiny decision locally** under the result. Follow the [CPU setup](https://github.com/QwenAudio/Qwen-Audio-Jev#try-tiny-on-cpu), save the copied JSON as `request.json` in the Jev checkout and run the command shown with it. Keep the option order and `question_id`. The demo returns `answers.q1`, while the example below uses `instrument_family`. Changing the ID can change [which instrument wins](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/examples/choice_candidates.jsonl).
+## Run Jev-Tiny on CPU
 
-FunASR is the toolkit, not the checkpoint. Use an ASR model such as Fun-ASR for words, [SenseVoice](https://github.com/QwenAudio/SenseVoice) for transcription and its supported speech/event labels, or [FunClip](https://github.com/modelscope/FunClip) for transcript-based editing. Choose Jev when you can specify the question and the allowed answers. A decision is not free-form chat, a transcript, diarization or an event timestamp.
+Start in an empty directory on Linux with Bash, Python 3.12 and FFmpeg. Skip this block if your virtual environment already has compatible PyTorch and torchaudio builds.
 
-For repeated requests on one CUDA GPU, [reuse a vLLM engine across batches](#jev-vllm).
+```bash
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install --index-url https://download.pytorch.org/whl/cpu torch torchaudio
+```
 
-## Prepare the environment and checkpoint
+Save the `qwen_audio_jev-*.whl` file from the [latest SDK release](https://github.com/QwenAudio/Qwen-Audio-Jev/releases/latest) in this directory. Keep the original filename. If your FunASR installation predates Jev support, update it with `python -m pip install -U funasr`. The `[hf]` extra installs the SDK’s inference dependencies.
+
+```bash
+(
+  wheel=(./qwen_audio_jev-*.whl)
+  [[ ${#wheel[@]} == 1 && -f ${wheel[0]} ]] || { echo "Keep exactly one Jev wheel here" >&2; exit 1; }
+  python -m pip install funasr huggingface_hub "${wheel[0]}[hf]"
+)
+```
+
+Set `export JEV_CHECKPOINT=/absolute/path/to/jev-tiny` if you have a complete local Tiny snapshot. Otherwise download the weights once.
+
+```bash
+export JEV_CHECKPOINT="$PWD/weights/jev-tiny"
+python -c 'import os; from huggingface_hub import snapshot_download; snapshot_download("FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny", revision="63057b786f90c0faf5a98ffaa285e05c9bb76a5d", local_dir=os.environ["JEV_CHECKPOINT"])'
+```
+
+### Identify an instrument
+
+Save the [four-second sample](https://raw.githubusercontent.com/QwenAudio/Qwen-Audio-Jev/main/examples/audios/choice.wav) as `choice.wav` in the same directory. Run this block there. The model chooses from the ten supplied labels. On the sample, Tiny returned `bass`.
+
+```bash
+export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
+python - <<'PY'
+import os
+from funasr import AutoModel
+
+model = AutoModel(model="Qwen-Audio-Jev", device="cpu",
+                  jev_checkpoint=os.environ["JEV_CHECKPOINT"], disable_update=True, disable_pbar=True)
+request = {
+    "task": "choice",
+    "question_id": "instrument_family",
+    "audio": ["choice.wav"],
+    "question": "Listen to audio_0 and identify the instrument family.",
+    "criteria": dict.fromkeys("bass brass flute guitar keyboard mallet organ reed string vocal".split()),
+}
+answer = model.generate(input=request)[0]["decision"]["answers"]["instrument_family"]
+print(answer["choice"])
+PY
+```
+
+### Rate your own speech recording
+
+After setup, you can run this block on its own. Save a speech clip of up to 30 seconds as `speech.wav`. The question and scale match the [online demo](https://funaudiollm-qwen-audio-jev.hf.space/?demo=rate-my-speech). Read `mapped_score` for the model’s estimate of recording quality from 1 to 5. The raw `score` uses indices 0 to 4.
+
+```bash
+export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
+python - <<'PY'
+import os
+from funasr import AutoModel
+
+model = AutoModel(model="Qwen-Audio-Jev", device="cpu",
+                  jev_checkpoint=os.environ["JEV_CHECKPOINT"], disable_update=True, disable_pbar=True)
+request = {
+    "task": "score",
+    "audio": ["speech.wav"],
+    "question": "Rate the overall perceived speech quality of audio_0 from very poor to excellent.",
+    "criteria": ["Very poor (1)", "Poor (2)", "Fair (3)", "Good (4)", "Excellent (5)"],
+    "score_values": [1, 2, 3, 4, 5],
+}
+answer = model.generate(input=request)[0]["decision"]["answers"]["q1"]
+print(round(answer["mapped_score"], 2))
+PY
+```
+
+To repeat a custom browser decision, expand **Run this Tiny decision locally** under the result. Preserve the option order and `question_id` when copying the JSON. The demo uses `q1` and the instrument example above uses `instrument_family`. Changing the ID can change [which instrument wins](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/examples/choice_candidates.jsonl).
+
+<a id="jev-source"></a>
+
+## Optional source examples and JSON export
+
+Use a separate checkout if you want to edit the adapter, write `decision.json` with the example script or run all three bundled tasks together. The original CPU and GPU checks used [Jev revision 951c24d](https://github.com/QwenAudio/Qwen-Audio-Jev/commit/951c24d9e3ee7ff4ab3aec2007a37af77a20f3f8).
 
 Start in a new directory on x86-64 Linux with Bash, Git, Python 3.12 and FFmpeg. Tiny can run locally on CPU in float32. For full Jev, or to use BF16 with Tiny, select one allocated NVIDIA GPU. CPU support here is for the native Python runner, not vLLM.
 
@@ -55,7 +130,6 @@ ffmpeg -version
 git clone https://github.com/modelscope/FunASR.git
 git clone https://github.com/QwenAudio/Qwen-Audio-Jev.git
 export FUNASR_SOURCE="$PWD/FunASR" JEV_SOURCE="$PWD/Qwen-Audio-Jev"
-git -C "$JEV_SOURCE" switch --detach 951c24d9e3ee7ff4ab3aec2007a37af77a20f3f8
 torch_pin=$(python -c 'from importlib.metadata import version; print(version("torch"))')
 audio_pin=$(python -c 'from importlib.metadata import version; print(version("torchaudio"))')
 python -m pip install "torch==$torch_pin" "torchaudio==$audio_pin" \
@@ -63,16 +137,11 @@ python -m pip install "torch==$torch_pin" "torchaudio==$audio_pin" \
 python -m pip check
 ```
 
-Use a FunASR checkout containing this example. An unpinned PyPI install is not a substitute for that checkout. The Jev checkout supplies the runner and the public clip, not the weights. If a complete Tiny export is already available, set `export JEV_CHECKPOINT=/absolute/path/to/snapshot`. Otherwise, only with permission for a first-time weight download, run:
-
-```bash
-export JEV_CHECKPOINT="$PWD/weights/jev-tiny"
-python -c 'import os; from huggingface_hub import snapshot_download; snapshot_download("FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny", revision="63057b786f90c0faf5a98ffaa285e05c9bb76a5d", local_dir=os.environ["JEV_CHECKPOINT"])'
-```
+Set `JEV_CHECKPOINT` to the complete Tiny snapshot. If needed, run the [weight download command above](#jev-cpu) in this shell.
 
 ## Make and read the decision
 
-In the same shell, run the [official instrument question](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/951c24d9e3ee7ff4ab3aec2007a37af77a20f3f8/examples/choice.json) on the bundled `examples/audios/choice.wav`. Inference can run offline once the code, dependencies and complete checkpoint are present. No microphone, upload or hosted service is needed.
+In the same shell, run the [official instrument question](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/examples/choice.json) on the bundled `examples/audios/choice.wav`. Inference can run offline once the code, dependencies and complete checkpoint are present. No microphone, upload or hosted service is needed.
 
 ```bash
 export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
@@ -87,7 +156,7 @@ The same Tiny snapshot returned `bass` on CPU with no visible GPU and on one NVI
 
 ## Run Choice, Noul and Score with one model load
 
-Try [speaker comparison](https://funaudiollm-qwen-audio-jev.hf.space/?demo=tiny-speakers) or [speech quality scoring](https://funaudiollm-qwen-audio-jev.hf.space/?demo=tiny-score) in your browser. To run both locally alongside the instrument question, use the Tiny CPU environment above. The [three requests](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/951c24d9e3ee7ff4ab3aec2007a37af77a20f3f8/examples/batch.jsonl) use four bundled WAV files.
+Try [speaker comparison](https://funaudiollm-qwen-audio-jev.hf.space/?demo=tiny-speakers) or [speech quality scoring](https://funaudiollm-qwen-audio-jev.hf.space/?demo=tiny-score) in your browser. To run both locally alongside the instrument question, use the Tiny CPU environment above. The [three requests](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/examples/batch.jsonl) use four bundled WAV files.
 
 ```bash
 python - <<'PY'
@@ -113,17 +182,17 @@ PY
 
 On one CPU run, Tiny chose `bass`, estimated a same-speaker probability of 0.997 and rated speech quality 4.13 on the supplied 1–5 scale. Use `mapped_score` for that scale. The raw `score` uses indices 0–4. A speaker match probability alone cannot establish identity.
 
-With the pinned SDK, `batch_size=3` lets `infer_batch` process three requests in order in one worker. It loads the weights once and exits after the batch. A fourth request starts a new worker. The default batch size of one and older SDKs without `infer_batch` launch a worker per request. A failure raises an exception without returning partial results or retrying the batch.
+With an SDK that supports batching, `batch_size=3` lets `infer_batch` process three requests in order in one worker. It loads the weights once and exits after the batch. A fourth request starts a new worker. The default batch size of one and older SDKs without `infer_batch` launch a worker per request. A failure raises an exception without returning partial results or retrying the batch.
 
 ## Application contract
 
-For a Choice request with descriptions, the SDK used here accepts a named object, for example `"criteria": {"zither": "plucked", "bass": null}`. Keep that order when serializing; a JSON encoder that sorts keys changes which candidate comes first. A list of names is not equivalent: the parser uses each name as its own description. The [newer Jev record-array format](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/951c24d9e3ee7ff4ab3aec2007a37af77a20f3f8/docs/input-output.md) preserves order and descriptions across sorting encoders, and works with the native SDK above.
+For a Choice request with descriptions, the SDK used here accepts a named object, for example `"criteria": {"zither": "plucked", "bass": null}`. Keep that order when serializing; a JSON encoder that sorts keys changes which candidate comes first. A list of names is not equivalent: the parser uses each name as its own description. The [newer Jev record-array format](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/docs/input-output.md) preserves order and descriptions across sorting encoders, and works with the native SDK above.
 
-For native CPU inference, pass `device="cpu"` to `AutoModel` and use the Tiny checkpoint. Older Jev runners accept only one GPU, so use the source revision in the setup above. Requesting an unavailable CUDA device does not opt into CPU inference. The output keys are the same on both devices; probability values need not be identical.
+For native CPU inference, pass `device="cpu"` to `AutoModel` and use the Tiny checkpoint. Update the SDK if your older runner only accepts one GPU. Requesting an unavailable CUDA device does not opt into CPU inference. The output keys are the same on both devices; probability values need not be identical.
 
 - Construct `AutoModel(model="Qwen-Audio-Jev", jev_checkpoint=local_path, device="cuda:0", disable_update=True)`. Both variants use the same registry name. To use full Jev, point to its own [complete checkpoint](https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev/tree/b75807fcec42050ab711902df7d75e9ecf4c0f95). This path uses the official runner with the Transformers range declared in the Jev requirements.
 - Call `generate(input=request, key="instrument-demo", jev_base_dir=...)` with a decision dictionary, not an audio URL. Resolve the example's relative audio paths against the official checkout's `examples/` directory. Accept only local audio the user authorized. Read `rows[0]["decision"]["answers"][question_id]`, not the ASR field `text`. A model answer is not authorization to act.
-- Use `choice` for named alternatives, `noul` for a binary judgment and `score` for an ordered rubric. See the [task-specific fixtures](https://github.com/QwenAudio/Qwen-Audio-Jev/tree/951c24d9e3ee7ff4ab3aec2007a37af77a20f3f8/examples); the outputs are not interchangeable confidence scores. Tiny alone supports step-by-step decisions on one file, every 160 ms. Set `pad_final_chunk=True` to accept an incomplete last step. This is not a microphone session.
+- Use `choice` for named alternatives, `noul` for a binary judgment and `score` for an ordered rubric. See the [task-specific fixtures](https://github.com/QwenAudio/Qwen-Audio-Jev/tree/main/examples); the outputs are not interchangeable confidence scores. Tiny alone supports step-by-step decisions on one file, every 160 ms. Set `pad_final_chunk=True` to accept an incomplete last step. This is not a microphone session.
 - Bound concurrency and track each request separately in an application. The ASR WebSocket and transcription endpoint do not serve this contract.
 - To match decisions to jobs, call `generate(input=[request_a, request_b], key=["job-a", "job-b"], jev_base_dir=...)`. Each result carries the corresponding string in `row["key"]`, independently of its inner `question_id`. Supply one nonempty string per request; a length mismatch fails before the first worker runs. Omitting `key` generates identifiers; a single string labels every row alike, so don't use it to distinguish jobs.
 - Write `decision.json` to a new path **outside the checkpoint**. Its directory must already exist, be writable, and support hard links (a local Linux filesystem works). An existing output, including a dangling symlink, or a path inside the checkpoint is rejected before inference with exit 2. A write failure such as a full disk does not publish a partial decision; another process's output is never replaced.
@@ -149,7 +218,6 @@ set -e
 python3.12 -m venv .venv-jev-vllm
 . .venv-jev-vllm/bin/activate
 git clone https://github.com/QwenAudio/Qwen-Audio-Jev.git Jev-vllm
-git -C Jev-vllm checkout --detach 951c24d9e3ee7ff4ab3aec2007a37af77a20f3f8
 export JEV_SOURCE="$PWD/Jev-vllm"
 unset TORCH_ALLOW_TF32_CUBLAS_OVERRIDE
 python -m pip install vllm torch torchaudio transformers openai-whisper funasr -e "$JEV_SOURCE"

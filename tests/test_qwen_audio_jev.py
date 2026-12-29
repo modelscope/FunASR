@@ -75,6 +75,24 @@ class JevAdapterTests(unittest.TestCase):
             return AutoModel(model="Qwen-Audio-Jev", jev_checkpoint=work.name, device="cpu",
                              disable_update=True, disable_pbar=True)
 
+    def test_install_hint_only_for_a_missing_sdk(self):
+        adapter = tables.model_classes["Qwen-Audio-Jev"]
+        original_import = __import__
+
+        def import_module(name, *args, **kwargs):
+            if name == "qwen_audio_jev.hf_runner":
+                raise ModuleNotFoundError(name=missing)
+            return original_import(name, *args, **kwargs)
+
+        with TemporaryDirectory() as root, patch("builtins.__import__", import_module):
+            missing = "qwen_audio_jev"
+            with self.assertRaisesRegex(ImportError, r"wheel.*\[hf\].*Qwen-Audio-Jev/releases"):
+                adapter(jev_checkpoint=root, device="cpu")
+            missing = "transformers"
+            with self.assertRaises(ModuleNotFoundError) as failure:
+                adapter(jev_checkpoint=root, device="cpu")
+            self.assertEqual(failure.exception.name, missing)
+
     def test_share_worker_within_each_batch_and_keep_keys_on_single_tail(self):
         requests = [{"question_id": str(i)} for i in range(5)]
         keys = ["clip-4", "clip-3", "clip-2", "clip-1", "clip-0"]

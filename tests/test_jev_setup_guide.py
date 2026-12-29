@@ -13,6 +13,29 @@ import pytest
 EXAMPLE = Path(__file__).resolve().parents[1] / "examples" / "qwen_audio_jev"
 
 
+@pytest.mark.parametrize("guide", ["README.md", "README_zh.md"])
+def test_cpu_install_uses_one_release_wheel_with_inference_dependencies(guide, tmp_path):
+    text = (EXAMPLE / guide).read_text(encoding="utf-8").split('id="jev-source"')[0]
+    assert "git clone" not in text
+    block, = [s for s in re.findall(r"^```bash\n(.*?)^```", text, re.M | re.S)
+              if "qwen_audio_jev-" in s]
+    # Record pip arguments without installing packages or calling a hub.
+    stub = """python() { printf '%s\\n' "$@"; }
+"""
+    for count in range(3):
+        if count:
+            (tmp_path / f"qwen_audio_jev-{count}-py3-none-any.whl").touch()
+        run = subprocess.run(["bash", "-c", stub + block], cwd=tmp_path, timeout=10,
+                             capture_output=True, text=True, env={"PATH": "/usr/bin:/bin"})
+        if count == 1:
+            assert run.returncode == 0, run.stderr
+            assert "funasr" in run.stdout.splitlines()
+            assert "./qwen_audio_jev-1-py3-none-any.whl[hf]" in run.stdout.splitlines()
+        else:
+            assert run.returncode != 0
+            assert "install" not in run.stdout
+
+
 @pytest.mark.parametrize("mask", ["3", "GPU-12345678-1234-1234-1234-123456789abc"])
 @pytest.mark.parametrize("guide", ["README.md", "README_zh.md"])
 def test_setup_preserves_allocated_device(guide, mask, tmp_path):

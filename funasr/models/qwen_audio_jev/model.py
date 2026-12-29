@@ -23,7 +23,10 @@ class QwenAudioJev(torch.nn.Module):
         except ModuleNotFoundError as exc:
             if exc.name != "qwen_audio_jev":
                 raise
-            raise ImportError("Install the official Qwen-Audio-Jev checkout in editable mode") from exc
+            raise ImportError(
+                "Install the Jev SDK wheel with the [hf] extra from "
+                "https://github.com/QwenAudio/Qwen-Audio-Jev/releases/latest"
+            ) from exc
         self.checkpoint = str(Path(jev_checkpoint).expanduser().resolve())
         self.work_dir = Path(jev_work_dir).expanduser().resolve() if jev_work_dir else None
         self.seq_length = jev_seq_length
