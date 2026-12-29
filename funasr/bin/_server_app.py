@@ -512,7 +512,10 @@ def create_app(
 
         # VAD
         vad_res = app.state.vad_model.generate(input=audio_data, fs=sr)
-        segments = vad_res[0]["value"] if vad_res and vad_res[0].get("value") else [[0, int(len(audio_data)*1000/sr)]]
+        segments = vad_res[0].get("value") if vad_res else None
+        # An empty VAD list means no speech was detected.
+        if not segments and not isinstance(segments, list):
+            segments = [[0, int(len(audio_data)*1000/sr)]]
 
         seg_audios = []
         seg_times = []
