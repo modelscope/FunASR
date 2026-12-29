@@ -39,9 +39,9 @@ class FunasrCore:
         timeout: timeout for get result
         """
         try:
-            if uri.find("wss://"):
+            if uri.startswith("wss://"):
                        is_ssl=True
-            elif uri.find("ws://"):
+            elif uri.startswith("ws://"):
                  is_ssl=False
             else:
                 print("not support uri",uri)
