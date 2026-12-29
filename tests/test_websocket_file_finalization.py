@@ -2,7 +2,9 @@ import array
 import ast
 import asyncio
 import json
+import runpy
 import sys
+import wave
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -632,6 +634,101 @@ def test_file_sender_waits_for_protocol_ack_instead_of_fixed_sleep(tmp_path, inp
     assert b"".join(msg for msg in websocket.sent if isinstance(msg, bytes)) == pcm_path.read_bytes()
     assert end_message == {"is_speaking": False, "is_end": True}
     assert websocket.closed is True
+
+
+@pytest.mark.parametrize("mode", ["offline", "cpp-offline"])
+def test_mixed_scp_files_send_their_own_metadata_and_frames(tmp_path, monkeypatch, mode):
+    pcm = b"\x01\x00" * 1000
+    # A mono 16 kHz FLAC containing 16 silent samples.
+    flac = bytes.fromhex(
+        "664c6143000000221000100000000c00000c03e800f00000001070bc8f4b72a86921468bf8e8441dce51"
+        "84000028200000007265666572656e6365206c6962464c414320312e332e3320323031393038303400000000"
+        "fff86508000fd80000002685"
+    )
+    files = [
+        ("telephone.wav", 8000, "pcm", [960, 960, 80]),
+        ("microphone.pcm", 16000, "pcm", [1920, 80]),
+        ("encoded.flac", 16000, "others", [len(flac)]),
+        ("microphone.wav", 16000, "pcm", [1920, 80]),
+    ]
+    for name, rate, _, _ in files:
+        path = tmp_path / name
+        if path.suffix == ".wav":
+            with wave.open(str(path), "wb") as wav:
+                wav.setparams((1, 2, rate, 0, "NONE", "not compressed"))
+                wav.writeframes(pcm)
+        else:
+            path.write_bytes(pcm if path.suffix == ".pcm" else flac)
+
+    if mode == "cpp-offline":
+        files.reverse()
+    manifest = tmp_path / "mixed.scp"
+    manifest.write_text(
+        "".join(f"{name} {tmp_path / name}\n" for name, *_ in files),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(sys, "argv", [
+        str(CLIENT_PATH), "--audio_in", str(manifest), "--audio_fs", "16000",
+        "--mode", mode, "--send_without_sleep", "--result_timeout", "1",
+    ])
+    monkeypatch.setitem(sys.modules, "websockets", SimpleNamespace(
+        exceptions=SimpleNamespace(ConnectionClosedOK=FakeConnectionClosed)
+    ))
+    client = runpy.run_path(str(CLIENT_PATH))
+    record = client["record_from_scp"]
+
+    class CompletingWebSocket(FakeWebSocket):
+        def __init__(self):
+            super().__init__()
+            self.replies = asyncio.Queue()
+
+        async def send(self, message):
+            await super().send(message)
+            if isinstance(message, bytes):
+                return
+            control = json.loads(message)
+            if control.get("is_speaking"):
+                self.wav_name = control["wav_name"]
+            elif mode == "cpp-offline":
+                self.replies.put_nowait(json.dumps({
+                    "mode": "offline", "wav_name": self.wav_name,
+                    "text": "done", "is_final": False,
+                }))
+            else:
+                self.replies.put_nowait(json.dumps({"is_end": True, "is_final": True}))
+
+        async def recv(self):
+            reply = await self.replies.get()
+            if reply is None:
+                raise FakeConnectionClosed
+            return reply
+
+        async def close(self):
+            await super().close()
+            self.replies.put_nowait(None)
+
+    async def exercise():
+        websocket = CompletingWebSocket()
+        record.__globals__["websocket"] = websocket
+        completed = asyncio.Queue()
+        request = client["CppFileRequest"](mode) if mode == "cpp-offline" else None
+        await asyncio.gather(
+            record(0, len(files), completed, request),
+            client["message"]("0", None, completed, request),
+        )
+        return iter(websocket.sent)
+
+    sent = asyncio.run(exercise())
+    for name, rate, wav_format, lengths in files:
+        control = json.loads(next(sent))
+        assert (control["wav_name"], control["audio_fs"], control["wav_format"]) == (
+            name, rate, wav_format,
+        )
+        frames = [next(sent) for _ in lengths]
+        assert [len(frame) for frame in frames] == lengths
+        assert b"".join(frames) == (pcm if wav_format == "pcm" else flac)
+        assert json.loads(next(sent)) == {"is_speaking": False, "is_end": True}
+    assert list(sent) == []
 
 
 def test_file_sender_surfaces_server_error_ack(tmp_path):
