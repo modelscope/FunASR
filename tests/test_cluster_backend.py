@@ -271,3 +271,24 @@ def test_known_speaker_count_for_short_tensor_requiring_grad():
     labels = np.asarray(backend(embeddings, oracle_num=2))
 
     np.testing.assert_array_equal(labels[:, None] == labels, expected[:, None] == expected)
+
+
+@pytest.mark.parametrize("params", [{"oracle_num": 8}, {}])
+def test_spectral_clustering_gives_the_same_speakers_in_every_run(params):
+    rng = np.random.default_rng(1)
+    speakers = rng.integers(0, 8, 300)
+    embeddings = rng.normal(size=(8, 192))[speakers] + 2.5 * rng.normal(size=(300, 192))
+    backend = ClusterBackend()
+
+    state = np.random.get_state()
+    try:
+        runs = []
+        for seed in range(10):
+            # a different state of the global generator, as in another run
+            np.random.seed(seed)
+            runs.append(backend(embeddings.copy(), **params))
+    finally:
+        np.random.set_state(state)
+
+    for labels in runs[1:]:
+        np.testing.assert_array_equal(labels, runs[0])
