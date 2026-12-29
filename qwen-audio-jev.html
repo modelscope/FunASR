@@ -15,7 +15,7 @@
 <meta content="Qwen-Audio-Jev audio decisions and vLLM inference - FunASR" property="og:title"/>
 <meta content="Qwen-Audio-Jev audio decisions and vLLM inference" property="og:description"/>
 <meta content="https://www.funasr.com/en/docs/qwen-audio-jev.html" property="og:url"/>
-<link href="assets/css/site.1106fbb8d155.css" rel="stylesheet"/>
+<link href="assets/css/site.facefaa93de0.css" rel="stylesheet"/>
 <link href="assets/css/experience.431c845c408c.css" rel="stylesheet"/>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "applicationCategory": "DeveloperApplication", "codeRepository": "https://github.com/modelscope/FunASR", "dateModified": "2026-09-01", "license": "https://github.com/modelscope/FunASR/blob/main/LICENSE", "name": "FunASR", "operatingSystem": "Linux, macOS, Windows", "url": "https://www.funasr.com/en/docs/qwen-audio-jev.html"}</script></head>
 <body data-copy-icon="assets/lucide/copy.ea80e566c7a1.svg" data-language="en" data-route="/en/docs/qwen-audio-jev.html">
@@ -73,6 +73,7 @@
 <a href="moss-transcribe-diarize.html">MOSS transcription &amp; diarization</a>
 <a href="https://www.funasr.com/en/docs/model-zoo.html">Model Zoo</a>
 <a href="https://www.funasr.com/en/docs/streaming-vad.html">Streaming voice activity detection</a>
+<a href="https://www.funasr.com/en/docs/turn-detection.html">Turn detection with Jev-Tiny</a>
 <a href="https://www.funasr.com/en/docs/keyword-spotting.html">Keyword spotting</a>
 <a href="https://www.funasr.com/en/docs/speaker-emotion.html">Speakers and emotion tags</a>
 </nav>
@@ -302,6 +303,7 @@ above. To run the Choice example with the same engine from the official CLI, use
 <p><strong>When should a voice assistant reply?</strong> The example below checks for speech every 160 ms.
 A speaker can pause mid-sentence. <a href="https://qwenaudio.github.io/qwen-audio-jev/turn-completion/?lang=en">Listen to two clips with 512 ms of silence added to each</a>
 and decide who has finished speaking.
+<a href="https://www.funasr.com/en/docs/turn-detection.html">Download the clips and reproduce turn detection on CPU</a>.
 <a href="agent.html#livekit-agents">Use Jev-Tiny to time replies in LiveKit Agents</a>.</p>
 <p>In the <a href="https://funaudiollm-qwen-audio-jev.hf.space/?demo=turn-completion">Jev-Tiny demo on Hugging Face</a>, choosing a file or recording uploads
 your audio (0.1–30 seconds). Select <strong>Check turn</strong> to see the probability that the speaker
@@ -398,6 +400,7 @@ vllm serve FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny --host 127.0.0.1 --max-model-len 
 <div class="footer-links">
 <a href="https://www.funasr.com/go/fun-asr">Fun-ASR</a>
 <a href="https://www.funasr.com/go/sensevoice">SenseVoice</a>
+<a href="https://github.com/QwenAudio/Qwen-Audio-Jev">Qwen-Audio-Jev</a>
 <a href="https://www.funasr.com/go/funclip">FunClip</a>
 </div>
 </nav>

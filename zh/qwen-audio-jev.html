@@ -15,7 +15,7 @@
 <meta content="Qwen-Audio-Jev 音频决策与 vLLM 推理 - FunASR" property="og:title"/>
 <meta content="Qwen-Audio-Jev 音频决策与 vLLM 推理" property="og:description"/>
 <meta content="https://www.funasr.com/docs/qwen-audio-jev.html" property="og:url"/>
-<link href="../assets/css/site.1106fbb8d155.css" rel="stylesheet"/>
+<link href="../assets/css/site.facefaa93de0.css" rel="stylesheet"/>
 <link href="../assets/css/experience.431c845c408c.css" rel="stylesheet"/>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "applicationCategory": "DeveloperApplication", "codeRepository": "https://github.com/modelscope/FunASR", "dateModified": "2026-09-01", "license": "https://github.com/modelscope/FunASR/blob/main/LICENSE", "name": "FunASR", "operatingSystem": "Linux, macOS, Windows", "url": "https://www.funasr.com/docs/qwen-audio-jev.html"}</script></head>
 <body data-copy-icon="../assets/lucide/copy.ea80e566c7a1.svg" data-language="zh" data-route="/docs/qwen-audio-jev.html">
@@ -73,6 +73,7 @@
 <a href="moss-transcribe-diarize.html">MOSS 转写与说话人分离</a>
 <a href="https://www.funasr.com/docs/model-zoo.html">Model Zoo</a>
 <a href="https://www.funasr.com/docs/streaming-vad.html">流式语音活动检测</a>
+<a href="https://www.funasr.com/docs/turn-detection.html">Jev-Tiny 话轮检测</a>
 <a href="https://www.funasr.com/docs/keyword-spotting.html">关键词检测</a>
 <a href="https://www.funasr.com/docs/speaker-emotion.html">说话人与情感标签</a>
 </nav>
@@ -283,6 +284,7 @@ if __name__ == "__main__":
 <h3 id="实时送入-jev-tiny-波形">实时送入 Jev-Tiny 波形</h3>
 <p><strong>语音助手该接话了吗？</strong> 下面的示例每 160 毫秒检测一次人声。说话人可能只是在句中停顿。
 <a href="https://qwenaudio.github.io/qwen-audio-jev/turn-completion/?lang=zh">试听两段末尾都补了 512 毫秒静音的录音</a>，猜猜谁已经说完。
+<a href="https://www.funasr.com/docs/turn-detection.html">下载录音，在本机复测话轮检测</a>。
 <a href="agent.html#livekit-agents">用 Jev-Tiny 判断 LiveKit Agents 何时接话</a>。</p>
 <p>在 <a href="https://funaudiollm-qwen-audio-jev.hf.space/?demo=turn-completion">Hugging Face 上试用 Jev-Tiny</a> 时，选择文件或录音就会上传音频（0.1–30 秒）。
 点击 <strong>Check turn</strong>，查看录音结束时说话人已经说完的概率。私密录音可<a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/examples/tasks/turn_completion/README.md#try-your-own-wav-on-cpu">用本机 CPU 判断</a>。</p>
@@ -343,6 +345,7 @@ vllm serve FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny --host 127.0.0.1 --max-model-len 
 <div class="footer-links">
 <a href="https://www.funasr.com/go/fun-asr">Fun-ASR</a>
 <a href="https://www.funasr.com/go/sensevoice">SenseVoice</a>
+<a href="https://github.com/QwenAudio/Qwen-Audio-Jev">Qwen-Audio-Jev</a>
 <a href="https://www.funasr.com/go/funclip">FunClip</a>
 </div>
 </nav>
