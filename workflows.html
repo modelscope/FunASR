@@ -142,6 +142,7 @@
 <p><a href="zh/workflows.html">中文</a></p>
 <p>Want to upload a recording and download the text? <a href="workflows.html#n8n-http-request-node">Start with the n8n form</a>. It runs with the published FunASR package on CPU, without a repository checkout.</p>
 <p>Has the speaker finished? <a href="workflows.html#n8n-jev">Compare two clips with Jev in n8n</a> without running a server.</p>
+<p><a href="workflows.html#open-notebook">Transcribe a source in Open Notebook</a> using SenseVoice on CPU, with a <a download="funasr-stt.yaml" href="assets/workflows/funasr-stt.cdaacad22cd7.yaml">Compose file</a> for an existing notebook.</p>
 <p>Use this guide when you want Dify, Langflow, n8n, webhook workers, or another workflow engine to call a private FunASR speech API. These are multipart HTTP recipes, not a compatibility guarantee for every workflow product or version.</p>
 <p>The example server has <strong>no built-in authentication or upload limit</strong>. A client URL containing <code>localhost</code> does not restrict the server's listening address. Keep local checks on loopback; before sharing, configure TLS, gateway authentication, upload/time/rate limits, private health/model/schema access, and audio/transcript retention using the <a href="https://www.funasr.com/en/docs/security.html">security and gateway guide</a>. A placeholder API key does not authenticate the server.</p>
 <h2 id="dify-speech-to-text">Dify speech to text</h2>
@@ -151,13 +152,29 @@
 <li>Under <strong>Model Provider → FunASR</strong>, set <strong>Server URL</strong> to <code>http://127.0.0.1:8000/v1</code> only if the plugin shares the server's network namespace. For Docker, use a protected private address reachable from the plugin. Leave <strong>API Key</strong> empty for the local test.</li>
 <li>Select <code>sensevoice</code> for speech to text, enable voice input in the app and try a short recording. If it works, skip the example server setup below.</li>
 </ol>
+<h2 id="open-notebook">Open Notebook</h2>
+<p>Turn a recording into a searchable source in <a href="https://github.com/lfnovo/open-notebook">Open Notebook</a>. Keep your chat and embedding settings. The speech service runs SenseVoice on CPU. Your other providers may still receive the <strong>transcript</strong>.</p>
+<p><strong>Already using Open Notebook with Docker Compose?</strong> Download <a download="funasr-stt.yaml" href="assets/workflows/funasr-stt.cdaacad22cd7.yaml">funasr-stt.yaml</a> next to your existing <code>docker-compose.yml</code>. On GitHub choose <strong>Download raw file</strong>. From that directory, use the same Compose project name as your running notebook.</p>
+<pre id="code-0"><code class="language-bash">docker compose -f docker-compose.yml -f funasr-stt.yaml up -d --build funasr-stt
+docker compose -f docker-compose.yml -f funasr-stt.yaml ps funasr-stt
+</code></pre>
+<p>Wait for <strong>healthy</strong>. The first start downloads the model and voice detector into a reusable volume. To use Hugging Face, set <code>FUNASR_HUB=hf</code> before starting. The file requires Compose with <code>dockerfile_inline</code> support and the default project network. Only trusted containers should share it. The service has no authentication and publishes no host port.</p>
+<p><strong>Running both apps directly on one computer?</strong> Use the <a href="agent.html#http-server">HTTP server installation steps</a>, then start it with the command below. Port 8967 leaves port 8000 free for SurrealDB.</p>
+<pre id="code-1"><code class="language-bash">funasr-server --host 127.0.0.1 --port 8967 --device cpu --model sensevoice
+</code></pre>
+<ol>
+<li>In <strong>Manage → Models</strong>, add an <strong>OpenAI Compatible</strong> configuration named <strong>FunASR</strong>. Leave <strong>API Key</strong> empty. For <strong>Base URL</strong>, use <code>http://funasr-stt:8967/v1</code> in the Compose project or <code>http://127.0.0.1:8967/v1</code> when running both apps directly.</li>
+<li>In <strong>Discover Models</strong>, choose <strong>STT</strong> and add <code>sensevoice</code>. Under <strong>Default Model Assignments</strong>, set <strong>Speech-to-Text Model</strong> to this entry. A successful connection test only checks the model list.</li>
+<li>Download the <a download="speech-sample.wav" href="assets/audio/speech-sample.a1bd32dc7849.wav">5.5-second Mandarin sample</a>, add it as a file source and open the processed source. Look for “欢迎大家来体验达摩院推出的语音识别模型”. You can now add your own recording.</li>
+</ol>
+<p>If the worker cannot connect, check the URL from the worker's network. In Docker, <code>127.0.0.1</code> points to the worker itself. End the base URL at <code>/v1</code>. The client appends <code>/audio/transcriptions</code>.</p>
 <h2 id="langflow">Langflow</h2>
 <p>Use <strong>FunASR Transcription</strong> to turn a recording into text. Run Langflow and FunASR in separate Python environments on the same computer.</p>
 <ol>
 <li>In one terminal, <a href="agent.html#http-server">start SenseVoice on CPU</a> and leave it running. Download the <a download="speech-sample.wav" href="assets/audio/speech-sample.a1bd32dc7849.wav">5.5-second Mandarin sample</a>. On GitHub, choose <strong>Download raw file</strong>.</li>
 <li>In another terminal, activate a fresh Python environment. Install Langflow and its <a href="https://pypi.org/project/lfx-bundles/">component bundle</a> together so the installer selects compatible releases. These Bash commands allow access to loopback for a private, single-user test.</li>
 </ol>
-<pre id="code-0"><code class="language-bash">python -m pip install langflow lfx-bundles
+<pre id="code-2"><code class="language-bash">python -m pip install langflow lfx-bundles
 LANGFLOW_SSRF_ALLOWED_HOSTS=127.0.0.1 langflow run --host 127.0.0.1 --port 7860
 </code></pre>
 <p>Open <a href="http://127.0.0.1:7860">local Langflow</a>, create a blank flow and add <strong>FunASR Transcription</strong>. Upload the sample under <strong>Audio File</strong>. Keep <strong>FunASR Base URL</strong> at <code>http://127.0.0.1:8000/v1</code> and <strong>Model</strong> at <code>sensevoice</code>. Leave <strong>API Key</strong> blank for this local server.</p>
@@ -168,13 +185,13 @@ LANGFLOW_SSRF_ALLOWED_HOSTS=127.0.0.1 langflow run --host 127.0.0.1 --port 7860
 </ul>
 <h2 id="server-preflight">Server preflight</h2>
 <p>First prepare the checkout and environment in the <a href="https://www.funasr.com/en/docs/http-server.html#quick-start">example README</a>. Its fixed source revision is not a dependency/model lock or proof of a clean installation. The commands below start in that checkout's root, with its <code>.venv</code> already prepared. If the server is already running, skip startup and proceed to the checks; do not start a second process on the same port.</p>
-<pre id="code-1"><code class="language-bash">cd examples/openai_api
+<pre id="code-3"><code class="language-bash">cd examples/openai_api
 source ../../.venv/bin/activate
 python server.py --host 127.0.0.1 --model sensevoice --device cpu --port 8000
 </code></pre>
 <p>After preparing CUDA dependencies, replace the CPU command with <code>python server.py --host 127.0.0.1 --model sensevoice --device cuda --port 8000</code>. For the distinct packaged <code>funasr-server</code> route, use <a href="agent.html">Agent integration</a>; startup defaults, aliases and response fields differ from this example.</p>
 <p>In a second terminal on the same host, enter the same checkout's <code>examples/openai_api</code> directory and activate the same environment. Wait for model loading, then check the local service:</p>
-<pre id="code-2"><code class="language-bash">source ../../.venv/bin/activate
+<pre id="code-4"><code class="language-bash">source ../../.venv/bin/activate
 export FUNASR_BASE_URL="http://127.0.0.1:8000"
 curl -fsS "$FUNASR_BASE_URL/health"
 curl -fsS "$FUNASR_BASE_URL/v1/models"
@@ -197,7 +214,7 @@ curl -fsS "$FUNASR_BASE_URL/openapi.json"
 <li><strong>Timeout:</strong> Set according to maximum audio duration, for example 300 seconds for long files.</li>
 </ul>
 <p>Equivalent curl command:</p>
-<pre id="code-3"><code class="language-bash">curl -fsS "$FUNASR_BASE_URL/v1/audio/transcriptions" \
+<pre id="code-5"><code class="language-bash">curl -fsS "$FUNASR_BASE_URL/v1/audio/transcriptions" \
   -F file=@meeting.wav \
   -F model=sensevoice \
   -F response_format=verbose_json
@@ -209,10 +226,10 @@ curl -fsS "$FUNASR_BASE_URL/openapi.json"
 </ul>
 <p>Segment <code>start</code>/<code>end</code> use seconds, not the SDK's millisecond coordinates. A <code>speaker</code> field can be absent, null, numeric or a string; labels do not identify a person. Neither nonempty segments nor <code>verbose_json</code> guarantees accurate subtitle alignment. HTTP display text strips SenseVoice rich tags; it is not the SDK raw-tag result or a dedicated emotion/event response. SDK fields/options such as <code>timestamp</code>, <code>timestamps</code>, <code>ctc_timestamps</code>, <code>use_itn</code>, hotwords and raw arrays are not additional form fields; raw SDK timestamps are not automatically converted into HTTP segments.</p>
 <p>Illustrative example-server response with no <code>sentence_info</code>; <code>0.42</code> is processing time, not audio duration:</p>
-<pre id="code-4"><code class="language-json">{"text": "recognized speech", "segments": [], "language": "auto", "duration": 0.42, "model": "sensevoice"}
+<pre id="code-6"><code class="language-json">{"text": "recognized speech", "segments": [], "language": "auto", "duration": 0.42, "model": "sensevoice"}
 </code></pre>
 <p>Illustrative packaged-server response for a 3.2-second file and a coarse fallback segment, without speaker opt-in. These examples describe schemas, not new model measurements:</p>
-<pre id="code-5"><code class="language-json">{
+<pre id="code-7"><code class="language-json">{
   "task": "transcribe",
   "language": "en",
   "duration": 3.2,
@@ -245,10 +262,10 @@ curl -fsS "$FUNASR_BASE_URL/openapi.json"
 <li>The worker returns the service JSON; downstream nodes check optional fields. Logs must not expose signed URLs, credentials or private transcripts.</li>
 </ol>
 <p>In the same activated client environment, install the separate HTTP dependency:</p>
-<pre id="code-6"><code class="language-bash">python -m pip install requests
+<pre id="code-8"><code class="language-bash">python -m pip install requests
 </code></pre>
 <p>Set <code>FUNASR_URL</code> for the prepared service; this default is for a worker on the same host. The function definitions can be imported by your worker, but do not create an HTTP listener or implement inbound authentication/upload limits.</p>
-<pre id="code-7"><code class="language-python">import requests
+<pre id="code-9"><code class="language-python">import requests
 
 FUNASR_URL = "http://127.0.0.1:8000/v1/audio/transcriptions"
 
@@ -296,7 +313,7 @@ def transcribe_from_url(audio_url: str) -&gt; dict:
 <p><a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/3d3fedf626698209f5d5ad5f151ef498c5b0ca28/examples/tasks/turn_completion/n8n-turn.json">View the workflow source</a> · <a href="https://github.com/QwenAudio/Qwen-Audio-Jev">Qwen-Audio-Jev</a> · <a href="agent.html#livekit-agents">Local turn detection</a>. Tiny weights use CC BY-NC-SA 4.0 for non-commercial use.</p>
 <h2 id="webhook-worker-pattern">Webhook worker pattern</h2>
 <p>Use this when the workflow engine cannot send multipart files reliably or when audio needs pre-processing. This POSIX temporary-file example uses the same <code>requests</code> dependency and closes the upload handle. It accepts bytes already held in memory: apply upload limits before buffering them. It is a function, not a protected webhook server.</p>
-<pre id="code-8"><code class="language-python">from pathlib import Path
+<pre id="code-10"><code class="language-python">from pathlib import Path
 import tempfile
 import requests
 
@@ -342,6 +359,7 @@ def transcribe_bytes(filename: str, payload: bytes, content_type: str = "audio/w
 <ul>
 <li><a href="#low-code-workflow-recipes-for-the-funasr-openai-compatible-api">Low-code Workflow Recipes for the FunASR OpenAI-Compatible API</a><ul>
 <li><a href="#dify-speech-to-text">Dify speech to text</a></li>
+<li><a href="#open-notebook">Open Notebook</a></li>
 <li><a href="#langflow">Langflow</a></li>
 <li><a href="#server-preflight">Server preflight</a></li>
 <li><a href="#postman-smoke-test">Postman smoke test</a></li>
