@@ -135,16 +135,15 @@ class Paraformer:
         cache = param_dict.get("cache", dict())
         asr_res = []
 
-        if waveforms.shape[1] < 16 * 60 and is_final and "feats" in cache:
-            # extract_feat is skipped here, so reset the frontend as its final call would.
-            cache.pop("frontend", None)
+        feats, feats_len = self.extract_feat(waveforms, is_final, cache)
+        if feats.size == 0 and is_final and "feats" in cache:
+            # No new frame: decode the lookahead frames held back from the last chunk.
             cache["last_chunk"] = True
             feats = cache["feats"]
             feats_len = np.array([feats.shape[1]]).astype(np.int32)
             asr_res = self.infer(feats, feats_len, cache)
             return asr_res
 
-        feats, feats_len = self.extract_feat(waveforms, is_final, cache)
         if feats.size != 0:
             feats *= self.encoder_output_size**0.5
             cache = self.prepare_cache(cache)
