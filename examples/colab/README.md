@@ -13,8 +13,8 @@ Run FunASR in a browser without preparing a local Python environment.
 - Install FunASR and runtime dependencies in Colab.
 - Pick `cuda:0` automatically when a Colab GPU is available, otherwise use CPU.
 - Transcribe a public sample audio file with `paraformer-zh`, VAD, and punctuation.
-- Upload your own audio file and run the same model.
-- Save the transcript JSON for sharing or issue reports.
+- Skip step 4 or cancel the picker to download the sample transcript as `funasr_sample.json` in step 5.
+- To use your own audio, upload one file to the Colab runtime. Step 5 saves its transcript as `funasr_transcript.json`.
 
 ## Notes
 
@@ -31,6 +31,6 @@ Run FunASR in a browser without preparing a local Python environment.
 | GPU is unavailable | Use `Runtime > Change runtime type > GPU`. If no GPU is assigned, the notebook still works on CPU for a short smoke test. |
 | Model download is slow | Rerun the cell after the network recovers. The first run downloads model files and later runs in the same runtime are faster. |
 | Uploaded audio fails or is too large | Try a short WAV/MP3 first. For long files, trim a representative sample before using Colab. |
-| Output is unexpected | Save the transcript JSON cell output and include it when opening an issue. |
+| Output is unexpected | Check the JSON for private information before sharing an example in an issue. |
 
 Notebook source: [funasr_quickstart.ipynb](https://github.com/modelscope/FunASR/blob/main/examples/colab/funasr_quickstart.ipynb).

@@ -17,6 +17,8 @@ on:
       - "examples/industrial_data_pretraining/fun_asr_nano/client_test.py"
       - "tests/test_streaming_client_collection.py"
       - "tests/test_file_client_session.py"
+      - "examples/colab/funasr_quickstart.ipynb"
+      - "tests/test_colab_quickstart.py"
       - "tests/test_example_smoke_collection.py"
       - "tests/test_mcp_server_example.py"
       - "tests/test_openai_api_docker_validation.py"
@@ -38,6 +40,8 @@ on:
       - "examples/industrial_data_pretraining/fun_asr_nano/client_test.py"
       - "tests/test_streaming_client_collection.py"
       - "tests/test_file_client_session.py"
+      - "examples/colab/funasr_quickstart.ipynb"
+      - "tests/test_colab_quickstart.py"
       - "tests/test_example_smoke_collection.py"
       - "tests/test_mcp_server_example.py"
       - "tests/test_openai_api_docker_validation.py"
@@ -73,6 +77,7 @@ jobs:
           python -m pytest -q \
             tests/test_jev_setup_guide.py \
             tests/test_jev_example_output.py \
+            tests/test_colab_quickstart.py \
             tests/test_example_smoke_collection.py \
             tests/test_streaming_client_collection.py \
             tests/test_file_client_session.py \
