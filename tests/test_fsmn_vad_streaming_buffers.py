@@ -504,3 +504,37 @@ def test_silence_scores_that_round_to_zero_or_one(loud, quiet):
     results, _ = vad.inference([audio], key=["utt"], frontend=frontend, device="cpu")
 
     assert results == [{"key": "utt", "value": [[730, 2150]]}]
+
+
+@pytest.mark.parametrize("final", [False, True])
+@pytest.mark.parametrize(("size", "other_size"), [(2, 5), (5, 2)])
+def test_interleaved_streams_consume_their_own_score_frames(final, size, other_size):
+    vad, first = build_vad_and_cache()
+    _, second = build_vad_and_cache()
+    frames = []
+    vad.GetFrameState = lambda index, cache: index
+    vad.DetectOneFrame = lambda state, index, last, cache: frames.append((state, index, last))
+
+    # Simulate a second connection running between scoring and detection.
+    vad.ComputeScores(torch.zeros(1, size, 4), cache=first)
+    vad.ComputeScores(torch.zeros(1, other_size, 4), cache=second)
+    detect = (
+        vad_model.FsmnVADStreaming.DetectLastFrames
+        if final
+        else vad_model.FsmnVADStreaming.DetectCommonFrames
+    )
+    detect(vad, cache=first)
+    assert frames == [(i, i, final and i == size - 1) for i in range(size)]
+    frames.clear()
+    detect(vad, cache=second)
+    assert frames == [(i, i, final and i == other_size - 1) for i in range(other_size)]
+
+
+def test_new_stream_does_not_inherit_prior_end_silence_override():
+    vad, _ = build_vad_and_cache()
+    vad.vad_opts = vad_model.VADXOptions(max_end_silence_time=800, speech_to_sil_time_thres=150)
+    short = vad.init_cache({}, max_end_silence_time=300)
+    default = vad.init_cache({})
+    assert short["stats"].max_end_sil_frame_cnt_thresh == 150
+    assert default["stats"].max_end_sil_frame_cnt_thresh == 650
+    assert vad.vad_opts.max_end_silence_time == 800

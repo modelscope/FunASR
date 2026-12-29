@@ -553,7 +553,8 @@ class FsmnVADStreaming(nn.Module):
         assert (
             scores.shape[1] == feats.shape[1]
         ), "The shape between feats and scores does not match"
-        self.vad_opts.nn_eval_block_size = scores.shape[1]
+        # Streams sharing this model may score different chunk sizes concurrently.
+        cache["nn_eval_block_size"] = scores.shape[1]
         cache["stats"].frm_cnt += scores.shape[1]  # count total frames
         if cache["stats"].scores is None:
             cache["stats"].scores = scores  # the first calculation
@@ -933,9 +934,9 @@ class FsmnVADStreaming(nn.Module):
         cache["prev_samples"] = torch.empty(0)
         cache["encoder"] = {}
 
-        if kwargs.get("max_end_silence_time") is not None:
-            # update the max_end_silence_time
-            self.vad_opts.max_end_silence_time = kwargs.get("max_end_silence_time")
+        max_end_silence_time = kwargs.get("max_end_silence_time")
+        if max_end_silence_time is None:
+            max_end_silence_time = self.vad_opts.max_end_silence_time
 
         windows_detector = WindowDetector(
             self.vad_opts.window_size_ms,
@@ -947,7 +948,7 @@ class FsmnVADStreaming(nn.Module):
 
         stats = Stats(
             sil_pdf_ids=self.vad_opts.sil_pdf_ids,
-            max_end_sil_frame_cnt_thresh=self.vad_opts.max_end_silence_time
+            max_end_sil_frame_cnt_thresh=max_end_silence_time
             - self.vad_opts.speech_to_sil_time_thres,
             speech_noise_thres=kwargs.get(
                 "speech_noise_thres", self.vad_opts.speech_noise_thres
@@ -1123,7 +1124,8 @@ class FsmnVADStreaming(nn.Module):
             cache = {}
         if cache["stats"].vad_state_machine == VadStateMachine.kVadInStateEndPointDetected:
             return 0
-        for i in range(self.vad_opts.nn_eval_block_size - 1, -1, -1):
+        block_size = cache.get("nn_eval_block_size", self.vad_opts.nn_eval_block_size)
+        for i in range(block_size - 1, -1, -1):
             frame_state = FrameState.kFrameStateInvalid
             frame_state = self.GetFrameState(
                 cache["stats"].frm_cnt - 1 - i - cache["stats"].last_drop_frames, cache=cache
@@ -1142,7 +1144,8 @@ class FsmnVADStreaming(nn.Module):
             cache = {}
         if cache["stats"].vad_state_machine == VadStateMachine.kVadInStateEndPointDetected:
             return 0
-        for i in range(self.vad_opts.nn_eval_block_size - 1, -1, -1):
+        block_size = cache.get("nn_eval_block_size", self.vad_opts.nn_eval_block_size)
+        for i in range(block_size - 1, -1, -1):
             frame_state = FrameState.kFrameStateInvalid
             frame_state = self.GetFrameState(
                 cache["stats"].frm_cnt - 1 - i - cache["stats"].last_drop_frames, cache=cache
