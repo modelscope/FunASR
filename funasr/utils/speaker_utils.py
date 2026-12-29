@@ -55,7 +55,10 @@ def sv_preprocess(inputs: Union[np.ndarray, list]):
             assert len(inputs[i].shape) == 1, "modelscope error: Input array should be [N, T]"
             data = inputs[i]
             if data.dtype in ["int16", "int32", "int64"]:
-                data = (data / (1 << 15)).astype("float32")
+                # Integer PCM is scaled by the full range of its dtype, so
+                # int32/int64 samples land in [-1, 1) like int16 samples.
+                scale = float(1 << (np.iinfo(data.dtype).bits - 1))
+                data = (data.astype("float64") / scale).astype("float32")
             else:
                 data = data.astype("float32")
             data = torch.from_numpy(data)

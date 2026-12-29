@@ -34,3 +34,14 @@ def test_sv_preprocess_reads_local_audio(tmp_path):
 
     (audio,) = sv_preprocess([str(path)])
     assert audio.tolist() == [0.5] * 1024
+
+
+@pytest.mark.parametrize(
+    "dtype,value",
+    [("int16", 16384), ("int32", 1073741824), ("int64", 4611686018427387904)],
+)
+def test_sv_preprocess_scales_integer_pcm_by_dtype(dtype, value):
+    import numpy as np
+
+    (audio,) = sv_preprocess([np.array([value], dtype=dtype)])
+    assert audio.tolist() == [0.5]
