@@ -10,6 +10,7 @@ import torch
 import requests
 import tempfile
 import contextlib
+from bisect import bisect_left, bisect_right
 import numpy as np
 import librosa as sf
 from typing import Union
@@ -287,6 +288,16 @@ def distribute_spk(sentence_list, sd_time_list):
     totals retain the first overlapping speaker, and no overlap defaults to 0.
     """
     sd_time_list = [(spk_st * 1000, spk_ed * 1000, spk) for spk_st, spk_ed, spk in sd_time_list]
+    # Ordered turns allow two searches per sentence. Keep the original order
+    # for unsorted or nested turns since it determines how ties are broken.
+    ordered = all(
+        sd_time_list[i - 1][0] <= sd_time_list[i][0] and sd_time_list[i - 1][1] <= sd_time_list[i][1]
+        for i in range(1, len(sd_time_list))
+    )
+    if ordered:
+        starts = [turn[0] for turn in sd_time_list]
+        ends = [turn[1] for turn in sd_time_list]
+
     for d in sentence_list:
         sentence_start = d['start']
         sentence_end = d['end']
@@ -294,8 +305,14 @@ def distribute_spk(sentence_list, sd_time_list):
             # A punctuated sentence can outlast its token timestamps.
             d['spk'] = 0
             continue
+        turns = sd_time_list
+        if ordered:
+            first = bisect_right(ends, sentence_start)
+            last = bisect_left(starts, sentence_end)
+            turns = sd_time_list[first:last]
+
         speaker_overlaps = {}
-        for spk_st, spk_ed, spk in sd_time_list:
+        for spk_st, spk_ed, spk in turns:
             overlap = max(min(sentence_end, spk_ed) - max(sentence_start, spk_st), 0)
             if overlap > 0:
                 speaker_overlaps[spk] = speaker_overlaps.get(spk, 0) + overlap
