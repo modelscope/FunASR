@@ -93,3 +93,19 @@ def test_words_that_do_not_match_the_text_are_not_aligned():
 
 def test_output_without_a_dictionary_is_unchanged():
     assert _punctuate("covid-19 555 1234 今 天", None) == "Covid-19 555 1234今天。"
+
+
+@pytest.mark.parametrize("dictionary", [True, False])
+@pytest.mark.parametrize(
+    "text, period_after, expected",
+    [
+        ("NBA 季后赛", (), "NBA季后赛。"),
+        ("iPhone 很贵", (), "iPhone很贵。"),
+        ("we use OpenAI GPT and iOS", (2, 4), "We use OpenAI. GPT and. iOS."),
+        ("hello world how are you", (1,), "Hello world. How are you."),
+    ],
+)
+def test_sentence_start_keeps_the_capitals_of_a_word(
+    segmenter, dictionary, text, period_after, expected
+):
+    assert _punctuate(text, segmenter if dictionary else None, period_after) == expected

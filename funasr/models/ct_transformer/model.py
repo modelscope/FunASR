@@ -395,7 +395,8 @@ class CTTransformer(torch.nn.Module):
                     i == 0
                     or self.punc_list[punctuations[i - 1]] == "。"
                     or self.punc_list[punctuations[i - 1]] == "？"
-                ) and len(mini_sentence[i][0].encode()) == 1:
+                ) and len(mini_sentence[i][0].encode()) == 1 and mini_sentence[i].islower():
+                    # Words with capitals of their own, such as NBA or iPhone, stay as they are.
                     mini_sentence[i] = mini_sentence[i].capitalize()
                 if i == 0:
                     if len(mini_sentence[i][0].encode()) == 1:
