@@ -42,7 +42,8 @@ jobs:
             torch --index-url https://download.pytorch.org/whl/cpu
           python -m pip install \
             pytest numpy soundfile requests packaging \
-            omegaconf hydra-core kaldiio librosa tqdm pyyaml
+            omegaconf hydra-core kaldiio librosa tqdm pyyaml \
+            regex fastapi httpx python-multipart uvicorn
       - name: Check syntax
         run: |
           python -m py_compile \

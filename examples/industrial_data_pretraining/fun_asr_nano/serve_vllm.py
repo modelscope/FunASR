@@ -32,20 +32,6 @@ warnings.filterwarnings('ignore')
 logging.basicConfig(level=logging.INFO, format='%(asctime)s [%(levelname)s] %(message)s')
 logger = logging.getLogger(__name__)
 
-def truncate_repetition(text, min_repeat_len=3, max_repeats=3):
-    """Detect and truncate repetitive patterns in ASR output."""
-    if not text or len(text) < 20:
-        return text
-    n = len(text)
-    for length in range(min_repeat_len, min(n // max_repeats, 30)):
-        for start in range(n - length * max_repeats):
-            chunk = text[start:start + length]
-            if text[start:start + length * max_repeats] == chunk * max_repeats:
-                return text[:start + length]
-    return text
-
-
-
 try:
     from fastapi import FastAPI, File, UploadFile, Form, WebSocket, WebSocketDisconnect
     from fastapi.responses import JSONResponse
@@ -56,6 +42,7 @@ except ImportError:
 from funasr.models.fun_asr_nano.inference_vllm import FunASRNanoVLLM
 from funasr.models.fsmn_vad_streaming.dynamic_vad import DynamicStreamingVAD
 from funasr import AutoModel
+from funasr.utils.repetition import detect_and_fix_hallucination
 
 
 # ============================================================
@@ -107,6 +94,29 @@ def load_engine(args):
         logger.info("All models ready!")
 
 
+def repair_segment_repetition(text, timestamps):
+    repaired, changed = detect_and_fix_hallucination(text)
+    if not changed or not timestamps:
+        return repaired, timestamps
+
+    # Alignment tokens can include spaces or omit them between words.
+    tokens = ["".join(ts["token"].split()) for ts in timestamps]
+    if "".join(tokens) != "".join(text.split()):
+        return text, timestamps
+
+    # Only cut at an unambiguous token boundary in the original alignment.
+    prefix_length = len("".join(repaired.split()))
+    offset = 0
+    boundaries = []
+    for i, token in enumerate(tokens, 1):
+        offset += len(token)
+        if offset == prefix_length:
+            boundaries.append(i)
+    if len(boundaries) == 1:
+        return repaired, timestamps[:boundaries[0]]
+    return text, timestamps
+
+
 def process_audio(audio_data, sr=16000, language=None, hotwords=None, 
                   use_vad=True, use_spk=False, use_timestamp=True):
     """Core processing: VAD segment → vLLM ASR → timestamps → SPK."""
@@ -150,21 +160,24 @@ def process_audio(audio_data, sr=16000, language=None, hotwords=None,
     full_text_parts = []
 
     for i, (r, (start_ms, end_ms)) in enumerate(zip(results, seg_times)):
-        r["text"] = truncate_repetition(r["text"])
+        timestamps = r.get("timestamps") if use_timestamp else None
+        text, kept_timestamps = repair_segment_repetition(r["text"], timestamps)
         seg_info = {
-            "text": r["text"],
+            "text": text,
             "start": start_ms / 1000,
             "end": end_ms / 1000,
         }
-        if use_timestamp and "timestamps" in r:
+        if timestamps is not None:
             # Offset timestamps by segment start
             offset = start_ms / 1000
             seg_info["words"] = [
                 {"word": ts["token"], "start": ts["start_time"] + offset, "end": ts["end_time"] + offset}
-                for ts in r["timestamps"]
+                for ts in kept_timestamps
             ]
+            if len(kept_timestamps) < len(timestamps):
+                seg_info["end"] = seg_info["words"][-1]["end"]
         output_segments.append(seg_info)
-        full_text_parts.append(r["text"])
+        full_text_parts.append(text)
 
     # SPK diarization
     if use_spk and _spk_model is not None:
