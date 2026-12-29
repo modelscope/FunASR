@@ -21,3 +21,19 @@ def normalizer():
 )
 def test_thousands_do_not_need_a_comma(normalizer, written, spoken):
     assert normalizer.normalize(written, verbose=False) == spoken
+
+
+@pytest.mark.parametrize(
+    "written,spoken",
+    [
+        ("100元", "一百元"),
+        ("15000元", "一万五千元"),
+        ("5角", "五角"),
+        ("10点30分", "十点三十分"),
+        ("38.5度", "三十八点五度"),
+        ("1234人", "一千二百三十四人"),
+        ("5min", "五分钟"),
+    ],
+)
+def test_common_units_read_the_number_as_a_quantity(normalizer, written, spoken):
+    assert normalizer.normalize(written, verbose=False) == spoken
