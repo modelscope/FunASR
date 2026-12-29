@@ -1,10 +1,10 @@
-import math
 import os
 import time
 import torch
 import logging
 from tqdm import tqdm
 from datetime import datetime
+from operator import length_hint
 import torch.distributed as dist
 from funasr.utils.amp import autocast, GradScaler
 from contextlib import nullcontext, contextmanager
@@ -12,8 +12,9 @@ from pathlib import Path
 
 from funasr.train_utils.device_funcs import to_device
 from funasr.train_utils.average_nbest_models import average_checkpoints
+from funasr.train_utils.gradient_accumulation import accumulation_batches
 from funasr.train_utils.checkpoint_metrics import (
-    ValidationMetrics, check_resume_ranking, record_validation_metrics,
+    ValidationMetrics, check_resume_ranking, perplexity, record_validation_metrics,
 )
 from torch.distributed.fsdp.sharded_grad_scaler import ShardedGradScaler
 
@@ -419,7 +420,8 @@ class Trainer:
         dataloader_train.batch_sampler.set_epoch(epoch)
         time_beg = time.perf_counter()
         time5 = time_beg
-        for batch_idx, batch in enumerate(dataloader_train):
+        batches = accumulation_batches(dataloader_train, accum_grad)
+        for batch_idx, (batch, window_size, should_step) in enumerate(batches):
             # if self.use_ddp or self.use_fsdp:
             #     dist.all_reduce(iterator_stop, dist.ReduceOp.SUM)
             #     if iterator_stop > 0:
@@ -432,12 +434,8 @@ class Trainer:
             batch = to_device(batch, self.device, non_blocking=True)
 
             my_context = nullcontext
-            if self.use_ddp or self.use_fsdp:
-                # Skip the all-reduce on every microbatch except the last of each
-                # accumulation window, so the optimizer steps on synchronized gradients.
-                my_context = (
-                    model.no_sync if (batch_idx + 1) % accum_grad != 0 else my_context
-                )
+            if (self.use_ddp or self.use_fsdp) and not should_step:
+                my_context = model.no_sync
             with my_context():
                 time2 = time.perf_counter()
                 with maybe_autocast(self.amp_enabled, dtype=self.amp_dtype):
@@ -453,15 +451,15 @@ class Trainer:
                 stats = {k: v for k, v in stats.items() if v is not None}
                 if self.use_ddp or self.use_fsdp:
                     loss = _distributed_loss(loss, weight, self.world_size)
-                # Scale the loss since we're not updating for every mini-batch
-                loss = loss / accum_grad
+                # Normalize gradients by the actual number of microbatches, including a short tail.
+                backward_loss = loss / window_size
 
                 time3 = time.perf_counter()
                 speed_stats["forward_time"] = f"{time3 - time2:0.3f}"
                 if self.use_fp16 and scaler is not None:
-                    scaler.scale(loss).backward()
+                    scaler.scale(backward_loss).backward()
                 else:
-                    loss.backward()
+                    backward_loss.backward()
                 time4 = time.perf_counter()
                 speed_stats["backward_and_AllReaduce_time"] = f"{time4 - time3:0.3f}"
 
@@ -475,8 +473,7 @@ class Trainer:
                         + stats["acc"].detach().cpu().item()
                     ) / (batch_idx + kwargs.get("start_step", 0) + 1)
 
-            # Perform an optimizer step only after accumulating enough gradients
-            if (batch_idx + 1) % accum_grad == 0:
+            if should_step:
                 use_scaler = self.use_fp16 and scaler is not None
                 # Perform gradient clipping if it is set
                 if self.grad_clip > 0:
@@ -528,24 +525,21 @@ class Trainer:
                     self.train_loss_avg = train_loss_avg.detach().cpu().item() / self.world_size
                     self.train_acc_avg = train_acc_avg.detach().cpu().item() / self.world_size
 
-                total_time = f"{(time.perf_counter() - time5)/accum_grad:0.3f}"
+                total_time = f"{(time.perf_counter() - time5)/window_size:0.3f}"
                 time5 = time.perf_counter()
 
                 speed_stats["optim_time"] = f"{time5 - time4:0.3f}"
 
                 speed_stats["total_time"] = total_time
                 lr = scheduler.get_last_lr()[0]
-                batch_num_epoch = 1
-                if hasattr(dataloader_train, "__len__"):
-                    batch_num_epoch = len(dataloader_train)
                 self.log(
                     epoch,
                     batch_idx,
                     log_step=batch_idx + kwargs.get("start_step", 0),
                     step_in_epoch=self.step_in_epoch,
-                    batch_num_epoch=batch_num_epoch,
+                    batch_num_epoch=length_hint(dataloader_train, -1),
                     lr=lr,
-                    loss=accum_grad * loss.detach().cpu().item(),
+                    loss=loss.detach().cpu().item(),
                     speed_stats=speed_stats,
                     stats=stats,
                     writer=writer,
@@ -739,7 +733,7 @@ class Trainer:
                 f"step_in_slice: {batch_idx + 1}/{batch_num_epoch}, step_in_epoch: {step_in_epoch}, total step: {self.batch_total}, "
                 f"(loss_avg_rank: {loss:.3f}), "
                 f"(loss_avg_slice: {loss_avg_epoch:.3f}), "
-                f"(ppl_avg_slice: {math.exp(loss_avg_epoch):.3e}), "
+                f"(ppl_avg_slice: {perplexity(loss_avg_epoch):.3e}), "
                 f"(acc_avg_slice: {acc_avg_epoch:.3f}), "
                 f"(lr: {lr:.3e}), "
                 f"{[(k, round(v.detach().cpu().item(), 3)) for k, v in stats.items()]}, "

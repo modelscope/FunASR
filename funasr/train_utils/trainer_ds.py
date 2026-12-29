@@ -1,10 +1,10 @@
-import math
 import os
 import time
 import torch
 import logging
 from tqdm import tqdm
 from datetime import datetime
+from operator import length_hint
 import torch.distributed as dist
 from funasr.utils.amp import autocast, GradScaler
 from contextlib import nullcontext, contextmanager
@@ -14,8 +14,9 @@ from torch.distributed.fsdp import FullyShardedDataParallel as FSDP
 from funasr.train_utils.device_funcs import accelerator_device, to_device
 from funasr.train_utils.recursive_op import recursive_average
 from funasr.train_utils.average_nbest_models import average_checkpoints
+from funasr.train_utils.gradient_accumulation import accumulation_batches
 from funasr.train_utils.checkpoint_metrics import (
-    ValidationMetrics, check_resume_ranking, record_validation_metrics,
+    ValidationMetrics, check_resume_ranking, perplexity, record_validation_metrics,
 )
 from torch.distributed.fsdp.sharded_grad_scaler import ShardedGradScaler
 import funasr.utils.misc as misc_utils
@@ -637,13 +638,16 @@ class Trainer:
         dataloader_train.batch_sampler.set_epoch(epoch)
         time_beg = time.perf_counter()
         time5 = time_beg
-        for batch_idx, batch in enumerate(dataloader_train):
+        batches = accumulation_batches(dataloader_train, 1 if self.use_deepspeed else accum_grad)
+        for batch_idx, (batch, window_size, should_step) in enumerate(batches):
             self.batch_total += 1
             self.step_in_epoch += 1
             loss_dict = {
                 "speed_stats": {},
                 "epoch": epoch,
                 "batch_idx": batch_idx,
+                "window_size": window_size,
+                "should_step": should_step,
                 "data_split_i": kwargs.get("data_split_i", 0),
                 "data_split_num": kwargs.get("data_split_num", 1),
                 "log_step": batch_idx + kwargs.get("start_step", 0),
@@ -657,10 +661,8 @@ class Trainer:
             batch = to_device(batch, self.device, non_blocking=True)
 
             my_context = nullcontext
-            if self.use_ddp or self.use_fsdp:
-                my_context = (
-                    model.no_sync if (batch_idx + 1) % accum_grad != 0 else my_context
-                )
+            if (self.use_ddp or self.use_fsdp) and not should_step:
+                my_context = model.no_sync
             with my_context():
                 time2 = time.perf_counter()
 
@@ -682,7 +684,7 @@ class Trainer:
             loss_dict["speed_stats"]["total_time"] = total_time
 
             loss_dict["lr"] = scheduler.get_last_lr()[0]
-            loss_dict["batch_num_epoch"] = len(dataloader_train)
+            loss_dict["batch_num_epoch"] = length_hint(dataloader_train, -1)
 
             self.train_loss_avg = (
                 self.train_loss_avg * batch_idx + loss_dict["loss"].detach().cpu().item()
@@ -760,7 +762,7 @@ class Trainer:
         if self.use_deepspeed:
             scaled_loss = model.backward(loss)
         else:
-            loss = loss / self.accum_grad
+            loss = loss / loss_dict.get("window_size", self.accum_grad)
             if scaler:
                 scaler.scale(loss).backward()
             else:
@@ -780,7 +782,7 @@ class Trainer:
         if self.use_deepspeed:
             model.step()
         else:
-            if (batch_idx + 1) % self.accum_grad == 0:
+            if loss_dict.get("should_step", (batch_idx + 1) % self.accum_grad == 0):
                 # Perform gradient clipping if it is set
                 if self.grad_clip > 0:
                     if scaler:
@@ -955,7 +957,7 @@ class Trainer:
                 f"step_in_slice: {batch_idx + 1}/{batch_num_epoch}, step_in_epoch: {step_in_epoch}, total step: {batch_total}, "
                 f"(loss_avg_rank: {loss:.3f}), "
                 f"(loss_avg_slice: {loss_avg_epoch:.3f}), "
-                f"(ppl_avg_slice: {math.exp(loss_avg_epoch):.3e}), "
+                f"(ppl_avg_slice: {perplexity(loss_avg_epoch):.3e}), "
                 f"(acc_avg_slice: {acc_avg_epoch:.3f}), "
                 f"(lr: {lr:.3e}), "
                 f"{[(k, round(v.detach().cpu().item(), 3)) for k, v in stats.items()]}, "
