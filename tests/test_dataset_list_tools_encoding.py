@@ -1,4 +1,4 @@
-"""``scp2jsonl`` / ``sensevoice2jsonl`` / ``jsonl2scp`` / ``update_jsonl`` text encoding.
+"""``scp2jsonl`` / ``scp2len`` / ``sensevoice2jsonl`` / ``jsonl2scp`` / ``update_jsonl`` text encoding.
 
 The training data loader reads jsonl lists as UTF-8, but the conversion tools
 opened ``wav.scp``/``text.txt`` and their outputs with the platform's locale
@@ -67,6 +67,20 @@ def test_scp2jsonl_reads_and_writes_utf8(tmp_path, gbk_locale):
             "target_len": len(TEXT),
         }
     ]
+
+
+def test_scp2len_reads_and_writes_utf8(tmp_path, gbk_locale):
+    from funasr.datasets.audio_datasets import scp2len
+
+    wav = tmp_path / "语音.wav"
+    _write_wav(wav)
+    wav_scp = tmp_path / "wav.scp"
+    wav_scp.write_text(f"句子1 {wav}\n", encoding="utf-8")
+    out = tmp_path / "wav_len.txt"
+
+    scp2len.gen_jsonl_from_wav_text_list(str(wav_scp), ("source",), jsonl_file_out=str(out))
+
+    assert out.read_text(encoding="utf-8") == "句子1 10\n"
 
 
 def test_sensevoice2jsonl_reads_and_writes_utf8(tmp_path, gbk_locale):
