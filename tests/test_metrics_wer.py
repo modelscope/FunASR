@@ -103,6 +103,8 @@ def test_cer_detail_for_empty_reference_does_not_divide_by_zero():
         ("ab", "ba", 0, 0, 0, 2),
         ("aba", "bcab", 2, 1, 2, 0),
         ("bcab", "aba", 1, 1, 0, 2),
+        ("abc", "bca", 2, 1, 1, 0),
+        (["", "\0", ""], ["\0", "", "\0"], 2, 1, 1, 0),
     ],
 )
 def test_wer_preserves_edit_breakdown_for_tied_alignments(hyp, ref, cor, ins, deletions, sub):
@@ -126,6 +128,24 @@ def test_wer_by_line_handles_inputs_at_the_int16_boundary():
     assert out_item["cor"] == 1
     assert out_item["wrong"] == 32767
     assert out_item["ins"] == 32767
+
+
+@pytest.mark.parametrize("swap", [False, True])
+def test_wer_edits_at_both_ends_of_a_long_match(swap):
+    middle = ["word"] * 1000
+    hyp = ["extra", "a", "b", "c", *middle, "new"]
+    ref = ["b", "c", "a", *middle, "old"]
+    if swap:
+        hyp, ref = ref, hyp
+
+    assert compute_wer_by_line(hyp, ref) == {
+        "nwords": len(ref),
+        "cor": len(middle) + 2,
+        "wrong": 4,
+        "ins": 1 + int(not swap),
+        "del": 1 + int(swap),
+        "sub": 1,
+    }
 
 
 def test_wer_by_line_handles_a_long_reference_at_the_int16_boundary():

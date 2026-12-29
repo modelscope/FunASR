@@ -3,6 +3,7 @@ import numpy as np
 import sys
 import hydra
 from omegaconf import DictConfig, OmegaConf, ListConfig
+from rapidfuzz.distance import Levenshtein
 
 
 def compute_wer(
@@ -125,21 +126,31 @@ def compute_wer(
     cer_detail_writer.close()
 
 
-def compute_wer_by_line(hyp, ref):
-    """Score a hypothesis against a reference, including the edit breakdown."""
-    hyp = [word.lower() for word in hyp]
-    ref = [word.lower() for word in ref]
+def _alignment_counts(rows, columns, transposed):
+    """Carry (distance, insertions, deletions) along the chosen alignment."""
+    # A path with distance d needs at least 'gap' vertical steps. Every
+    # horizontal step costs two edits (it needs another vertical step).
+    # Thus every optimal path stays in -extra <= i - j <= gap + extra.
+    distance = Levenshtein.distance(rows, columns)
+    gap = len(rows) - len(columns)
+    extra = (distance - gap) // 2
+    if extra == 0:
+        # No horizontal steps are possible, so the edit counts are fixed.
+        return distance, gap, 0
 
-    # Carry (distance, insertions, deletions) along the chosen alignment.
-    # Only the previous row is needed, not a full matrix for backtracking.
-    transposed = len(ref) > len(hyp)
-    rows, columns = (ref, hyp) if transposed else (hyp, ref)
-    previous = [(j, 0, j) for j in range(len(columns) + 1)]
+    outside = (distance + 1, 0, 0)
+    previous_start = 0
+    previous = [(j, 0, j) for j in range(min(len(columns), extra) + 1)]
     for i, word in enumerate(rows, 1):
-        current = [(i, i, 0)]
-        for j, other in enumerate(columns, 1):
-            diagonal, above, left = previous[j - 1], previous[j], current[-1]
-            if word == other:
+        start = max(0, i - gap - extra)
+        stop = min(len(columns), i + extra)
+        current = [(i, i, 0)] if start == 0 else []
+        previous.append(outside)
+        for j in range(max(1, start), stop + 1):
+            offset = j - previous_start
+            diagonal, above = previous[offset - 1], previous[offset]
+            left = current[-1] if current else outside
+            if word == columns[j - 1]:
                 current.append(diagonal)
             elif diagonal[0] <= above[0] and diagonal[0] <= left[0]:
                 current.append((diagonal[0] + 1, diagonal[1], diagonal[2]))
@@ -149,9 +160,22 @@ def compute_wer_by_line(hyp, ref):
                 current.append((above[0] + 1, above[1] + 1, above[2]))
             else:
                 current.append((left[0] + 1, left[1], left[2] + 1))
-        previous = current
+        previous, previous_start = current, start
 
-    wrong, ins, deletions = previous[-1]
+    return previous[-1]
+
+
+def compute_wer_by_line(hyp, ref):
+    """Score a hypothesis against a reference, including the edit breakdown."""
+    # Use the same token equality for RapidFuzz and the alignment, including
+    # distinct tokens such as an empty string and a single NUL character.
+    ids = {}
+    hyp = [ids.setdefault(word.lower(), len(ids)) for word in hyp]
+    ref = [ids.setdefault(word.lower(), len(ids)) for word in ref]
+
+    transposed = len(ref) > len(hyp)
+    rows, columns = (ref, hyp) if transposed else (hyp, ref)
+    wrong, ins, deletions = _alignment_counts(rows, columns, transposed)
     if transposed:
         ins, deletions = deletions, ins
     substitutions = wrong - ins - deletions
