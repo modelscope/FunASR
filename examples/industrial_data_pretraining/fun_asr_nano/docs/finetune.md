@@ -174,11 +174,20 @@ python decode.py \
   ++output_file=output.txt
 ```
 
-After decoding is completed, text inverse normalization needs to be applied to the annotations and recognition results, and then the WER should be calculated:
+Install the scoring tools in the same environment. Each line in `data/val_text.txt`
+and `output.txt` starts with an utterance ID followed by the transcript. Use the
+same IDs in both files. The first column of `data/val_wav.scp` supplies the IDs
+for `decode.py`.
 
-```
+Normalize both files before computing the error rate.
+
+```bash
+python -m pip install -r requirements-eval.txt
 python tools/whisper_mix_normalize.py data/val_text.txt data/val_norm.txt
 python tools/whisper_mix_normalize.py output.txt output_norm.txt
 compute-wer data/val_norm.txt output_norm.txt cer.txt
 tail -n8 cer.txt
 ```
+
+For Japanese kana scoring, also install `pyopenjtalk-plus` and append `kana`
+to both normalization commands. Then run the same `compute-wer` command.

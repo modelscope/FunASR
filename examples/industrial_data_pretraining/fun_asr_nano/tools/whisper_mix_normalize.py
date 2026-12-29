@@ -5,12 +5,16 @@
 import re
 import sys
 
-import cn_tn as cn_tn
-import format5res as cn_itn
-import pyopenjtalk
 import zhconv
 from whisper_normalizer.basic import BasicTextNormalizer
 from whisper_normalizer.english import EnglishTextNormalizer
+
+if __package__:
+    from . import cn_tn
+    from . import format5res as cn_itn
+else:
+    import cn_tn
+    import format5res as cn_itn
 
 basic_normalizer = BasicTextNormalizer()
 english_normalizer = EnglishTextNormalizer()
@@ -37,26 +41,39 @@ def is_number(s):
     return re.match(pattern, s) is not None
 
 
-def safe_ja_g2p(text, kana=True, max_length=100):
+def _load_ja_g2p():
+    try:
+        from pyopenjtalk import g2p
+    except ImportError as exc:
+        raise ImportError(
+            "Kana conversion requires OpenJTalk. Run `python -m pip install pyopenjtalk-plus`."
+        ) from exc
+    return g2p
+
+
+def safe_ja_g2p(text, kana=True, max_length=100, *, g2p=None):
+    if g2p is None:
+        g2p = _load_ja_g2p()
     if len(text) > max_length:
         # 如果文本过长，分段处理
         parts = []
         for i in range(0, len(text), max_length):
             part = text[i : i + max_length]
             try:
-                converted = pyopenjtalk.g2p(part, kana=kana)
+                converted = g2p(part, kana=kana)
                 parts.append(converted)
             except:
                 parts.append(part)  # 如果转换失败，使用原文本
         return " ".join(parts)
     else:
         try:
-            return pyopenjtalk.g2p(text, kana=kana)
+            return g2p(text, kana=kana)
         except:
             return text  # 如果转换失败，返回原文本
 
 
 def normalize_text(srcfn, dstfn, kana=False):
+    g2p = _load_ja_g2p() if kana else None
     with open(srcfn, encoding="utf-8") as f_read, open(dstfn, "w", encoding="utf-8") as f_write:
         all_lines = f_read.readlines()
         for line in all_lines:
@@ -72,7 +89,7 @@ def normalize_text(srcfn, dstfn, kana=False):
             line_arr[1] = re.sub(r"\)", " ", line_arr[1])
             # From Chongjia Ni
             if kana:
-                line_arr[1] = safe_ja_g2p(line_arr[1], kana=True, max_length=100)
+                line_arr[1] = safe_ja_g2p(line_arr[1], g2p=g2p)
 
             line_arr = f"{key}\t{line_arr[1]}".split()
             conts = []
@@ -132,4 +149,7 @@ def normalize_text(srcfn, dstfn, kana=False):
 if __name__ == "__main__":
     srcfn = sys.argv[1]
     dstfn = sys.argv[2]
-    normalize_text(srcfn, dstfn, True if len(sys.argv) > 3 else False)
+    try:
+        normalize_text(srcfn, dstfn, kana=len(sys.argv) > 3)
+    except ImportError as exc:
+        sys.exit(str(exc))
