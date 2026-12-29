@@ -159,7 +159,7 @@ SEARCH_STARTS = {
         'open webui', 'openwebui', 'chatbox', 'airi', 'hermes agent', 'openclaw', 'openclaw 语音', 'pipecat', 'funasrsttservice',
         'langchain', 'langchain audio', 'audio search', '录音搜索', '录音检索',
         'livekit', 'livekit agents', 'jev livekit', 'livekit turn detection', 'livekit 接话',
-        'hermes gguf', 'hermes 粤语', 'hermes voice notes',
+        'hermes gguf', 'hermes 粤语', 'hermes voice notes', 'hermes cli', 'hermes 语音消息',
         'whispering', 'linux dictation', 'linux 听写', 'videocaptioner',
     ],
     '/docs/installation.html': ['ascend', 'ascend npu', '昇腾', '昇腾 npu', 'torch_npu'],
