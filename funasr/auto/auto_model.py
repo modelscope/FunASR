@@ -1183,9 +1183,6 @@ class AutoModel:
                 logging.info("decoding, utt: {}, empty speech".format(key))
                 continue
 
-            if len(sorted_data) > 0 and len(sorted_data[0]) > 0:
-                batch_size = max(batch_size, sorted_data[0][0][1] - sorted_data[0][0][0])
-
             if kwargs["device"] == "cpu":
                 batch_size = 0
 
@@ -1197,21 +1194,18 @@ class AutoModel:
             # pbar_sample = tqdm(colour="blue", total=n, dynamic_ncols=True)
 
             all_segments = []
-            max_len_in_batch = 0
             end_idx = 1
             for j, _ in enumerate(range(0, n)):
                 # pbar_sample.update(1)
-                sample_length = sorted_data[j][0][1] - sorted_data[j][0][0]
-                potential_batch_length = max(max_len_in_batch, sample_length) * (j + 1 - beg_idx)
-                # batch_size_ms_cum += sorted_data[j][0][1] - sorted_data[j][0][0]
-                if (
-                    j < n - 1
-                    and sample_length < batch_size_threshold_ms
-                    and potential_batch_length < batch_size
-                ):
-                    max_len_in_batch = max(max_len_in_batch, sample_length)
-                    end_idx += 1
-                    continue
+                # Segments are sorted by length, so the next one sets the padded length.
+                if j < n - 1:
+                    next_length = sorted_data[j + 1][0][1] - sorted_data[j + 1][0][0]
+                    if (
+                        next_length < batch_size_threshold_ms
+                        and next_length * (j + 2 - beg_idx) <= batch_size
+                    ):
+                        end_idx += 1
+                        continue
 
                 speech_j, speech_lengths_j = slice_padding_audio_samples(
                     speech, speech_lengths, sorted_data[beg_idx:end_idx], sample_rate=fs
@@ -1243,7 +1237,6 @@ class AutoModel:
                         results[_b]["spk_embedding"] = spk_embs
                 beg_idx = end_idx
                 end_idx += 1
-                max_len_in_batch = sample_length
                 if len(results) < 1:
                     continue
                 results_sorted.extend(results)
