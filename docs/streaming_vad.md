@@ -8,6 +8,8 @@ linguistic sentence boundaries. For a first offline VAD call, use the
 [SDK tutorial](tutorial/README.md); for streaming ASR, use the separate
 [Paraformer cache example](python_api.md#streaming-cache-lifecycle).
 
+Should a voice assistant reply now? [Try turn detection on two clips with the same added silence](turn_detection.md).
+
 ## Prepare the Model and Audio
 
 Complete the [installation checks](installation/installation.md). Prepare a

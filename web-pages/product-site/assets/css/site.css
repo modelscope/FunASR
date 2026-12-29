@@ -662,8 +662,8 @@ td a {
 
 .ecosystem-repositories {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 44px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 24px;
 }
 
 .ecosystem-repositories article {
@@ -683,6 +683,10 @@ td a {
 }
 
 .ecosystem-repositories article:nth-child(4) {
+  border-color: #7750a6;
+}
+
+.ecosystem-repositories article:nth-child(5) {
   border-color: #d84b55;
 }
 
@@ -1225,6 +1229,32 @@ td a {
   font-size: 18px;
 }
 
+.turn-clips {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 16px;
+}
+
+.turn-clips > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  padding: 14px;
+  background: #f1f5f9;
+  border-radius: 12px;
+}
+
+.turn-clips audio {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  width: 100%;
+}
+
+.turn-clips ~ details summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
 .site-footer {
   display: flex;
   justify-content: space-between;
@@ -1248,6 +1278,7 @@ td a {
 
 .footer-links {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 20px;
 }
@@ -1560,10 +1591,6 @@ td a {
 
   .deployment-card {
     min-height: 400px;
-  }
-
-  .footer-links {
-    flex-wrap: wrap;
   }
 }
 

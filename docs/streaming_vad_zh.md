@@ -7,6 +7,8 @@ VAD 不负责转写、说话人身份识别或语言学断句。首次离线 VAD
 [SDK 教程](tutorial/README_zh.md)；流式 ASR 请使用独立的
 [Paraformer 缓存示例](python_api_zh.md)，不要混用两者的协议。
 
+语音助手该接话了吗？[用两段停顿一样长的录音试试话轮检测](turn_detection_zh.md)。
+
 ## 准备模型与音频
 
 先完成[安装检查](installation/installation_zh.md)，准备
