@@ -49,6 +49,8 @@ class CardinalFst(GraphFst):
         # digits
         addzero = pynutil.insert("0")
         zero = graph_zero
+        # a skipped place may be spoken, as in 이백영일 -> 201
+        skipped = addzero | zero
         digits_combine = graph_digit | graph_inh_digit | zero
         digits = graph_digit | zero
         digit = graph_digit
@@ -64,7 +66,7 @@ class CardinalFst(GraphFst):
             + pynutil.delete("백")
             + (
                 teens
-                | pynutil.add_weight(addzero + digit, 0.1)
+                | pynutil.add_weight(skipped + digit, 0.1)
                 | pynutil.add_weight(addzero**2, 1.0)
             )
         )
@@ -83,8 +85,8 @@ class CardinalFst(GraphFst):
             + pynutil.delete("천")
             + (
                 hundred
-                | pynutil.add_weight(addzero + teens, 0.1)
-                | pynutil.add_weight(addzero**2 + digit, 0.5)
+                | pynutil.add_weight(skipped + teens, 0.1)
+                | pynutil.add_weight(addzero + skipped + digit, 0.5)
                 | pynutil.add_weight(addzero**3, 1.0)
             )
         )
@@ -96,9 +98,9 @@ class CardinalFst(GraphFst):
             + pynini.cross(" ", "").ques
             + (
                 thousand
-                | pynutil.add_weight(addzero + hundred, 0.1)
-                | pynutil.add_weight(addzero**2 + teens, 0.5)
-                | pynutil.add_weight(addzero**3 + digit, 0.5)
+                | pynutil.add_weight(skipped + hundred, 0.1)
+                | pynutil.add_weight(addzero + skipped + teens, 0.5)
+                | pynutil.add_weight(addzero**2 + skipped + digit, 0.5)
                 | pynutil.add_weight(addzero**4, 1.0)
             )
         )
@@ -107,12 +109,12 @@ class CardinalFst(GraphFst):
         number = digits | teens | hundred | thousand | ten_thousand
 
         ## ques is equal to pynini.closure(, 0, 1)
-        # Without a unit only single digits may follow each other, as in 일일구 -> 119.
+        # Without a unit only single digits may follow each other, as in 일 일구 -> 119.
         number = (
             (number + pynini.accep("조") + pynini.cross(" ", "").ques).ques
             + (number + pynini.accep("억") + pynini.cross(" ", "").ques).ques
             + number
-        ) | digits ** (2, 3)
+        ) | digits + (pynini.cross(" ", "").ques + digits) ** (1, 2)
 
         graph = (
             number

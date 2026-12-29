@@ -35,3 +35,24 @@ def test_sino_korean_number_has_only_one_cardinal_reading(spoken, written):
     from fun_text_processing.inverse_text_normalization.ko.taggers.cardinal import CardinalFst
 
     assert rewrite.rewrites(spoken, CardinalFst().fst) == [f'cardinal {{ integer: "{written}" }}']
+
+
+@pytest.mark.parametrize(
+    "spoken,written",
+    [
+        ("일 일구", "119"),
+        ("일일 구", "119"),
+        ("이천영오", "2005"),
+        ("이백영일 원", "₩201"),
+        ("이만영오백", "20500"),
+        ("이만 영오", "20005"),
+        ("십이", "12"),
+        ("이십 삼", "20 3"),
+    ],
+)
+def test_digits_and_spoken_zeros_in_the_full_normalizer(spoken, written):
+    pytest.importorskip("pynini")
+    pytest.importorskip("inflect")
+    from fun_text_processing.inverse_text_normalization.inverse_normalize import InverseNormalizer
+
+    assert InverseNormalizer(lang="ko").inverse_normalize(spoken, verbose=False) == written
