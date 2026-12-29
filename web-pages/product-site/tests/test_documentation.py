@@ -1103,6 +1103,10 @@ def test_download_subtitles_from_cli_or_http(output, language, prefix):
     assert page.select_one('#vtt')
     assert page.find('a', href=http + '#http-subtitles')
     assert page.select_one('#mp4-to-srt')
+    editor = 'https://funaudiollm-sensevoice-web.static.hf.space/?demo=edit'
+    if language == 'zh':
+        editor += '&lang=zh'
+    assert page.find('a', href=editor)
     assert page.find('a', href='https://funaudiollm-sensevoice-web.static.hf.space/example/chapters.mp4')
     assert 'funasr chapters.mp4 --device cpu -f srt -o ./subs' in page.get_text()
     assert 'ffmpeg -n -i subs/chapters.srt subs/chapters.vtt' in page.get_text()
