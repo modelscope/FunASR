@@ -83,7 +83,8 @@ stress signal, not as user-facing realtime latency.
 | `final_messages` | Count of final result messages |
 | `clients_missing_final` | Clients that sent all nonempty audio but received no final result |
 | `clients_missing_stop` | Clients that sent all nonempty audio but received no STOP acknowledgement |
-| `errors` | Number of clients with one or more errors |
+| `clients_with_errors` | Number of clients with one or more errors |
+| `errors` | Total number of error entries across all clients, including repeated errors |
 
 A server `error` event or a replay that sent audio without receiving a final
 result makes the benchmark exit with status 1, even if the server sends

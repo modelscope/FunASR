@@ -242,7 +242,7 @@ def summarize(results, elapsed_seconds):
         item for item in results
         if item.get("send_seconds") is not None and item["audio_seconds"] > 0
     ]
-    errors = sum(bool(item["errors"]) for item in results)
+    errors = sum(len(item["errors"]) for item in results)
     return {
         "clients": len(results),
         "total_audio_seconds": round(total_audio, 3),
@@ -266,6 +266,7 @@ def summarize(results, elapsed_seconds):
         "final_messages": sum(item["final_messages"] for item in results),
         "clients_missing_final": sum(not item["final_messages"] for item in completed),
         "clients_missing_stop": sum(not item["stopped"] for item in completed),
+        "clients_with_errors": sum(bool(item["errors"]) for item in results),
         "errors": errors,
     }
 
@@ -287,6 +288,7 @@ def print_summary(summary, results):
     print(f"partial/final messages: {summary['partial_messages']} / {summary['final_messages']}")
     print(f"clients missing final: {summary['clients_missing_final']}")
     print(f"clients missing STOP acknowledgement: {summary['clients_missing_stop']}")
+    print(f"clients with errors: {summary['clients_with_errors']}")
     print(f"errors: {summary['errors']}")
     if summary["errors"]:
         for item in results:

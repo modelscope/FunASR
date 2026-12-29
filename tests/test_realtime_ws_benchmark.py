@@ -171,6 +171,7 @@ def test_failed_replay_counts_only_completed_sends(monkeypatch, accepted_chunks,
     assert summary["total_audio_seconds"] == expected_seconds
     assert summary["aggregate_audio_per_wall"] == expected_seconds / 2
     assert summary["errors"] == 1
+    assert summary["clients_with_errors"] == 1
     # Six chunks complete the audio replay even if sending STOP fails.
     assert summary["clients_missing_final"] == (accepted_chunks == 6)
     assert summary["clients_missing_stop"] == (accepted_chunks == 6)
@@ -340,7 +341,8 @@ def test_replay_completion_jsonl(
     assert client["final_messages"] == expected_final
     assert client["stopped"] is expected_stop
     assert client["audio_seconds"] == summary["total_audio_seconds"] == 1.0
-    assert summary["errors"] == int(bool(expected_errors))
+    assert summary["errors"] == len(expected_errors)
+    assert summary["clients_with_errors"] == int(bool(expected_errors))
     assert summary["clients_missing_final"] == 1 - expected_final
     assert summary["clients_missing_stop"] == int(not expected_stop)
     assert summary["clients_with_text"] == int(expected_text)
