@@ -120,6 +120,8 @@ SEARCH_STARTS = {
     '/docs/quickstart.html': ['funasr'],
     '/docs/command-line.html': [
         'speaker subtitles', 'interview subtitles', 'speaker labels', '--speakers',
+        'stereo subtitles', 'call subtitles', '--split-channels', 'left and right channels',
+        '双声道字幕', '分轨字幕', '通话字幕', '左右声道字幕',
         '说话人字幕', '双人访谈', '访谈字幕', '说话人编号',
     ],
     '/docs/python-api.html': [

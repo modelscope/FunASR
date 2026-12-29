@@ -1180,3 +1180,163 @@ def test_speakers_handles_silence_and_missing_labels(tmp_path, monkeypatch, caps
         if fmt == "tsv":
             assert output.out.splitlines()[1] == "0.000\t0.500\t\tHello"
 
+
+
+
+@pytest.mark.parametrize("fmt", ["text", "srt", "tsv", "json"])
+def test_split_channels_keeps_the_call_clock(tmp_path, monkeypatch, capsys, fmt):
+    import numpy as np
+    import soundfile as sf
+
+    audio = tmp_path / "call.wav"
+    samples = np.zeros((8000, 2), dtype="float32")
+    samples[100:300, 0] = 0.25
+    samples[1200:3500, 1] = -0.5
+    sf.write(audio, samples, 8000)
+    monkeypatch.setattr(sys, "argv", [
+        "funasr", str(audio), "--split-channels", "--timestamps", "--device", "cpu",
+        "--language", "en", "--hotwords", "Paris, Tokyo", "-f", fmt,
+    ])
+    with patch("funasr.AutoModel") as factory:
+        factory.return_value.generate.side_effect = [
+            [{"text": "Hi. Yes.", "sentence_info": [
+                {"start": 0, "end": 300, "text": "<|en|>Hi", "timestamp": [[0, 300]]},
+                {"start": 450, "end": 900, "text": "Yes."},
+            ]}],
+            [{"text": "OK", "sentence_info": [{"start": 100, "end": 420, "sentence": "OK"}]}],
+        ]
+        cli.main()
+    factory.assert_called_once()
+    assert "spk_model" not in factory.call_args.kwargs
+    calls = factory.return_value.generate.call_args_list
+    assert len(calls) == 2
+    for i, call in enumerate(calls):
+        kw = call.kwargs
+        assert kw["fs"] == 8000 and kw["input"].flags.c_contiguous
+        assert kw["sentence_timestamp"] == "vad" and kw["language"] == "en"
+        assert kw["hotwords"] == ["Paris", "Tokyo"]
+        np.testing.assert_array_equal(kw["input"], samples[:, i])
+    out = capsys.readouterr().out
+    if fmt == "json":
+        data = json.loads(out)
+        assert data["text"] == "Hi\nOK\nYes."
+        assert [(s["channel"], s["text"], s["start"]) for s in data["segments"]] == [
+            ("L", "Hi", 0), ("R", "OK", 100), ("L", "Yes.", 450),
+        ]
+        assert data["segments"][0]["timestamp"] == [[0, 300]]
+        assert "timestamps" not in data
+    elif fmt == "tsv":
+        assert out.splitlines() == [
+            "start\tend\tchannel\ttext", "0.000\t0.300\tL\tHi",
+            "0.100\t0.420\tR\tOK", "0.450\t0.900\tL\tYes.",
+        ]
+    elif fmt == "srt":
+        assert out.strip().split("\n\n") == [
+            "1\n00:00:00,000 --> 00:00:00,300\n[L] Hi",
+            "2\n00:00:00,100 --> 00:00:00,420\n[R] OK",
+            "3\n00:00:00,450 --> 00:00:00,900\n[L] Yes.",
+        ]
+    else:
+        assert out.splitlines() == ["[L] Hi", "[R] OK", "[L] Yes."]
+
+
+def test_split_channels_silent_tracks_and_multiple_files(tmp_path, monkeypatch):
+    import numpy as np
+    import soundfile as sf
+
+    both, right, empty = [tmp_path / name for name in ("both.wav", "right.wav", "empty.wav")]
+    audio = np.full((16000, 2), 0.5, dtype="float32")
+    sf.write(both, audio, 16000)
+    audio[:, 0] = 0
+    sf.write(right, audio, 16000)
+    sf.write(empty, np.zeros_like(audio), 16000)
+    monkeypatch.setattr(sys, "argv", [
+        "funasr", str(both), str(right), str(empty), "--split-channels",
+        "--model", "fun-asr-nano", "--hotwords", "Paris", "-f", "srt", "-o", str(tmp_path),
+    ])
+    with patch("funasr.AutoModel") as factory:
+        factory.return_value.generate.return_value = [{
+            "text": "OK", "sentence_info": [{"start": 0, "end": 300, "text": "OK"}],
+        }]
+        cli.main()
+    factory.assert_called_once()
+    assert factory.return_value.generate.call_count == 3
+    assert [line for line in both.with_suffix(".srt").read_text().splitlines() if line.startswith("[")] == [
+        "[L] OK", "[R] OK",
+    ]
+    assert right.with_suffix(".srt").read_text().strip().endswith("[R] OK")
+    assert empty.with_suffix(".srt").read_text() == ""
+
+
+@pytest.mark.parametrize("channels", [1, 3])
+def test_split_channels_checks_all_files_before_loading(tmp_path, monkeypatch, capsys, channels):
+    import numpy as np
+    import soundfile as sf
+
+    good, bad = tmp_path / "first.wav", tmp_path / "second.wav"
+    sf.write(good, np.zeros((8000, 2)), 8000)
+    sf.write(bad, np.zeros((8000, channels)), 8000)
+    monkeypatch.setattr(sys, "argv", ["funasr", str(good), str(bad), "--split-channels"])
+    with patch("funasr.AutoModel") as factory, pytest.raises(SystemExit) as exc:
+        cli.main()
+    factory.assert_not_called()
+    assert exc.value.code != 0
+    err = capsys.readouterr().err
+    assert "second.wav" in err and "two channels" in err
+
+
+@pytest.mark.parametrize("options", [["--spk"], ["--speakers", "2"]])
+def test_split_channels_conflicts_with_diarization(monkeypatch, capsys, options):
+    monkeypatch.setattr(sys, "argv", ["funasr", "call.wav", "--split-channels", *options])
+    with pytest.raises(SystemExit) as exc:
+        cli.main()
+    assert exc.value.code == 2
+    assert "cannot be combined" in capsys.readouterr().err
+
+
+
+def test_split_channels_paraformer_keeps_punctuation_and_silent_detection(tmp_path, monkeypatch, capsys):
+    import numpy as np
+    import soundfile as sf
+
+    audio = tmp_path / "quiet.wav"
+    sf.write(audio, np.ones((800, 2)) * 0.001, 8000)
+    monkeypatch.setattr(sys, "argv", [
+        "funasr", str(audio), "--split-channels", "--model", "paraformer", "-f", "tsv",
+    ])
+    with patch("funasr.AutoModel") as factory:
+        factory.return_value.generate.side_effect = [[], [{"text": "", "sentence_info": []}]]
+        cli.main()
+    assert factory.call_args.kwargs["punc_model"] == "ct-punc"
+    assert factory.return_value.generate.call_args.kwargs["sentence_timestamp"] is True
+    assert capsys.readouterr().out.strip() == "start\tend\tchannel\ttext"
+
+
+@pytest.mark.parametrize("kind", ["corrupt", "nonfinite", "untimed"])
+def test_split_channels_never_writes_a_partial_file(tmp_path, monkeypatch, capsys, kind):
+    import numpy as np
+    import soundfile as sf
+
+    audio = tmp_path / "call.wav"
+    output = tmp_path / "call.srt"
+    output.write_bytes(b"previous")
+    if kind == "corrupt":
+        audio.write_bytes(b"invalid audio")
+    else:
+        samples = np.ones((800, 2), dtype="float32") * 0.1
+        if kind == "nonfinite":
+            samples[-1, -1] = np.nan
+        sf.write(audio, samples, 8000, subtype="FLOAT")
+    monkeypatch.setattr(sys, "argv", ["funasr", str(audio), "--split-channels", "-f", "srt", "-o", str(tmp_path)])
+    with patch("funasr.AutoModel") as factory, pytest.raises(SystemExit) as exc:
+        factory.return_value.generate.side_effect = [
+            [{"text": "Hi", "sentence_info": [{"start": 0, "end": 100, "text": "Hi"}]}],
+            [{"text": "There"}],
+        ]
+        cli.main()
+    assert exc.value.code != 0
+    assert "call.wav" in (str(exc.value) + capsys.readouterr().err)
+    assert output.read_bytes() == b"previous"
+    if kind != "untimed":
+        factory.return_value.generate.assert_not_called()
+

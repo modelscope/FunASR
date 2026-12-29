@@ -43,6 +43,8 @@
 
 FunASR 对你有帮助？欢迎 [Star 项目](https://github.com/modelscope/FunASR)，让更多开发者找到它。
 
+**通话双方各占一个声道？** [试听分轨录音](https://funaudiollm-sensevoice-web.static.hf.space/?demo=stereo&lang=zh)，或[在本机导出按时间排列的左右声道字幕](./docs/cli_zh.md#stereo-calls)。
+
 **[在 Windows 10/11 x64 上离线生成 SRT 字幕](https://www.funasr.com/deploy/llama-cpp.html#windows-subtitles)**。核对 ZIP 校验值，完整解压后打开 `FunASR.exe`，拖入 WAV、MP3 或 FLAC 即可。内含 SenseVoiceSmall，用 CPU 就能运行，无需安装 Python。
 
 ### 原生 Transformers

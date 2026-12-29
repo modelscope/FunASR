@@ -138,7 +138,7 @@ for label, channel in zip(("L", "R"), audio.T):
     print(label, row.get("text", ""))
 ```
 
-Expect the first and third phrases on L and the middle phrase on R. This prints one transcript per channel. To save time-ordered subtitles, choose **Both separately** in the browser.
+Expect the first and third phrases on L and the middle phrase on R. This prints one transcript per channel. For time-ordered subtitles, choose **Both separately** in the browser or use [the local CLI with `--split-channels`](cli.md#stereo-calls).
 
 ## What does an audio decision return?
 
