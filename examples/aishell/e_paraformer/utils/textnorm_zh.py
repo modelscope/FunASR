@@ -411,7 +411,8 @@ def num2chn(
             "invalid input num string with more than one dot: {}".format(number_string)
         )
 
-    if use_units and len(int_string) > 1:
+    # Numbers such as 007 and 00 are read digit by digit.
+    if use_units and len(int_string) > 1 and not int_string.startswith("0"):
         result_symbols = get_value(int_string)
     else:
         result_symbols = [system.digits[int(c)] for c in int_string]
