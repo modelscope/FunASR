@@ -1,9 +1,13 @@
 import importlib.util
+import io
 import sys
 import types
 from pathlib import Path
 
 import numpy as np
+import pytest
+import soundfile as sf
+from fastapi.testclient import TestClient
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -17,38 +21,9 @@ SERVICE_PATH = (
 
 
 def load_service_module(monkeypatch):
-    fastapi_stub = types.ModuleType("fastapi")
-
-    class FastAPIStub:
-        def __init__(self, *args, **kwargs):
-            pass
-
-        def on_event(self, *args, **kwargs):
-            return lambda func: func
-
-        def post(self, *args, **kwargs):
-            return lambda func: func
-
-        def websocket(self, *args, **kwargs):
-            return lambda func: func
-
-    fastapi_stub.FastAPI = FastAPIStub
-    fastapi_stub.File = lambda *args, **kwargs: None
-    fastapi_stub.Form = lambda *args, **kwargs: None
-    fastapi_stub.UploadFile = object
-    fastapi_stub.WebSocket = object
-    fastapi_stub.WebSocketDisconnect = Exception
-
-    responses_stub = types.ModuleType("fastapi.responses")
-
-    class JSONResponseStub:
-        def __init__(self, content=None):
-            self.content = content
-
-    responses_stub.JSONResponse = JSONResponseStub
-
     funasr_stub = types.ModuleType("funasr")
     funasr_stub.AutoModel = object
+    funasr_stub.__path__ = [str(REPO_ROOT / "funasr")]
 
     nano_stub = types.ModuleType("funasr.models.fun_asr_nano.inference_vllm")
     nano_stub.FunASRNanoVLLM = object
@@ -56,10 +31,6 @@ def load_service_module(monkeypatch):
     vad_stub = types.ModuleType("funasr.models.fsmn_vad_streaming.dynamic_vad")
     vad_stub.DynamicStreamingVAD = object
 
-    monkeypatch.setitem(sys.modules, "fastapi", fastapi_stub)
-    monkeypatch.setitem(sys.modules, "fastapi.responses", responses_stub)
-    monkeypatch.setitem(sys.modules, "uvicorn", types.ModuleType("uvicorn"))
-    monkeypatch.setitem(sys.modules, "soundfile", types.ModuleType("soundfile"))
     monkeypatch.setitem(sys.modules, "torch", types.ModuleType("torch"))
     monkeypatch.setitem(sys.modules, "funasr", funasr_stub)
     monkeypatch.setitem(sys.modules, "funasr.models", types.ModuleType("funasr.models"))
@@ -183,3 +154,99 @@ def test_load_engine_limits_vad_segments_to_30_seconds(monkeypatch):
     )
 
     assert captured["max_single_segment_time"] == 30000
+
+
+@pytest.mark.parametrize("endpoint", ["/asr", "/v1/audio/transcriptions"])
+@pytest.mark.parametrize("timestamp", [True, False])
+@pytest.mark.parametrize(
+    "text, tokens, repaired, kept",
+    [
+        (
+            "Please enter meeting code 1 1 1",
+            ["Please", " enter", " meeting", " code", " 1", " 1", " 1"],
+            None, 7,
+        ),
+        (
+            "This chapter covers World War III.",
+            ["This", " chapter", " covers", " World", " War", " III", "."],
+            None, 7,
+        ),
+        (
+            "We need to leave right now now now",
+            ["We", " need", " to", " leave", " right", " now", " now", " now"],
+            None, 8,
+        ),
+        (
+            "Please wait wait wait for the next train.",
+            "Please wait wait wait for the next train.".split(),
+            None, 8,
+        ),
+        (
+            "Please take your seat. abcabcabc",
+            ["Please", "take", "your", "seat.", "abc", "abc", "abc"],
+            "Please take your seat. abc", 5,
+        ),
+        (
+            "Please take your seat. abcabcabc!",
+            ["Please", "take", "your", "seat.", "abc", "abc", "abc!"],
+            "Please take your seat. abc", 5,
+        ),
+        (
+            "Please take your seat. abcabcabc now",
+            ["Please", "take", "your", "seat.", "abc", "abc", "abc", "now"],
+            None, 8,
+        ),
+        (
+            "Please take your seat. abcabcabc 123",
+            ["Please", "take", "your", "seat.", "abc", "abc", "abc", "123"],
+            None, 8,
+        ),
+        (
+            "Please take your seat. abcabcabc",
+            ["Please", "take", "your", "seat.", "abcabcabc"],
+            "Please take your seat. abc", None,
+        ),
+        (
+            "Please take your seat. abcabcabc",
+            ["Please", "take", "your", "seat.", "abc", "abc", "xyz"],
+            "Please take your seat. abc", None,
+        ),
+    ],
+    ids=["digits", "roman", "emphasis", "interior", "suffix", "punctuated-suffix", "speech-after", "number-after",
+         "split-token", "mismatched-alignment"],
+)
+def test_http_repetition_repair(monkeypatch, endpoint, timestamp, text, tokens, repaired, kept):
+    module = load_service_module(monkeypatch)
+    timestamps = [
+        {"token": token, "start_time": i / 10, "end_time": (i + 1) / 10}
+        for i, token in enumerate(tokens)
+    ]
+    module._engine = types.SimpleNamespace(
+        generate=lambda **kwargs: [{"text": text, "timestamps": timestamps}]
+    )
+    wav = io.BytesIO()
+    sf.write(wav, np.zeros(16000, dtype=np.float32), 16000, format="WAV")
+    if endpoint == "/asr":
+        data = {"timestamp": str(timestamp).lower()}
+    else:
+        data = {
+            "response_format": "verbose_json",
+            "timestamp_granularities": "word" if timestamp else "none",
+        }
+    response = TestClient(module.app).post(
+        endpoint, files={"file": ("audio.wav", wav.getvalue(), "audio/wav")}, data=data
+    )
+    assert response.status_code == 200
+    result = response.json()
+    segment = result["segments"][0]
+    expected = repaired if repaired and (kept is not None or not timestamp) else text
+    assert result["text"] == segment["text"] == expected
+    count = kept if kept is not None else len(tokens)
+    if timestamp:
+        assert segment["words"] == [
+            {"word": ts["token"], "start": ts["start_time"], "end": ts["end_time"]}
+            for ts in timestamps[:count]
+        ]
+    else:
+        assert not segment.get("words")
+    assert segment["end"] == (count / 10 if timestamp and expected != text else 1.0)

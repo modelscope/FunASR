@@ -918,6 +918,11 @@ def test_completed_segment_does_not_reuse_partial_from_another_window():
     [
         "我说出发出发出发，大家回答好的好的好的，然后我们一起坐车到了海边。",
         "I said go, GO, go! We still had time to catch the last train.",
+        "Please enter meeting code 1 1 1",
+        "The phone number ends with 1 1 1 1.",
+        "We need to leave right now now now",
+        "This chapter covers World War III.",
+        "我今天在电话里又和客服说了很多遍，谢谢谢谢谢谢。",
         "请记下这一次会议的号码，下面我把号码再念一遍，号码是123123123。",
     ],
 )
