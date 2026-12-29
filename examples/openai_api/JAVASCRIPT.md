@@ -4,6 +4,46 @@ Use these multipart HTTP recipes for Node.js, TypeScript services and a native W
 
 The example has **no built-in authentication or upload limit**. Keep local checks on loopback. Before sharing, configure TLS, gateway authentication, upload/time/rate limits, private health/model/schema access and audio/transcript retention using the [security guide](SECURITY.md). A placeholder API key is not authentication.
 
+## Vercel AI SDK
+
+Get a transcript and the start and end of each segment with [`transcribe`](https://ai-sdk.dev/docs/ai-sdk-core/transcription) in Node.js. The recording goes to SenseVoice on your computer. You need no cloud key.
+
+1. [Start the packaged HTTP server on CPU](../../docs/agent_integration.md#http-server) and leave it running on `127.0.0.1:8000`. Skip the example server in the next section.
+2. In a new folder, save [funasr-transcription.mjs](funasr-transcription.mjs) and [speech-sample.wav](../../web-pages/product-site/assets/audio/speech-sample.wav) with those names. On GitHub use **Download raw file** for each.
+3. Use a Node.js release supported by the [AI SDK](https://ai-sdk.dev/docs/ai-sdk-core/transcription) with the v4 transcription model interface. If you already have `ai` and `zod` in your project, skip installation.
+
+```bash
+npm install ai zod
+```
+
+Save this as `listen.mjs` in the same folder.
+
+```javascript
+import { readFile } from "node:fs/promises";
+import { transcribe } from "ai";
+import { funasrTranscription } from "./funasr-transcription.mjs";
+
+const result = await transcribe({
+  model: funasrTranscription(),
+  audio: await readFile(process.argv[2] ?? "speech-sample.wav"),
+  abortSignal: AbortSignal.timeout(120_000),
+  maxRetries: 0,
+});
+
+console.log(result.text);
+for (const { startSecond, endSecond, text } of result.segments) {
+  console.log(startSecond, endSecond, text);
+}
+```
+
+```bash
+node listen.mjs
+```
+
+Look for “欢迎大家来体验” followed by a line with two times in seconds and the transcript. Try `node listen.mjs meeting.wav` with a short local file. The script reads the whole clip into memory.
+
+The adapter reads FunASR's `verbose_json` directly. If the OpenAI provider reports `Invalid JSON response` after HTTP 200, its segment validator may expect Whisper fields such as `avg_logprob`. Use `funasrTranscription()` for these timestamps. The adapter preserves the server's boundaries, which can be estimates. To request SenseVoice word timings too, add `timestampGranularities: ["word"]` to the call. Check `result.words` before highlighting words. Older servers can return only segments.
+
 ## Preflight
 
 Prepare the checkout and Python environment using the [example README](README.md#quick-start). Its source revision is not a lock for dependencies or weights, nor a clean-install claim. From that checkout's root, with `.venv` already prepared, start one local example server:
@@ -46,10 +86,10 @@ Always send an explicit model. Check the deployed `/v1/models` and `/openapi.jso
 
 ## OpenAI JavaScript SDK
 
-Use Node.js 22 for these recipes and pin the separate HTTP client to `openai@7.10.0`. This dependency selection is not a claim that every Node/SDK/framework version works or that an acoustic model was validated. In your own writable Node client project directory, separate from the Python server checkout, install the SDK:
+Use a Node.js runtime with ES module support and an `openai` client that exports `toStreamingFile`. If your project already has both, skip installation. To install or update the SDK, run this command in your Node.js client project, separate from the Python server.
 
 ```bash
-npm install openai@7.10.0
+npm install openai
 ```
 
 Create `transcribe.mjs` in that client directory. Supply an existing WAV file as `meeting.wav` (or an absolute path) when running it. `.mjs` selects ESM and permits top-level await; the client does not create/download the audio file.
@@ -111,7 +151,7 @@ Both SDK examples open the file before constructing the upload, stream from that
 
 ## Built-in fetch without an SDK
 
-The same Node.js 22 environment supplies `fetch`, `FormData` and `Blob`; this alternative needs no OpenAI SDK. Save it as `transcribe-fetch.mjs` in the client directory. The WAV example buffers the whole local file, so apply size/admission limits before using it in a shared worker. Do not set a multipart `Content-Type` header manually: FormData supplies the boundary.
+This example uses the built-in `fetch`, `FormData` and `Blob` APIs in Node.js. You can skip the OpenAI SDK. Save it as `transcribe-fetch.mjs` in the client directory. The WAV example buffers the whole local file, so apply size/admission limits before using it in a shared worker. Do not set a multipart `Content-Type` header manually: FormData supplies the boundary.
 
 ```javascript
 import { readFile } from "node:fs/promises";
@@ -164,7 +204,7 @@ Use `FUNASR_BASE_URL` without `/v1`, unlike the SDK's `FUNASR_OPENAI_BASE_URL`. 
 ## TypeScript helper
 
 - Place this helper in `funasr-client.ts` in an existing TypeScript project with the same OpenAI dependency. Do not run a `.ts` file as if it were the standalone `.mjs` command.
-- The compiler dependency selection is `typescript@5.9.3` and `@types/node@22.18.6`, with Node.js 22.13.1. Configure Node module resolution (`module`/`moduleResolution`: `NodeNext`), an ES2022 target and `ES2022`/`DOM` libraries as appropriate for your project. These settings do not certify a Next.js build or deployment.
+- If your project needs the compiler or Node.js type declarations, run `npm install --save-dev typescript @types/node`. For a Node.js project, you can set `module` and `moduleResolution` to `NodeNext`, target `ES2022` and include `ES2022` and `DOM` in `lib`. Check your Next.js build and deployment separately.
 - This small application-owned subset is not runtime validation; the final cast does not validate server JSON or establish precise alignment. Optional fields must be checked before use, including absent/null speaker labels.
 
 ```typescript

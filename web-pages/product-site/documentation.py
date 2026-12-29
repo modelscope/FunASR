@@ -118,6 +118,10 @@ SEARCH_STARTS = {
         'jev turn completion', 'qwen-audio-jev turn completion',
     ],
     '/docs/quickstart.html': ['funasr'],
+    '/docs/javascript.html': [
+        'vercel ai sdk', 'ai sdk', 'ai sdk transcription', 'ai sdk 转写',
+        'vercel ai sdk 转写', 'funasrtranscription',
+    ],
     '/docs/http-server.html': [
         'srt api', 'vtt api', 'webvtt api', 'subtitle api', 'response_format', '字幕接口', '字幕下载',
     ],
