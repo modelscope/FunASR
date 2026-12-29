@@ -395,9 +395,16 @@ asyncio.run(main())
 <p><strong>音频格式。</strong> 直接调用 <code>run_stt</code> 时传入 16 kHz 单声道 PCM16 原始字节。
 示例先解码 48 kHz MP3，再重采样一次。接入实时管线时，音频帧采样率应与管线输入采样率一致，
 无需指定服务的 <code>sample_rate</code>。Pipecat 根据语音活动检测结果切分语句，再将各段重采样后送入模型。</p>
+<h3 id="说话人停顿时助手该不该接话">说话人停顿时，助手该不该接话？</h3>
+<p>SenseVoice 在停顿时就可能输出带句号的文字。想看 Pipecat 什么时候把它交给对话模型，可以把 <a download="pipecat_turn.py" href="../assets/examples/pipecat_turn.7454af9ed84d.py">pipecat_turn.py</a> 和 <a download="speech-sample.wav" href="../assets/audio/speech-sample.a1bd32dc7849.wav">speech-sample.wav</a> 存到同一个目录，在该目录运行下面的命令。先准备版本匹配的 CPU 版 PyTorch 和 TorchAudio。示例使用 <a href="https://github.com/QwenAudio/Qwen-Audio-Jev/releases/latest">Jev SDK</a> 和 <a href="https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny">Jev-Tiny</a> 权重（CC BY-NC-SA 4.0，限非商用），无需 API 密钥或大语言模型。</p>
+<pre id="code-19"><code class="language-bash">python -m pip install "pipecat-ai[funasr]" soundfile "qwen-audio-jev[hf] @ https://github.com/QwenAudio/Qwen-Audio-Jev/releases/download/sdk-v0.6.4/qwen_audio_jev-0.6.4-py3-none-any.whl"
+hf download FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny --revision 63057b786f90c0faf5a98ffaa285e05c9bb76a5d --local-dir jev-tiny
+python pipecat_turn.py speech-sample.wav --checkpoint ./jev-tiny
+</code></pre>
+<p>两次回放末尾都补一秒静音。CPU 实测中，前 4 秒转写到“语音。”时，<code>stops</code> 和 <code>context</code> 仍为空。播完 5.55 秒，到“语音识别模型。”时，系统把整句话提交了一次。脚本在会话关闭前统计，避免把关闭时清空缓冲区的动作算作接话。换成自己的 16 kHz 单声道 PCM16 普通话 WAV 时，可用 <code>--cut 3</code> 改变截断位置。已有 SenseVoiceSmall 的话，加上 <code>--sensevoice /path/to/SenseVoiceSmall</code> 可跳过首次下载。</p>
 <span data-legacy-doc-anchor="桌面语音输入" id="voice"></span><h2 id="桌面语音输入">桌面语音输入</h2>
 <p>保持 HTTP 服务运行，在已准备好的仓库内打开另一个终端：</p>
-<pre id="code-19"><code class="language-bash">python -m pip install sounddevice numpy pyperclip openai pynput
+<pre id="code-20"><code class="language-bash">python -m pip install sounddevice numpy pyperclip openai pynput
 python examples/voice_input/funasr_input.py --server http://127.0.0.1:8000/v1 --model sensevoice
 </code></pre>
 <p>脚本切换录音状态，将 WAV 上传至 HTTP 服务，再复制转写结果供粘贴。
@@ -455,7 +462,7 @@ Open WebUI 将录音交给 FunASR 转写，你可以先修改文字，再发给�
 如果两个服务已在同一个私有 Docker 网络中，且 FunASR 以服务名 <code>funasr</code>
 在该网络监听 8000 端口，接口地址填 <code>http://funasr:8000/v1</code>。
 若沿用默认容器名 <code>open-webui</code>，在宿主机存放 <code>sample.wav</code> 的目录运行以下命令。</p>
-<pre id="code-20"><code class="language-bash">docker exec -i open-webui curl -fsS http://funasr:8000/v1/audio/transcriptions \
+<pre id="code-21"><code class="language-bash">docker exec -i open-webui curl -fsS http://funasr:8000/v1/audio/transcriptions \
   -F model=sensevoice -F 'file=@-;filename=sample.wav' &lt; sample.wav
 </code></pre>
 <p>确认返回结果包含 <code>text</code>。示例服务不校验占位密钥，请勿对外发布 8000 端口。
@@ -492,7 +499,7 @@ Whispering 内置的 Speaches 选项可直接连接 FunASR，无需另装 Speach
 <h3 id="airi-接入本地-sensevoice">AIRI 接入本地 SenseVoice</h3>
 <p>在运行 <a href="https://github.com/QwenAudio/SenseVoice">SenseVoice</a> 的电脑上使用 AIRI 的 <strong>OpenAI Compatible</strong> 转写服务。
 使用浏览器时，先停止前面的服务，再按下面的命令重启。把 <code>http://localhost:5173</code> 换成可信的 AIRI 页面实际使用的协议、主机和端口，不带路径和末尾斜杠。</p>
-<pre id="code-21"><code class="language-bash">funasr-server --host 127.0.0.1 --port 8000 --device cpu --model sensevoice \
+<pre id="code-22"><code class="language-bash">funasr-server --host 127.0.0.1 --port 8000 --device cpu --model sensevoice \
   --cors-origin http://localhost:5173
 </code></pre>
 <ol>
@@ -508,7 +515,7 @@ Whispering 内置的 Speaches 选项可直接连接 FunASR，无需另装 Speach
 <h3 id="hermes-agent-使用本地-sensevoice">Hermes Agent 使用本地 SenseVoice</h3>
 <p>在同一台电脑上运行 Hermes Agent 和前面的 CPU 服务。先用上面的 curl 示例确认能返回文字，
 再将下面的字段合并到当前 Hermes 配置目录的 <code>config.yaml</code> 中，保留 <code>stt</code> 和 <code>voice</code> 下的其他设置。</p>
-<pre id="code-22"><code class="language-yaml">stt:
+<pre id="code-23"><code class="language-yaml">stt:
   enabled: true
   provider: openai
   streaming: false
@@ -537,7 +544,7 @@ voice:
 <li>确认运行 Hermes 的账号能执行该程序和 <code>ffmpeg</code>。</li>
 <li>将以下<a href="https://github.com/NousResearch/hermes-agent/blob/4f19896848cf7d09d934ec99c12f1c2e6c7de6ec/speech/transcription/command.py#L89-L137">命令行配置</a>合并到当前配置目录的 <code>config.yaml</code>，移除已有的 <code>stt.use_gateway: true</code>，再重启网关。</li>
 </ol>
-<pre id="code-23"><code class="language-yaml">stt:
+<pre id="code-24"><code class="language-yaml">stt:
   enabled: true
   provider: sv-gguf
   streaming: false
@@ -558,7 +565,7 @@ Hermes 从标准输出读取转写文字，仍可能将文字发送给配置的�
 <p><a href="buzz.html">用 Buzz 导入视频，导出 SRT 或 VTT</a>。观看时建议按语音段导出，剪辑定位时可<a href="buzz.html#buzz-word-timings">开启逐词时间</a>。</p>
 <p>仓库自带的字幕脚本直接在本地运行 <code>AutoModel</code>。
 在已准备好的仓库中，使用本地输入文件及适合的推理环境：</p>
-<pre id="code-24"><code class="language-bash">python examples/subtitle/generate_subtitle.py video.mp4
+<pre id="code-25"><code class="language-bash">python examples/subtitle/generate_subtitle.py video.mp4
 python examples/subtitle/generate_subtitle.py meeting.wav --spk
 python examples/subtitle/generate_subtitle.py podcast.mp3 --format vtt
 python examples/subtitle/generate_subtitle.py audio.wav --device cpu
@@ -577,13 +584,13 @@ VAD 和标点模型；这套固定流水线不是任意模型的通用配方。<
 <h3 id="videocaptioner">VideoCaptioner</h3>
 <p>在本机<a href="#http-服务">用 CPU 启动 SenseVoice</a>。另开终端，使用独立的 Python 3.12 环境，确保能运行 <a href="https://ffmpeg.org/download.html">FFmpeg</a> 和 <code>ffprobe</code>。按下方参数运行 <a href="https://pypi.org/project/videocaptioner/">VideoCaptioner 命令行</a>，音频会发往本机服务。<code>local</code> 是占位符，无需云端账号或下载仓库源码。</p>
 <p>先选一段<strong>只有一条音轨且没有内嵌字幕</strong>的短视频 <code>clip.mp4</code>。两条命令都会覆盖同名输出，请先确认两个输出文件名都未被占用。</p>
-<pre id="code-25"><code class="language-bash">python -m pip install videocaptioner
+<pre id="code-26"><code class="language-bash">python -m pip install videocaptioner
 videocaptioner transcribe clip.mp4 --asr whisper-api \
   --whisper-api-base http://127.0.0.1:8000/v1 --whisper-api-key local \
   --whisper-model sensevoice -o clip.local.srt
 </code></pre>
 <p>播放原片，加载 <code>clip.local.srt</code>，校对文字和时间轴。SenseVoice 只返回文本时，FunASR 会按音频时长和文本长度估算时间，一条字幕可能跨过停顿。校对后，把 SRT 封装进新视频，无需重新识别。</p>
-<pre id="code-26"><code class="language-bash">videocaptioner synthesize clip.mp4 -s clip.local.srt --subtitle-mode soft -o clip.subtitled.mp4
+<pre id="code-27"><code class="language-bash">videocaptioner synthesize clip.mp4 -s clip.local.srt --subtitle-mode soft -o clip.subtitled.mp4
 </code></pre>
 <p>用支持 MP4 字幕的播放器打开 <code>clip.subtitled.mp4</code>，在字幕菜单里开关字幕轨。在 Linux 上实测 VideoCaptioner 1.4.2，5.6 秒短片生成了独立的 <code>mov_text</code> 字幕轨。双音轨样片转写的是第一条音轨，成片却只保留了标为默认的第二条。</p></article>
 <nav aria-label="相邻文档" class="docs-next">
@@ -600,7 +607,10 @@ videocaptioner transcribe clip.mp4 --asr whisper-api \
 <li><a href="#openclaw">OpenClaw</a></li>
 <li><a href="#langchain">LangChain</a></li>
 <li><a href="#livekit-agents">LiveKit Agents</a></li>
-<li><a href="#pipecat">Pipecat</a></li>
+<li><a href="#pipecat">Pipecat</a><ul>
+<li><a href="#说话人停顿时助手该不该接话">说话人停顿时，助手该不该接话？</a></li>
+</ul>
+</li>
 <li><a href="#桌面语音输入">桌面语音输入</a><ul>
 <li><a href="#open-webui">Open WebUI</a></li>
 <li><a href="#chatbox-1250">Chatbox 1.25.0</a></li>
