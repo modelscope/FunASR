@@ -1,5 +1,6 @@
 import json
 import runpy
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -11,6 +12,23 @@ SCRIPT = Path(__file__).resolve().parents[1] / "runtime/llama.cpp/benchmarks/com
 
 
 class ComputeCerTest(unittest.TestCase):
+    def test_benchmark_commands_save_transcripts_without_decoding_token_ids(self):
+        guide = SCRIPT.with_name("README.md").read_text(encoding="utf-8")
+        example = guide.split("## Producing hypotheses", 1)[1].split("```bash", 1)[1].split("```", 1)[0]
+        commands = [
+            shlex.split(line.replace("$k", "voice note"), comments=True)
+            for line in example.splitlines()
+        ]
+        commands = [args for args in commands if args]
+        expected = {"sensevoice", "paraformer", "cli"}
+        self.assertEqual(len(commands), len(expected))
+        self.assertEqual({args[0] for args in commands}, {f"build/bin/llama-funasr-{name}" for name in expected})
+        for args in commands:
+            with self.subTest(tool=args[0]):
+                self.assertNotIn("--ids", args)
+                self.assertEqual(args[args.index("-a") + 1], "voice note.wav")
+                self.assertEqual(args[-2:], [">", "voice note.txt"])
+
     def test_distance_with_shared_ends(self):
         distance = runpy.run_path(str(SCRIPT))["edist"]
         for ref, hyp, expected in [
