@@ -30658,7 +30658,7 @@ Then run Python (api_key is a placeholder, not authentication):
         data_type = data_type_list[0]
         data_file = path
         json_dict[data_type] = {}
-        with open(data_file, "r") as f:
+        with open(data_file, "r", encoding="utf-8") as f:
 
             data_file_lists = f.readlines()
             print("")
