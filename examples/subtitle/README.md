@@ -8,6 +8,39 @@ Already have a native offline JSONL result with sentence timestamps? Use the
 [JSONL-to-SRT example](../../runtime/docs/onnxruntime_binary_output.md#convert-a-single-recording-to-srt-no-python)
 instead. It does not rerun recognition or require Python.
 
+## Edit SenseVoice captions in Concat
+
+From the FunASR repository root, run the following command to create a **new**
+[Concat](https://github.com/jub0t/Concat/releases) project with the source video
+and a separate track of editable captions. You need the Concat desktop executable
+with [headless mode](https://github.com/jub0t/Concat/blob/main/docs/MCP.md),
+FFmpeg (including `ffprobe`), and Python. Set `--concat "/path/to/concat"` if
+the executable is outside your PATH.
+
+```bash
+python -m pip install torch torchaudio funasr
+python examples/subtitle/concat_project.py talk.mp4 "$HOME/Talk with captions"
+```
+
+The first run downloads the SenseVoice models. Recognition runs on the CPU.
+Open the new folder in Concat to edit the text or timing. Keep the original
+video in place. The project references it. Choose an unused folder name under
+your home directory, with an existing parent.
+
+For multiple videos, transcribe them together and reuse the SRT files.
+This avoids reloading the model for each video. Use distinct filenames.
+
+```bash
+funasr first.mp4 second.mp4 --model sensevoice --device cpu -f srt -o ./subs
+for clip in first second; do
+  python examples/subtitle/concat_project.py "$clip.mp4" "$HOME/$clip edit" --srt "subs/$clip.srt"
+done
+```
+
+The `--srt` path skips recognition and accepts numbered UTF-8 FunASR cues.
+Each title uses the time range of one cue. For an existing edit, generate
+the SRT from the final mix and use **Captions → Import SRT…** in Concat.
+
 ## Usage
 
 ```bash
