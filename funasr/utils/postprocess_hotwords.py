@@ -384,22 +384,45 @@ class PostprocessHotwordMatcher:
         if not candidates:
             return text, []
 
-        # A target already spelled correctly must not be rewritten into itself
-        # by a neighbouring window that only resembles it. Only candidates for
-        # the same target are dropped, so a short target found inside a longer
-        # one does not block the longer one.
-        exact_spans: Dict[str, List[Tuple[int, int]]] = {}
-        for target in {c.replacement for c in candidates}:
-            spans = exact_spans.setdefault(target, [])
-            idx = text.find(target)
-            while idx >= 0:
-                spans.append((idx, idx + len(target)))
-                idx = text.find(target, idx + 1)
-        candidates = [
-            c
-            for c in candidates
-            if not any(c.start < end and start < c.end for start, end in exact_spans[c.replacement])
-        ]
+        # Keep exact matches even when a different configured name is a
+        # homophone. Include the destinations of explicit corrections.
+        protected = bytearray(len(text))
+        inside = bytearray(len(text) + 1)
+        for term in set(self.fuzzy_targets).union(self.explicit_map.values()):
+            if not term:
+                continue
+            start = text.find(term)
+            while start >= 0:
+                end = start + len(term)
+                protected[start:end] = b"\x01" * len(term)
+                inside[start + 1 : end] = b"\x01" * (len(term) - 1)
+                start = text.find(term, start + 1)
+
+        def preserves_exact(match: HotwordMatch) -> bool:
+            # A partial overlap could split 张伟 in 联系张伟 into 联系张三伟.
+            if inside[match.start] or inside[match.end]:
+                return False
+            mask = protected[match.start : match.end]
+            if not any(mask):
+                return True
+            source, target = match.original, match.replacement
+            if all(mask) or target in source:
+                return False
+            # A longer correction may keep a shorter exact term, as in
+            # 可达讯飞 -> 科大讯飞 and 爱助手 -> AI助手. Don't count nearby
+            # punctuation as additional speech (Qwen3.5。 -> Qwen3.5B).
+            if not any(not flag and _TOKEN_PATTERN.match(ch) for ch, flag in zip(source, mask)):
+                return False
+            cursor = 0
+            for run in re.finditer(rb"\x01+", mask):
+                term = source[run.start() : run.end()]
+                pos = target.find(term, cursor)
+                if pos < 0:
+                    return False
+                cursor = pos + len(term)
+            return True
+
+        candidates = [c for c in candidates if preserves_exact(c)]
         if not candidates:
             return text, []
 

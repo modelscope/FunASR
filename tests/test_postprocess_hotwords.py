@@ -104,6 +104,65 @@ class TestPostprocessHotwordMatcher(unittest.TestCase):
         matcher = PostprocessHotwordMatcher(fuzzy_targets=["讯飞", "科大讯飞"])
         self.assertEqual(matcher.apply_text("可达讯飞发布")[0], "科大讯飞发布")
 
+    def test_fuzzy_never_swaps_exact_targets(self):
+        try:
+            import pypinyin  # noqa: F401
+            import rapidfuzz  # noqa: F401
+        except ImportError:
+            self.skipTest("pypinyin and rapidfuzz are required for fuzzy tests")
+
+        for targets, text in [
+            (["张伟", "张威"], "张伟和张威一起开会。"),
+            (["2025年", "2026年"], "2025年同比2026年。"),
+            (["iPhone14", "iPhone15"], "从iPhone14换到iPhone15。"),
+            (["Qwen3.5", "Qwen3.6"], "Qwen3.5 对比 Qwen3.6"),
+            (["GPT-4", "GPT-4o"], "GPT-4和GPT-4o有什么区别？"),
+            (["Qwen3.5", "Qwen3.5B"], "Qwen3.5。"),
+            (["爱助手", "AI助手"], "请打开爱助手。"),
+            (["张伟", "联系张三"], "请联系张伟。"),
+        ]:
+            for order in (targets, targets[::-1]):
+                with self.subTest(order=order):
+                    matcher = PostprocessHotwordMatcher(fuzzy_targets=order)
+                    self.assertEqual(matcher.apply_text(text), (text, []))
+
+    def test_explicit_correction_wins_over_a_fuzzy_homophone(self):
+        try:
+            import pypinyin  # noqa: F401
+            import rapidfuzz  # noqa: F401
+        except ImportError:
+            self.skipTest("pypinyin and rapidfuzz are required for fuzzy tests")
+
+        matcher = build_postprocess_hotword_matcher(["章伟=>张伟", "张威"])
+        result = {
+            "text": "章伟和张威",
+            "timestamp": [[0, 500]],
+            "sentence_info": [{"text": "章伟和张威", "sentence": "章伟和张威"}],
+        }
+        matcher.apply_result(result, return_matches=True)
+        self.assertEqual(result["text"], "张伟和张威")
+        self.assertEqual(result["sentence_info"], [{"text": "张伟和张威", "sentence": "张伟和张威"}])
+        self.assertEqual(result["timestamp"], [[0, 500]])
+        self.assertEqual(result["postprocess_hotword_matches"], [
+            HotwordMatch("章伟", "张伟", 1.0, 0, 2).as_dict()
+        ])
+
+    def test_fuzzy_keeps_exact_suffix_when_spelling_changes_length(self):
+        try:
+            import pypinyin  # noqa: F401
+            import rapidfuzz  # noqa: F401
+        except ImportError:
+            self.skipTest("pypinyin and rapidfuzz are required for fuzzy tests")
+
+        matcher = PostprocessHotwordMatcher(fuzzy_targets=["助手", "AI助手"])
+        self.assertEqual(matcher.apply_text("打开爱助手")[0], "打开AI助手")
+        matcher = PostprocessHotwordMatcher(fuzzy_targets=["讯飞", "科大讯飞"])
+        self.assertEqual(matcher.apply_text("科讯飞")[0], "科大讯飞")
+        matcher = PostprocessHotwordMatcher(fuzzy_targets=["张伟", "张威", "大模型"])
+        text, matches = matcher.apply_text("张伟推荐大模形，张威同意。")
+        self.assertEqual(text, "张伟推荐大模型，张威同意。")
+        self.assertEqual([m.original for m in matches], ["大模形"])
+
     def test_fuzzy_latin_target_does_not_match_unrelated_text(self):
         try:
             import pypinyin  # noqa: F401
