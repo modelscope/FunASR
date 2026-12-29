@@ -260,9 +260,12 @@ class FunASRNanoVLLMPipeline:
                     [vad_segments[i][0] / 1000.0, vad_segments[i][1] / 1000.0, seg_audio]
                 ]
                 chunks = sv_chunk(vad_seg)
-                all_segments.extend(chunks)
-                speech_chunks = [c[2] for c in chunks]
-                spk_res = self.spk_model.generate(input=speech_chunks, cache={}, is_final=True)
+                # Keep the chunk times for clustering without retaining every padded waveform.
+                all_segments.extend([start, end, None] for start, end, _ in chunks)
+                spk_res = self.spk_model.generate(
+                    input=[chunk[2] for chunk in chunks], cache={}, is_final=True
+                )
+                del chunks
                 embs = torch.cat([r["spk_embedding"] for r in spk_res], dim=0)
                 all_spk_embs.append(embs)
 

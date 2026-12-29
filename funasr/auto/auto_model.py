@@ -1249,15 +1249,16 @@ class AutoModel:
                             ]
                         ]
                         segments = sv_chunk(vad_segments, fs=fs)
-                        all_segments.extend(segments)
-                        speech_b = [i[2] for i in segments]
+                        # Retain only the times for postprocessing, as in the streaming speaker tracker.
+                        all_segments.extend([start, end, None] for start, end, _ in segments)
                         spk_res = self.inference(
-                            speech_b,
+                            [chunk[2] for chunk in segments],
                             input_len=None,
                             model=self.spk_model,
                             kwargs=self.spk_kwargs,
                             **{**cfg, "fs": fs},
                         )
+                        del segments, vad_segments
                         spk_embs = torch.cat([r["spk_embedding"] for r in spk_res], dim=0)
                         results[_b]["spk_embedding"] = spk_embs
                 beg_idx = end_idx
