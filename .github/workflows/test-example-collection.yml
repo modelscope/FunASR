@@ -10,6 +10,8 @@ on:
       - "examples/subtitle/sentence-srt*.mjs"
       - "examples/subtitle/concat_project.py"
       - "tests/test_concat_project.py"
+      - "examples/fastrtc/**"
+      - "tests/test_fastrtc_example.py"
       - "examples/langchain/**"
       - "tests/test_langchain_example.py"
       - "examples/mcp_server/**"
@@ -35,6 +37,8 @@ on:
       - "examples/subtitle/sentence-srt*.mjs"
       - "examples/subtitle/concat_project.py"
       - "tests/test_concat_project.py"
+      - "examples/fastrtc/**"
+      - "tests/test_fastrtc_example.py"
       - "examples/langchain/**"
       - "tests/test_langchain_example.py"
       - "examples/mcp_server/**"
@@ -95,6 +99,14 @@ jobs:
           python -m pip install langchain-core 'websockets>=10,<16'
           python -m pip freeze > resolved-dependencies.txt
           python -m pytest -q tests/test_langchain_example.py
+      - name: Test FastRTC captions and pause handling without downloading models
+        if: matrix.python == '3.12'
+        env:
+          GRADIO_ANALYTICS_ENABLED: "False"
+        run: |
+          python -m pip install fastrtc
+          python -m pip freeze > resolved-dependencies.txt
+          python -m pytest -q tests/test_fastrtc_example.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:

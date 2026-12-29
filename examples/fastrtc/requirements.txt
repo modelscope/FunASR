@@ -1,0 +1,7 @@
+fastrtc[vad]
+funasr
+numpy
+scipy
+soundfile
+torch
+torchaudio
