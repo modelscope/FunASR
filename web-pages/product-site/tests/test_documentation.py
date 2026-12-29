@@ -856,13 +856,34 @@ def test_pipecat_examples_match_in_all_four_languages():
     for suffix in ('', '_zh', '_ja', '_ko'):
         path = docs / f'agent_integration{suffix}.md'
         section = path.read_text().split('## Pipecat\n', 1)[1].split('\n## ', 1)[0]
-        install, example = re.findall(r'^```\w+\n(.*?)^```', section, re.M | re.S)
+        install, example, replay = re.findall(r'^```\w+\n(.*?)^```', section, re.M | re.S)
         assert '"pipecat-ai[funasr]"' in install
         assert 'create_file_resampler().resample(audio.tobytes(), rate, 16000)' in example
         assert 'stt.run_stt(pcm)' in example
         compile(example, str(path), 'exec')
-        recipes.append((install, example))
+        assert 'python pipecat_turn.py speech-sample.wav --checkpoint ./jev-tiny' in replay
+        recipes.append((install, example, replay))
     assert all(recipe == recipes[0] for recipe in recipes[1:])
+
+
+@pytest.mark.parametrize('prefix', ['', 'en/'])
+def test_pipecat_replay_and_bili2text_setup(output, prefix):
+    repo = SITE_ROOT.parents[1]
+    pages = output / prefix / 'docs'
+    guide = BeautifulSoup((pages / 'agent-integration.html').read_text(), 'html.parser')
+    for source in (repo / 'examples/qwen_audio_jev/pipecat_turn.py',
+                   SITE_ROOT / 'assets/audio/speech-sample.wav'):
+        link = next(a for a in guide.select(f'a[download="{source.name}"]')
+                    if a.find_previous('h2').get('id') == 'pipecat')
+        asset = output / link['href'].lstrip('/')
+        assert asset.resolve().is_relative_to(output.resolve() / 'assets')
+        assert hashlib.sha256(source.read_bytes()).hexdigest()[:12] in asset.name
+        assert asset.read_bytes() == source.read_bytes()
+
+    community = BeautifulSoup((pages / 'community.html').read_text(), 'html.parser')
+    command = community.select_one('h2#bili2text').find_next('pre').get_text()
+    assert 'bili2text tx sample.mp4 --provider sensevoice --model ./sensevoice' in command
+    assert 'chn_jpn_yue_eng_ko_spectok.bpe.model' in command
 
 
 def test_agent_recipes_are_bilingual_and_use_existing_script_options():

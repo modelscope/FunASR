@@ -351,6 +351,18 @@ asyncio.run(main())
 示例先解码 48 kHz MP3，再重采样一次。接入实时管线时，音频帧采样率应与管线输入采样率一致，
 无需指定服务的 `sample_rate`。Pipecat 根据语音活动检测结果切分语句，再将各段重采样后送入模型。
 
+### 说话人停顿时，助手该不该接话？
+
+SenseVoice 在停顿时就可能输出带句号的文字。想看 Pipecat 什么时候把它交给对话模型，可以把 [pipecat_turn.py](../examples/qwen_audio_jev/pipecat_turn.py) 和 [speech-sample.wav](../web-pages/product-site/assets/audio/speech-sample.wav) 存到同一个目录，在该目录运行下面的命令。先准备版本匹配的 CPU 版 PyTorch 和 TorchAudio。示例使用 [Jev SDK](https://github.com/QwenAudio/Qwen-Audio-Jev/releases/latest) 和 [Jev-Tiny](https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny) 权重（CC BY-NC-SA 4.0，限非商用），无需 API 密钥或大语言模型。
+
+```bash
+python -m pip install "pipecat-ai[funasr]" soundfile "qwen-audio-jev[hf] @ https://github.com/QwenAudio/Qwen-Audio-Jev/releases/download/sdk-v0.6.4/qwen_audio_jev-0.6.4-py3-none-any.whl"
+hf download FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny --revision 63057b786f90c0faf5a98ffaa285e05c9bb76a5d --local-dir jev-tiny
+python pipecat_turn.py speech-sample.wav --checkpoint ./jev-tiny
+```
+
+两次回放末尾都补一秒静音。CPU 实测中，前 4 秒转写到“语音。”时，`stops` 和 `context` 仍为空。播完 5.55 秒，到“语音识别模型。”时，系统把整句话提交了一次。脚本在会话关闭前统计，避免把关闭时清空缓冲区的动作算作接话。换成自己的 16 kHz 单声道 PCM16 普通话 WAV 时，可用 `--cut 3` 改变截断位置。已有 SenseVoiceSmall 的话，加上 `--sensevoice /path/to/SenseVoiceSmall` 可跳过首次下载。
+
 ## 桌面语音输入
 
 保持 HTTP 服务运行，在已准备好的仓库内打开另一个终端：

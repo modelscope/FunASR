@@ -27,6 +27,25 @@ speech-to-speech serve --stt sense-voice \
 
 本地 STT 不等于整条语音 Agent 流水线都离线：LLM/TTS 后端及网络、API key 要求需要单独配置。上游 `--log_transcripts` 控制应用日志，不控制终端对话显示；终端输出仍可能包含转写文本。实现边界见固定版本的 [handler](https://github.com/huggingface/speech-to-speech/blob/9e2ed1099190a4e4bc8a972b4a3488949ff1b9f6/src/speech_to_speech/STT/sense_voice_handler.py) 和[日志契约](https://github.com/huggingface/speech-to-speech/blob/9e2ed1099190a4e4bc8a972b4a3488949ff1b9f6/src/speech_to_speech/pipeline/transcript_logging.py)。本条目不宣称完成了新的模型、GPU 或完整语音对话验证。
 
+## bili2text
+
+**在 CPU 上转写本地视频。** 从 [bili2text v0.4.2](https://github.com/lanbinleo/bili2text/releases/tag/v0.4.2) 下载 `.whl` 到空目录，在该目录打开 Linux Bash，确保能运行 uv、curl 和 FFmpeg。使用新版时替换安装包文件名即可。[同一个 ONNX 仓库](https://modelscope.cn/models/iic/SenseVoiceSmall-onnx) 已提供全部四个文件，包含分词器。
+
+```bash
+uv venv --python 3.12
+. .venv/bin/activate
+uv pip install --torch-backend cpu "./bili2text-0.4.2-py3-none-any.whl[sensevoice]"
+mkdir -p sensevoice
+for f in model_quant.onnx am.mvn config.yaml chn_jpn_yue_eng_ko_spectok.bpe.model; do
+  curl -fL --retry 3 "https://www.modelscope.cn/models/iic/SenseVoiceSmall-onnx/resolve/master/$f" -o "sensevoice/$f" || exit 1
+done
+curl -fL https://raw.githubusercontent.com/QwenAudio/SenseVoice/main/web/example/chapters.mp4 -o sample.mp4
+bili2text tx sample.mp4 --provider sensevoice --model ./sensevoice </dev/null
+cat .b2t/transcripts/original/*.txt
+```
+
+CPU 实测样例输出为“这并不是告别，这是一个篇章的结束，也是新篇章的开始。” 换自己的视频时，只需把 `bili2text tx` 命令中的文件名替换成视频路径。注意 `--model` 接受的是放着四个文件的**目录**。重定向标准输入可以跳过本次交互配置。每份转写结果保存在 `.b2t/transcripts/original/`。
+
 ## Handy
 
 [Handy v0.10.3](https://github.com/cjpais/Handy/releases/tag/v0.10.3) 是社区独立维护的桌面听写工具，支持 Windows、macOS 和 Linux。语音识别在本机完成，无需安装 Python、启动服务或申请 API 密钥。
