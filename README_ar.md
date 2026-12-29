@@ -51,6 +51,8 @@
 <a id="quick-start"></a>
 ## البدء السريع
 
+**[شاهد عرضًا مدته 24 ثانية وحمّل نسخة SenseVoice للعمل دون اتصال (بالإنجليزية)](https://www.funasr.com/en/docs/sensevoice-offline.html#offline-download)**. فكّ ضغط ملف ZIP ‏(245 MB) الذي يتضمّن النموذج، ثم افتح `index.html` في متصفح الحاسوب لتفريغ التسجيلات وحفظ الترجمة النصية دون اتصال بالإنترنت.
+
 **[أنشئ ترجمات SRT دون اتصال على Windows 10/11 x64](https://www.funasr.com/en/deploy/llama-cpp.html#windows-subtitles)**. تحقّق من بصمة ملف ZIP وفكّ ضغطه بالكامل، ثم افتح `FunASR.exe` واسحب إليه ملف WAV أو MP3 أو FLAC. يتضمن التطبيق نموذج SenseVoiceSmall ويعمل على المعالج المركزي دون تثبيت Python.
 
 هل وجدت FunASR مفيدًا؟ [امنح المشروع نجمة](https://github.com/modelscope/FunASR) ليصل إليه مزيد من المطورين.

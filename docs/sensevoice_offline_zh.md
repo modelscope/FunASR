@@ -1,8 +1,22 @@
 # SenseVoice 离线版下载
 
-**[下载离线包（ZIP，245 MB）](https://www.funasr.com/downloads/sensevoice/1a8d6c268544/SenseVoice-Offline.zip)** · [SHA-256 校验文件](https://www.funasr.com/downloads/sensevoice/1a8d6c268544/SenseVoice-Offline.zip.sha256)
+<span id="offline-download" style="scroll-margin-top:90px"></span>**[下载离线包（ZIP，245 MB）](https://www.funasr.com/downloads/sensevoice/1a8d6c268544/SenseVoice-Offline.zip)** · [SHA-256 校验文件](https://www.funasr.com/downloads/sensevoice/1a8d6c268544/SenseVoice-Offline.zip.sha256)
+
+[观看 24 秒静音实录](https://www.funasr.com/downloads/sensevoice/1a8d6c268544/transcribe-and-save.mp4) · 从断网转写到保存和重新打开 SRT。已剪去 6.44 秒的模型加载时间。
+
+<video id="offline-demo" controls muted playsinline preload="none"
+       aria-label="SenseVoice 断网转写、导出和重新打开 SRT 字幕"
+       src="https://www.funasr.com/downloads/sensevoice/1a8d6c268544/transcribe-and-save.mp4"
+       poster="https://www.funasr.com/downloads/sensevoice/1a8d6c268544/transcribe-and-save.png"
+       style="display:block;width:100%;aspect-ratio:16/9;border-radius:12px;scroll-margin-top:90px"></video>
+
+[试改 9 秒样片字幕](https://funaudiollm-sensevoice-web.static.hf.space/?demo=video&lang=zh) · [校对已有字幕](https://funaudiollm-sensevoice-web.static.hf.space/?demo=edit&lang=zh) · [SenseVoice 源码](https://github.com/QwenAudio/SenseVoice/tree/main/web/portable)
+
+两个在线编辑入口都无需下载模型，文件留在浏览器中。
 
 下载一次，断网后也能转写录音、生成字幕。离线包内含模型和示例录音，文件留在本机。只需支持 WebAssembly SIMD 的新版桌面浏览器，无需安装 Python 或启动服务器。
+
+如果下载中断，请保留未下载完的 ZIP，在浏览器下载记录中选择「继续」（若有），完成后核对 SHA-256。
 
 ## 断网试用示例录音
 
@@ -34,4 +48,3 @@
 
 - [打开 SenseVoice 联网版](https://funaudiollm-sensevoice-web.static.hf.space/?lang=zh)，免解压，转写时浏览器会下载模型。
 - [下载 Windows 10/11 x64 客户端](https://www.funasr.com/deploy/llama-cpp.html#windows-subtitles)，运行 `FunASR.exe`。
-- [在 GitHub 查看离线包源码](https://github.com/QwenAudio/SenseVoice/tree/main/web/portable)。

@@ -41,6 +41,8 @@
 
 ## 빠른 시작
 
+**[24초 시연 영상 보기 및 SenseVoice 오프라인 버전 다운로드(영문)](https://www.funasr.com/en/docs/sensevoice-offline.html#offline-download)**. 모델이 포함된 ZIP 파일(245 MB)의 압축을 풀고 PC 브라우저에서 `index.html`을 여세요. 인터넷 연결 없이 녹음을 텍스트로 변환하고 자막을 저장할 수 있습니다.
+
 **[Windows 10/11 x64에서 오프라인으로 SRT 자막 만들기](https://www.funasr.com/en/deploy/llama-cpp.html#windows-subtitles)**. ZIP 파일의 해시를 확인하고 전체 압축을 푼 뒤 `FunASR.exe`를 열어 WAV, MP3 또는 FLAC 파일을 끌어다 놓으세요. SenseVoiceSmall이 포함되어 있어 Python 없이 CPU에서 실행됩니다.
 
 ### 네이티브 Transformers
