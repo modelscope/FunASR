@@ -8,6 +8,8 @@ on:
       - "tests/test_jev_setup_guide.py"
       - "tests/test_jev_example_output.py"
       - "examples/subtitle/sentence-srt*.mjs"
+      - "examples/subtitle/concat_project.py"
+      - "tests/test_concat_project.py"
       - "examples/langchain/**"
       - "tests/test_langchain_example.py"
       - "examples/mcp_server/**"
@@ -31,6 +33,8 @@ on:
       - "tests/test_jev_setup_guide.py"
       - "tests/test_jev_example_output.py"
       - "examples/subtitle/sentence-srt*.mjs"
+      - "examples/subtitle/concat_project.py"
+      - "tests/test_concat_project.py"
       - "examples/langchain/**"
       - "tests/test_langchain_example.py"
       - "examples/mcp_server/**"
@@ -78,6 +82,7 @@ jobs:
             tests/test_jev_setup_guide.py \
             tests/test_jev_example_output.py \
             tests/test_colab_quickstart.py \
+            tests/test_concat_project.py \
             tests/test_example_smoke_collection.py \
             tests/test_streaming_client_collection.py \
             tests/test_file_client_session.py \
