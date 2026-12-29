@@ -5,8 +5,22 @@ import asyncio
 import json
 import sys
 import wave
+from time import monotonic
 
 import websockets
+
+
+async def send_pcm(ws, audio, frames):
+    start = monotonic()
+    for offset in range(0, frames, 960):  # 60 ms of mono PCM16, no WAV header
+        count = min(960, frames - offset)
+        pcm = audio.readframes(count)
+        if len(pcm) != 2 * count:
+            raise ValueError("Truncated WAV")
+        await ws.send(pcm)
+        # Pace against the recording clock so send latency does not accumulate.
+        deadline = start + (offset + count) / 16000
+        await asyncio.sleep(max(0, deadline - monotonic()))
 
 
 async def stream(ws, audio, emit, grace=30):
@@ -32,13 +46,7 @@ async def stream(ws, audio, emit, grace=30):
             "decoder_chunk_look_back": 0,
         }
         await ws.send(json.dumps(config))
-        for offset in range(0, frames, 960):  # 60 ms of mono PCM16, no WAV header
-            count = min(960, frames - offset)
-            pcm = audio.readframes(count)
-            if len(pcm) != 2 * count:
-                raise ValueError("Truncated WAV")
-            await ws.send(pcm)
-            await asyncio.sleep(count / 16000)
+        await send_pcm(ws, audio, frames)
         stopped = True
         await ws.send(json.dumps({"is_speaking": False, "is_end": True}))
 
@@ -52,7 +60,13 @@ async def stream(ws, audio, emit, grace=30):
             if msg.get("error"):
                 raise RuntimeError("Server reported an inference error")
             if msg.get("is_end") is True:
-                if not stopped or preview or msg.get("is_final") is not True:
+                if (
+                    not stopped
+                    or preview
+                    or msg.get("is_final") is not True
+                    or msg.get("mode") != "2pass"
+                    or msg.get("text", "") != ""
+                ):
                     raise RuntimeError("Invalid end acknowledgement")
                 return
             text = msg.get("text")

@@ -82,9 +82,15 @@ Check their time origin before plotting them on a meeting timeline.
 `spk_name` and `spk_score` describe a match against enrolled speakers.
 Without enrollment, `unknown` can cover multiple people.
 
-Run the loopback tests from the repository root with
-`python -m unittest discover -s tests -p test_websocket_two_pass_gateway.py`.
-They use synthetic replies and require no model weights.
+To test without a model, run these commands from the parent directory.
+If you have a full checkout, skip the sparse-checkout command.
+
+```sh
+git -C FunASR sparse-checkout add tests
+(cd FunASR && python -m unittest discover -s tests -p test_websocket_two_pass_gateway.py)
+```
+
+The tests use a local WebSocket peer with synthetic replies.
 
 **中文**　接入实时会议字幕时，按录音和段号定位同一行。用 `partial` 整行更新预览，
 用 `segment` 替换为校正结果。校正文本为空时只撤销本段预览，保留已确认的段落。

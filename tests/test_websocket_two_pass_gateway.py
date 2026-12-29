@@ -5,10 +5,11 @@ import io
 import json
 import unittest
 import wave
+from unittest.mock import patch
 
 import websockets
 
-from runtime.python.websocket.two_pass_gateway import stream
+from runtime.python.websocket import two_pass_gateway as gateway
 
 
 def recording(rate=16000):
@@ -45,9 +46,30 @@ class GatewayTests(unittest.IsolatedAsyncioTestCase):
                     f"ws://127.0.0.1:{port}", subprotocols=["binary"]
                 ) as ws:
                     try:
-                        await stream(ws, audio, self.events.append, grace=0.15 if stall else 2)
+                        await gateway.stream(ws, audio, self.events.append, grace=0.15 if stall else 2)
                     finally:
                         await ws.close()
+
+    async def test_pacing_accounts_for_send_latency(self):
+        now = 0.0
+        starts = []
+
+        class Sender:
+            async def send(self, data):
+                nonlocal now
+                starts.append(round(now, 3))
+                now += 0.015
+
+        async def sleep(delay):
+            nonlocal now
+            self.assertGreaterEqual(delay, 0)
+            now += delay
+
+        with recording() as audio, patch.object(gateway, "monotonic", lambda: now):
+            with patch.object(asyncio, "sleep", sleep):
+                await gateway.send_pcm(Sender(), audio, audio.getnframes())
+        self.assertEqual(starts, [0.0, 0.06])
+        self.assertAlmostEqual(now, 0.075)
 
     async def test_two_corrections_and_empty_end(self):
         partial = {"mode": "2pass-online", "is_final": False}
@@ -79,7 +101,7 @@ class GatewayTests(unittest.IsolatedAsyncioTestCase):
             {"mode": "2pass-offline", "is_final": True, "text": "保留"},
             {"mode": "2pass-online", "text": "临时"},
             {"mode": "2pass-offline", "is_final": True, "text": ""},
-            {"is_end": True, "is_final": True},
+            {"mode": "2pass", "is_end": True, "is_final": True},
         ])
         self.assertEqual([e["text"] for e in self.events if e["event"] == "segment"], ["保留", ""])
         self.assertEqual(self.events[-1], {"event": "done"})
@@ -90,12 +112,14 @@ class GatewayTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual([e["event"] for e in self.events], ["segment"])
 
     async def test_error_or_missing_correction_is_not_success(self):
-        ack = {"is_end": True, "is_final": True}
+        ack = {"mode": "2pass", "is_end": True, "is_final": True}
         for replies in [
             [{**ack, "error": "failed", "is_final": False}],
             [{**ack, "is_final": False}],
             [{"mode": "2pass-online", "text": "draft"}, ack],
             [{**ack, "wav_name": "other"}],
+            [{**ack, "text": "unexpected transcript"}],
+            [{**ack, "mode": "2pass-offline"}],
         ]:
             with self.subTest(replies=replies):
                 with self.assertRaises((ValueError, RuntimeError)):
@@ -104,7 +128,7 @@ class GatewayTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_early_ack(self):
         with self.assertRaisesRegex(RuntimeError, "Invalid end"):
-            await self.replay([{"is_end": True, "is_final": True}], early=True)
+            await self.replay([{"mode": "2pass", "is_end": True, "is_final": True}], early=True)
 
     async def test_dropped_connection(self):
         with self.assertRaises(websockets.ConnectionClosedError):
