@@ -287,6 +287,8 @@ class MossTranscribeDiarize(nn.Module):
         self.backend = kwargs.get("backend", "hf").lower()
         if self.backend not in {"hf", "vllm", "sglang"}:
             raise ValueError("backend must be 'hf', 'vllm', or 'sglang'")
+        # Remote servers decode multipart audio uploads themselves.
+        self._forward_audio_byte_batches = self.backend in {"vllm", "sglang"}
         self.model_path = (
             kwargs.get("model_path") or kwargs.get("model") or DEFAULT_MODEL
         )

@@ -1,11 +1,14 @@
-"""Explicit PCM routing tests; no model weights or inference are required."""
+"""Audio byte and waveform routing tests without model downloads."""
 
+import io
 from types import SimpleNamespace
+import wave
 
 import numpy as np
 import pytest
 import torch
 
+from funasr.auto import auto_model
 from funasr.auto.auto_model import AutoModel, prepare_data_iterator
 from funasr.utils import load_utils
 
@@ -91,10 +94,14 @@ def test_multimodal_iterator_forwards_byte_format(monkeypatch):
     assert values[0][1] == "context"
 
 
-def test_default_batch_behavior_is_unchanged():
-    data = [_ambiguous_pcm()]
-    _, values = prepare_data_iterator(data)
-    assert values is data
+def test_default_batch_uses_scalar_detection_for_ambiguous_pcm(monkeypatch):
+    data = _ambiguous_pcm()
+    decoded = np.array([0.25, -0.25], dtype=np.float32)
+    monkeypatch.setattr(load_utils, "load_audio_text_image_video", lambda *a, **kw: decoded)
+    _, scalar = prepare_data_iterator(data)
+    _, batch = prepare_data_iterator([data])
+    np.testing.assert_array_equal(batch[0], scalar[0])
+    np.testing.assert_array_equal(batch[0], decoded)
 
 
 @pytest.mark.parametrize("container", [list, tuple])
@@ -237,6 +244,112 @@ def _wrapper(vad=False, default_format=None):
     wrapper.vad_kwargs = {"device": "cpu", "disable_pbar": True}
     wrapper._store_base_configs()
     return wrapper
+
+
+def _wav_buffer(pcm):
+    output = io.BytesIO()
+    with wave.open(output, "wb") as wav:
+        wav.setparams((1, 2, 16000, 0, "NONE", "not compressed"))
+        wav.writeframes(pcm)
+    return output.getvalue()
+
+
+class _LoadingModel(_RecordingModel):
+    def inference(self, data_in, key, **kwargs):
+        fs = kwargs.get("fs", 16000)
+        waveforms = load_utils.load_audio_text_image_video(data_in, fs=16000, audio_fs=fs)
+        # Feature extraction needs shaped waveforms.
+        assert all(waveform.shape[0] > 0 for waveform in waveforms)
+        return super().inference(waveforms, key, **kwargs)
+
+
+@pytest.mark.parametrize("vad", [False, True])
+@pytest.mark.parametrize("encoding", ["wav", "auto-pcm", "pcm_s16le"])
+def test_generate_audio_byte_batches_match_scalar_uploads(vad, encoding, monkeypatch):
+    sample_count = 16000 if encoding == "wav" else 500
+    pcm = [np.full(sample_count, value, dtype="<i2").tobytes() for value in (8192, -4096)]
+    inputs = [_wav_buffer(data) for data in pcm] if encoding == "wav" else pcm
+    options = {"input_format": "pcm_s16le"} if encoding == "pcm_s16le" else {}
+    if options:
+        monkeypatch.setattr(load_utils, "_is_audio_container", _forbid_decode)
+
+    conversions = []
+
+    def load_bytes(data, **kwargs):
+        conversions.append(data)
+        return load_utils.load_bytes(data, **kwargs)
+
+    monkeypatch.setattr(auto_model, "load_bytes", load_bytes)
+    wrapper = _wrapper(vad)
+    wrapper.model = _LoadingModel()
+    if vad:
+        wrapper.vad_model = _LoadingModel(vad=True)
+        wrapper.vad_model.segments = [[0, 25]]
+    recorders = [wrapper.vad_model, wrapper.model] if vad else [wrapper.model]
+
+    def received(recorder):
+        waveforms = [
+            (waveform.numpy(), kwargs.get("fs", 16000))
+            for batch, kwargs in recorder.calls
+            for waveform in batch
+        ]
+        recorder.calls.clear()
+        return waveforms
+
+    for data in inputs:
+        wrapper.generate(input=data, fs=16000, **options)
+    expected = [received(recorder) for recorder in recorders]
+    for (waveform, rate), original in zip(expected[0], pcm):
+        np.testing.assert_array_equal(waveform, _expected(original))
+        assert (len(waveform), rate) == (sample_count, 16000)
+
+    for container, keys, batch_size in [(list, ["a", "b", "c"], 2), (tuple, None, 1)]:
+        conversions.clear()
+        batch = container([*inputs, inputs[0]])
+        rows = wrapper.generate(input=batch, key=keys, batch_size=batch_size, fs=16000, **options)
+        actual_keys = [row["key"] for row in rows]
+        if keys is None:
+            assert len(set(actual_keys)) == 3
+            assert all(key.startswith("rand_key_") for key in actual_keys)
+        else:
+            assert actual_keys == keys
+        assert conversions == list(batch)
+        for recorder, scalar in zip(recorders, expected):
+            actual = received(recorder)
+            assert len(actual) == len(batch)
+            for (waveform, rate), (scalar_waveform, scalar_rate) in zip(actual, [*scalar, scalar[0]]):
+                np.testing.assert_array_equal(waveform, scalar_waveform)
+                assert rate == scalar_rate
+
+
+def test_generate_mixed_audio_batch(tmp_path):
+    pcm = b"\x00\x20" * 500
+    wav = _wav_buffer(pcm)
+    path = tmp_path / "recording.wav"
+    path.write_bytes(wav)
+    wrapper = _wrapper()
+    wrapper.model = _LoadingModel()
+    rows = wrapper.generate(input=[path, _expected(pcm), wav], batch_size=2, data_type="sound")
+    assert rows[0]["key"] == "recording"
+    assert len({row["key"] for row in rows}) == 3
+    for batch, _ in wrapper.model.calls:
+        for waveform in batch:
+            np.testing.assert_array_equal(waveform.numpy(), _expected(pcm))
+
+
+def test_generate_preserves_non_audio_dispatch():
+    wrapper = _wrapper()
+    context = [b"context"]
+    features = torch.zeros(1, 8, 8)
+    waveform = np.zeros(500, dtype=np.float32)
+    wrapper.generate(context, data_type="text")
+    wrapper.generate([features], data_type="fbank")
+    wrapper.generate(([waveform], context), data_type=("sound", "text"))
+    text, fbank, multimodal = [data for data, _ in wrapper.model.calls]
+    assert text == context
+    assert fbank is features
+    assert multimodal[0][0] is waveform
+    assert multimodal[0][1] == context[0]
 
 
 @pytest.mark.parametrize("batch_size", [1, 2, 5])

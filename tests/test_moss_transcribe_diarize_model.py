@@ -1,5 +1,6 @@
 import io
 import unittest
+import wave
 from unittest.mock import MagicMock, patch
 
 import numpy as np
@@ -82,6 +83,37 @@ class MossVllmBackendTest(unittest.TestCase):
             )
 
         self.assertIsInstance(auto_model.model, MossTranscribeDiarize)
+
+    def test_auto_model_batch_preserves_remote_upload_bytes(self):
+        from funasr.auto.auto_model import AutoModel
+
+        output = io.BytesIO()
+        with wave.open(output, "wb") as wav:
+            wav.setparams((2, 2, 8000, 0, "NONE", "not compressed"))
+            wav.writeframes(b"\x00\x20\x00\xe0" * 800)
+        audio = output.getvalue()
+
+        for backend in ("vllm", "sglang"):
+            with self.subTest(backend=backend):
+                session = MagicMock()
+                session.post.return_value.json.return_value = {"text": "", "segments": []}
+                auto_model = AutoModel(
+                    model="MOSS-Transcribe-Diarize",
+                    backend=backend,
+                    **{f"{backend}_base_url": "http://asr.test:8000/v1"},
+                    http_session=session,
+                    device="cpu",
+                    disable_update=True,
+                    disable_pbar=True,
+                )
+                auto_model.generate(input=[audio, audio])
+                payloads = [
+                    call.kwargs["files"]["file"][1].getvalue()
+                    for call in session.post.call_args_list
+                ]
+                self.assertEqual(len(payloads), 2)
+                for payload in payloads:
+                    self.assertTrue(payload == audio, f"{backend} changed the uploaded WAV bytes")
 
     def test_rejects_external_vad_that_would_break_global_speaker_identity(self):
         with self.assertRaisesRegex(ValueError, "omit vad_model and spk_model"):
