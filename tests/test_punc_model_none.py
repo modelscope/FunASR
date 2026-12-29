@@ -520,6 +520,34 @@ class TestPuncModelNone(unittest.TestCase):
             ],
         )
 
+    def test_speaker_embeddings_are_joined_in_vad_order_without_copying_each_prefix(self):
+        am = self._make_auto_model(spk_model=MagicMock(), spk_mode="vad_segment")
+        am.cb_model = MagicMock(return_value=np.array([0, 0, 1, 0]))
+        # Inference runs shortest first. The first turn has two speaker chunks.
+        am.inference = MagicMock(side_effect=[
+            [{"key": "utt", "value": [[0, 2100], [2100, 2900], [2900, 4100]]}],
+            [{"text": "second"}],
+            [{"spk_embedding": torch.tensor([[0.0, 2.0]])}],
+            [{"text": "third"}],
+            [{"spk_embedding": torch.tensor([[6.0, 0.0]])}],
+            [{"text": "first"}],
+            [{"spk_embedding": torch.tensor([[2.0, 0.0], [4.0, 0.0]])}],
+        ])
+
+        with patch("torch.cat", wraps=torch.cat) as cat:
+            result = am.inference_with_vad(
+                np.zeros(65600, dtype=np.float32), return_spk_center=True
+            )[0]
+
+        embeddings = am.cb_model.call_args.args[0]
+        np.testing.assert_array_equal(embeddings, [[2, 0], [4, 0], [0, 2], [6, 0]])
+        self.assertEqual([s["spk"] for s in result["sentence_info"]], [0, 1, 0])
+        np.testing.assert_array_equal(result["spk_embedding_center"], [[4, 0], [0, 2]])
+        self.assertNotIn("spk_embedding", result)
+        # Each row can be copied once per segment and once for the recording.
+        rows = sum(t.size(0) for call in cat.call_args_list for t in call.args[0])
+        self.assertLessEqual(rows, 2 * len(embeddings))
+
     def test_bfloat16_speaker_embeddings_work_with_and_without_centers(self):
         from funasr.models.campplus.cluster_backend import ClusterBackend
 
