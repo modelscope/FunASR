@@ -96,7 +96,10 @@ class MossVllmBackendTest(unittest.TestCase):
         for backend in ("vllm", "sglang"):
             with self.subTest(backend=backend):
                 session = MagicMock()
-                session.post.return_value.json.return_value = {"text": "", "segments": []}
+                session.post.return_value.json.return_value = {
+                    "text": "",
+                    "segments": [],
+                }
                 auto_model = AutoModel(
                     model="MOSS-Transcribe-Diarize",
                     backend=backend,
@@ -113,7 +116,9 @@ class MossVllmBackendTest(unittest.TestCase):
                 ]
                 self.assertEqual(len(payloads), 2)
                 for payload in payloads:
-                    self.assertTrue(payload == audio, f"{backend} changed the uploaded WAV bytes")
+                    self.assertTrue(
+                        payload == audio, f"{backend} changed the uploaded WAV bytes"
+                    )
 
     def test_rejects_external_vad_that_would_break_global_speaker_identity(self):
         with self.assertRaisesRegex(ValueError, "omit vad_model and spk_model"):

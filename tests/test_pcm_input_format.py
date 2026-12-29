@@ -352,6 +352,36 @@ def test_generate_preserves_non_audio_dispatch():
     assert multimodal[0][1] == context[0]
 
 
+def test_multimodal_filelists_match_after_expansion(tmp_path):
+    wav_scp = tmp_path / "wav.scp"
+    text = tmp_path / "text.txt"
+    wav_scp.write_text("a a.wav\nb b.wav\n", encoding="utf-8")
+    text.write_text("a hello\n\n", encoding="utf-8")
+    inputs = (str(wav_scp), str(text))
+    wrapper = _wrapper()
+
+    with pytest.raises(ValueError, match="same number of samples"):
+        wrapper.generate(input=inputs, data_type=("sound", "text"))
+    assert not wrapper.model.calls
+
+    text.write_text("a hello\n\nb world\n", encoding="utf-8")
+    rows = wrapper.generate(input=inputs, data_type=("sound", "text"), batch_size=2)
+    assert [row["key"] for row in rows] == ["a", "b"]
+    assert wrapper.model.calls[0][0] == [("a.wav", "hello"), ("b.wav", "world")]
+
+
+@pytest.mark.parametrize("texts", [[], ["one", "two"]])
+def test_multimodal_lists_reject_unpaired_samples(texts):
+    with pytest.raises(ValueError, match="same number of samples"):
+        prepare_data_iterator((["a.wav"], texts), data_type=("sound", "text"))
+
+
+@pytest.mark.parametrize("data_type", [("sound",), ("sound", "text", "text")])
+def test_multimodal_inputs_require_one_type_per_source(data_type):
+    with pytest.raises(ValueError, match="data_type"):
+        prepare_data_iterator((["a.wav"], ["hello"]), data_type=data_type)
+
+
 @pytest.mark.parametrize("batch_size", [1, 2, 5])
 @pytest.mark.parametrize("as_tensor", [False, True])
 def test_explicit_waveform_keys_follow_minibatches(batch_size, as_tensor):
