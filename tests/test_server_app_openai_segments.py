@@ -1,5 +1,6 @@
 import asyncio
 import importlib.util
+import io
 import sys
 import types
 from pathlib import Path
@@ -514,6 +515,62 @@ def test_fallback_reads_sentence_info_sentence_field(monkeypatch):
             "speaker": 1,
         }
     ]
+
+
+@pytest.mark.parametrize(
+    ("path", "preset"),
+    [
+        ("/asr", "fun-asr-nano"),
+        ("/v1/audio/transcriptions", "fun-asr-nano"),
+        ("/v1/audio/transcriptions", "paraformer"),
+    ],
+)
+def test_fallback_speaker_labels_use_speech_intervals(monkeypatch, path, preset):
+    module = load_server_app(monkeypatch)
+    model = install_dummy_funasr(monkeypatch)
+    if preset == "fun-asr-nano":
+        install_dummy_vllm(monkeypatch, raise_on_load=True)
+
+    def generate(self, **kwargs):
+        result = {"text": "hello again"}
+        if kwargs.get("sentence_timestamp") == "vad":
+            result["sentence_info"] = [
+                {"start": 50, "end": 250, "text": "hello"},
+                {"start": 450, "end": 800, "text": "again"},
+            ]
+        return [result]
+
+    monkeypatch.setattr(model, "generate", generate)
+    diarized = []
+
+    def attach(audio, sr, segments, speaker_model, device):
+        diarized.append([(segment["start"], segment["end"]) for segment in segments])
+        for index, segment in enumerate(segments):
+            segment["speaker"] = f"SPK{index}"
+
+    monkeypatch.setattr(module, "attach_speaker_labels", attach)
+    wave = io.BytesIO()
+    module.sf.write(wave, module.np.zeros(16000), 16000, format="WAV")
+    content = wave.getvalue()
+
+    async def read():
+        return content
+
+    app = module.create_app(device="cpu", preload_model=preset)
+    transcribe = app.routes[("POST", path)]
+    options = {"model": preset, "response_format": "verbose_json"} if path != "/asr" else {}
+    upload = types.SimpleNamespace(filename="audio.wav", read=read)
+
+    plain = asyncio.run(transcribe(file=upload, spk=False, **options))
+    assert [(s["start"], s["end"]) for s in plain["segments"]] == [(0.0, 1.0)]
+    assert "speaker" not in plain["segments"][0]
+    assert not diarized
+
+    labeled = asyncio.run(transcribe(file=upload, spk=True, **options))
+    expected = [(0.05, 0.25), (0.45, 0.8)]
+    assert diarized == [expected]
+    assert [(s["start"], s["end"]) for s in labeled["segments"]] == expected
+    assert [s["speaker"] for s in labeled["segments"]] == ["SPK0", "SPK1"]
 
 
 @pytest.mark.parametrize(
