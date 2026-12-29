@@ -17,6 +17,9 @@ def cardinal():
         ("tiga puluh satu", "31"),
         ("seratus tiga puluh", "130"),
         ("tiga puluh satu ribu empat ratus lima puluh satu", "31451"),
+        ("tigapuluh", "30"),
+        ("tigapuluh satu", "31"),
+        ("seratus tigapuluh", "130"),
     ],
 )
 def test_thirties_are_read_as_tens(cardinal, spoken, written):
