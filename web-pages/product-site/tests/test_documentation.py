@@ -631,6 +631,21 @@ def test_sensevoice_offline_download_from_home_and_search(output, language, pref
     links = [a['href'] for a in article.select('a[href]')]
     archive = 'https://www.funasr.com/downloads/sensevoice/1a8d6c268544/SenseVoice-Offline.zip'
     assert links[:2] == [archive, archive + '.sha256']
+    demo = archive.rsplit('/', 1)[0] + '/transcribe-and-save'
+    assert links[2] == demo + '.mp4'
+    player, = article.select('video')
+    assert article.select_one('#offline-download').find_next('a')['href'] == archive
+    assert player['id'] == 'offline-demo' and player['aria-label']
+    assert ('Resume' if prefix else '继续') in article.get_text()
+    assert player['src'] == demo + '.mp4' and player['poster'] == demo + '.png'
+    assert player['preload'] == 'none' and not player.has_attr('autoplay')
+    assert all(player.has_attr(attr) for attr in ('controls', 'muted', 'playsinline'))
+    assert not player.find_previous('h2')
+    assert '24' in article.get_text() and '6.44' in article.get_text()
+    web = 'https://funaudiollm-sensevoice-web.static.hf.space/?demo='
+    suffix = '' if prefix else '&lang=zh'
+    assert links[3:6] == [web + 'video' + suffix, web + 'edit' + suffix,
+                          'https://github.com/QwenAudio/SenseVoice/tree/main/web/portable']
     assert 'https://funaudiollm-sensevoice-web.static.hf.space/' + query in links
     assert f'/{prefix}deploy/llama-cpp.html#windows-subtitles' in links
     assert 'https://github.com/QwenAudio/SenseVoice/tree/main/web/portable' in links
@@ -645,11 +660,23 @@ def test_only_exact_sensevoice_download_urls_are_served_separately():
 
     page = '/docs/sensevoice-offline.html'
     archive = 'https://www.funasr.com/downloads/sensevoice/1a8d6c268544/SenseVoice-Offline.zip'
-    for url in (archive, archive + '.sha256'):
+    demo = archive.rsplit('/', 1)[0] + '/transcribe-and-save'
+    for url in (archive, archive + '.sha256', demo + '.mp4', demo + '.png'):
         assert _local_route(url, page) is None
-    for url in (archive + '.bak', archive + '?download=true', archive.replace('1a8d6c268544', 'latest'),
-                archive.replace('https:', 'http:'), urlsplit(archive).path):
-        assert _local_route(url, page) is not None
+        for variant in (url + '.bak', url + '?download=true', url.replace('1a8d6c268544', 'latest'),
+                        url.replace('https:', 'http:'), urlsplit(url).path):
+            assert _local_route(variant, page) is not None
+
+
+def test_video_poster_is_checked_even_when_video_source_is_valid(tmp_path):
+    from validate import _validate_page
+
+    page = tmp_path / 'index.html'
+    page.write_text('<head><link rel="icon" href="/favicon.png" type="image/png"></head>'
+                    '<video src="/demo.mp4" poster="/missing.png"></video>')
+    for name in ('favicon.png', 'demo.mp4'):
+        (tmp_path / name).touch()
+    assert _validate_page(tmp_path, page, '/favicon.png') == ['/index.html: broken internal link /missing.png']
 
 
 def test_github_pages_hubs_have_task_navigation_and_search_handoff():

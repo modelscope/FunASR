@@ -19,8 +19,13 @@ from bs4 import BeautifulSoup
 BASE_URL = 'https://www.funasr.com'
 LOCAL_HOSTS = {'funasr.com', 'www.funasr.com'}
 # These immutable files are served separately from the generated site.
-SENSEVOICE_ZIP = f'{BASE_URL}/downloads/sensevoice/1a8d6c268544/SenseVoice-Offline.zip'
-SEPARATE_DOWNLOADS = {SENSEVOICE_ZIP, SENSEVOICE_ZIP + '.sha256'}
+SENSEVOICE_FILES = f'{BASE_URL}/downloads/sensevoice/1a8d6c268544'
+SEPARATE_DOWNLOADS = {
+    f'{SENSEVOICE_FILES}/SenseVoice-Offline.zip',
+    f'{SENSEVOICE_FILES}/SenseVoice-Offline.zip.sha256',
+    f'{SENSEVOICE_FILES}/transcribe-and-save.mp4',
+    f'{SENSEVOICE_FILES}/transcribe-and-save.png',
+}
 REQUIRED_DEPLOYMENT_SECTIONS = {
     'fit',
     'commands',
@@ -121,14 +126,15 @@ def _validate_page(root: Path, path: Path, favicon: str) -> list[str]:
         if count > 1:
             errors.append(f'{label}: duplicate id {item}')
 
-    for node in soup.select('[href], [src]'):
-        attribute = 'href' if node.has_attr('href') else 'src'
-        reference = str(node[attribute])
-        local_route = _local_route(reference, route)
-        if local_route is None or local_route.startswith('/go/'):
-            continue
-        if not route_path(root, local_route).is_file():
-            errors.append(f'{label}: broken internal link {local_route.split("?", 1)[0]}')
+    for node in soup.select('[href], [src], video[poster]'):
+        for attribute in ('href', 'src', 'poster'):
+            if not node.has_attr(attribute):
+                continue
+            local_route = _local_route(str(node[attribute]), route)
+            if local_route is None or local_route.startswith('/go/'):
+                continue
+            if not route_path(root, local_route).is_file():
+                errors.append(f'{label}: broken internal link {local_route.split("?", 1)[0]}')
 
     if path.name != '404.html':
         for alternate in soup.select('link[rel="alternate"][hreflang][href]'):

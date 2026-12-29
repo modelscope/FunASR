@@ -41,6 +41,8 @@
 
 ## クイックスタート
 
+**[24 秒のデモと SenseVoice オフライン版のダウンロード（英語）](https://www.funasr.com/en/docs/sensevoice-offline.html#offline-download)**。モデルを同梱した ZIP（245 MB）を展開し、パソコンのブラウザで `index.html` を開くと、オフラインで録音を文字起こしして字幕を保存できます。
+
 **[Windows 10/11 x64 でオフラインで SRT 字幕を作成](https://www.funasr.com/en/deploy/llama-cpp.html#windows-subtitles)**。ZIP のハッシュを確認し、すべて展開して `FunASR.exe` を起動します。WAV、MP3、FLAC をドロップしてください。SenseVoiceSmall を同梱し、Python なしで CPU 上で動作します。
 
 ### ネイティブ Transformers

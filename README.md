@@ -44,6 +44,8 @@
 
 Found FunASR useful? [Star the project](https://github.com/modelscope/FunASR) so more builders can find it.
 
+**[Watch the 24-second demo and get SenseVoice Offline](https://www.funasr.com/en/docs/sensevoice-offline.html#offline-download)** (245 MB ZIP). Extract the folder and open `index.html` in a desktop browser. The model is included, so you can transcribe and save subtitles without a connection.
+
 **[Create SRT captions from an MP4 on CPU](./docs/cli.md#mp4-to-srt)** with `funasr chapters.mp4 --device cpu -f srt -o ./subs`. Try the nine-second sample and convert the result to WebVTT.
 
 **One voice per channel?** [Listen to the left and right channels](https://funaudiollm-sensevoice-web.static.hf.space/?demo=stereo) or [export time-ordered SRT with L/R labels](./docs/cli.md#stereo-calls).

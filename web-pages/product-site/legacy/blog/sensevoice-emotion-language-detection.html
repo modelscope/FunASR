@@ -47,12 +47,12 @@ print("display:", rich_transcription_postprocess(raw))</pre>
 <pre data-example="synthetic-display">输入: &lt;|zh|&gt;&lt;|HAPPY|&gt;&lt;|Speech|&gt;&lt;|withitn|&gt;今天放假。
 显示: 今天放假。😊</pre>
 <p>把显示文本切开、寻找第几个词来当情绪类别，会丢失或误读标签。先保存 <code>res[0]["text"]</code> 这类原始输出，再按任务解析；显示版本单独存储。多个切片可能给出不同预测，也不能把整段的一个标签当作每个时刻或每个说话人的状态。</p>
-<p>不要把 <code>ban_emo_unk=True</code> 理解为“更准确”。<a href="https://github.com/FunAudioLLM/SenseVoice/blob/4482962437ce8ebd1f0ac5b6793d2f82d2e2955d/model.py#L858">实现</a>只是屏蔽未知情绪 token 的解码分数；不允许输出未知，不等于模型获得了新证据。示例显式保留未知选项，未知或无法解析的结果应进入检查流程，不能默默改成 NEUTRAL。</p>
+<p>不要把 <code>ban_emo_unk=True</code> 理解为“更准确”。<a href="https://github.com/QwenAudio/SenseVoice/blob/4482962437ce8ebd1f0ac5b6793d2f82d2e2955d/model.py#L858">实现</a>只是屏蔽未知情绪 token 的解码分数；不允许输出未知，不等于模型获得了新证据。示例显式保留未知选项，未知或无法解析的结果应进入检查流程，不能默默改成 NEUTRAL。</p>
 <h2>需要分数时，先固定评测口径</h2>
-<p><a href="https://github.com/FunAudioLLM/SenseVoice/issues/212">CASIA / RAVDESS 社区复现问题</a>仍未解决；本文没有复现论文分数，也没有访问或分发这些数据集。比较前先固定合法数据集版本、样本清单、类别映射、权重散列、软件版本和指标定义。</p>
+<p><a href="https://github.com/QwenAudio/SenseVoice/issues/212">CASIA / RAVDESS 社区复现问题</a>仍未解决；本文没有复现论文分数，也没有访问或分发这些数据集。比较前先固定合法数据集版本、样本清单、类别映射、权重散列、软件版本和指标定义。</p>
 <p>现有 SER 工具从原始输出读取六类评测标签，规范化 fear/fearful、surprise/surprised，遇到没有受支持标签的输出会报错，而不是静默丢样本。这个六类评测契约<strong>不是完整模型词表</strong>，不能直接当作任何应用的通用情绪解析器。</p>
 <p>它同时报告 WA（所有样本的准确率）与 UA（清单中各类别召回率的平均）。一个<strong>合成计数例子</strong>：9 条 neutral、1 条 angry 全部预测为 neutral，WA 是 90%，UA 只有 50%。这只是用维护中的指标函数核验口径，不是 SenseVoice 的测量结果。一个总分可能掩盖少数类别完全失败。</p>
 <p>应用侧先抽样回听，覆盖自己的语言、噪声、设备与说话风格，记录误报和未知，再决定是否采用辅助标签。需要“谁在何时说了什么”，应走<a href="/blog/meeting-transcript-acceptance.html">说话人及时间覆盖的验收路径</a>，不是从情绪 tag 推断身份。</p>
-<p data-editorial="next-step">下一步，打开固定版本的<a href="https://github.com/FunAudioLLM/SenseVoice/blob/4482962437ce8ebd1f0ac5b6793d2f82d2e2955d/benchmarks/ser/README.md">SenseVoice SER 评测说明</a>，从你的合法样本清单开始，保留原始输出与未通过的样本。</p>
+<p data-editorial="next-step">下一步，打开固定版本的<a href="https://github.com/QwenAudio/SenseVoice/blob/4482962437ce8ebd1f0ac5b6793d2f82d2e2955d/benchmarks/ser/README.md">SenseVoice SER 评测说明</a>，从你的合法样本清单开始，保留原始输出与未通过的样本。</p>
 </div></article><footer><div class="container">FunASR · 技术解读</div></footer>
 </body></html>

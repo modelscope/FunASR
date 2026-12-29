@@ -1,8 +1,22 @@
 # Download SenseVoice Offline
 
-**[Download the ZIP (245 MB)](https://www.funasr.com/downloads/sensevoice/1a8d6c268544/SenseVoice-Offline.zip)** · [SHA-256 checksum](https://www.funasr.com/downloads/sensevoice/1a8d6c268544/SenseVoice-Offline.zip.sha256)
+<span id="offline-download" style="scroll-margin-top:90px"></span>**[Download the ZIP (245 MB)](https://www.funasr.com/downloads/sensevoice/1a8d6c268544/SenseVoice-Offline.zip)** · [SHA-256 checksum](https://www.funasr.com/downloads/sensevoice/1a8d6c268544/SenseVoice-Offline.zip.sha256)
+
+[Watch the 24-second silent demo](https://www.funasr.com/downloads/sensevoice/1a8d6c268544/transcribe-and-save.mp4) · Transcribe offline, save an SRT and reopen it. We cut 6.44 seconds of model loading time.
+
+<video id="offline-demo" controls muted playsinline preload="none"
+       aria-label="Transcribe offline, save an SRT and reopen it in SenseVoice"
+       src="https://www.funasr.com/downloads/sensevoice/1a8d6c268544/transcribe-and-save.mp4"
+       poster="https://www.funasr.com/downloads/sensevoice/1a8d6c268544/transcribe-and-save.png"
+       style="display:block;width:100%;aspect-ratio:16/9;border-radius:12px;scroll-margin-top:90px"></video>
+
+[Edit the 9-second sample](https://funaudiollm-sensevoice-web.static.hf.space/?demo=video) · [Open your subtitles](https://funaudiollm-sensevoice-web.static.hf.space/?demo=edit) · [SenseVoice source](https://github.com/QwenAudio/SenseVoice/tree/main/web/portable)
+
+Both editors run in your browser without uploading your files or downloading a model.
 
 Download once, then transcribe recordings and save subtitles offline. The ZIP includes the model and a sample recording. Your files stay on your device. All you need is a recent desktop browser with WebAssembly SIMD support. No Python or server setup is required.
+
+If the download stops, keep the partial ZIP, select **Resume** in your browser’s downloads if available, then verify the completed file against the SHA-256 checksum.
 
 ## Try the sample offline
 
@@ -34,4 +48,3 @@ We tested the local `file://` page offline in Chrome and Chromium on Linux. We h
 
 - [Open SenseVoice Web online](https://funaudiollm-sensevoice-web.static.hf.space/) to try it without extracting a ZIP. The browser downloads the model for transcription.
 - [Get the Windows 10/11 x64 app](https://www.funasr.com/en/deploy/llama-cpp.html#windows-subtitles) to run `FunASR.exe`.
-- [View the offline package source on GitHub](https://github.com/QwenAudio/SenseVoice/tree/main/web/portable).
