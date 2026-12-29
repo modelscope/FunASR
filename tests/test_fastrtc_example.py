@@ -129,3 +129,38 @@ def test_force_cut_and_context_length(demo):
     assert feed(handler, False)
     assert scorer.call_args.args[0].size == 8 * 16000
     assert handler.emit().args == (16 * 9600,)
+
+
+@pytest.mark.parametrize("use_jev", [False, True])
+def test_keeps_short_first_word_without_accumulating_silence(demo, use_jev):
+    app, jev, _ = demo
+    # A short word at the end of a quiet window does not reach the VAD threshold.
+    vad = SimpleNamespace(
+        vad=lambda frame, options: (0.4 if frame[1].max() == 2 else 0.0, [])
+    )
+    settings = {"model": vad, "input_sample_rate": 16000}
+    if use_jev:
+        handler = jev.WaitForTurn(
+            lambda audio: None, complete=lambda audio: True, **settings
+        )
+    else:
+        handler = app.CaptionOnPause(lambda audio: None, **settings)
+    session = handler.copy()
+    session.send_message_sync = Mock()
+    session._clear_queue = Mock()
+    for _ in range(4):
+        assert not feed(session, False)
+    # Only the preceding complete window may be retained.
+    short = np.zeros(9600, np.int16)
+    short[-1600:] = 1
+    for chunk in np.split(short, 30):
+        session.receive((16000, chunk[None]))
+    assert not session.event.is_set()
+    assert handler.state.stream is None
+    speech = np.full(9600, 2, np.int16)
+    for chunk in np.split(speech, 30):
+        session.receive((16000, chunk[None]))
+    np.testing.assert_array_equal(session.state.stream, np.concatenate([short, speech]))
+    assert feed(session, False)
+    session.reset()
+    assert session.state.stream is None

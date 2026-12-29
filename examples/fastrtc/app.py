@@ -11,6 +11,7 @@ from fastrtc import (
     AdditionalOutputs,
     AlgoOptions,
     ReplyOnPause,
+    SileroVadOptions,
     Stream,
     audio_to_float32,
 )
@@ -51,7 +52,27 @@ class SenseVoiceSTT:
         )
 
 
-def create_stream(stt: SenseVoiceSTT, handler=ReplyOnPause) -> Stream:
+class CaptionOnPause(ReplyOnPause):
+    """Keep one window so a short first word survives the VAD threshold."""
+
+    def __init__(self, fn, **options):
+        super().__init__(fn, **options)
+        self.options = options
+
+    def copy(self):
+        options = dict(self.options, model=self.model, needs_args=self.needs_args)
+        return type(self)(self.fn, **options)
+
+    def determine_pause(self, audio, sampling_rate, state):
+        paused = super().determine_pause(audio, sampling_rate, state)
+        if not state.started_talking and state.buffer is None:
+            # A complete quiet window replaces the previous one. FastRTC
+            # appends the first detected speech to this buffer.
+            state.stream = audio.copy()
+        return paused
+
+
+def create_stream(stt: SenseVoiceSTT, handler=CaptionOnPause) -> Stream:
     def transcribe(audio):
         text = stt.stt(audio)
         if text:
@@ -61,6 +82,8 @@ def create_stream(stt: SenseVoiceSTT, handler=ReplyOnPause) -> Stream:
         handler(
             transcribe,
             input_sample_rate=16000,
+            # Keep short words near the edge of a VAD window.
+            model_options=SileroVadOptions(min_speech_duration_ms=96),
             algo_options=AlgoOptions(max_continuous_speech_s=30),
         ),
         modality="audio",
