@@ -140,7 +140,9 @@ class SpectralCluster:
                 emb: TODO.
                 k: TODO.
             """
-        _, labels, _ = k_means(emb, k)
+        # A fixed seed gives a recording the same speakers in every run. Several
+        # starts keep it from being stuck with an unlucky one.
+        _, labels, _ = k_means(emb, k, random_state=0, n_init=10)
         return labels
 
     def getEigenGaps(self, eig_vals):
