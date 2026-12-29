@@ -154,6 +154,7 @@ SEARCH_STARTS = {
         'sensevoice 微调', 'sensevoicesmall 微调', 'sensevoice fine-tuning',
     ],
     '/docs/workflows.html': [
+        'open notebook', 'open notebook stt', 'open notebook 转写', 'open notebook sensevoice',
         'n8n', 'n8n form', 'n8n 转写', 'dify',
         'n8n jev', 'n8n turn detection', 'n8n 接话', 'jev n8n',
         'langflow', 'funasr transcription', 'langflow asr', 'langflow 语音转写',

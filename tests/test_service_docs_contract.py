@@ -26,8 +26,8 @@ SECURITY_DOCS = [EXAMPLE / name for name in ("SECURITY.md", "SECURITY_zh.md")]
 
 # Preserve the heading sequence in each workflow guide, including its existing HTTP anchors.
 WORKFLOW_HEADINGS = {
-    "WORKFLOWS.md": "Low-code Workflow Recipes for the FunASR OpenAI-Compatible API|Dify speech to text|Langflow|Server preflight|Postman smoke test|Multipart HTTP request|Dify custom tool or HTTP node|Direct file upload path|Audio URL path|n8n HTTP Request node|n8n OpenAI Audio node|n8n Jev|Webhook worker pattern|Production guardrails|Troubleshooting",
-    "WORKFLOWS_zh.md": "FunASR OpenAI 兼容 API 低代码工作流配方|Dify 语音转文字|Langflow|服务预检|Postman smoke test|Multipart HTTP 请求|Dify 自定义工具或 HTTP 节点|直接上传文件|音频 URL 转写|n8n HTTP Request 节点|n8n OpenAI Audio 节点|n8n Jev|Webhook worker 模式|生产环境护栏|故障排查",
+    "WORKFLOWS.md": "Low-code Workflow Recipes for the FunASR OpenAI-Compatible API|Dify speech to text|Open Notebook|Langflow|Server preflight|Postman smoke test|Multipart HTTP request|Dify custom tool or HTTP node|Direct file upload path|Audio URL path|n8n HTTP Request node|n8n OpenAI Audio node|n8n Jev|Webhook worker pattern|Production guardrails|Troubleshooting",
+    "WORKFLOWS_zh.md": "FunASR OpenAI 兼容 API 低代码工作流配方|Dify 语音转文字|Open Notebook|Langflow|服务预检|Postman smoke test|Multipart HTTP 请求|Dify 自定义工具或 HTTP 节点|直接上传文件|音频 URL 转写|n8n HTTP Request 节点|n8n OpenAI Audio 节点|n8n Jev|Webhook worker 模式|生产环境护栏|故障排查",
 }
 
 # Frozen from the pre-edit README inventory, excluding fenced code comments.
@@ -463,7 +463,7 @@ class WorkflowDocsContract(unittest.TestCase):
             source = re.sub(r"^```[^\n]*\n.*?^```[^\n]*$", "", text, flags=re.M | re.S)
             actual = re.findall(r"^(#{1,6}) (.+)$", source, re.M)
             titles = WORKFLOW_HEADINGS[path.name].split("|")
-            levels = [1, 2, 2, 2, 2, 2, 2, 3, 3, 2, 3, 2, 2, 2, 2]
+            levels = [1, 2, 2, 2, 2, 2, 2, 2, 3, 3, 2, 3, 2, 2, 2, 2]
             self.assertEqual([(len(level), title) for level, title in actual], list(zip(levels, titles)))
             suffix = "_zh" if path.stem.endswith("_zh") else ""
             preserved = {"WORKFLOWS.md" if suffix else "WORKFLOWS_zh.md",
@@ -481,6 +481,25 @@ class WorkflowDocsContract(unittest.TestCase):
                 self.assertTrue(target.is_file(), link)
                 if parts.fragment:
                     self.assertIn(unquote(parts.fragment), headings(target.read_text(encoding="utf-8")), link)
+
+    def test_open_notebook_distinguishes_the_worker_network_from_loopback(self):
+        for path in WORKFLOW_DOCS:
+            with self.subTest(path=path.name):
+                text = path.read_text(encoding="utf-8")
+                section = text.split("## Open Notebook\n", 1)[1].split("\n## ", 1)[0]
+                for link in ("funasr-stt.yaml", "../../web-pages/product-site/assets/audio/speech-sample.wav"):
+                    self.assertIn(f"]({link})", section)
+                for host in ("funasr-stt", "127.0.0.1"):
+                    self.assertIn(f"`http://{host}:8967/v1`", section)
+                commands = [shlex.split(line) for code in blocks(section, "bash")
+                            for line in code.splitlines() if line.strip()]
+                compose = ["docker", "compose", "-f", "docker-compose.yml", "-f", "funasr-stt.yaml"]
+                self.assertEqual(commands, [
+                    compose + ["up", "-d", "--build", "funasr-stt"],
+                    compose + ["ps", "funasr-stt"],
+                    ["funasr-server", "--host", "127.0.0.1", "--port", "8967",
+                     "--device", "cpu", "--model", "sensevoice"],
+                ])
 
     def test_langflow_uses_the_packaged_server_on_loopback(self):
         for path in WORKFLOW_DOCS:

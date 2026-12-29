@@ -1,0 +1,39 @@
+# Add a CPU speech server to an existing Open Notebook Compose project.
+# docker compose -f docker-compose.yml -f funasr-stt.yaml up -d --build funasr-stt
+# In Manage → Models use OpenAI Compatible, http://funasr-stt:8967/v1,
+# type STT and model sensevoice. Only trusted containers should share this network.
+services:
+  funasr-stt:
+    build:
+      context: .
+      dockerfile_inline: |
+        FROM python:3.11-slim
+        RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg libsndfile1 libgomp1 \
+            && rm -rf /var/lib/apt/lists/*
+        RUN python -m pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu torch torchaudio \
+            && python -m pip install --no-cache-dir funasr fastapi uvicorn python-multipart pydub \
+            && python -m pip check
+        RUN useradd --create-home speech && mkdir /home/speech/.cache && chown speech:speech /home/speech/.cache
+        USER speech
+        ENV HOME=/home/speech
+        WORKDIR /home/speech
+    # No host port. Open Notebook connects by service name on the Compose network.
+    command: ["funasr-server", "--host", "0.0.0.0", "--port", "8967", "--device", "cpu", "--model", "sensevoice", "--hub", "${FUNASR_HUB:-ms}"]
+    volumes:
+      - funasr-stt-cache:/home/speech/.cache
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - |
+          import json, sys, urllib.request
+          with urllib.request.urlopen("http://127.0.0.1:8967/health", timeout=4) as response:
+              sys.exit(0 if "sensevoice" in json.load(response)["models_loaded"] else 1)
+      interval: 15s
+      timeout: 6s
+      start_period: 5m
+      retries: 4
+
+volumes:
+  funasr-stt-cache:

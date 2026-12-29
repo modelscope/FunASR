@@ -364,6 +364,36 @@ def test_langflow_starts_with_a_sample_and_a_local_endpoint(output, language, pr
     assert {'n8n jev', 'n8n turn detection', 'n8n 接话'} <= set(starts)
 
 
+@pytest.mark.parametrize('language,prefix,pages', [('en', 'en/', ''), ('zh', '', 'zh/')])
+def test_open_notebook_downloads_and_model_selection(output, tmp_path, language, prefix, pages):
+    from export_docs import export_documentation
+
+    repo = SITE_ROOT.parents[1]
+    route = f'/{prefix}docs/workflows.html'
+    export_documentation(output, tmp_path, aliases={'workflows': 'workflows.html'})
+    for root, page in ((output, route[1:]), (tmp_path, pages + 'workflows.html')):
+        article = BeautifulSoup((root / page).read_text(), 'html.parser').select_one('.docs-article')
+        heading = article.find('h2', id='open-notebook')
+        assert heading and article.select_one('a[href$="#open-notebook"]')
+        commands = heading.find_next('pre').get_text()
+        assert 'docker compose -f docker-compose.yml -f funasr-stt.yaml up -d --build funasr-stt' in commands
+        steps = heading.find_next('ol').get_text(' ', strip=True)
+        for label in ('http://funasr-stt:8967/v1', 'http://127.0.0.1:8967/v1', 'STT',
+                      'sensevoice', 'Speech-to-Text Model', '欢迎大家来体验达摩院推出的语音识别模型'):
+            assert label in steps
+        for source in (repo / 'examples/openai_api/funasr-stt.yaml', SITE_ROOT / 'assets/audio/speech-sample.wav'):
+            link = next(a for a in article.select(f'a[download="{source.name}"]')
+                        if a.find_previous('h2') == heading)
+            href = link['href']
+            asset = root / href[1:] if href.startswith('/') else (root / page).parent / href
+            assert asset.resolve().is_relative_to(root.resolve() / 'assets')
+            assert asset.read_bytes() == source.read_bytes()
+
+    rows = json.loads((output / f'search-{language}.json').read_text())
+    starts = next(row['start_for'] for row in rows if row['url'] == route)
+    assert {'open notebook', 'open notebook stt', 'open notebook 转写'} <= set(starts)
+
+
 @pytest.mark.parametrize('language,prefix,server', [('en', 'en/', 'http-server'), ('zh', '', 'http-服务')])
 def test_vercel_ai_sdk_downloads_match_the_local_example(output, language, prefix, server):
     route = f'/{prefix}docs/javascript.html'

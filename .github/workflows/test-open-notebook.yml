@@ -1,0 +1,55 @@
+name: Test Open Notebook transcription
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/test-open-notebook.yml'
+      - 'examples/openai_api/funasr-stt.yaml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  cpu-transcription:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      COMPOSE_FILE: examples/openai_api/funasr-stt.yaml
+      FUNASR_HUB: hf
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Start the CPU service with no published ports
+        run: |
+          docker compose config --format json | python -c '
+          import json, sys
+          service = json.load(sys.stdin)["services"]["funasr-stt"]
+          assert not service.get("ports") and service.get("network_mode") != "host"
+          assert service["command"][-2:] == ["--hub", "hf"]'
+          docker compose up --build --wait --wait-timeout 600 funasr-stt
+      - name: Discover the model and transcribe the sample over the Compose network
+        run: |
+          docker compose exec -T funasr-stt python -c '
+          import requests, sys
+          base = "http://funasr-stt:8967/v1"
+          models = requests.get(base + "/models", timeout=10)
+          models.raise_for_status()
+          assert "sensevoice" in [m["id"] for m in models.json()["data"]]
+          response = requests.post(
+              base + "/audio/transcriptions",
+              data={"model": "sensevoice"},
+              files={"file": ("speech.wav", sys.stdin.buffer.read(), "audio/wav")},
+              timeout=120,
+          )
+          response.raise_for_status()
+          print(response.json()["text"])
+          assert "语音识别模型" in response.json()["text"]
+          ' < web-pages/product-site/assets/audio/speech-sample.wav
+      - name: Show startup errors
+        if: failure()
+        run: docker compose logs --tail=80 funasr-stt
+      - name: Remove test containers and the test cache
+        if: always()
+        run: docker compose down --volumes
