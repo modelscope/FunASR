@@ -5,8 +5,8 @@ from functools import partial
 from threading import Lock
 
 import numpy as np
-from app import SenseVoiceSTT, create_stream
-from fastrtc import ReplyOnPause, audio_to_float32
+from app import CaptionOnPause, SenseVoiceSTT, create_stream
+from fastrtc import audio_to_float32
 
 
 def load_scorer(checkpoint):
@@ -30,13 +30,12 @@ def load_scorer(checkpoint):
     return complete
 
 
-class WaitForTurn(ReplyOnPause):
+class WaitForTurn(CaptionOnPause):
     """Keep one unfinished utterance open for up to two more quiet windows."""
 
     def __init__(self, fn, *, complete, **kwargs):
         super().__init__(fn, **kwargs)
         self.complete = complete
-        self.options = kwargs
         self.remaining = 0
 
     def copy(self):
