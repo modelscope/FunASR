@@ -56,15 +56,16 @@ class Funasr_websocket_recognizer:
             self.msg_queue = Queue()  # used for recognized result text
 
             print("connect to url", uri)
-            self.websocket = create_connection(uri, ssl=ssl_context, sslopt=ssl_opt)
+            # The FunASR websocket servers only accept the "binary" subprotocol.
+            self.websocket = create_connection(
+                uri, ssl=ssl_context, sslopt=ssl_opt, subprotocols=["binary"]
+            )
 
             self.thread_msg = threading.Thread(
                 target=Funasr_websocket_recognizer.thread_rec_msg, args=(self,)
             )
             self.thread_msg.start()
             chunk_size = [int(x) for x in chunk_size.split(",")]
-            stride = int(60 * chunk_size[1] / chunk_interval / 1000 * 16000 * 2)
-            chunk_num = (len(audio_bytes) - 1) // stride + 1
 
             message = json.dumps(
                 {
