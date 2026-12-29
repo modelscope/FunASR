@@ -8,6 +8,7 @@
 
 [命令行部署](https://www.funasr.com/deploy/qwen-audio-jev.html) · [源码示例和 JSON 导出](#jev-source) · [GPU 批处理](#jev-vllm) · [微调](finetune/README_zh.md) · [使用场景和模型选择](../../docs/model_selection_zh.md)
 
+<a id="准备一次"></a>
 <a id="jev-cpu"></a>
 
 ## 在 CPU 上运行 Jev-Tiny
@@ -85,7 +86,7 @@ print(round(answer["mapped_score"], 2))
 PY
 ```
 
-要复现自己在网页上修改过的问题，展开结果下方的 **Run this Tiny decision locally**。复制 JSON 时保留选项顺序和 `question_id`。网页用 `q1`，上面的乐器示例用 `instrument_family`。[改变问题编号也可能改变首选乐器](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/examples/choice_candidates.jsonl)。
+要复现自己在网页上修改过的问题，展开结果下方的 **Run this Tiny decision locally**。按 [CPU 命令行指南](https://github.com/QwenAudio/Qwen-Audio-Jev#try-tiny-on-cpu) 准备好 Jev 仓库和权重，把复制的 JSON 保存为仓库根目录下的 `request.json`，再运行网页给出的命令。使用自己的录音时，把音频路径换成本地 WAV 文件。保留选项顺序和 `question_id`。网页用 `q1`，上面的乐器示例用 `instrument_family`。[改变问题编号也可能改变首选乐器](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/examples/choice_candidates.jsonl)。
 
 <a id="jev-source"></a>
 

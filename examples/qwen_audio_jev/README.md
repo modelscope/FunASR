@@ -8,6 +8,7 @@ In the browser, choose **Decide with Tiny**. Selecting or recording audio sends 
 
 [Command-line setup](https://www.funasr.com/en/deploy/qwen-audio-jev.html) · [Source examples and JSON export](#jev-source) · [GPU batching](#jev-vllm) · [Fine-tuning](finetune/README.md) · [Choose a model](../../docs/model_selection.md)
 
+<a id="prepare-the-environment-and-checkpoint"></a>
 <a id="jev-cpu"></a>
 
 ## Run Jev-Tiny on CPU
@@ -85,7 +86,7 @@ print(round(answer["mapped_score"], 2))
 PY
 ```
 
-To repeat a custom browser decision, expand **Run this Tiny decision locally** under the result. Preserve the option order and `question_id` when copying the JSON. The demo uses `q1` and the instrument example above uses `instrument_family`. Changing the ID can change [which instrument wins](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/examples/choice_candidates.jsonl).
+To repeat a custom browser decision, expand **Run this Tiny decision locally** under the result. Follow the [CPU CLI guide](https://github.com/QwenAudio/Qwen-Audio-Jev#try-tiny-on-cpu) to set up the Jev checkout and weights. Save the copied JSON as `request.json` in the repository root. For your own recordings, replace the audio paths with local WAV files. Keep the option order and `question_id`, then run the command shown in the demo. The demo uses `q1` and the instrument example above uses `instrument_family`. Changing the ID can change [which instrument wins](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/examples/choice_candidates.jsonl).
 
 <a id="jev-source"></a>
 
