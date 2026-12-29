@@ -20,7 +20,7 @@
 
 [用 VideoCaptioner 给 MP4 添加可开关的字幕轨](#videocaptioner)。
 
-[在 Linux CPU 上用 Hermes Agent 和 SenseVoice GGUF 转写粤语短语音](#gguf-语音消息)。
+[用 FunASR 命令行转写 Hermes Agent 语音消息](#hermes-agent)，也可以[使用 GGUF 模型](#gguf-语音消息)。
 
 ## HTTP 服务
 
@@ -190,6 +190,36 @@ MCP 客户端通过 stdio 启动此脚本，它不是 HTTP 监听服务。
 `FUNASR_DEVICE` 默认为 `cpu`，`FUNASR_MODEL` 默认为 `iic/SenseVoiceSmall`。
 [MCP 源码与容器说明](../examples/mcp_server/README.md) 提供客户端配置和文件挂载方法。
 控制助手及服务端可访问的文件；本地工具本身不是文件系统权限隔离机制。
+
+## Hermes Agent
+
+偶尔收到语音消息时，可以在 Linux CPU 上用 [FunASR 命令行](cli_zh.md) 转写。Hermes 每次收到录音时加载一次 SenseVoice，无需启动语音服务或配置语音 API 密钥。
+
+**先试一条录音。** 在网关所在机器上安装 [FFmpeg](https://ffmpeg.org/download.html)。用运行网关的账号进入 Python 环境，把 `voice note.ogg` 换成一段有人说话的短录音，再运行以下命令。
+
+```bash
+python -m pip install torch torchaudio funasr
+funasr --device cpu "voice note.ogg"
+```
+
+首次运行会下载模型。先确认能看到自己说的话。默认从 ModelScope 下载，若要改用 Hugging Face，在试跑命令和下方配置的 `cpu` 后都加上 `--hub hf`。
+
+**接入 Hermes。** 把以下配置合并到当前使用的 `config.yaml`，移除已有的 `stt.use_gateway: true`。保留 `{input_path}` 原样，[Hermes 会填入录音路径](https://github.com/NousResearch/hermes-agent/blob/v1.1.2/speech/transcription/command.py#L89-L139)，再从标准输出读取转写文字。
+
+```yaml
+stt:
+  enabled: true
+  provider: funasr
+  streaming: false
+  providers:
+    funasr:
+      type: command
+      command: funasr --device cpu {input_path}
+voice:
+  streaming_stt: "off"
+```
+
+重启网关，发一条语音消息。如果网关找不到 `funasr`，在试跑成功的环境中执行 `command -v funasr`，用返回的绝对路径替换命令开头的 `funasr`。[静音录音可能报输出为空](https://github.com/NousResearch/hermes-agent/issues/132951)。语音消息较多时，可[让 SenseVoice 常驻内存](#hermes-agent-使用本地-sensevoice)。转写在本机完成，Hermes 仍可能把文字发给配置的语言模型。
 
 ## OpenClaw
 

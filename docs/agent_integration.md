@@ -21,7 +21,7 @@ Building a voice agent in Python? [Run Pipecat locally](#pipecat) without starti
 
 [Add a selectable subtitle track to an MP4 with VideoCaptioner](#videocaptioner).
 
-[Transcribe short voice notes with Hermes Agent and SenseVoice GGUF](#gguf-voice-notes) on a Linux CPU.
+[Transcribe Hermes Agent voice notes with the FunASR CLI](#hermes-agent) or [use a GGUF model](#gguf-voice-notes).
 
 ## HTTP server
 
@@ -208,6 +208,47 @@ defaults to `cpu`, and `FUNASR_MODEL` defaults to `iic/SenseVoiceSmall`.
 See the [MCP source and container setup](../examples/mcp_server/README.md) for
 client configuration and filesystem mounts. Control which files the assistant
 and server can access; a local tool is not a filesystem authorization boundary.
+
+## Hermes Agent
+
+Use the [FunASR CLI](cli.md) for occasional voice notes on a Linux CPU. Hermes calls
+SenseVoice once per recording. You don't need a speech API key or a running server.
+
+**Check one recording first.** Install [FFmpeg](https://ffmpeg.org/download.html) on the
+gateway host. In a Python environment available to the gateway user, replace
+`voice note.ogg` with a short recording of speech and run the following commands.
+
+```bash
+python -m pip install torch torchaudio funasr
+funasr --device cpu "voice note.ogg"
+```
+
+The first run downloads the models. Check that you get the words you spoke.
+To use Hugging Face instead of ModelScope, add `--hub hf` after `cpu` in both commands that run `funasr`.
+
+**Connect Hermes.** Merge these settings into the active profile's `config.yaml`.
+Remove any `stt.use_gateway: true` override. Keep `{input_path}` as written.
+[Hermes fills in the file path](https://github.com/NousResearch/hermes-agent/blob/v1.1.2/speech/transcription/command.py#L89-L139)
+and reads the transcript from standard output.
+
+```yaml
+stt:
+  enabled: true
+  provider: funasr
+  streaming: false
+  providers:
+    funasr:
+      type: command
+      command: funasr --device cpu {input_path}
+voice:
+  streaming_stt: "off"
+```
+
+Restart the gateway and send a voice note. If the gateway cannot find `funasr`,
+run `command -v funasr` in the working environment and put that absolute path
+at the start of the command. [Silent clips can produce an empty-output error](https://github.com/NousResearch/hermes-agent/issues/132951).
+For frequent messages, [keep SenseVoice loaded](#hermes-agent-with-local-sensevoice).
+Audio is transcribed locally. Hermes may send the transcript to its configured language model.
 
 ## OpenClaw
 

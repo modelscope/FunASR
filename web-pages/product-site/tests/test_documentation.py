@@ -616,13 +616,13 @@ def test_github_pages_hubs_have_task_navigation_and_search_handoff():
     ('zh', '', '_zh', '/en/docs/agent-integration.html'),
     ('en', 'en/', '', '/docs/agent-integration.html'),
 ])
-def test_agent_guide_has_shared_sources_discovery_and_ten_sections(output, language, prefix, suffix, peer):
+def test_agent_guide_has_shared_sources_discovery_and_eleven_sections(output, language, prefix, suffix, peer):
     route = '/' + prefix + 'docs/agent-integration.html'
     path = output / route.lstrip('/')
     assert path.is_file(), route
     page = BeautifulSoup(path.read_text(), 'html.parser')
     article = page.select_one('.docs-article')
-    assert len(article.select('h2')) == 10
+    assert len(article.select('h2')) == 11
     assert article.select_one('h2#openclaw').get_text(strip=True) == 'OpenClaw'
     assert 'openclaw config validate' in article.get_text(' ', strip=True)
     assert article.select_one('a[href="#pipecat"]')
@@ -1024,6 +1024,37 @@ def test_sensevoice_weight_license_is_findable(output, lang, prefix, query, use)
     assert note.blockquote.find('a', href='https://huggingface.co/FunAudioLLM/SenseVoiceSmall')
     assert note.blockquote.find('a', href='https://github.com/QwenAudio/SenseVoice/blob/main/MODEL_LICENSE.md')
     assert not article.find('a', href='https://github.com/QwenAudio/SenseVoice/issues/334#issuecomment-5463240506')
+
+@pytest.mark.parametrize(('lang', 'prefix', 'query'), [
+    ('en', 'en/', 'hermes cli'),
+    ('zh', '', 'hermes 语音消息'),
+])
+def test_hermes_agent_can_run_the_cli_for_recorded_voice_notes(output, lang, prefix, query):
+    route = f'/{prefix}docs/agent-integration.html'
+    page = BeautifulSoup((output / route.lstrip('/')).read_text(), 'html.parser')
+    article = page.select_one('article.docs-article')
+    ecosystem = BeautifulSoup((output / prefix / 'ecosystem.html').read_text(), 'html.parser')
+    assert ecosystem.select_one(f'a[href="{route}#hermes-agent"]')
+    assert article.select_one('a[href="#hermes-agent"]')
+    heading = article.select_one('h2#hermes-agent')
+    check = heading.find_next_sibling('pre')
+    command = shlex.split(check.get_text().splitlines()[-1])
+    assert command == ['funasr', '--device', 'cpu', 'voice note.ogg']
+    config = check.find_next_sibling('pre').get_text().splitlines()
+    assert '  provider: funasr' in config
+    assert '  streaming: false' in config and '  streaming_stt: "off"' in config
+    start = config.index('  providers:')
+    assert config[start + 1:start + 4] == [
+        '    funasr:',
+        '      type: command',
+        '      command: ' + ' '.join(command[:-1] + ['{input_path}']),
+    ]
+    suffix = '' if lang == 'en' else '_zh'
+    readme = (SITE_ROOT.parents[1] / f'README{suffix}.md').read_text(encoding='utf-8')
+    assert f'./docs/agent_integration{suffix}.md#hermes-agent' in readme
+    rows = json.loads((output / f'search-{lang}.json').read_text())
+    assert [r['url'] for r in rows if query in r.get('start_for', [])] == [route]
+
 
 @pytest.mark.parametrize(('lang', 'prefix', 'anchor', 'query'), [
     ('en', 'en/', 'gguf-voice-notes', 'hermes gguf'),
