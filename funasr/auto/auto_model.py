@@ -512,16 +512,25 @@ def prepare_data_iterator(
             data_list = [data_in]
             key_list = [key]
     elif isinstance(data_in, (list, tuple)):
-        if data_type is not None and isinstance(data_type, (list, tuple)):  # mutiple inputs
+        if isinstance(data_type, (list, tuple)):
+            if len(data_in) != len(data_type):
+                raise ValueError(
+                    f"Expected one data_type per input source, got {len(data_type)} "
+                    f"types for {len(data_in)} sources"
+                )
             data_list_tmp = []
             for data_in_i, data_type_i in zip(data_in, data_type):
                 key_list, data_list_i = prepare_data_iterator(
                     data_in=data_in_i, data_type=data_type_i, input_format=input_format
                 )
                 data_list_tmp.append(data_list_i)
-            data_list = []
-            for item in zip(*data_list_tmp):
-                data_list.append(item)
+            # File lists can expand to different lengths. Never drop unpaired samples.
+            sample_counts = [len(items) for items in data_list_tmp]
+            if len(set(sample_counts)) > 1:
+                raise ValueError(
+                    f"All input sources must have the same number of samples, got {sample_counts}"
+                )
+            data_list = list(zip(*data_list_tmp))
         else:
             # [audio sample point, fbank, text]
             data_list = data_in
