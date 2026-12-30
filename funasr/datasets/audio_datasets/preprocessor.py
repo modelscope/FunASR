@@ -46,10 +46,10 @@ class SpeechPreprocessSpeedPerturb(nn.Module):
             torchaudio = require_torchaudio("speed perturbation")
             if not isinstance(waveform, torch.Tensor):
                 waveform = torch.tensor(waveform)
-            waveform, _ = torchaudio.sox_effects.apply_effects_tensor(
-                waveform.view(1, -1), fs, [["speed", str(speed)], ["rate", str(fs)]]
+            # torchaudio 2.9 removed sox_effects. Resampling from the scaled rate is the same effect.
+            waveform = torchaudio.functional.resample(
+                waveform.view(-1), round(fs * speed), fs
             )
-            waveform = waveform.view(-1)
 
         return waveform
 
