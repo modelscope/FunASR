@@ -8,6 +8,8 @@
 这些路径的模型、选项和输出字段并不完全相同。直接在进程内推理请使用
 [Python SDK](python_api_zh.md)。
 
+[用本地 SenseVoice 在 AutoGPT 里听写消息](#autogpt)。
+
 已经在用 Ollama？[在 Open WebUI 里用语音写消息](#open-webui)。
 
 [在 Linux 上用 Whispering 听写普通话或粤语](#whispering)。
@@ -192,6 +194,31 @@ MCP 客户端通过 stdio 启动此脚本，它不是 HTTP 监听服务。
 `FUNASR_DEVICE` 默认为 `cpu`，`FUNASR_MODEL` 默认为 `iic/SenseVoiceSmall`。
 [MCP 源码与容器说明](../examples/mcp_server/README.md) 提供客户端配置和文件挂载方法。
 控制助手及服务端可访问的文件；本地工具本身不是文件系统权限隔离机制。
+
+## AutoGPT
+
+在[自托管的 AutoGPT](https://github.com/Significant-Gravitas/AutoGPT) 聊天框里用语音写消息。前端把录音和草稿末尾最多 800 个字符发给本地 CPU 上的 SenseVoice。先核对输入框里的文字，再发给聊天模型。转写无需 API 密钥，聊天模型单独配置。
+
+**首次安装。** 新建空目录，把 [autogpt.yaml](../examples/openai_api/autogpt.yaml) 和 [funasr-stt.yaml](../examples/openai_api/funasr-stt.yaml) 下载到里面，保留原文件名。在 GitHub 上选择 **Download raw file**。确认本机 3000 端口空闲，在该目录使用 Docker Compose 2.20 或更高版本执行以下命令。首次启动会下载模型并迁移数据库，迁移期间请保持容器运行。
+
+```bash
+docker compose -f autogpt.yaml up --build --wait --wait-timeout 1200
+docker compose -f autogpt.yaml ps
+```
+
+打开 `http://localhost:3000`，登录或注册本地账号。打开聊天页，清空草稿，允许访问麦克风。录一句话，停止后核对输入框里的文字。网页只绑定本机回环地址，转写服务不向宿主机开放端口。执行 `docker compose -f autogpt.yaml stop` 可停止两个服务并保留数据。
+
+**已经从源码部署了多服务版？** 沿用原有的 `autogpt_platform` 目录和项目名。在里面新建 `funasr-local/` 子目录，放入 [autogpt-frontend.yaml](../examples/openai_api/autogpt-frontend.yaml) 和 [funasr-stt.yaml](../examples/openai_api/funasr-stt.yaml)。在 `autogpt_platform` 下执行以下命令。示例使用原有的 `docker-compose.yml`。如果之前还用了其他配置文件，按原顺序放在新文件前面。
+
+```bash
+voice() { docker compose -f docker-compose.yml -f funasr-local/autogpt-frontend.yaml "$@"; }
+voice up --build --no-deps --wait --wait-timeout 1200 funasr-stt &&
+  voice up -d --no-build --no-deps frontend
+```
+
+如需恢复，用原配置执行 `docker compose -f docker-compose.yml up -d --no-deps --force-recreate frontend`，再执行 `voice stop funasr-stt`。
+
+**录音失败时。** 使用 localhost 或 HTTPS 访问页面，浏览器才能请求麦克风权限。如果页面提示重新录音，先检查前端的 `TRANSCRIPTION_MODEL=sensevoice` 和 `TRANSCRIPTION_API_BASE_URL=http://funasr-stt:8967/v1`。前端会自动补上 `/audio/transcriptions`。模型名填错也可能被误报为录音不可读。转写容器已包含解码浏览器录音所需的 FFmpeg。默认从 ModelScope 下载模型，也可以在启动前设置环境变量 `FUNASR_HUB=hf` 改用 Hugging Face。
 
 ## Hermes Agent
 

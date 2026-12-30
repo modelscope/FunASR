@@ -1,0 +1,99 @@
+name: Test AutoGPT voice input
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/test-autogpt.yml'
+      - 'examples/openai_api/autogpt*.yaml'
+      - 'examples/openai_api/funasr-stt.yaml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  voice:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      COMPOSE_FILE: examples/openai_api/autogpt.yaml
+      FUNASR_HUB: hf
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check a new project and the existing frontend overlay
+        run: |
+          mkdir -p "$RUNNER_TEMP/platform/funasr-local"
+          cp examples/openai_api/{funasr-stt,autogpt-frontend}.yaml "$RUNNER_TEMP/platform/funasr-local/"
+          cd "$RUNNER_TEMP/platform"
+          cat > docker-compose.yml <<'YAML'
+          services:
+            frontend:
+              image: node:24
+              environment:
+                TRANSCRIPTION_API_KEY: ignored
+                AGPT_SERVER_URL: http://rest_server:8006/api
+              networks: [app-network, shared-network]
+          networks:
+            app-network: {}
+            shared-network: {}
+          YAML
+          cd "$GITHUB_WORKSPACE"
+          python - <<'PY'
+          import json, os, subprocess
+          from pathlib import Path
+
+          def services(*options):
+              return json.loads(subprocess.check_output(
+                  ["docker", "compose", *options, "config", "--format", "json"]
+              ))["services"]
+
+          project = Path(os.environ["RUNNER_TEMP"]) / "platform"
+          new = services()
+          overlay = services("-f", project / "docker-compose.yml",
+                             "-f", project / "funasr-local/autogpt-frontend.yaml")
+          assert new["autogpt"]["ports"][0]["host_ip"] == "127.0.0.1"
+          frontend = overlay["frontend"]
+          assert set(frontend["networks"]) == {"app-network", "shared-network", "funasr-voice"}
+          assert frontend["environment"]["AGPT_SERVER_URL"] == "http://rest_server:8006/api"
+          assert set(overlay["funasr-stt"]["networks"]) == {"funasr-voice"}
+          assert Path(overlay["funasr-stt"]["build"]["context"]) == project / "funasr-local"
+          for stack, app in ((new, "autogpt"), (overlay, "frontend")):
+              assert not stack["funasr-stt"].get("ports")
+              assert stack["funasr-stt"]["command"][-2:] == ["--hub", "hf"]
+              env = stack[app]["environment"]
+              assert env["TRANSCRIPTION_API_KEY"] == ""
+              assert env["TRANSCRIPTION_MODEL"] == "sensevoice"
+              assert env["TRANSCRIPTION_API_BASE_URL"] == "http://funasr-stt:8967/v1"
+          PY
+      - name: Start the released platform and build the CPU service
+        run: docker compose up --build --wait --wait-timeout 1200
+      - name: Verify the login boundary and transcribe from the AutoGPT container
+        run: |
+          status=$(curl -sS -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:3000/api/transcribe)
+          test "$status" = 401
+          docker compose exec -T funasr-stt ffmpeg -v error -i pipe:0 -ar 48000 -c:a libopus -f webm pipe:1 \
+            < web-pages/product-site/assets/audio/speech-sample.wav > "$RUNNER_TEMP/speech.webm"
+          docker compose exec -T autogpt node --input-type=module -e '
+            import assert from "node:assert/strict";
+            import { readFileSync } from "node:fs";
+            const data = new FormData();
+            data.set("file", new Blob([readFileSync(0)], {type:"audio/webm"}), "speech.webm");
+            data.set("model", process.env.TRANSCRIPTION_MODEL);
+            const response = await fetch(process.env.TRANSCRIPTION_API_BASE_URL + "/audio/transcriptions", {
+              method: "POST", body: data, signal: AbortSignal.timeout(120000)
+            });
+            assert.equal(response.status, 200);
+            const {text} = await response.json();
+            console.log(text);
+            assert.match(text, /语音识别模型/);
+          ' < "$RUNNER_TEMP/speech.webm"
+      - name: Show service status on failure
+        if: failure()
+        run: |
+          docker compose ps --all
+          docker compose logs --tail=60 funasr-stt
+      - name: Remove the test project
+        if: always()
+        run: docker compose down --volumes
