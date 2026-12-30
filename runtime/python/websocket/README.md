@@ -97,6 +97,115 @@ The tests use a local WebSocket peer with synthetic replies.
 收到 `done` 才标记整场完成。连接中断时保留已确认内容，并提示转写未完成。
 说话人字段用于匹配已登记的声纹，不能把所有 `unknown` 当成同一个人。
 
+## Relay captions through New API
+
+[New API](https://github.com/QuantumNous/new-api) can route a recording to a
+local FunASR channel. The path is WAV client → New API `/v1/realtime` →
+[new_api_realtime.py](new_api_realtime.py) → the Terminal A server.
+Use the direct client above if you don't need gateway access controls.
+Run all three servers on the same loopback interface, outside separate
+container network namespaces. Keep both FunASR ports private.
+
+**Use an isolated test instance with test credit.** In a local test of
+New API v1.0.0-rc.53 the balance change exceeded the logged usage.
+Avoid paid accounts on that release. Check user balance, token quota and
+request logs together before enabling billing.
+
+1. Start Terminal A as above with the current Python server. The channel
+   and WAV client need Python 3.11+ and `websockets` 15+.
+2. In a new Bash terminal, choose a fresh channel secret. Enter it here
+   and in the New API channel settings. Keep it separate from user tokens.
+
+```sh
+python -m pip install "websockets>=15"
+read -rs -p 'Channel secret: ' FUNASR_RELAY_KEY && export FUNASR_RELAY_KEY
+python FunASR/runtime/python/websocket/new_api_realtime.py --channel-port 21095 --funasr-port 10095
+```
+
+3. In New API, add an **OpenAI** channel. Set the base URL to
+   `http://127.0.0.1:21095` (omit `/v1`), the channel key to that secret,
+   and the model to `funasr-2pass`. Enable the channel in the user's group
+   and configure pricing for this model under your gateway's policy.
+   Use a dedicated test token with access to this model and available
+   quota. A chat-completions channel test won't exercise this route.
+4. From another terminal with the same environment, send the sample
+   through New API. Use `--gateway-port` if it isn't listening on port 3000.
+
+```sh
+ffmpeg -i FunASR/runtime/funasr_api/asr_example.wav -ac 1 -ar 24000 -c:a pcm_s16le demo-24k.wav
+read -rs -p 'New API user token: ' NEW_API_KEY && export NEW_API_KEY
+python FunASR/runtime/python/websocket/new_api_realtime.py --wav demo-24k.wav
+```
+
+The example implements a transcription subset. Connect to
+`/v1/realtime?model=funasr-2pass` using a Bearer header and no WebSocket
+subprotocol. Wait for `session.created`. Send `input_audio_buffer.append`
+text events with `audio` set to base64 mono 24 kHz PCM16LE. The sample
+sends 360 ms per event in real time. Send `input_audio_buffer.commit` once.
+Use one recording per connection, up to ten minutes, with no input pause
+of 30 seconds or more. There is no chat, TTS, or session reconfiguration.
+
+- Append `conversation.item.input_audio_transcription.delta` text to a
+  draft keyed by `item_id`. On `conversation.item.input_audio_transcription.completed`,
+  **replace** the draft with `transcript`, including an empty correction.
+  Optional `funasr` metadata follows the same timestamp and speaker rules above.
+- Wait for `funasr.transcription.done` after the final server acknowledgement.
+  On `error` or closure without that event, mark the recording incomplete.
+- Check the gateway's request log and quota after disconnection. Audio
+  accounting depends on the gateway version, frame sizing and pricing.
+  This example doesn't generate model token usage or a chat response.
+
+The channel forwards no speaker enrollment requests. An all-zero recording returns zero
+segments. That check doesn't detect quiet background noise.
+
+### 通过 New API 中转实时字幕
+
+以下步骤在同一台机器、同一个网络命名空间运行。只绑定回环地址。
+先按上方 Terminal A 启动当前 Python 服务。渠道和客户端使用
+Python 3.11+ 与 `websockets` 15+。先在独立测试实例使用测试额度。
+实测 New API v1.0.0-rc.53 的消费记录与余额变动不符，请勿用该版本
+接入付费账户。启用计费前分别核对用户余额、令牌额度和消费记录。
+
+1. 用单独的渠道密钥启动适配器。`--channel-port` 为渠道监听端口，
+   `--funasr-port` 为 Terminal A 的服务端口。
+
+```sh
+python -m pip install "websockets>=15"
+read -rs -p '请输入渠道密钥: ' FUNASR_RELAY_KEY && export FUNASR_RELAY_KEY
+python FunASR/runtime/python/websocket/new_api_realtime.py --channel-port 21095 --funasr-port 10095
+```
+
+2. 在 New API 新建 **OpenAI** 渠道，填入上述渠道密钥，代理地址为
+   `http://127.0.0.1:21095`，不加 `/v1`。模型名为 `funasr-2pass`。
+   启用用户所在分组，按网关规则设置模型价格，准备有此模型访问权限和
+   足够测试额度的用户令牌。聊天补全的测试按钮无法验证语音中转。
+3. 在另一个终端使用用户令牌发送样音。`--gateway-port` 为 New API 端口。
+
+```sh
+ffmpeg -i FunASR/runtime/funasr_api/asr_example.wav -ac 1 -ar 24000 -c:a pcm_s16le demo-24k.wav
+read -rs -p '请输入 New API 用户令牌: ' NEW_API_KEY && export NEW_API_KEY
+python FunASR/runtime/python/websocket/new_api_realtime.py --gateway-port 3000 --wav demo-24k.wav
+```
+
+使用 Bearer 请求头连接 `/v1/realtime?model=funasr-2pass`，不传子协议。
+收到 `session.created` 后以 `input_audio_buffer.append` 发送 base64 编码的
+24 kHz 单声道 PCM16LE，样例每次发送 360 毫秒，最后发送一次
+`input_audio_buffer.commit`。每次连接限一条不超过十分钟的录音，输入间隔
+小于 30 秒。按 `item_id` 累加 `delta`，用 `completed` 的 `transcript`
+覆盖对应的临时字幕，空结果也要覆盖。`funasr.transcription.done` 才代表
+整段处理结束。全零录音返回零段，其他静音或背景噪声仍可能被识别成文字。
+
+`funasr.timestamp` 等可选字段沿用原始分段时间基准。`spk_name` 和
+`spk_score` 来自服务端已有的说话人注册库。适配器不负责注册或说话人
+分离，`unknown` 可能包含多人。用量由网关统计，可能随帧长和价格策略变化。
+
+Run the protocol tests without models from the checkout root.
+从仓库根目录可以离线运行以下协议测试。
+
+```sh
+python tests/test_websocket_new_api_realtime.py -v
+```
+
 ## Server options
 
 The example works without a speaker database. The server skips the CAM++
