@@ -27483,7 +27483,7 @@ Then run Python (api_key is a placeholder, not authentication):
             noise = sigma * torch.randn(_shape).to(param.device)
             param.grad += noise
 </code></pre></details></div>
-<div class="api-detail" id="e565" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>average_checkpoints(output_dir: str, last_n: int = 5, **kwargs)</code></h2><div class="dmod">funasr.train_utils.average_nbest_models · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/train_utils/average_nbest_models.py#L74" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Average the last 'last_n' checkpoints' model state_dicts.</p>
+<div class="api-detail" id="e565" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>average_checkpoints(output_dir: str, last_n: int = 5, **kwargs)</code></h2><div class="dmod">funasr.train_utils.average_nbest_models · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/train_utils/average_nbest_models.py#L80" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Average the last 'last_n' checkpoints' model state_dicts.</p>
 <p>If a tensor is of type torch.int, perform sum instead of average.</p>
 </div><details class="src-block"><summary>Source code</summary><pre><code>def average_checkpoints(output_dir: str, last_n: int = 5, **kwargs):
     """
@@ -27515,7 +27515,7 @@ Then run Python (api_key is a placeholder, not authentication):
             # Perform sum for integer tensors
             summed_tensor = sum(tensors)
             avg_state_dict[key] = summed_tensor
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/train_utils/average_nbest_models.py#L74" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/train_utils/average_nbest_models.py#L80" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
 <div class="api-detail" id="e566" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>perplexity(loss)</code></h2><div class="dmod">funasr.train_utils.checkpoint_metrics · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/train_utils/checkpoint_metrics.py#L10" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Large unscaled losses can exceed the range of a float in the training log.</p>
 </div><details class="src-block"><summary>Source code</summary><pre><code>def perplexity(loss):
     """Large unscaled losses can exceed the range of a float in the training log."""
