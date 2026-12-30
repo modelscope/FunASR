@@ -35,7 +35,7 @@ def compute_wer(
 
     hyp_dict = {}
     ref_dict = {}
-    with open(hyp_file, "r", encoding="utf-8") as hyp_reader:
+    with open(hyp_file, "r", encoding="utf-8-sig") as hyp_reader:
         for line in hyp_reader:
             fields = line.split()
             if not fields:
@@ -48,7 +48,7 @@ def compute_wer(
                 #     value = value[1:]
                 value = [x for x in value]
             hyp_dict[key] = value
-    with open(ref_file, "r", encoding="utf-8") as ref_reader:
+    with open(ref_file, "r", encoding="utf-8-sig") as ref_reader:
         for line in ref_reader:
             fields = line.split()
             if not fields:

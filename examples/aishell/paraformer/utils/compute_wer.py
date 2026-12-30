@@ -19,14 +19,14 @@ def compute_wer(ref_file, hyp_file, cer_detail_file):
 
     hyp_dict = {}
     ref_dict = {}
-    with open(hyp_file, "r", encoding="utf-8") as hyp_reader:
+    with open(hyp_file, "r", encoding="utf-8-sig") as hyp_reader:
         for line in hyp_reader:
             fields = line.split()
             if not fields:
                 continue
             key, value = fields[0], fields[1:]
             hyp_dict[key] = value
-    with open(ref_file, "r", encoding="utf-8") as ref_reader:
+    with open(ref_file, "r", encoding="utf-8-sig") as ref_reader:
         for line in ref_reader:
             fields = line.split()
             if not fields:

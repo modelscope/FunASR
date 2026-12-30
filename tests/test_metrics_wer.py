@@ -229,6 +229,22 @@ def test_compute_wer_ignores_blank_lines(tmp_path, relative_path, blank_in):
     assert "Scored 2 sentences, 0 not present in hyp." in output
 
 
+@pytest.mark.parametrize("relative_path", [None, *DUPLICATE_WER_HELPERS])
+@pytest.mark.parametrize("bom_in", ["ref", "hyp"])
+def test_compute_wer_matches_first_utterance_with_utf8_bom(tmp_path, relative_path, bom_in):
+    scorer = compute_wer if relative_path is None else _load_helper(relative_path).compute_wer
+    for name, first in (("ref", "cat"), ("hyp", "bat")):
+        encoding = "utf-8-sig" if name == bom_in else "utf-8"
+        (tmp_path / name).write_text(f"utt1 {first}\nutt2 dog\n", encoding=encoding)
+    report = tmp_path / "out.wer"
+
+    scorer(str(tmp_path / "ref"), str(tmp_path / "hyp"), str(report))
+
+    output = report.read_text(encoding="utf-8")
+    assert "%WER 50.0 [ 1 / 2, 0 ins, 0 del, 1 sub ]" in output
+    assert "Scored 2 sentences, 0 not present in hyp." in output
+
+
 # cp936 cannot decode these lines. cp1252 can, but it reads byte 0xA0 in 校 and 习 as a
 # space, which used to change the score without an error.
 @pytest.mark.parametrize("relative_path", [None, *DUPLICATE_WER_HELPERS])
