@@ -153,14 +153,6 @@ SEARCH_STARTS = {
         'sensevoice ms-swift', 'ms-swift sensevoice', 'sensevoice lora', 'sensevoicesmall lora',
         'sensevoice 微调', 'sensevoicesmall 微调', 'sensevoice fine-tuning',
     ],
-    '/docs/workflows.html': [
-        'open notebook', 'open notebook stt', 'open notebook 转写', 'open notebook sensevoice',
-        'n8n', 'n8n form', 'n8n 转写', 'dify',
-        'n8n jev', 'n8n turn detection', 'n8n 接话', 'jev n8n',
-        'anythingllm', 'anythingllm audio', 'anythingllm 音频导入',
-        'screenpipe', 'screenpipe transcription', 'screenpipe 转写',
-        'langflow', 'funasr transcription', 'langflow asr', 'langflow 语音转写',
-    ],
     '/docs/home-assistant.html': ['home assistant', 'wyoming', 'home assistant assist'],
     '/docs/buzz.html': [
         'buzz', 'buzz subtitles', 'buzz 字幕', 'buzz word-level timings', 'buzz 词级时间戳',
@@ -214,6 +206,42 @@ SEARCH_STARTS = {
 }
 
 
+# Exact integration queries open the relevant recipe on longer pages.
+# Use the rendered heading IDs for each language when they differ.
+SEARCH_SECTIONS = {
+    '/docs/community.html': {
+        'ragflow': ['ragflow', 'ragflow m4a', 'ragflow audio', 'ragflow 录音', 'ragflow 语音转写'],
+        'whisperlivekit': ['whisperlivekit', 'whisperlivekit sensevoice'],
+        'openmaic': ['openmaic'],
+        'speechrecognition': ['speechrecognition'],
+        'speech-to-speech': ['speech-to-speech', 'speech-to-speech sensevoice'],
+        'markitdown': ['markitdown', 'markitdown audio'],
+        'autoclip': ['autoclip'],
+        'bili2text': ['bili2text'],
+        'voxtype': ['voxtype'],
+        'handy': ['handy'],
+        'capswriter-offline': ['capswriter', 'capswriter offline'],
+    },
+    '/docs/workflows.html': {
+        'open-notebook': ['open notebook', 'open notebook stt', 'open notebook 转写', 'open notebook sensevoice'],
+        'n8n-http-request-node': ['n8n', 'n8n form', 'n8n 转写'],
+        'dify-speech-to-text': ['dify'],
+        'n8n-jev': ['n8n jev', 'n8n turn detection', 'n8n 接话', 'jev n8n'],
+        'anythingllm-and-screenpipe': [
+            'anythingllm', 'anythingllm audio', 'anythingllm 音频导入',
+            'screenpipe', 'screenpipe transcription', 'screenpipe 转写',
+        ],
+        'langflow': ['langflow', 'funasr transcription', 'langflow asr', 'langflow 语音转写'],
+    },
+}
+
+ZH_SECTION_IDS = {
+    'n8n-http-request-node': 'n8n-http-request-节点',
+    'dify-speech-to-text': 'dify-语音转文字',
+    'anythingllm-and-screenpipe': 'anythingllm-和-screenpipe',
+}
+
+
 def write_search_indexes(stage: Path) -> None:
     indexes: dict[str, list] = {'zh': [], 'en': []}
     for path in sorted(stage.rglob('*.html')):
@@ -244,6 +272,17 @@ def write_search_indexes(stage: Path) -> None:
         route = url[3:] if url.startswith('/en/') else url
         if route in SEARCH_STARTS:
             entry['start_for'] = SEARCH_STARTS[route]
+        if route in SEARCH_SECTIONS:
+            sections = {}
+            for anchor, queries in SEARCH_SECTIONS[route].items():
+                if not url.startswith('/en/'):
+                    anchor = ZH_SECTION_IDS.get(anchor, anchor)
+                if content.find(id=anchor) is None:
+                    raise ValueError(f'Missing search destination {url}#{anchor}')
+                for query in queries:
+                    sections[query] = anchor
+            entry['sections'] = sections
+            entry['start_for'] = [*entry.get('start_for', []), *sections]
         indexes['en' if url.startswith('/en/') else 'zh'].append(entry)
     for language, entries in indexes.items():
         (stage / f'search-{language}.json').write_text(json.dumps(entries, ensure_ascii=False))

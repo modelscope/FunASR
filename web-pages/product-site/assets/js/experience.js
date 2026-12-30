@@ -47,7 +47,8 @@
         results.replaceChildren();
         for (const entry of ranked) {
           const link = document.createElement('a');
-          link.href = entry.url;
+          const section = entry.sections?.[normalized];
+          link.href = typeof section === 'string' ? `${entry.url}#${encodeURIComponent(section)}` : entry.url;
           const title = document.createElement('strong');
           title.textContent = entry.title;
           const snippet = document.createElement('small');
