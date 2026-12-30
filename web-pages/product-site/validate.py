@@ -20,7 +20,11 @@ BASE_URL = 'https://www.funasr.com'
 LOCAL_HOSTS = {'funasr.com', 'www.funasr.com'}
 # These immutable files are served separately from the generated site.
 SENSEVOICE_FILES = f'{BASE_URL}/downloads/sensevoice/1a8d6c268544'
+OPENCLAW_FILES = f'{BASE_URL}/downloads/openclaw/89a2b5853c72'
 SEPARATE_DOWNLOADS = {
+    f'{OPENCLAW_FILES}/FunASR-OpenClaw.zip',
+    f'{OPENCLAW_FILES}/FunASR-OpenClaw.zip.sha256',
+    f'{OPENCLAW_FILES}/openclaw-funasr-0.1.0.tgz',
     f'{SENSEVOICE_FILES}/SenseVoice-Offline.zip',
     f'{SENSEVOICE_FILES}/SenseVoice-Offline.zip.sha256',
     f'{SENSEVOICE_FILES}/transcribe-and-save.mp4',

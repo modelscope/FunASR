@@ -1,9 +1,15 @@
 # FunASR for OpenClaw
 
-Use this experimental adapter to stream telephony audio from OpenClaw to a
-self-hosted FunASR WebSocket server. For **recorded voice messages**, use the
-[voice note setup](https://github.com/modelscope/FunASR/blob/main/docs/agent_integration.md#openclaw)
-([中文](https://github.com/modelscope/FunASR/blob/main/docs/agent_integration_zh.md#openclaw)).
+Stream microphone or telephony audio to a self-hosted FunASR WebSocket server.
+For **Control UI dictation**, [download the CPU kit](https://www.funasr.com/downloads/openclaw/89a2b5853c72/FunASR-OpenClaw.zip)
+and follow the [setup guide](https://www.funasr.com/en/docs/agent-integration.html#openclaw)
+([中文](https://www.funasr.com/docs/agent-integration.html#openclaw)). The kit
+includes the experimental plugin, the Python server and a configuration example.
+No carrier account or plugin build is required.
+
+For **recorded voice messages**, use the
+[voice note setup](https://github.com/modelscope/FunASR/blob/main/docs/agent_integration.md#recorded-voice-notes)
+([中文](https://github.com/modelscope/FunASR/blob/main/docs/agent_integration_zh.md#语音消息)).
 That path needs no realtime plugin.
 
 ## Compatibility
@@ -15,8 +21,11 @@ The original [SDK proposal](https://github.com/openclaw/openclaw/pull/118977)
 was closed without merging on 2026-10-31. Older adapters that relied on that
 proposal can fail with HTTP 400 even after successful plugin registration.
 
-Build from this repository. We have not published this build to npm or ClawHub.
-A live carrier call and the Talk UI have not been verified.
+Use the kit or build from this repository. This package is not published to
+npm or ClawHub. We tested the released browser dictation session with a
+recording, Gateway request handlers and a CPU server. The test used an
+in-process connection instead of Gateway login and network transport.
+A live carrier call has not been verified.
 
 ## Start FunASR
 

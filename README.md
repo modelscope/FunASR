@@ -149,7 +149,7 @@ results = model.generate(["audio1.wav", "audio2.wav"], language="auto")
 >
 > **Use with AI agents:** [Dictate to Ollama in Open WebUI](./docs/agent_integration.md#open-webui) · [MCP Server](examples/mcp_server/) for Claude/Cursor · [Search a recording with LangChain](./docs/agent_integration.md#langchain) · [OpenAI API](examples/openai_api/) for Dify/AutoGen
 >
-> **Use with voice agents:** [OpenClaw voice notes](./docs/agent_integration.md#openclaw) · [Hermes Agent voice notes](./docs/agent_integration.md#hermes-agent) · [OpenClaw realtime plugin](integrations/openclaw/#compatibility) (experimental, tested on a released Gateway with a local server) · [Hugging Face speech-to-speech with SenseVoice](./docs/community_projects.md#speech-to-speech) (PyPI install and CPU example)
+> **Use with voice agents:** [OpenClaw dictation](./docs/agent_integration.md#openclaw) · [OpenClaw voice notes](./docs/agent_integration.md#recorded-voice-notes) · [Hermes Agent voice notes](./docs/agent_integration.md#hermes-agent) · [OpenClaw realtime plugin](integrations/openclaw/#compatibility) (experimental, tested on a released Gateway with a local server) · [Hugging Face speech-to-speech with SenseVoice](./docs/community_projects.md#speech-to-speech) (PyPI install and CPU example)
 
 ### Why FunASR?
 

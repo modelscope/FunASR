@@ -23,6 +23,8 @@ Building a voice agent in Python? [Run Pipecat locally](#pipecat) without starti
 
 [Transcribe Hermes Agent voice notes with the FunASR CLI](#hermes-agent) or [use a GGUF model](#gguf-voice-notes).
 
+[Dictate with OpenClaw on a local CPU](#openclaw)
+
 ## HTTP server
 
 **Terminal 1 · Install the HTTP server.** Start in an empty directory in a POSIX shell.
@@ -251,6 +253,66 @@ For frequent messages, [keep SenseVoice loaded](#hermes-agent-with-local-sensevo
 Audio is transcribed locally. Hermes may send the transcript to its configured language model.
 
 ## OpenClaw
+
+**Dictate in the Control UI.** Speak Mandarin, watch a draft appear and stop
+to keep the corrected text in the composer. For an audio file you received,
+skip the plugin and follow [recorded voice notes](#recorded-voice-notes).
+
+[Download the CPU kit](https://www.funasr.com/downloads/openclaw/89a2b5853c72/FunASR-OpenClaw.zip)
+([SHA-256](https://www.funasr.com/downloads/openclaw/89a2b5853c72/FunASR-OpenClaw.zip.sha256)).
+It includes the Python server, a prebuilt plugin and a configuration example.
+You need a working OpenClaw installation. The instructions below use Linux
+with the Gateway and server in the same network namespace.
+
+**Start the server.** Extract the entire archive. In the extracted
+`FunASR-OpenClaw` folder, use a Python environment with matching PyTorch
+and TorchAudio builds. The first run downloads several GB of models.
+
+```sh
+sha256sum -c SHA256SUMS
+python -m pip install funasr torch torchaudio scipy "websockets>=11"
+python start.py
+```
+
+Keep the terminal open. Wait for `WS server started at ws(s)://127.0.0.1:10095`
+before recording. The server listens on loopback without authentication.
+If you already run the native FunASR two-pass service, get
+[just the plugin](https://www.funasr.com/downloads/openclaw/89a2b5853c72/openclaw-funasr-0.1.0.tgz).
+An OpenAI Realtime or HTTP transcription URL speaks a different protocol.
+
+**Install the experimental plugin.** Review the [source](../integrations/openclaw/README.md#compatibility)
+and the archive first. The install command accepts local capabilities and can
+replace an existing `funasr` plugin. Run it from a second terminal in the same folder.
+
+```sh
+openclaw plugins install ./openclaw-funasr-0.1.0.tgz --force --accept-capabilities
+openclaw plugins inspect funasr --runtime --json
+```
+
+Check for `loaded` and `funasr` in `realtimeTranscriptionProviderIds`.
+Merge these two settings from `dictation.json` into the existing configuration.
+Keep other entries. A Gateway environment variable with the same name takes precedence.
+
+```json
+{
+  "env": { "vars": { "FUNASR_WS_URL": "ws://127.0.0.1:10095" } },
+  "talk": { "transcription": { "provider": "funasr" } }
+}
+```
+
+Run `openclaw config validate --json` and reload the Gateway.
+Select **FunASR Realtime Transcription** for dictation and grant microphone
+access. Try “欢迎大家来体验达摩院推出的语音识别模型”. After Stop, check
+that only one copy remains. If the provider is ready but the connection
+fails, check the startup message and the Gateway's loopback address.
+Sending the draft can pass its text to your configured language model.
+
+**Test scope.** OpenClaw 2026.12.21 and Chrome on Linux, with a recording as
+the microphone. The released composer and Gateway request handlers produced
+multiple previews and one final transcript using a local CPU. This test used
+an in-process connection in place of account login and network transport.
+
+### Recorded voice notes
 
 Transcribe **recorded voice notes** on the Gateway host. This uses OpenClaw's
 [built-in audio handling](https://github.com/openclaw/openclaw/blob/v2026.12.21/docs/nodes/audio.md).
