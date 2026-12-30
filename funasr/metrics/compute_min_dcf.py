@@ -190,6 +190,8 @@ def compute_min_dcf(scores_filename, trials_filename, c_miss=1, c_fa=1, p_target
     for line in trials_file:
         utt1, utt2, target = line.rstrip().split()
         trial = utt1 + " " + utt2
+        if trial in trials and trials[trial] != target:
+            raise ValueError(f"Conflicting labels for trial {trial} in {trials_filename}")
         trials[trial] = target
 
     for line in scores_file:

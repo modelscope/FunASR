@@ -50,3 +50,25 @@ def test_compute_eer_raises_for_a_scored_trial_missing_from_trials(tmp_path):
         helper.compute_eer(str(trials_file), str(scores_file))
 
     assert str(exc_info.value) == "Missing entry for utt1 and utt3 " + str(scores_file)
+
+
+@pytest.mark.parametrize("first,second", [("target", "nontarget"), ("nontarget", "target")])
+def test_compute_eer_rejects_conflicting_trial_labels(tmp_path, first, second):
+    trials = tmp_path / "trials"
+    scores = tmp_path / "scores"
+    trials.write_text(
+        f"a b {first}\na c target\nb c nontarget\na b {second}\n", encoding="utf-8"
+    )
+    scores.write_text("a b 0.9\na c 0.8\nb c 0.2\n", encoding="utf-8")
+
+    with pytest.raises(ValueError, match="Conflicting labels for trial a b"):
+        _load_helper().compute_eer(trials, scores)
+
+
+def test_compute_eer_allows_repeated_identical_trial_labels(tmp_path):
+    trials = tmp_path / "trials"
+    scores = tmp_path / "scores"
+    trials.write_text("a b target\na b target\na c nontarget\n", encoding="utf-8")
+    scores.write_text("a b 0.9\na c 0.1\n", encoding="utf-8")
+
+    assert _load_helper().compute_eer(trials, scores)[0] == 0.0
