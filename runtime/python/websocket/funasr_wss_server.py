@@ -825,6 +825,7 @@ async def async_asr(websocket, audio_in: bytes):
             "text": "",
             "wav_name": websocket.wav_name,
             "is_final": True,
+            "is_end": False,
         }
         await websocket.send(json.dumps(message, ensure_ascii=False))
         return
@@ -892,6 +893,8 @@ async def async_asr(websocket, audio_in: bytes):
             "text": text,
             "wav_name": websocket.wav_name,
             "is_final": True,
+            # More segments can follow. finish_input() sends is_end after the last one.
+            "is_end": False,
         }
         if timestamp is not None:
             message["timestamp"] = to_python(timestamp)
@@ -909,6 +912,7 @@ async def async_asr(websocket, audio_in: bytes):
             "text": "",
             "wav_name": websocket.wav_name,
             "is_final": True,
+            "is_end": False,
         }
         await websocket.send(json.dumps(message, ensure_ascii=False))
 
@@ -947,6 +951,18 @@ async def async_asr_online(websocket, audio_in: bytes):
 
 # ===================== 启动服务 =====================
 
+def _select_subprotocol(connection, offered):
+    """Select "binary" if the client offers it, else accept the client without a subprotocol.
+
+    By default websockets 14 and later refuse clients that do not offer it, such as the
+    HTML5 page, the Java client and runtime/funasr_api.
+    """
+    if isinstance(connection, list):
+        # The older asyncio server passes the lists of the client and of the server.
+        offered = connection
+    return "binary" if "binary" in offered else None
+
+
 async def main():
     if len(args.certfile) > 0:
         ssl_context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
@@ -956,6 +972,7 @@ async def main():
             args.host,
             args.port,
             subprotocols=["binary"],
+            select_subprotocol=_select_subprotocol,
             ping_interval=None,
             ssl=ssl_context,
         )
@@ -965,6 +982,7 @@ async def main():
             args.host,
             args.port,
             subprotocols=["binary"],
+            select_subprotocol=_select_subprotocol,
             ping_interval=None,
         )
 
