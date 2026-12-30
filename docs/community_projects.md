@@ -88,24 +88,34 @@ The first run downloads `iic/SenseVoiceSmall` from ModelScope unless cached. To 
 
 <a id="speech-to-speech"></a>
 ## Hugging Face speech-to-speech: SenseVoice
-
-The native SenseVoiceSmall backend was merged upstream in [#319](https://github.com/huggingface/speech-to-speech/pull/319) on 2026-09-29 (UTC). It transcribes VAD segments through FunASR, uses the Hugging Face checkpoint `FunAudioLLM/SenseVoiceSmall`, and emits the pipeline's progressive/final transcription events. These events do not make the offline checkpoint a chunk-streaming ASR model. The checkpoint supports Mandarin, Cantonese, English, Japanese, and Korean.
-
-**Source installation, checked 2026-09-30:** this backend is not included in the released [v1.0.0](https://github.com/huggingface/speech-to-speech/releases/tag/v1.0.0). Use the merged source revision below, not `pip install speech-to-speech==1.0.0`. First follow the upstream [platform and environment setup](https://github.com/huggingface/speech-to-speech/blob/9e2ed1099190a4e4bc8a972b4a3488949ff1b9f6/README.md); Python 3.10+ is required.
+The [PyPI release](https://pypi.org/project/speech-to-speech/) includes the [native SenseVoiceSmall backend](https://github.com/huggingface/speech-to-speech/pull/319).
+Use a separate Python 3.11+ environment. Install the `sensevoice` extra and select `sense-voice` at runtime.
 
 ```bash
-git clone https://github.com/huggingface/speech-to-speech.git
-cd speech-to-speech
-git checkout --detach 9e2ed1099190a4e4bc8a972b4a3488949ff1b9f6
-python -m pip install -e ".[sensevoice]"
+python -m pip install "speech-to-speech[sensevoice]"
 speech-to-speech serve --stt sense-voice \
   --sense_voice_stt_device cpu \
-  --sense_voice_stt_model_name FunAudioLLM/SenseVoiceSmall --help
+  --sense_voice_stt_model_name FunAudioLLM/SenseVoiceSmall \
+  --sense_voice_stt_language zh --help
 ```
 
-The last command inspects CLI options; it does not start a model-backed conversation. After configuring the LLM and TTS backends using the upstream guide, add these SenseVoice flags (without `--help`) to your `serve` or `local` command. The explicit CPU flag avoids assuming a compatible CUDA installation; model files are downloaded on first actual use unless cached.
+The `--help` command only checks the options. To test CPU recognition before setting up
+an LLM or TTS, save the [standalone example](https://github.com/modelscope/FunASR/blob/main/examples/speech_to_speech/transcribe.py) (**Download raw file**) and the
+[Mandarin sample](../web-pages/product-site/assets/audio/speech-sample.wav) in the same directory. Run this in your terminal.
 
-Local STT does not imply an entirely offline voice agent: LLM/TTS backends and their network or API-key requirements are configured separately. The upstream `--log_transcripts` option controls application logs, not the terminal conversation display; terminal output may still contain transcription text. See the pinned [handler](https://github.com/huggingface/speech-to-speech/blob/9e2ed1099190a4e4bc8a972b4a3488949ff1b9f6/src/speech_to_speech/STT/sense_voice_handler.py) and [logging contract](https://github.com/huggingface/speech-to-speech/blob/9e2ed1099190a4e4bc8a972b4a3488949ff1b9f6/src/speech_to_speech/pipeline/transcript_logging.py). No new model, GPU, or complete voice-conversation validation is claimed by this listing.
+```bash
+python transcribe.py speech-sample.wav --language zh
+```
+
+Expect “欢迎大家来体验达摩院推出的语音识别模型。” The first run downloads the checkpoint.
+For a complete local copy, append `--model /path/to/SenseVoiceSmall`.
+For your own recordings, use a 16 kHz mono PCM16 WAV. Language choices are
+`auto`, `zh`, `yue`, `en`, `ja` and `ko`.
+
+Follow the [upstream guide](https://github.com/huggingface/speech-to-speech) to configure the other stages, then remove `--help` to start the service.
+The CPU option here only selects the STT device. LLM and TTS backends may need separate credentials or network access.
+Review `--log_transcripts` and the upstream logging settings before processing private recordings.
+The standalone example prints the text. Speech segments can produce multiple interim results, so use the completion event for the final text.
 
 ## WhisperLiveKit
 

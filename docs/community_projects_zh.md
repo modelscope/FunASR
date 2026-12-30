@@ -88,24 +88,32 @@ print(r.recognize_funasr(audio, language="auto"))
 
 <a id="speech-to-speech"></a>
 ## Hugging Face speech-to-speech：SenseVoice
-
-原生 SenseVoiceSmall 后端已于 2026-09-29（UTC）通过 [#319](https://github.com/huggingface/speech-to-speech/pull/319) 合入上游。它通过 FunASR 转写 VAD 分段，使用 Hugging Face checkpoint `FunAudioLLM/SenseVoiceSmall`，并输出流水线的 progressive/final 转写事件。这些事件不代表离线 checkpoint 具备分块流式 ASR 能力。该 checkpoint 支持普通话、粤语、英语、日语和韩语。
-
-**源码安装，核验日期 2026-09-30：** 已发布的 [v1.0.0](https://github.com/huggingface/speech-to-speech/releases/tag/v1.0.0) 尚未包含此后端。请使用下面已合入的源码提交，不要用 `pip install speech-to-speech==1.0.0` 代替。先按上游的[平台与环境配置](https://github.com/huggingface/speech-to-speech/blob/9e2ed1099190a4e4bc8a972b4a3488949ff1b9f6/README.md)准备环境；需要 Python 3.10+。
+[PyPI 正式版](https://pypi.org/project/speech-to-speech/) 已包含 [SenseVoiceSmall 原生后端](https://github.com/huggingface/speech-to-speech/pull/319)。
+在 Python 3.11 或更新版本的独立环境中安装。安装选项是 `sensevoice`，启动时用 `sense-voice`。
 
 ```bash
-git clone https://github.com/huggingface/speech-to-speech.git
-cd speech-to-speech
-git checkout --detach 9e2ed1099190a4e4bc8a972b4a3488949ff1b9f6
-python -m pip install -e ".[sensevoice]"
+python -m pip install "speech-to-speech[sensevoice]"
 speech-to-speech serve --stt sense-voice \
   --sense_voice_stt_device cpu \
-  --sense_voice_stt_model_name FunAudioLLM/SenseVoiceSmall --help
+  --sense_voice_stt_model_name FunAudioLLM/SenseVoiceSmall \
+  --sense_voice_stt_language zh --help
 ```
 
-最后一条命令只查看 CLI 选项，不启动真实模型对话。按上游指南配置 LLM 与 TTS 后，把这些 SenseVoice 参数（去掉 `--help`）加入自己的 `serve` 或 `local` 命令。这里显式选择 CPU，不假定已安装兼容 CUDA 环境；首次实际运行会下载未缓存的模型文件。
+`--help` 只检查参数。先用一段录音测试 CPU 转写，无需启动 LLM 或 TTS。
+下载[单文件示例](https://github.com/modelscope/FunASR/blob/main/examples/speech_to_speech/transcribe.py)（选择 **Download raw file**）和[普通话样音](../web-pages/product-site/assets/audio/speech-sample.wav)，保存到同一目录后运行。
 
-本地 STT 不等于整条语音 Agent 流水线都离线：LLM/TTS 后端及网络、API key 要求需要单独配置。上游 `--log_transcripts` 控制应用日志，不控制终端对话显示；终端输出仍可能包含转写文本。实现边界见固定版本的 [handler](https://github.com/huggingface/speech-to-speech/blob/9e2ed1099190a4e4bc8a972b4a3488949ff1b9f6/src/speech_to_speech/STT/sense_voice_handler.py) 和[日志契约](https://github.com/huggingface/speech-to-speech/blob/9e2ed1099190a4e4bc8a972b4a3488949ff1b9f6/src/speech_to_speech/pipeline/transcript_logging.py)。本条目不宣称完成了新的模型、GPU 或完整语音对话验证。
+```bash
+python transcribe.py speech-sample.wav --language zh
+```
+
+终端应显示“欢迎大家来体验达摩院推出的语音识别模型。”。首次运行会下载模型。
+已有完整模型目录时，可在命令末尾加 `--model /path/to/SenseVoiceSmall`。
+其他录音请用 16 kHz 单声道 PCM16 WAV。语言可选 `auto`、`zh`、`yue`、`en`、`ja`、`ko`。
+
+按照[上游说明](https://github.com/huggingface/speech-to-speech)配置其余语音服务后，去掉 `--help` 即可启动。
+设备选项只控制语音识别。LLM 和 TTS 可能单独联网或需要密钥。
+接入真实音频前检查 `--log_transcripts` 和上游日志设置。
+上面的单文件示例会打印识别结果。分段识别可产生多次中间结果，最终文本以完成事件为准。
 
 ## WhisperLiveKit
 

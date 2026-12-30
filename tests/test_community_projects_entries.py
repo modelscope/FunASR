@@ -36,24 +36,26 @@ def test_recent_merged_discovery_lists_are_listed():
         assert "WangRongsheng/awesome-LLM-resources/pull/162" in text
 
 
-def test_speech_to_speech_source_install_is_discoverable_and_release_bounded():
+def test_speech_to_speech_release_recipe_uses_the_native_handler():
     revision = "9e2ed1099190a4e4bc8a972b4a3488949ff1b9f6"
     for suffix in ("", "_zh"):
         text = (ROOT / f"docs/community_projects{suffix}.md").read_text()
         assert 'id="speech-to-speech"' in text
         assert "https://github.com/huggingface/speech-to-speech/pull/319" in text
-        assert f"git checkout --detach {revision}" in text
-        assert 'python -m pip install -e ".[sensevoice]"' in text
+        assert "https://pypi.org/project/speech-to-speech/" in text
+        assert 'python -m pip install "speech-to-speech[sensevoice]"' in text
         assert "speech-to-speech serve --stt sense-voice" in text
         assert "--sense_voice_stt_device cpu" in text
         assert "--sense_voice_stt_model_name FunAudioLLM/SenseVoiceSmall" in text
         assert "--help" in text
-        assert "v1.0.0" in text and "2026-09-30" in text
+        assert "python transcribe.py speech-sample.wav --language zh" in text
+        assert "examples/speech_to_speech/transcribe.py" in text
+        assert (ROOT / "examples/speech_to_speech/transcribe.py").is_file()
         readme = (ROOT / f"README{suffix}.md").read_text()
         assert f"./docs/community_projects{suffix}.md#speech-to-speech" in readme
     row = next(line for line in (ROOT / "docs/community_growth_20k.md").read_text().splitlines()
                if "`huggingface/speech-to-speech#319`" in line)
-    assert revision in row and "Merged" in row
+    assert revision in row and "Merged" in row and "1.1.0 wheel" in row
     assert "Wait for maintainer review" not in row
 
 
