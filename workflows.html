@@ -177,8 +177,14 @@ docker compose -f docker-compose.yml -f funasr-stt.yaml ps funasr-stt
 <pre id="code-2"><code class="language-bash">python -m pip install langflow lfx-bundles
 LANGFLOW_SSRF_ALLOWED_HOSTS=127.0.0.1 langflow run --host 127.0.0.1 --port 7860
 </code></pre>
-<p>Open <a href="http://127.0.0.1:7860">local Langflow</a>, create a blank flow and add <strong>FunASR Transcription</strong>. Upload the sample under <strong>Audio File</strong>. Keep <strong>FunASR Base URL</strong> at <code>http://127.0.0.1:8000/v1</code> and <strong>Model</strong> at <code>sensevoice</code>. Leave <strong>API Key</strong> blank for this local server.</p>
-<p>Run the component and inspect <strong>Transcript</strong>. Look for “欢迎大家来体验达摩院推出的语音识别模型” in the <code>text</code> field. You can pass that field to a summarizer.</p>
+<p>Save the <a href="https://github.com/modelscope/FunASR/blob/main/examples/langflow/funasr-langflow.json">transcription flow JSON</a> with <strong>Download raw file</strong>, then import it in <a href="http://127.0.0.1:7860">local Langflow</a>.
+You can review the bundled <a href="https://github.com/modelscope/FunASR/blob/main/examples/langflow/LICENSE">Langflow components</a> in the JSON before importing.</p>
+<ol>
+<li>In <strong>FunASR Transcription → Audio File</strong>, upload the sample. Keep <strong>FunASR Base URL</strong> at <code>http://127.0.0.1:8000/v1</code> and <strong>Model</strong> at <code>sensevoice</code>. Leave <strong>API Key</strong> blank for this local server.</li>
+<li>Run <strong>Chat Output</strong>. Expect “欢迎大家来体验达摩院推出的语音识别模型”. Replace the sample to transcribe your own recording.</li>
+</ol>
+<p><strong>Parser</strong> passes the <code>text</code> or <code>error</code> field to <strong>Chat Output</strong>. Message storage is off in the example.
+To build the flow manually, connect <strong>Transcript</strong> to <strong>Parser</strong>, set the template to <code>{text}{error}</code> and connect the result to <strong>Chat Output</strong>.</p>
 <ul>
 <li>Missing component? Run <code>python -m pip show lfx-bundles</code> in the environment that launches Langflow. Restart Langflow after installation.</li>
 <li>Only an <code>error</code> field? Run <code>curl -fsS http://127.0.0.1:8000/health</code> from the Langflow environment and check that <code>models_loaded</code> includes <code>sensevoice</code>. Loopback inside a container points to the container itself. On shared deployments, use a protected gateway and have the administrator add its specific host to the existing <code>LANGFLOW_SSRF_ALLOWED_HOSTS</code> list. Keep SSRF protection enabled.</li>
