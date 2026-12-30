@@ -5,18 +5,27 @@ umask 077
 
 usage() {
     echo 'Usage: bash transcribe.sh [--hub hf|modelscope] [--offline] [--srt FILE] [--] [AUDIO]'
+    echo '       bash transcribe.sh [--hub hf|modelscope] [--offline] --serve [--port PORT]'
+    echo 'Serve on 127.0.0.1:8000 with Python 3.10+ and no extra packages. Press Ctrl+C to stop.'
 }
 die() { printf 'FunASR: %s\n' "$*" >&2; exit 1; }
 
 here=$(CDPATH= cd -P -- "$(dirname -- "$0")" && pwd)
 hub=hf
 offline=0
+serve=0
+port=
 output=
 while (( $# )); do
     case "$1" in
         -h|--help) usage; exit 0 ;;
         --hub) (( $# > 1 )) || die 'Specify hf or modelscope.'; hub=$2; shift 2 ;;
         --offline) offline=1; shift ;;
+        --serve) serve=1; shift ;;
+        --port)
+            (( $# > 1 )) && [[ "$2" =~ ^[1-9][0-9]{0,4}$ ]] && (( $2 <= 65535 )) ||
+                die 'Specify a port from 1 to 65535.'
+            port=$2; shift 2 ;;
         --srt)
             (( $# > 1 )) && [[ -n "$2" ]] || die 'Supply a new .srt file name.'
             output=$2; shift 2 ;;
@@ -27,10 +36,20 @@ while (( $# )); do
 done
 (( $# <= 1 )) || die 'Use one recording at a time.'
 case "$hub" in hf|modelscope) ;; *) die 'Unknown hub. Choose hf or modelscope.' ;; esac
-audio="$here/sample.wav"
-if (( $# )); then audio=$1; fi
-[[ -f "$audio" && -r "$audio" && -s "$audio" ]] || die "Missing or empty audio: $audio"
-[[ "$audio" = /* ]] || audio="$PWD/$audio"
+if (( serve )); then
+    [[ -z "$output" && $# == 0 ]] || die 'Use --serve without --srt or a recording.'
+    server="$here/server/funasr_gguf_server.py"
+    [[ -f "$server" ]] || die 'Missing HTTP server. Extract the complete starter folder.'
+    python3 -IBS -c 'import sys; sys.exit(sys.version_info < (3, 10))' 2>/dev/null ||
+        die 'Local server mode requires Python 3.10 or newer on PATH as python3.'
+    audio=
+else
+    [[ -z "$port" ]] || die '--port requires --serve.'
+    audio="$here/sample.wav"
+    if (( $# )); then audio=$1; fi
+    [[ -f "$audio" && -r "$audio" && -s "$audio" ]] || die "Missing or empty audio: $audio"
+    [[ "$audio" = /* ]] || audio="$PWD/$audio"
+fi
 if [[ -n "$output" ]]; then
     [[ "$output" = /* ]] || output="$PWD/$output"
     [[ ! -e "$output" && ! -L "$output" ]] || die "Refusing to overwrite $output"
@@ -119,7 +138,7 @@ archive="funasr-llamacpp-$platform.tar.gz"
 fetch "$archive" "$digest" \
     "https://github.com/modelscope/FunASR/releases/download/runtime-llamacpp-v0.2.6/$archive" \
     "https://api.github.com/repos/modelscope/FunASR/releases/assets/$asset"
-tar -xzf "$cache/$archive" -C "$tmp" ./llama-funasr-sensevoice
+tar --no-same-owner -xzf "$cache/$archive" -C "$tmp" ./llama-funasr-sensevoice
 bin="$tmp/llama-funasr-sensevoice"
 # v0.2.6 prints usage and exits 1 on --help. Check the loader before fetching weights.
 rc=0
@@ -140,6 +159,23 @@ fetch sensevoice-small-q8.gguf 4ae45c94422de949b387e2e0fb10d7e14e4c42c69db30c344
     "$base/SenseVoiceSmall-GGUF/resolve/$asr/sensevoice-small-q8.gguf"
 fetch fsmn-vad.gguf 1270f2559c495f4e7b6e739541151027d360761a3fda43fc147034f5719f5479 \
     "$base/fsmn-vad-GGUF/resolve/$vad/fsmn-vad.gguf"
+
+if (( serve )); then
+    port=${port:-8000}
+    # Stop the worker before the EXIT trap removes its runtime and upload directory.
+    python3 -IBS -u "$server" --host 127.0.0.1 --port "$port" --model-id sensevoice \
+        --binary "$bin" --model "$cache/sensevoice-small-q8.gguf" \
+        --vad "$cache/fsmn-vad.gguf" --work-dir "$tmp" &
+    worker=$!
+    stop_server() {
+        kill -TERM "$worker" 2>/dev/null || true
+        wait "$worker" 2>/dev/null || true
+        exit 0
+    }
+    trap stop_server INT TERM HUP
+    wait "$worker"
+    exit 0
+fi
 
 args=(-m "$cache/sensevoice-small-q8.gguf" --vad "$cache/fsmn-vad.gguf" -a "$audio")
 if [[ -n "$output" ]]; then args+=(--srt); fi

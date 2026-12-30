@@ -68,6 +68,14 @@
   {% endif %}
   {% endfor %}
   <p>{{ '换成自己的录音时，把 sample.srt 改为新文件名，在命令末尾加上带引号的音频路径，例如' if zh else 'For your own recording, replace sample.srt with a new file name and append the quoted audio path, for example' }} <code>"my meeting.wav"</code>{{ '。已有文件不会被覆盖。WAV、MP3、FLAC 可直接处理，M4A、WebM 和 MP4 需要 FFmpeg。' if zh else '. Existing files are preserved. Use WAV, MP3 or FLAC directly. M4A, WebM and MP4 need FFmpeg.' }}</p>
+  <h3 id="cpu-server">{{ '接入本机会议录音' if zh else 'Transcribe meeting audio from a desktop app' }}</h3>
+  <p>{{ '样音转写成功后，可复用本机模型。此步骤需要 Python 3.10 及以上版本，无需额外安装软件包。' if zh else 'After the sample works, reuse the same model for a local server. This optional step needs Python 3.10+ and no additional packages.' }}</p>
+  <div class="command-block">
+    <button class="icon-button command-copy" type="button" data-copy-target="#cpu-serve" title="{{ '复制命令' if zh else 'Copy command' }}"><img src="{{ assets['lucide/copy.svg'] }}" alt=""></button>
+    <pre><code id="cpu-serve">bash transcribe.sh --offline --serve</code></pre>
+  </div>
+  <p>{{ '在 OpenWhispr 的 Settings → Speech to Text → Note Recording 中选择 Self-Hosted。地址填' if zh else 'In OpenWhispr, select Settings → Speech to Text → Note Recording → Self-Hosted. Set the base URL to' }} <code>http://127.0.0.1:8000/v1</code>{{ '，模型填' if zh else ' and the model to' }} <code>sensevoice</code>{{ '，语言选 Auto，密钥留空。服务仅监听本机，无登录验证。请在可信电脑上使用，按 Ctrl+C 停止。' if zh else '. Choose Auto for language and leave the key blank. This local server has no sign-in. Use it on a trusted computer. Press Ctrl+C to stop.' }}</p>
+  <a class="text-link" href="https://github.com/modelscope/FunASR/blob/main/runtime/llama.cpp/cpu-starter.md">{{ '检查连接、切换端口和请求字幕' if zh else 'Check the connection, change the port or request subtitles' }} &nearr;</a>
 </section>
 {% include "windows-subtitles.html" %}
 {% endif %}

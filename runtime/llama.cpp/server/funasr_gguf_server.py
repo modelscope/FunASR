@@ -3,13 +3,13 @@
 
 This server intentionally keeps inference in the existing C++ command-line
 tools. It accepts a multipart audio upload, runs the configured GGUF binary, and
-returns the transcript as a small OpenAI-compatible JSON response.
+returns JSON, plain text or the binary’s native SRT subtitles.
 """
 
 from __future__ import annotations
 
 import argparse
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from email import policy
 from email.parser import BytesParser
 import json
@@ -32,6 +32,7 @@ class ServerConfig:
     extra_args: list[str] = field(default_factory=list)
     work_dir: str = field(default_factory=tempfile.gettempdir)
     timeout: float = 600.0
+    model_id: str = "funasr-gguf"
 
 
 def build_command(config: ServerConfig, audio_path: str) -> list[str]:
@@ -70,16 +71,7 @@ def _error_payload(message: str) -> bytes:
     return _json_bytes({"error": {"message": message}})
 
 
-def _field_content_disposition(part) -> str:
-    return part.get("Content-Disposition", "")
-
-
-def _is_file_field(part) -> bool:
-    disposition = _field_content_disposition(part)
-    return "form-data" in disposition and 'name="file"' in disposition
-
-
-def parse_multipart_file(content_type: str, body: bytes) -> tuple[bytes, str]:
+def _parse_transcription(content_type: str, body: bytes) -> tuple[bytes, str, str]:
     message = BytesParser(policy=policy.default).parsebytes(
         (
             f"Content-Type: {content_type}\r\n"
@@ -91,15 +83,31 @@ def parse_multipart_file(content_type: str, body: bytes) -> tuple[bytes, str]:
     if not message.is_multipart():
         raise ValueError("expected multipart/form-data")
 
+    payload = None
+    filename = "audio.wav"
+    response_format = "json"
     for part in message.iter_parts():
-        if not _is_file_field(part):
+        if part.get_content_disposition() != "form-data":
             continue
-        filename = part.get_filename() or "audio.wav"
-        payload = part.get_payload(decode=True) or b""
-        if not payload:
-            raise ValueError("uploaded file is empty")
-        return payload, filename
-    raise ValueError("missing multipart field: file")
+        name = part.get_param("name", header="content-disposition")
+        if name == "file" and payload is None:
+            filename = part.get_filename() or filename
+            payload = part.get_payload(decode=True)
+            if not payload:
+                raise ValueError("uploaded file is empty")
+        elif name == "response_format":
+            value = part.get_payload(decode=True)
+            if value not in (b"json", b"text", b"srt"):
+                raise ValueError("response_format must be json, text or srt")
+            response_format = value.decode("ascii")
+    if payload is None:
+        raise ValueError("missing multipart field: file")
+    return payload, filename, response_format
+
+
+def parse_multipart_file(content_type: str, body: bytes) -> tuple[bytes, str]:
+    payload, filename, _ = _parse_transcription(content_type, body)
+    return payload, filename
 
 
 def _suffix_from_filename(filename: str) -> str:
@@ -120,14 +128,22 @@ class FunASRGGUFHandler(BaseHTTPRequestHandler):
         return self.server.config  # type: ignore[attr-defined]
 
     def _send_json(self, status: HTTPStatus, payload: bytes) -> None:
+        self._send(status, payload, "application/json")
+
+    def _send(self, status: HTTPStatus, payload: bytes, media_type: str) -> None:
         self.send_response(status)
-        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Type", f"{media_type}; charset=utf-8")
         self.send_header("Content-Length", str(len(payload)))
         self.end_headers()
         self.wfile.write(payload)
 
     def do_GET(self) -> None:
-        if urlparse(self.path).path == "/health":
+        path = urlparse(self.path).path
+        if path == "/v1/models":
+            model = {"id": self.config.model_id, "object": "model", "created": 0, "owned_by": "funasr"}
+            self._send_json(HTTPStatus.OK, _json_bytes({"object": "list", "data": [model]}))
+            return
+        if path == "/health":
             self._send_json(HTTPStatus.OK, _json_bytes({"status": "ok"}))
             return
         self._send_json(HTTPStatus.NOT_FOUND, _error_payload("not found"))
@@ -140,7 +156,11 @@ class FunASRGGUFHandler(BaseHTTPRequestHandler):
         try:
             length = int(self.headers.get("Content-Length", "0"))
             content_type = self.headers.get("Content-Type", "")
-            audio_bytes, filename = parse_multipart_file(content_type, self.rfile.read(length))
+            audio_bytes, filename, response_format = _parse_transcription(content_type, self.rfile.read(length))
+            config = self.config
+            if response_format == "srt" and "--srt" not in config.extra_args:
+                # Requests run concurrently. Keep the shared server configuration unchanged.
+                config = replace(config, extra_args=[*config.extra_args, "--srt"])
         except Exception as exc:
             self._send_json(HTTPStatus.BAD_REQUEST, _error_payload(str(exc)))
             return
@@ -156,9 +176,12 @@ class FunASRGGUFHandler(BaseHTTPRequestHandler):
             ) as tmp:
                 tmp.write(audio_bytes)
                 tmp_path = tmp.name
-            transcript = transcribe_file(self.config, tmp_path)
+            transcript = transcribe_file(config, tmp_path)
         except subprocess.CalledProcessError as exc:
-            message = exc.stderr.strip() or exc.stdout.strip() or str(exc)
+            if "read audio failed" in (exc.stderr or "").splitlines():
+                self._send_json(HTTPStatus.BAD_REQUEST, _error_payload("cannot decode audio; try WAV, MP3 or FLAC"))
+                return
+            message = (exc.stderr or "").strip() or (exc.stdout or "").strip() or str(exc)
             self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, _error_payload(message))
             return
         except subprocess.TimeoutExpired:
@@ -174,7 +197,14 @@ class FunASRGGUFHandler(BaseHTTPRequestHandler):
                 except FileNotFoundError:
                     pass
 
-        self._send_json(HTTPStatus.OK, _json_bytes({"text": transcript}))
+        if response_format == "srt":
+            # extract_transcript strips the final SRT separator. Silence has no cues.
+            subtitles = transcript + "\n\n" if transcript else ""
+            self._send(HTTPStatus.OK, subtitles.encode("utf-8"), "application/x-subrip")
+        elif response_format == "text":
+            self._send(HTTPStatus.OK, transcript.encode("utf-8"), "text/plain")
+        else:
+            self._send_json(HTTPStatus.OK, _json_bytes({"text": transcript}))
 
 
 class FunASRHTTPServer(ThreadingHTTPServer):
@@ -200,8 +230,9 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument("--port", type=int, default=8000)
     parser.add_argument("--binary", required=True, help="Path to llama-funasr-sensevoice or llama-funasr-paraformer.")
     parser.add_argument("--model", required=True, help="Path to the model GGUF passed as -m.")
+    parser.add_argument("--model-id", default="funasr-gguf", help="Public model name shown by GET /v1/models.")
     parser.add_argument("--vad", help="Optional FSMN-VAD GGUF passed as --vad.")
-    parser.add_argument("--backend", choices=["cpu", "cuda"], help="Optional backend passed as --backend.")
+    parser.add_argument("--backend", choices=["cpu", "cuda", "vulkan"], help="Optional backend passed as --backend.")
     parser.add_argument("--work-dir", default=tempfile.gettempdir(), help="Directory for temporary uploaded audio files.")
     parser.add_argument("--timeout", type=float, default=600.0, help="Per-request subprocess timeout in seconds.")
     parser.add_argument(
@@ -218,6 +249,7 @@ def main() -> None:
     config = ServerConfig(
         binary=args.binary,
         model=args.model,
+        model_id=args.model_id,
         vad=args.vad,
         backend=args.backend,
         extra_args=_parse_extra_args(args.extra_arg),

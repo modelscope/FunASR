@@ -19,6 +19,38 @@ bash transcribe.sh --offline --srt meeting.srt "my meeting.wav"
 
 Replace the recording name and use a new output name each time. Omit `--srt FILE` for plain text. WAV, MP3 and FLAC work directly. M4A, AAC, Ogg, Opus, WebM and MP4 require local FFmpeg. Silence and decoding errors produce no subtitle file. The offline option refuses network downloads. To remove this installation, first save your recordings and subtitles elsewhere, then remove the extracted folder.
 
+### Use a desktop app on the same computer
+
+After the sample works, start a local server in the same folder. Only this
+mode needs Python 3.10 or later as `python3`. It uses the standard library.
+
+```bash
+bash transcribe.sh --offline --serve
+```
+
+In OpenWhispr, go to **Settings → Speech to Text → Note Recording → Self-Hosted**.
+Set **Base URL** to `http://127.0.0.1:8000/v1`, **Model** to `sensevoice` and
+**Language** to **Auto**. Leave the key empty. Keep the terminal open during
+recording. This also works for clients that upload a file to the transcription
+endpoint. The server transcribes each upload separately. It has no sign-in
+and listens only on this computer. Use it on a trusted machine.
+
+To check the connection and request subtitles, open another terminal in the
+folder and run these commands. Expect the model ID `sensevoice` and a cue
+containing the sample transcript.
+
+```bash
+curl -fsS http://127.0.0.1:8000/v1/models
+curl -fsS http://127.0.0.1:8000/v1/audio/transcriptions \
+  -F model=sensevoice -F file=@sample.wav -F response_format=srt
+```
+
+Choose `text` for plain text or omit `response_format` for JSON. The HTTP
+endpoint accepts WAV, MP3 and FLAC. Use the command-line mode for other
+formats with FFmpeg. If port 8000 is busy, append `--port 8001` when starting
+the server and change the port in your app and the checks above. Press
+**Ctrl+C** in the server terminal to stop.
+
 [Model license](https://github.com/QwenAudio/SenseVoice/blob/main/MODEL_LICENSE.md) · [Runtime release](https://github.com/modelscope/FunASR/releases/tag/runtime-llamacpp-v0.2.6)
 
 ## Linux 和 Apple 芯片 Mac 本地转写
@@ -28,3 +60,11 @@ Replace the recording name and use a new output name each time. Omit `--srt FILE
 在解压后的文件夹打开终端，查看脚本后运行 `bash transcribe.sh --hub modelscope`。首次从 GitHub 下载 CPU 运行包，从 ModelScope 下载两份模型文件，共约 264 MB。省略 `--hub modelscope` 时从 Hugging Face 下载模型。每次运行均核对 SHA-256。遇到校验失败，将提示的文件移出 `funasr-cache` 后联网重试。音频始终在本机处理。
 
 样音预期输出为“我想问我在滨海新区有房。” 成功后可断网运行 `bash transcribe.sh --offline --srt sample.srt`。换自己的录音时，在末尾加上音频文件路径，并为字幕指定新文件名。已有文件不会被覆盖。WAV、MP3、FLAC 可直接使用。M4A、AAC、Ogg、Opus、WebM 和 MP4 需本机安装 FFmpeg。静音或解码失败时不会生成空字幕。
+
+### 接入本机会议录音
+
+样音成功后，在同一目录运行 `bash transcribe.sh --offline --serve`。仅服务模式需要 Python 3.10 及以上版本，命令名为 `python3`，无需安装额外的包。
+
+在 OpenWhispr 的 Settings → Speech to Text → Note Recording 中选择 Self-Hosted。服务地址填 `http://127.0.0.1:8000/v1`，模型填 `sensevoice`，语言选 Auto，密钥留空。录音期间保持终端开启。服务仅监听本机，没有登录验证，请在可信电脑上使用。每次上传单独转写，支持 WAV、MP3 和 FLAC。其他格式请使用上面的命令行方式搭配 FFmpeg。
+
+在同一目录另开一个终端，运行上面的两条 curl 命令，应依次看到模型名和样音字幕。将 `srt` 改为 `text` 返回纯文本，省略 `response_format` 返回 JSON。端口被占用时，可在启动命令后加 `--port 8001` 并同步修改客户端和测试命令的端口。在服务终端按 Ctrl+C 停止。
