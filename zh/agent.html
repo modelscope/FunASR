@@ -151,7 +151,7 @@
 <p><a href="#langchain">用 LangChain 搜索录音并定位原文</a></p>
 <p><a href="home-assistant.html">用 SenseVoice 给 Home Assistant Assist 做本地语音识别</a>，可选 Whisper 应用或 Linux CPU 服务。</p>
 <p><a href="#videocaptioner">用 VideoCaptioner 给 MP4 添加可开关的字幕轨</a>。</p>
-<p><a href="#hermes-agent">用 FunASR 命令行转写 Hermes Agent 语音消息</a>，也可以<a href="#gguf-语音消息">使用 GGUF 模型</a>。</p>
+<p><a href="#hermes-agent">用 Hermes Agent 转写语音消息</a>，可选<a href="#hermes-插件">本地插件</a>、命令行或 <a href="#gguf-语音消息">GGUF 模型</a>。</p>
 <p><a href="#openclaw">用 OpenClaw 在本机 CPU 上实时听写</a></p>
 <span data-legacy-doc-anchor="http-服务" id="server"></span><h2 id="http-服务">HTTP 服务</h2>
 <p><strong>终端 1 · 安装 HTTP 服务。</strong> 在空目录中打开 POSIX shell。PyPI 包自带 <code>funasr-server</code>。
@@ -296,6 +296,8 @@ voice up --build --no-deps --wait --wait-timeout 1200 funasr-stt &amp;&amp;
 <p>如需恢复，用原配置执行 <code>docker compose -f docker-compose.yml up -d --no-deps --force-recreate frontend</code>，再执行 <code>voice stop funasr-stt</code>。</p>
 <p><strong>录音失败时。</strong> 使用 localhost 或 HTTPS 访问页面，浏览器才能请求麦克风权限。如果页面提示重新录音，先检查前端的 <code>TRANSCRIPTION_MODEL=sensevoice</code> 和 <code>TRANSCRIPTION_API_BASE_URL=http://funasr-stt:8967/v1</code>。前端会自动补上 <code>/audio/transcriptions</code>。模型名填错也可能被误报为录音不可读。转写容器已包含解码浏览器录音所需的 FFmpeg。默认从 ModelScope 下载模型，也可以在启动前设置环境变量 <code>FUNASR_HUB=hf</code> 改用 Hugging Face。</p>
 <h2 id="hermes-agent">Hermes Agent</h2>
+<p>以下两种方式任选一种。经常收语音消息可用<a href="#hermes-插件">本地插件</a>，偶尔转写可用<a href="#hermes-cli">命令行</a>。</p>
+<h3 id="hermes-cli">Hermes CLI</h3>
 <p>偶尔收到语音消息时，可以在 Linux CPU 上用 <a href="https://www.funasr.com/docs/command-line.html">FunASR 命令行</a> 转写。Hermes 每次收到录音时加载一次 SenseVoice，无需启动语音服务或配置语音 API 密钥。</p>
 <p><strong>先试一条录音。</strong> 在网关所在机器上安装 <a href="https://ffmpeg.org/download.html">FFmpeg</a>。用运行网关的账号进入 Python 环境，把 <code>voice note.ogg</code> 换成一段有人说话的短录音，再运行以下命令。</p>
 <pre id="code-12"><code class="language-bash">python -m pip install torch torchaudio funasr
@@ -305,16 +307,51 @@ funasr --device cpu "voice note.ogg"
 <p><strong>接入 Hermes。</strong> 把以下配置合并到当前使用的 <code>config.yaml</code>，移除已有的 <code>stt.use_gateway: true</code>。保留 <code>{input_path}</code> 原样，<a href="https://github.com/NousResearch/hermes-agent/blob/v1.1.2/speech/transcription/command.py#L89-L139">Hermes 会填入录音路径</a>，再从标准输出读取转写文字。</p>
 <pre id="code-13"><code class="language-yaml">stt:
   enabled: true
-  provider: funasr
+  provider: funasr-cli
   streaming: false
   providers:
-    funasr:
+    funasr-cli:
       type: command
       command: funasr --device cpu {input_path}
 voice:
   streaming_stt: "off"
 </code></pre>
 <p>重启网关，发一条语音消息。如果网关找不到 <code>funasr</code>，在试跑成功的环境中执行 <code>command -v funasr</code>，用返回的绝对路径替换命令开头的 <code>funasr</code>。<a href="https://github.com/NousResearch/hermes-agent/issues/132951">静音录音可能报输出为空</a>。语音消息较多时，可<a href="#hermes-agent-使用本地-sensevoice">让 SenseVoice 常驻内存</a>。转写在本机完成，Hermes 仍可能把文字发给配置的语言模型。</p>
+<h3 id="hermes-插件">Hermes 插件</h3>
+<p>经常收语音消息或按键听写时，可以让 SenseVoice 常驻内存。录音结束后返回整段文字，无需语音 API 密钥。以下步骤适用于 Linux，需要 Hermes Agent 1.1.2 或更新版本和 FFmpeg。网关与语音服务需在同一网络命名空间。</p>
+<p><strong>启动本地服务。</strong> 请为语音服务单独准备 Python 环境。已有匹配的 PyTorch 和 torchaudio 时可跳过第一行。首次启动可能联网下载模型，请保持服务运行。</p>
+<pre id="code-14"><code class="language-bash">python -m pip install torch torchaudio
+python -m pip install -U funasr fastapi uvicorn python-multipart
+funasr-server --host 127.0.0.1 --port 8000 --device cpu --model sensevoice
+</code></pre>
+<p><strong>安装插件。</strong> 下载<a href="https://www.funasr.com/downloads/hermes/a5b0bb24955a/FunASR-Hermes.zip">插件 ZIP</a> 和 <a href="https://www.funasr.com/downloads/hermes/a5b0bb24955a/FunASR-Hermes.zip.sha256">SHA-256 校验文件</a>。压缩包只含<a href="https://github.com/modelscope/FunASR/tree/13aee7228e1a244141705aabc647920fc8872819/integrations/hermes/funasr-local">四个源码和说明文件</a>。在下载目录执行以下命令。若使用其他配置，请先将 <code>HERMES_HOME</code> 指向对应目录。已有安装会原样保留。</p>
+<pre id="code-15"><code class="language-bash">sha256sum -c FunASR-Hermes.zip.sha256 &amp;&amp;
+(
+  plugins="${HERMES_HOME:-$HOME/.hermes}/plugins"
+  mkdir -p "$plugins" || exit 1
+  if test -e "$plugins/funasr-local" || test -L "$plugins/funasr-local"; then
+    echo "Existing funasr-local installation left unchanged." &gt;&amp;2
+    exit 1
+  fi
+  unzip -n FunASR-Hermes.zip -d "$plugins"
+)
+</code></pre>
+<p><strong>选择转写服务。</strong> 将以下字段合并到当前配置的 <code>config.yaml</code>，保留其他已启用的插件。请移除旧版命令配置 <code>stt.providers.funasr</code> 和 <code>stt.use_gateway: true</code>，否则它们可能优先接管转写。</p>
+<pre id="code-16"><code class="language-yaml">plugins:
+  enabled:
+    - funasr-local
+stt:
+  enabled: true
+  provider: funasr
+  streaming: false
+  funasr:
+    model: sensevoice
+    language: auto
+voice:
+  streaming_stt: "off"
+</code></pre>
+<p>重启 Hermes，发一条短语音。粤语可设为 <code>language: yue</code>，混合语种建议保留 <code>auto</code>。连接失败时先运行 <code>curl http://127.0.0.1:8000/health</code>。若要换端口，请同时修改服务端的 <code>--port</code>，并运行 <code>hermes plugins config funasr-local</code> 设置相同端口。</p>
+<p>插件读取所选录音，仅发送给本机监听端口，请使用可信的本机服务。Hermes 仍可能把转写文字发给配置的语言模型。恢复原语音设置后，可运行 <code>hermes plugins disable funasr-local</code> 停用插件。</p>
 <h2 id="openclaw">OpenClaw</h2>
 <p><strong>在网页输入框实时听写。</strong> 说普通话时可以看到草稿，停止后保留校正后的文字。
 如果要转写收到的录音，直接看<a href="#语音消息">语音消息</a>，无需安装插件。</p>
@@ -323,7 +360,7 @@ voice:
 以下步骤适用于 Linux，Gateway 和识别服务要在同一网络命名空间运行。</p>
 <p><strong>启动识别服务。</strong> 完整解压，进入 <code>FunASR-OpenClaw</code> 目录，使用 PyTorch 和
 TorchAudio 版本匹配的 Python 环境。首次启动需要下载数 GB 模型。</p>
-<pre id="code-14"><code class="language-sh">sha256sum -c SHA256SUMS
+<pre id="code-17"><code class="language-sh">sha256sum -c SHA256SUMS
 python -m pip install funasr torch torchaudio scipy "websockets&gt;=11"
 python start.py
 </code></pre>
@@ -332,12 +369,12 @@ python start.py
 OpenAI Realtime 和 HTTP 转写接口使用不同的协议。</p>
 <p><strong>安装实验性插件。</strong> 先核对<a href="https://github.com/modelscope/FunASR/blob/main/integrations/openclaw/README.md#compatibility">源码</a>和安装包。
 安装命令会接受本地插件声明的权限，并可能覆盖同名插件。在同一目录另开终端运行。</p>
-<pre id="code-15"><code class="language-sh">openclaw plugins install ./openclaw-funasr-0.1.0.tgz --force --accept-capabilities
+<pre id="code-18"><code class="language-sh">openclaw plugins install ./openclaw-funasr-0.1.0.tgz --force --accept-capabilities
 openclaw plugins inspect funasr --runtime --json
 </code></pre>
 <p>确认插件状态为 <code>loaded</code>，且 <code>realtimeTranscriptionProviderIds</code> 包含 <code>funasr</code>。
 将 <code>dictation.json</code> 中的以下两项合并到现有配置，保留其他设置。Gateway 进程已有的同名环境变量优先。</p>
-<pre id="code-16"><code class="language-json">{
+<pre id="code-19"><code class="language-json">{
   "env": { "vars": { "FUNASR_WS_URL": "ws://127.0.0.1:10095" } },
   "talk": { "transcription": { "provider": "funasr" } }
 }
@@ -353,10 +390,10 @@ openclaw plugins inspect funasr --runtime --json
 <h3 id="语音消息">语音消息</h3>
 <p>在 Gateway 所在机器上转写<strong>收到的语音消息</strong>。使用 OpenClaw <a href="https://github.com/openclaw/openclaw/blob/v2026.12.21/docs/nodes/audio.md">自带的音频处理功能</a>，无需插件或语音服务密钥。<a href="https://github.com/modelscope/FunASR/blob/main/integrations/openclaw/README.md#compatibility">实时通话插件</a>仍处于实验阶段。</p>
 <p><strong>先试一段录音。</strong> 在 Gateway 所在的环境中<a href="#http-服务">安装 FunASR</a> 和 <a href="https://ffmpeg.org/download.html">FFmpeg</a>。偶尔收语音可以跳过启动服务的步骤。用运行 Gateway 的账号执行以下命令，完成模型下载，检查输出是否只有转写文本。</p>
-<pre id="code-17"><code class="language-bash">funasr "voice note.ogg" -m sensevoice --device cpu -f text
+<pre id="code-20"><code class="language-bash">funasr "voice note.ogg" -m sensevoice --device cpu -f text
 </code></pre>
 <p>把下面的配置合并到当前使用的 OpenClaw 配置文件。保留已有的其他媒体配置，把这项排在其他音频模型之前。如果服务找不到 <code>funasr</code>，将 <code>command</code> 改为环境中可执行文件的绝对路径。</p>
-<pre id="code-18"><code class="language-json">{
+<pre id="code-21"><code class="language-json">{
   "tools": {
     "media": {
       "audio": { "enabled": true },
@@ -375,7 +412,7 @@ openclaw plugins inspect funasr --runtime --json
 </code></pre>
 <p>运行 <code>openclaw config validate</code>，重新加载 Gateway，在私聊中发一条短语音，让它复述内容。把 <code>{{AttachmentPath}}</code> 保留为一个参数。如果实际调用了别的转写程序，检查 <strong><code>tools.media.models</code></strong> 和 <strong><code>capabilities</code></strong>。实测把列表放在 <code>audio</code> 下面会触发自动选择。</p>
 <p><strong>经常收语音</strong>时，按上文启动<a href="#http-服务">本机 CPU 服务</a>，保持服务运行并确保和 Gateway 在同一个网络命名空间。仅用下面的对象替换 <code>models</code> 数组里的 <code>funasr</code> 项。curl 向本机服务请求纯文本，模型只需加载一次。保留回环地址。</p>
-<pre id="code-19"><code class="language-json">{
+<pre id="code-22"><code class="language-json">{
   "type": "cli",
   "command": "curl",
   "args": [
@@ -391,14 +428,14 @@ openclaw plugins inspect funasr --runtime --json
 <p><strong>验证范围。</strong> 两种配置均通过 OpenClaw 2026.12.21 校验。其音频处理模块在 Linux CPU 上转写了普通话 Ogg/Opus 和英语 WAV 文件。测试直接使用本地文件，未连接聊天账号。配置其他候选服务时，失败回退可能向它们发送音频。转写文本也可能传给助手使用的语言模型。</p>
 <h2 id="langchain">LangChain</h2>
 <p>在 CPU 上按关键词查找录音片段。先准备 Python 3.12 和<a href="https://www.funasr.com/docs/installation.html">配套的 PyTorch、torchaudio</a>，在 <a href="https://github.com/modelscope/FunASR">FunASR 仓库</a>根目录运行英文示例。首次运行从 ModelScope 下载约 940 MB，无需 API 密钥或服务器。</p>
-<pre id="code-20"><code class="language-bash">python -m pip install funasr langchain-core
+<pre id="code-23"><code class="language-bash">python -m pip install funasr langchain-core
 python examples/langchain/search_audio.py --query gold
 </code></pre>
 <p>CPU 实测，<code>gold</code> 命中的语音段为 0.80 到 7.16 秒。加上 <code>--audio meeting.wav</code> 并替换关键词即可搜索自己的录音。<a href="https://github.com/modelscope/FunASR/blob/main/examples/langchain/README_zh.md">复用 LangChain 文档和搜索工具</a>，后续查询无需重复转写。起止时间覆盖整个语音段，不提供单词级定位。</p>
 <h2 id="livekit-agents">LiveKit Agents</h2>
 <p>用户停顿时可能还没说完。在 <a href="https://github.com/livekit/agents">LiveKit Agents</a> 中，可以用 Jev-Tiny 在 CPU 上判断是否多等一会儿。模型只听音频，可以沿用已有的语音识别服务。</p>
 <p><a href="https://github.com/QwenAudio/Qwen-Audio-Jev#try-tiny-on-cpu">准备 Tiny 的 CPU 环境和权重</a>，然后在 <strong>Qwen-Audio-Jev</strong> 仓库根目录运行以下命令。回放无需创建房间、打开麦克风或申请密钥。</p>
-<pre id="code-21"><code class="language-bash">python -m pip install '.[hf]' livekit-agents livekit-plugins-silero
+<pre id="code-24"><code class="language-bash">python -m pip install '.[hf]' livekit-agents livekit-plugins-silero
 python examples/tasks/turn_completion/livekit_turn.py --checkpoint checkpoints/jev-tiny
 </code></pre>
 <p>两段录音末尾各补 200 毫秒静音。一次 CPU 实测中，样例 4 的说完概率为 0.124（<code>wait</code>，多等一会儿），样例 1 为 0.998（<code>reply</code>，可以接话）。加上 <code>--audio my.wav</code> 可试自己的录音，要求 16 kHz 单声道 PCM16 WAV，时长不超过 7.8 秒。</p>
@@ -407,11 +444,11 @@ python examples/tasks/turn_completion/livekit_turn.py --checkpoint checkpoints/j
 <p>通过 <a href="https://docs.pipecat.ai/api-reference/server/services/stt/funasr">Pipecat</a> 在同一个 Python 进程中调用
 <a href="https://github.com/QwenAudio/SenseVoice">SenseVoiceSmall</a> 转写整段语音。这个 CPU 示例无需麦克风或 HTTP 服务。
 请使用 Python 3.11 或更新版本。首次运行会从 Hugging Face 下载约 944 MB 的模型和英文样例等文件。</p>
-<pre id="code-22"><code class="language-bash">python -m pip install "pipecat-ai[funasr]" torchaudio soundfile huggingface_hub
+<pre id="code-25"><code class="language-bash">python -m pip install "pipecat-ai[funasr]" torchaudio soundfile huggingface_hub
 python -m pip check
 </code></pre>
 <p>将以下代码保存为 <code>transcribe.py</code>，运行 <code>python transcribe.py</code>。</p>
-<pre id="code-23"><code class="language-python">import asyncio
+<pre id="code-26"><code class="language-python">import asyncio
 from pathlib import Path
 
 import soundfile as sf
@@ -448,14 +485,14 @@ asyncio.run(main())
 无需指定服务的 <code>sample_rate</code>。Pipecat 根据语音活动检测结果切分语句，再将各段重采样后送入模型。</p>
 <h3 id="说话人停顿时助手该不该接话">说话人停顿时，助手该不该接话？</h3>
 <p>SenseVoice 在停顿时就可能输出带句号的文字。想看 Pipecat 什么时候把它交给对话模型，可以把 <a download="pipecat_turn.py" href="../assets/examples/pipecat_turn.7454af9ed84d.py">pipecat_turn.py</a> 和 <a download="speech-sample.wav" href="../assets/audio/speech-sample.a1bd32dc7849.wav">speech-sample.wav</a> 存到同一个目录，在该目录运行下面的命令。先准备版本匹配的 CPU 版 PyTorch 和 TorchAudio。示例使用 <a href="https://github.com/QwenAudio/Qwen-Audio-Jev/releases/latest">Jev SDK</a> 和 <a href="https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny">Jev-Tiny</a> 权重（CC BY-NC-SA 4.0，限非商用），无需 API 密钥或大语言模型。</p>
-<pre id="code-24"><code class="language-bash">python -m pip install "pipecat-ai[funasr]" soundfile "qwen-audio-jev[hf] @ https://github.com/QwenAudio/Qwen-Audio-Jev/releases/download/sdk-v0.6.4/qwen_audio_jev-0.6.4-py3-none-any.whl"
+<pre id="code-27"><code class="language-bash">python -m pip install "pipecat-ai[funasr]" soundfile "qwen-audio-jev[hf] @ https://github.com/QwenAudio/Qwen-Audio-Jev/releases/download/sdk-v0.6.4/qwen_audio_jev-0.6.4-py3-none-any.whl"
 hf download FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny --revision 63057b786f90c0faf5a98ffaa285e05c9bb76a5d --local-dir jev-tiny
 python pipecat_turn.py speech-sample.wav --checkpoint ./jev-tiny
 </code></pre>
 <p>两次回放末尾都补一秒静音。CPU 实测中，前 4 秒转写到“语音。”时，<code>stops</code> 和 <code>context</code> 仍为空。播完 5.55 秒，到“语音识别模型。”时，系统把整句话提交了一次。脚本在会话关闭前统计，避免把关闭时清空缓冲区的动作算作接话。换成自己的 16 kHz 单声道 PCM16 普通话 WAV 时，可用 <code>--cut 3</code> 改变截断位置。已有 SenseVoiceSmall 的话，加上 <code>--sensevoice /path/to/SenseVoiceSmall</code> 可跳过首次下载。</p>
 <span data-legacy-doc-anchor="桌面语音输入" id="voice"></span><h2 id="桌面语音输入">桌面语音输入</h2>
 <p>保持 HTTP 服务运行，在已准备好的仓库内打开另一个终端：</p>
-<pre id="code-25"><code class="language-bash">python -m pip install sounddevice numpy pyperclip openai pynput
+<pre id="code-28"><code class="language-bash">python -m pip install sounddevice numpy pyperclip openai pynput
 python examples/voice_input/funasr_input.py --server http://127.0.0.1:8000/v1 --model sensevoice
 </code></pre>
 <p>脚本切换录音状态，将 WAV 上传至 HTTP 服务，再复制转写结果供粘贴。
@@ -513,7 +550,7 @@ Open WebUI 将录音交给 FunASR 转写，你可以先修改文字，再发给�
 如果两个服务已在同一个私有 Docker 网络中，且 FunASR 以服务名 <code>funasr</code>
 在该网络监听 8000 端口，接口地址填 <code>http://funasr:8000/v1</code>。
 若沿用默认容器名 <code>open-webui</code>，在宿主机存放 <code>sample.wav</code> 的目录运行以下命令。</p>
-<pre id="code-26"><code class="language-bash">docker exec -i open-webui curl -fsS http://funasr:8000/v1/audio/transcriptions \
+<pre id="code-29"><code class="language-bash">docker exec -i open-webui curl -fsS http://funasr:8000/v1/audio/transcriptions \
   -F model=sensevoice -F 'file=@-;filename=sample.wav' &lt; sample.wav
 </code></pre>
 <p>确认返回结果包含 <code>text</code>。示例服务不校验占位密钥，请勿对外发布 8000 端口。
@@ -550,7 +587,7 @@ Whispering 内置的 Speaches 选项可直接连接 FunASR，无需另装 Speach
 <h3 id="airi-接入本地-sensevoice">AIRI 接入本地 SenseVoice</h3>
 <p>在运行 <a href="https://github.com/QwenAudio/SenseVoice">SenseVoice</a> 的电脑上使用 AIRI 的 <strong>OpenAI Compatible</strong> 转写服务。
 使用浏览器时，先停止前面的服务，再按下面的命令重启。把 <code>http://localhost:5173</code> 换成可信的 AIRI 页面实际使用的协议、主机和端口，不带路径和末尾斜杠。</p>
-<pre id="code-27"><code class="language-bash">funasr-server --host 127.0.0.1 --port 8000 --device cpu --model sensevoice \
+<pre id="code-30"><code class="language-bash">funasr-server --host 127.0.0.1 --port 8000 --device cpu --model sensevoice \
   --cors-origin http://localhost:5173
 </code></pre>
 <ol>
@@ -566,7 +603,7 @@ Whispering 内置的 Speaches 选项可直接连接 FunASR，无需另装 Speach
 <h3 id="hermes-agent-使用本地-sensevoice">Hermes Agent 使用本地 SenseVoice</h3>
 <p>在同一台电脑上运行 Hermes Agent 和前面的 CPU 服务。先用上面的 curl 示例确认能返回文字，
 再将下面的字段合并到当前 Hermes 配置目录的 <code>config.yaml</code> 中，保留 <code>stt</code> 和 <code>voice</code> 下的其他设置。</p>
-<pre id="code-28"><code class="language-yaml">stt:
+<pre id="code-31"><code class="language-yaml">stt:
   enabled: true
   provider: openai
   streaming: false
@@ -595,7 +632,7 @@ voice:
 <li>确认运行 Hermes 的账号能执行该程序和 <code>ffmpeg</code>。</li>
 <li>将以下<a href="https://github.com/NousResearch/hermes-agent/blob/4f19896848cf7d09d934ec99c12f1c2e6c7de6ec/speech/transcription/command.py#L89-L137">命令行配置</a>合并到当前配置目录的 <code>config.yaml</code>，移除已有的 <code>stt.use_gateway: true</code>，再重启网关。</li>
 </ol>
-<pre id="code-29"><code class="language-yaml">stt:
+<pre id="code-32"><code class="language-yaml">stt:
   enabled: true
   provider: sv-gguf
   streaming: false
@@ -616,7 +653,7 @@ Hermes 从标准输出读取转写文字，仍可能将文字发送给配置的�
 <p><a href="buzz.html">用 Buzz 导入视频，导出 SRT 或 VTT</a>。观看时建议按语音段导出，剪辑定位时可<a href="buzz.html#buzz-word-timings">开启逐词时间</a>。</p>
 <p>仓库自带的字幕脚本直接在本地运行 <code>AutoModel</code>。
 在已准备好的仓库中，使用本地输入文件及适合的推理环境：</p>
-<pre id="code-30"><code class="language-bash">python examples/subtitle/generate_subtitle.py video.mp4
+<pre id="code-33"><code class="language-bash">python examples/subtitle/generate_subtitle.py video.mp4
 python examples/subtitle/generate_subtitle.py meeting.wav --spk
 python examples/subtitle/generate_subtitle.py podcast.mp3 --format vtt
 python examples/subtitle/generate_subtitle.py audio.wav --device cpu
@@ -635,13 +672,13 @@ VAD 和标点模型；这套固定流水线不是任意模型的通用配方。<
 <h3 id="videocaptioner">VideoCaptioner</h3>
 <p>在本机<a href="#http-服务">用 CPU 启动 SenseVoice</a>。另开终端，使用独立的 Python 3.12 环境，确保能运行 <a href="https://ffmpeg.org/download.html">FFmpeg</a> 和 <code>ffprobe</code>。按下方参数运行 <a href="https://pypi.org/project/videocaptioner/">VideoCaptioner 命令行</a>，音频会发往本机服务。<code>local</code> 是占位符，无需云端账号或下载仓库源码。</p>
 <p>先选一段<strong>只有一条音轨且没有内嵌字幕</strong>的短视频 <code>clip.mp4</code>。两条命令都会覆盖同名输出，请先确认两个输出文件名都未被占用。</p>
-<pre id="code-31"><code class="language-bash">python -m pip install videocaptioner
+<pre id="code-34"><code class="language-bash">python -m pip install videocaptioner
 videocaptioner transcribe clip.mp4 --asr whisper-api \
   --whisper-api-base http://127.0.0.1:8000/v1 --whisper-api-key local \
   --whisper-model sensevoice -o clip.local.srt
 </code></pre>
 <p>播放原片，加载 <code>clip.local.srt</code>，校对文字和时间轴。SenseVoice 只返回文本时，FunASR 会按音频时长和文本长度估算时间，一条字幕可能跨过停顿。校对后，把 SRT 封装进新视频，无需重新识别。</p>
-<pre id="code-32"><code class="language-bash">videocaptioner synthesize clip.mp4 -s clip.local.srt --subtitle-mode soft -o clip.subtitled.mp4
+<pre id="code-35"><code class="language-bash">videocaptioner synthesize clip.mp4 -s clip.local.srt --subtitle-mode soft -o clip.subtitled.mp4
 </code></pre>
 <p>用支持 MP4 字幕的播放器打开 <code>clip.subtitled.mp4</code>，在字幕菜单里开关字幕轨。在 Linux 上实测 VideoCaptioner 1.4.2，5.6 秒短片生成了独立的 <code>mov_text</code> 字幕轨。双音轨样片转写的是第一条音轨，成片却只保留了标为默认的第二条。</p></article>
 <nav aria-label="相邻文档" class="docs-next">
@@ -655,7 +692,11 @@ videocaptioner transcribe clip.mp4 --asr whisper-api \
 <li><a href="#工作流集成">工作流集成</a></li>
 <li><a href="#mcp-服务">MCP 服务</a></li>
 <li><a href="#autogpt">AutoGPT</a></li>
-<li><a href="#hermes-agent">Hermes Agent</a></li>
+<li><a href="#hermes-agent">Hermes Agent</a><ul>
+<li><a href="#hermes-cli">Hermes CLI</a></li>
+<li><a href="#hermes-插件">Hermes 插件</a></li>
+</ul>
+</li>
 <li><a href="#openclaw">OpenClaw</a><ul>
 <li><a href="#语音消息">语音消息</a></li>
 </ul>
