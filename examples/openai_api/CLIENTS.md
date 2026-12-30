@@ -4,6 +4,8 @@ Use this page when the packaged `funasr-server` or the repository's example `ser
 
 For local dictation in Open WebUI, follow the [SenseVoice CPU setup](../../docs/agent_integration.md#open-webui) ([中文](../../docs/agent_integration_zh.md#open-webui)).
 
+For local Mandarin or Cantonese commands in Opensky, use the [SenseVoice adapter](OPENSKY.md) ([中文](OPENSKY.md#中文)). It runs a separate CPU service on loopback.
+
 ## API Contract
 
 The [example server](server.py) defaults to `sensevoice` at startup and when multipart `model` is omitted. The packaged [CLI](../../funasr/bin/server.py) defaults to `--model auto`: its [app](../../funasr/bin/_server_app.py) selects `fun-asr-nano` for device strings starting with `cuda`, otherwise `sensevoice`. The packaged transcription form defaults to `fun-asr-nano` unless you explicitly preload `fun-asr-mlt-nano`. Always specify `model` explicitly and check the deployed `/v1/models` and `/openapi.json`. The checked-in OpenAPI spec describes the example, not every packaged-server field.
