@@ -1121,6 +1121,23 @@ class RealtimeASRSession:
         final_cmp = _normalize_transcript(final_text)
         partial_cmp = _normalize_transcript(partial_text)
         segment_duration_ms = max(0, int(seg[1]) - int(seg[0]))
+        # Stable, aligned partials bypass the long-segment check above.
+        # Keep its length limits. Require a verbatim prefix at a word
+        # boundary, followed by new text rather than a repeated suffix.
+        if (
+            not long_segment_reason
+            and not partial_hallucinated
+            and segment_duration_ms >= 8000
+            and self.segment_partial_end_ms == int(seg[1])
+            and len(final_cmp) >= 16
+            and len(partial_cmp) - len(final_cmp) >= 4
+            and final_text[-1].isalpha()
+            and partial_text.startswith(final_text)
+            and regex.match(r"\b\s*\p{L}", partial_text, regex.WORD, pos=len(final_text))
+            and not final_cmp.endswith(partial_cmp[len(final_cmp):])
+        ):
+            long_segment_reason = "tail-regressed"
+
         truncated_prefix = (
             segment_duration_ms >= 2000
             and len(final_cmp) >= 4

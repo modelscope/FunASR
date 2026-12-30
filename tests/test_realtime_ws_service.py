@@ -582,6 +582,55 @@ def test_long_segment_recovers_from_single_character_final():
     assert text == partial
 
 
+_MEETING_PREFIX = "今天的议程包括上周的项目进度和本周各部门"
+_MEETING_PREVIEW = _MEETING_PREFIX + "需要协调的工作。"
+
+
+@pytest.mark.parametrize("endpoint_mode", ["server", "client"])
+@pytest.mark.parametrize("stable", [False, True])
+def test_long_segment_keeps_the_tail_when_the_last_partial_stabilizes(endpoint_mode, stable):
+    module = load_service_module()
+    first = _MEETING_PREVIEW if stable else _MEETING_PREFIX
+    engine = ScriptedTextEngine([first, _MEETING_PREVIEW, _MEETING_PREFIX])
+    session = module.RealtimeASRSession(
+        engine, {}, ControllableVad(), endpoint_mode=endpoint_mode
+    )
+
+    decode_partial(session, 7000)
+    decode_partial(session, 1000)
+    result = session.decode(is_final=True)
+
+    assert result["sentences"] == [{"text": _MEETING_PREVIEW, "start": 0, "end": 8000}]
+    assert engine.input_lengths == [112000, 128000, 128000]
+
+
+@pytest.mark.parametrize(
+    "partial, final, duration",
+    [
+        (_MEETING_PREVIEW, "今天", 8000),
+        (_MEETING_PREVIEW, "", 8000),
+        (_MEETING_PREVIEW, _MEETING_PREFIX, 7999),
+        (_MEETING_PREVIEW, _MEETING_PREFIX, 8100),  # shifted partial window
+        (_MEETING_PREVIEW, _MEETING_PREFIX + "。", 8000),
+        (_MEETING_PREVIEW, _MEETING_PREFIX.replace("上周", "上洲"), 8000),
+        (_MEETING_PREFIX + "。下周继续讨论。", _MEETING_PREFIX, 8000),
+        (_MEETING_PREFIX + "周各部门。", _MEETING_PREFIX, 8000),
+        ("We discussed the project planning process.", "We discussed the project plan", 8000),
+    ],
+)
+def test_stable_preview_preserves_other_finals(partial, final, duration):
+    module = load_service_module()
+    session = module.RealtimeASRSession(
+        ScriptedTextEngine([partial, partial, final]), {}, ControllableVad()
+    )
+
+    decode_partial(session, duration - 1000)
+    decode_partial(session, 1000)
+    result = session.decode(is_final=True)
+
+    assert [s["text"] for s in result["sentences"]] == ([final] if final else [])
+
+
 def test_long_segment_accepts_partial_slightly_past_vad_end():
     module = load_service_module()
     partial = (
