@@ -472,6 +472,10 @@ def build(output_dir: Path) -> dict[str, Any]:
             soup.body['data-language'] = language
             soup.body['data-route'] = route
             soup.body['data-copy-icon'] = assets['lucide/copy.svg']
+            for example in soup.select('pre[data-model-sample]'):
+                example.string = example.get_text().replace(
+                    '/assets/audio/speech-sample.wav', assets['audio/speech-sample.wav']
+                )
             soup.body['class'] = list(soup.body.get('class', [])) + ['legacy-page']
             for href in (assets['css/site.css'], assets['css/experience.css']):
                 link = soup.new_tag('link', rel='stylesheet', href=href)

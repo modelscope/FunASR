@@ -158,10 +158,13 @@ footer a{color:#60a5fa}
 </div>
 <h3>When to use</h3>
 <p>Best for high-throughput batch processing, real-time subtitles, and scenarios where LLM-quality context understanding improves output (e.g., proper nouns and code-switching). For reliable character-level timestamps, use Paraformer.</p>
-<pre># With vLLM acceleration
-from funasr import AutoModel
-model = AutoModel(model="FunAudioLLM/Fun-ASR-Nano-2512", device="cuda", backend="vllm")
-result = model.generate(input="audio.wav")
+<p>Run Fun-ASR-Nano on CPU with the FunASR toolkit. The first run downloads the model. For GPU serving, follow the <a href="/en/docs/model-selection.html#vllm-checkpoint-paths">vLLM setup for your checkpoint</a>.</p>
+<pre data-model-sample>python -m pip install torch torchaudio funasr
+curl -fsSL https://www.funasr.com/assets/audio/speech-sample.wav -o funasr-sample.wav</pre>
+<pre data-nano-cpu>from funasr import AutoModel
+
+model = AutoModel(model="FunAudioLLM/Fun-ASR-Nano-2512", device="cpu", disable_update=True)
+result = model.generate(input="funasr-sample.wav")
 print(result[0]["text"])</pre>
 </div>
 
@@ -291,14 +294,14 @@ print(result[0]["text"])</pre>
 
 <p>This example calls SenseVoice through the <code>funasr-server</code> endpoint <code>/v1/audio/transcriptions</code>. This transcription endpoint does not serve <a href="#qwen-audio-jev">Jev audio decisions</a>.</p>
 
-<pre># Start the server
-pip install funasr vllm fastapi uvicorn python-multipart
-funasr-server --device cuda --port 8000
-
-# Use with any OpenAI-compatible client
-curl http://localhost:8000/v1/audio/transcriptions \
-  -F file=@audio.wav \
-  -F model=SenseVoiceSmall</pre>
+<p>Start SenseVoice in one terminal. Leave it running while you send the request.</p>
+<pre data-sensevoice-server>python -m pip install torch torchaudio funasr fastapi uvicorn python-multipart
+funasr-server --host 127.0.0.1 --port 8000 --device cpu --model sensevoice</pre>
+<p>In another terminal, send the sample. Look for the transcript in <code>text</code>.</p>
+<pre data-model-sample>curl -fsSL https://www.funasr.com/assets/audio/speech-sample.wav -o funasr-sample.wav
+curl -fsS http://127.0.0.1:8000/v1/audio/transcriptions \
+  -F file=@funasr-sample.wav \
+  -F model=sensevoice</pre>
 
 <div class="highlight">
 <strong>Before migrating</strong>, check the supported model IDs, request parameters and response fields in the <a href="/en/docs/http-server.html">transcription service guide</a>.

@@ -1454,3 +1454,22 @@ def test_autogpt_voice_downloads(output, tmp_path, prefix, language, pages):
             asset = root / href[1:] if href.startswith('/') else (root / path).parent / href
             assert asset.resolve().is_relative_to(root.resolve())
             assert asset.read_bytes() == (SITE_ROOT.parents[1] / 'examples/openai_api' / name).read_bytes()
+
+
+@pytest.mark.parametrize('prefix', ['', 'en/'])
+def test_model_page_examples_use_a_real_sample_and_server_alias(output, prefix):
+    page = BeautifulSoup((output / prefix / 'models.html').read_text(), 'html.parser')
+    nano = page.select_one('pre[data-nano-cpu]').get_text()
+    ast.parse(nano)
+    assert 'device="cpu"' in nano and 'backend=' not in nano
+    assert 'input="funasr-sample.wav"' in nano
+    assert page.select_one(f'a[href="/{prefix}docs/model-selection.html#vllm-checkpoint-paths"]')
+
+    setup, request = [node.get_text() for node in page.select('pre[data-model-sample]')]
+    sample = next((output / 'assets/audio').glob('speech-sample.*.wav'))
+    download = f'curl -fsSL https://www.funasr.com/{sample.relative_to(output).as_posix()} -o funasr-sample.wav'
+    assert setup.endswith(download) and request.startswith(download)
+    server = page.select_one('pre[data-sensevoice-server]').get_text()
+    assert '--host 127.0.0.1 --port 8000 --device cpu --model sensevoice' in server
+    assert 'http://127.0.0.1:8000/v1/audio/transcriptions' in request
+    assert '-F file=@funasr-sample.wav' in request and request.endswith('-F model=sensevoice')
