@@ -1,5 +1,6 @@
 import asyncio
 import json
+import subprocess
 import sys
 import threading
 from pathlib import Path
@@ -9,11 +10,22 @@ import pytest
 websockets = pytest.importorskip("websockets")
 pytest.importorskip("websocket")
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "runtime/python/websocket"))
-from funasr_client_api import Funasr_websocket_recognizer  # noqa: E402
+CLIENT_DIR = Path(__file__).resolve().parents[1] / "runtime/python/websocket"
+
+
+def test_recognizer_import_without_numpy():
+    code = """
+import sys
+sys.modules["numpy"] = None
+from funasr_client_api import Funasr_websocket_recognizer
+"""
+    subprocess.run([sys.executable, "-c", code], cwd=CLIENT_DIR, check=True)
 
 
 def test_recognizer_sends_session_config_on_connect():
+    sys.path.insert(0, str(CLIENT_DIR))
+    from funasr_client_api import Funasr_websocket_recognizer
+
     received = []
     ready = threading.Event()
     done = threading.Event()

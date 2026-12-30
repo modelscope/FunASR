@@ -14,7 +14,6 @@ import threading
 import traceback
 import json
 import time
-import numpy as np
 
 
 # class for recognizer in websocket
