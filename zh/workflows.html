@@ -152,15 +152,47 @@
 <li>进入<strong>模型供应商 → FunASR</strong>。仅当插件和服务共用网络命名空间时，才把<strong>服务器地址</strong>设为 <code>http://127.0.0.1:8000/v1</code>。在 Docker 中使用插件可访问的受保护内网地址。本机测试时 <strong>API Key</strong> 留空。</li>
 <li>选择 <code>sensevoice</code> 作为语音转文字模型，开启应用的语音输入并试录一段话。验证成功后可跳过下面的示例服务配置。</li>
 </ol>
+<h2 id="anythingllm-和-screenpipe">AnythingLLM 和 Screenpipe</h2>
+<p>用 <a href="agent.html#http-服务">CPU 版 SenseVoice</a> 在本机转写录音。装好服务端依赖后，单独开一个终端运行下面的命令。</p>
+<pre id="code-0"><code class="language-bash">funasr-server --host 127.0.0.1 --port 8000 --device cpu --model sensevoice
+</code></pre>
+<p>转写服务均选 <strong>OpenAI Compatible</strong>。两个客户端拼接请求路径的方式不同，地址请按下表填写。</p>
+<table>
+<thead>
+<tr>
+<th>客户端</th>
+<th>填入的服务地址</th>
+<th>模型</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>AnythingLLM</td>
+<td><code>http://127.0.0.1:8000/v1</code></td>
+<td><code>sensevoice</code></td>
+</tr>
+<tr>
+<td>Screenpipe</td>
+<td><code>http://127.0.0.1:8000</code></td>
+<td><code>sensevoice</code></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>AnythingLLM</strong> 在转写设置中填写 <strong>Base URL</strong> 和 <strong>Transcription Model</strong>。模型栏里的 <code>whisper-small</code> 是占位提示，请填 <code>sensevoice</code>。将<a download="speech-sample.wav" href="../assets/audio/speech-sample.a1bd32dc7849.wav">示例录音</a>作为文档上传，检查提取的文本是否包含“欢迎大家来体验达摩院推出的语音识别模型”。这套设置用于音频文档导入，会议助手有单独的处理流程。</li>
+<li><strong>Screenpipe</strong> 在录制设置中勾选 <strong>Send raw WAV audio (instead of MP3)</strong>，点击 <strong>Test and enable</strong>。征得同意后录一句话，检查转写结果。客户端会自动补上 <code>/v1/audio/transcriptions</code>。</li>
+</ul>
+<p>本机测试时密钥留空。如果导入程序运行在容器里，回环地址指向容器自身，请换成导入程序能访问的<a href="https://www.funasr.com/docs/security.html">受保护地址</a>。向量化或对话服务仍可能收到转写文本。</p>
+<p>遇到 404，检查最终请求路径是否恰好为 <code>/v1/audio/transcriptions</code>。遇到模型名错误，打开 <code>http://127.0.0.1:8000/v1/models</code>，复制其中的模型 ID。</p>
 <h2 id="open-notebook">Open Notebook</h2>
 <p>把录音添加到 <a href="https://github.com/lfnovo/open-notebook">Open Notebook</a> 作为可搜索的资料。SenseVoice 在本机 CPU 上转写，聊天和嵌入模型沿用现有配置。其他模型服务仍可能收到<strong>转写后的文字</strong>。</p>
 <p><strong>已用 Docker Compose 运行 Open Notebook</strong> 时，下载 <a download="funasr-stt.yaml" href="../assets/workflows/funasr-stt.cdaacad22cd7.yaml">funasr-stt.yaml</a>，放在原有 <code>docker-compose.yml</code> 旁。在 GitHub 上点击 <strong>Download raw file</strong>。进入该目录，沿用现有的 Compose 项目名，执行以下命令。</p>
-<pre id="code-0"><code class="language-bash">docker compose -f docker-compose.yml -f funasr-stt.yaml up -d --build funasr-stt
+<pre id="code-1"><code class="language-bash">docker compose -f docker-compose.yml -f funasr-stt.yaml up -d --build funasr-stt
 docker compose -f docker-compose.yml -f funasr-stt.yaml ps funasr-stt
 </code></pre>
 <p>等状态变为 <strong>healthy</strong>。首次启动会下载识别和语音检测模型，保存在可复用的数据卷里。如需从 Hugging Face 下载，启动前设置 <code>FUNASR_HUB=hf</code>。此文件要求 Compose 支持 <code>dockerfile_inline</code>，并使用项目默认网络。语音服务没有鉴权，不向宿主机发布端口，请只让可信容器加入该网络。</p>
 <p><strong>两个程序都直接在本机运行</strong> 时，按 <a href="agent.html#http-服务">HTTP 服务安装步骤</a> 安装，然后用下面的命令启动。选择 8967 端口，给 SurrealDB 留出 8000 端口。</p>
-<pre id="code-1"><code class="language-bash">funasr-server --host 127.0.0.1 --port 8967 --device cpu --model sensevoice
+<pre id="code-2"><code class="language-bash">funasr-server --host 127.0.0.1 --port 8967 --device cpu --model sensevoice
 </code></pre>
 <ol>
 <li>在 <strong>Manage → Models</strong> 添加 <strong>OpenAI Compatible</strong> 配置，命名为 <strong>FunASR</strong>，<strong>API Key</strong> 留空。<strong>Base URL</strong> 在同一 Compose 项目内填 <code>http://funasr-stt:8967/v1</code>，两个程序直接在本机运行时填 <code>http://127.0.0.1:8967/v1</code>。</li>
@@ -174,7 +206,7 @@ docker compose -f docker-compose.yml -f funasr-stt.yaml ps funasr-stt
 <li>在第一个终端<a href="agent.html#http-服务">用 CPU 启动 SenseVoice</a>，保持服务运行。下载 <a download="speech-sample.wav" href="../assets/audio/speech-sample.a1bd32dc7849.wav">5.5 秒普通话样音</a>。在 GitHub 文件页选择 <strong>Download raw file</strong>。</li>
 <li>在第二个终端激活一个新的 Python 环境，一起安装 Langflow 和<a href="https://pypi.org/project/lfx-bundles/">组件包</a>，让安装程序选择兼容的版本。以下 Bash 命令仅用于个人本机测试，允许 Langflow 访问回环地址。</li>
 </ol>
-<pre id="code-2"><code class="language-bash">python -m pip install langflow lfx-bundles
+<pre id="code-3"><code class="language-bash">python -m pip install langflow lfx-bundles
 LANGFLOW_SSRF_ALLOWED_HOSTS=127.0.0.1 langflow run --host 127.0.0.1 --port 7860
 </code></pre>
 <p>下载<a href="https://github.com/modelscope/FunASR/blob/main/examples/langflow/funasr-langflow.json">转写流程 JSON</a>（选择 <strong>Download raw file</strong>），再打开<a href="http://127.0.0.1:7860">本机 Langflow</a> 导入。流程使用<a href="https://github.com/modelscope/FunASR/blob/main/examples/langflow/LICENSE">官方组件</a>，导入前可以在 GitHub 查看其代码。</p>
@@ -189,13 +221,13 @@ LANGFLOW_SSRF_ALLOWED_HOSTS=127.0.0.1 langflow run --host 127.0.0.1 --port 7860
 </ul>
 <h2 id="服务预检">服务预检</h2>
 <p>先按<a href="https://www.funasr.com/docs/http-server.html#快速开始">示例 README</a>准备 checkout 和环境。其中固定的源码 revision 不是依赖/模型锁定，也不代表已验证全新安装。以下命令从该 checkout 根目录开始，假定 <code>.venv</code> 已准备好。如果服务已经运行，跳过启动直接检查，不要在同一端口启动第二个进程。</p>
-<pre id="code-3"><code class="language-bash">cd examples/openai_api
+<pre id="code-4"><code class="language-bash">cd examples/openai_api
 source ../../.venv/bin/activate
 python server.py --host 127.0.0.1 --model sensevoice --device cpu --port 8000
 </code></pre>
 <p>准备好 CUDA 依赖后，可将 CPU 命令替换为 <code>python server.py --host 127.0.0.1 --model sensevoice --device cuda --port 8000</code>。另一个实现即打包的 <code>funasr-server</code> 路线见 <a href="agent.html">Agent 集成指南</a>，其启动默认值、别名和响应字段与本示例不同。</p>
 <p>在同一主机的第二个终端进入同一 checkout 的 <code>examples/openai_api</code> 目录，激活同一环境。等待模型加载后检查本地服务：</p>
-<pre id="code-4"><code class="language-bash">source ../../.venv/bin/activate
+<pre id="code-5"><code class="language-bash">source ../../.venv/bin/activate
 export FUNASR_BASE_URL="http://127.0.0.1:8000"
 curl -fsS "$FUNASR_BASE_URL/health"
 curl -fsS "$FUNASR_BASE_URL/v1/models"
@@ -218,7 +250,7 @@ curl -fsS "$FUNASR_BASE_URL/openapi.json"
 <li><strong>Timeout:</strong> 根据最长音频时长设置，例如长录音可先设为 300 秒。</li>
 </ul>
 <p>等价 curl 命令：</p>
-<pre id="code-5"><code class="language-bash">curl -fsS "$FUNASR_BASE_URL/v1/audio/transcriptions" \
+<pre id="code-6"><code class="language-bash">curl -fsS "$FUNASR_BASE_URL/v1/audio/transcriptions" \
   -F file=@meeting.wav \
   -F model=sensevoice \
   -F response_format=verbose_json
@@ -230,10 +262,10 @@ curl -fsS "$FUNASR_BASE_URL/openapi.json"
 </ul>
 <p>片段 <code>start</code>/<code>end</code> 单位为秒，不是 SDK 的毫秒坐标。<code>speaker</code> 字段可能缺失、为 null、数字或字符串；标签不标识真实身份。非空片段或 <code>verbose_json</code> 都不保证准确字幕对齐。HTTP 展示文本会剥离 SenseVoice 富标签，不等于 SDK 原始标签结果，也不是独立的情绪/事件响应。SDK 字段/选项如 <code>timestamp</code>、<code>timestamps</code>、<code>ctc_timestamps</code>、<code>use_itn</code>、hotwords 和原始数组不是额外表单字段；原始 SDK 时间戳不会自动转成 HTTP segments。</p>
 <p>以下是没有 <code>sentence_info</code> 的示例服务响应；<code>0.42</code> 是处理耗时，不是音频时长：</p>
-<pre id="code-6"><code class="language-json">{"text": "recognized speech", "segments": [], "language": "auto", "duration": 0.42, "model": "sensevoice"}
+<pre id="code-7"><code class="language-json">{"text": "recognized speech", "segments": [], "language": "auto", "duration": 0.42, "model": "sensevoice"}
 </code></pre>
 <p>以下是 3.2 秒文件对应的打包服务响应示意，含粗粒度 fallback 片段，未开启说话人选项。这些示例说明 schema，不是新模型测量：</p>
-<pre id="code-7"><code class="language-json">{
+<pre id="code-8"><code class="language-json">{
   "task": "transcribe",
   "language": "en",
   "duration": 3.2,
@@ -266,10 +298,10 @@ curl -fsS "$FUNASR_BASE_URL/openapi.json"
 <li>worker 返回服务 JSON，由下游检查可选字段。日志不得暴露签名 URL、凭据或私有转写。</li>
 </ol>
 <p>在同一已激活的客户端环境安装独立 HTTP 依赖：</p>
-<pre id="code-8"><code class="language-bash">python -m pip install requests
+<pre id="code-9"><code class="language-bash">python -m pip install requests
 </code></pre>
 <p>按已准备的服务设置 <code>FUNASR_URL</code>；默认值用于同主机 worker。工作流可导入以下函数定义，但它们不创建 HTTP 监听器，也不实现入站鉴权/上传限制。</p>
-<pre id="code-9"><code class="language-python">import requests
+<pre id="code-10"><code class="language-python">import requests
 
 FUNASR_URL = "http://127.0.0.1:8000/v1/audio/transcriptions"
 
@@ -317,7 +349,7 @@ def transcribe_from_url(audio_url: str) -&gt; dict:
 <p><a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/3d3fedf626698209f5d5ad5f151ef498c5b0ca28/examples/tasks/turn_completion/n8n-turn.json">查看工作流源码</a> · <a href="https://github.com/QwenAudio/Qwen-Audio-Jev">Qwen-Audio-Jev 仓库</a> · <a href="agent.html#livekit-agents">本机实时接话</a>。Tiny 权重采用 CC BY-NC-SA 4.0 许可，限非商业用途。</p>
 <h2 id="webhook-worker-模式">Webhook worker 模式</h2>
 <p>当工作流引擎不能稳定发送 multipart 文件，或音频需要预处理时，可以使用这个函数。此 POSIX 临时文件示例使用同一个 <code>requests</code> 依赖，并关闭上传句柄。它接受已在内存中的 bytes，应在缓冲之前限制上传大小；它是函数，不是受保护的 webhook 服务。</p>
-<pre id="code-10"><code class="language-python">from pathlib import Path
+<pre id="code-11"><code class="language-python">from pathlib import Path
 import tempfile
 import requests
 
@@ -363,6 +395,7 @@ def transcribe_bytes(filename: str, payload: bytes, content_type: str = "audio/w
 <ul>
 <li><a href="#funasr-openai-兼容-api-低代码工作流配方">FunASR OpenAI 兼容 API 低代码工作流配方</a><ul>
 <li><a href="#dify-语音转文字">Dify 语音转文字</a></li>
+<li><a href="#anythingllm-和-screenpipe">AnythingLLM 和 Screenpipe</a></li>
 <li><a href="#open-notebook">Open Notebook</a></li>
 <li><a href="#langflow">Langflow</a></li>
 <li><a href="#服务预检">服务预检</a></li>
