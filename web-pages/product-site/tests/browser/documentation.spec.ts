@@ -247,6 +247,26 @@ test('source-derived code copies cleanly and legacy menu closes with Escape', as
   await expect(menu).toHaveAttribute('aria-expanded', 'false');
 });
 
+for (const prefix of ['', '/en']) {
+  test(`First phrase click seeks on a server without byte ranges ${prefix || '/zh'}`, async ({ page }) => {
+    await page.goto(`${prefix}/models.html`);
+    const section = page.locator('#compare-asr');
+    const audio = section.locator('audio');
+    await audio.evaluate((element: HTMLAudioElement) => {
+      element.addEventListener('playing', () => {
+        element.dataset.startedAt = String(element.currentTime);
+        element.pause();
+      }, { once: true });
+    });
+    const phrase = section.locator('button[data-start="2490"]');
+    await phrase.click();
+    await expect(audio).toHaveAttribute('data-started-at', /.+/);
+    expect(Math.abs(Number(await audio.getAttribute('data-started-at')) - 2.49)).toBeLessThan(0.25);
+    await expect(phrase).toHaveAttribute('aria-current', 'true');
+    await expect(section.locator('a[download]')).toHaveAttribute('href', '/assets/downloads/compare-asr.zip');
+  });
+}
+
 test('public speech sample is playable and waveform has actual pixels', async ({ page }) => {
   await page.goto('/');
   await expect.poll(() => page.locator('audio').evaluate((audio: HTMLAudioElement) => audio.duration)).toBeGreaterThan(5);
