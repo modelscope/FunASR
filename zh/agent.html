@@ -219,9 +219,9 @@ print(result.text)
 for segment in getattr(result, "segments", []):
     print(segment)
 </code></pre>
-<p><code>verbose_json</code> 只选择格式，不会开启说话人分离、恢复富标签或保证词级对齐。
-示例服务把已有 <code>sentence_info</code> 转为 segments，没有时返回空列表；打包服务可能生成
-粗粒度回退分段。二者的分段时间均为秒，但 <code>duration</code> 字段语义不同。
+<p>使用 SenseVoice 时，<code>verbose_json</code> 会请求 VAD 语音区间，不会开启说话人分离、恢复富标签或保证词级对齐。
+示例服务把 <code>sentence_info</code> 转为分段，没有时返回空列表。打包服务可能生成粗粒度回退分段。
+两者均以秒表示分段时间和录音时长 <code>duration</code>，无法获取时长时返回 0。示例服务另用 <code>inference_time</code> 表示推理耗时。
 使用时间戳前请阅读<a href="https://github.com/modelscope/FunASR/blob/main/examples/openai_api/CLIENTS.md#response-formats">客户端输出契约</a>。
 <code>json</code> 和 <code>text</code> 是更简单的响应格式。<code>spk=true</code> 的说话人处理属于打包 API，
 不属于示例服务的请求 schema；另见<a href="https://www.funasr.com/docs/speaker-emotion.html">说话人标签与身份边界</a>。</p>

@@ -227,11 +227,12 @@ print(result.text)
 for segment in getattr(result, "segments", []):
     print(segment)
 </code></pre>
-<p><code>verbose_json</code> chooses a format; it does not enable diarization, recover rich
-tags, or guarantee word alignment. The example server copies available
-<code>sentence_info</code> into segments, otherwise returning an empty list. The packaged
-server can supply coarse fallback segments. Both expose segment times in seconds,
-but their <code>duration</code> fields differ. Use the <a href="https://github.com/modelscope/FunASR/blob/main/examples/openai_api/CLIENTS.md#response-formats">client result contract</a>
+<p>With SenseVoice, <code>verbose_json</code> requests speech intervals from VAD. It does not
+enable diarization, recover rich tags or guarantee word alignment. The example
+maps <code>sentence_info</code> to segments or returns an empty list. The packaged server
+can supply coarse estimates. Both use seconds for segment times and audio
+<code>duration</code> (0 if unavailable). Read the example's <code>inference_time</code> for processing
+time. Use the <a href="https://github.com/modelscope/FunASR/blob/main/examples/openai_api/CLIENTS.md#response-formats">client result contract</a>
 before consuming timestamps. <code>json</code> and <code>text</code> are simpler response choices.
 Speaker processing via <code>spk=true</code> belongs to the packaged API, not the example's
 request schema; see <a href="https://www.funasr.com/en/docs/speaker-emotion.html">speaker labels and identity limits</a>.</p>

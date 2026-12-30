@@ -114,11 +114,12 @@ print(result.text)
 for segment in getattr(result, "segments", []):
     print(segment)
 </code></pre>
-<p><code>verbose_json</code> は応答形式を選ぶだけで、話者分離を有効にしたり、リッチタグを復元したり、
-単語単位の時刻やアラインメントを保証したりするものではありません。
-サンプルサーバーは既存の <code>sentence_info</code> から segments を作り、情報がなければ空リストを返します。
+<p>SenseVoice で <code>verbose_json</code> を指定すると、VAD に発話区間を要求します。話者分離やリッチタグの復元は行いません。
+単語単位の時刻やアラインメントも保証されません。
+サンプルサーバーは <code>sentence_info</code> から区間を作り、情報がなければ空リストを返します。
 パッケージ付属サーバーは粗い代替区間を生成する場合があります。
-両方とも segment の時刻は秒単位ですが、<code>duration</code> の意味は異なります。
+両サービスとも区間の時刻と音声の長さ <code>duration</code> は秒単位です。長さが不明な場合は 0 を返します。
+サンプルの推論時間は <code>inference_time</code> で確認できます。
 時刻を利用する前に<a href="https://github.com/modelscope/FunASR/blob/main/examples/openai_api/CLIENTS.md#response-formats">クライアント応答の契約（英語）</a>を確認してください。
 <code>json</code> と <code>text</code> はより単純な応答形式です。
 <code>spk=true</code> による話者処理はパッケージ付属 API の機能であり、サンプルサーバーのリクエストスキーマにはありません。

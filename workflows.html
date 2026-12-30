@@ -257,14 +257,14 @@ curl -fsS "$FUNASR_BASE_URL/openapi.json"
   -F model=sensevoice \
   -F response_format=verbose_json
 </code></pre>
-<p>Map <code>text</code> to the transcript. <code>response_format=verbose_json</code> selects a format: it does not enable diarization or force timestamps. Check the <a href="https://github.com/modelscope/FunASR/blob/main/examples/openai_api/CLIENTS.md#response-formats">client response contract</a> before consuming the other fields:</p>
+<p>Map <code>text</code> to the transcript. With <code>model=sensevoice</code>, <code>response_format=verbose_json</code> requests speech intervals from VAD. It does not enable diarization. Check the <a href="https://github.com/modelscope/FunASR/blob/main/examples/openai_api/CLIENTS.md#response-formats">client response contract</a> before mapping other fields.</p>
 <ul>
-<li><strong>Example <code>server.py</code>:</strong> <code>segments</code> comes only from model-provided <code>sentence_info</code>, otherwise <code>segments=[]</code>. <code>duration</code> is elapsed seconds around <code>generate()</code>, excluding initial model loading, not recording length. <code>model</code> is the resolved request alias; <code>language</code> echoes the submitted hint or <code>auto</code>, not detected language.</li>
+<li><strong>Example <code>server.py</code></strong> converts <code>sentence_info</code> into <code>segments</code> or returns <code>segments=[]</code>. Map recording length to <code>duration</code> in seconds (0 if unavailable). If your workflow reads latency from an older example, switch to <code>inference_time</code> for the seconds spent in <code>generate()</code>. The response includes the resolved <code>model</code> alias and echoes the submitted <code>language</code> hint or <code>auto</code>.</li>
 <li><strong>Packaged <code>funasr-server</code>:</strong> <code>duration</code> is audio length in seconds, with 0 possible if fallback audio metadata cannot be read. It can return coarse text-based segments, not forced alignment. Its verbose response includes <code>task</code> and segment <code>id</code>/<code>words</code>, but no top-level <code>model</code>; language can use backend detection. For non-native diarization models, <code>spk=true</code> opts into a separate speaker pipeline, subject to its model/dependencies. The example has no <code>spk</code> form field.</li>
 </ul>
 <p>Segment <code>start</code>/<code>end</code> use seconds, not the SDK's millisecond coordinates. A <code>speaker</code> field can be absent, null, numeric or a string; labels do not identify a person. Neither nonempty segments nor <code>verbose_json</code> guarantees accurate subtitle alignment. HTTP display text strips SenseVoice rich tags; it is not the SDK raw-tag result or a dedicated emotion/event response. SDK fields/options such as <code>timestamp</code>, <code>timestamps</code>, <code>ctc_timestamps</code>, <code>use_itn</code>, hotwords and raw arrays are not additional form fields; raw SDK timestamps are not automatically converted into HTTP segments.</p>
-<p>Illustrative example-server response with no <code>sentence_info</code>; <code>0.42</code> is processing time, not audio duration:</p>
-<pre id="code-7"><code class="language-json">{"text": "recognized speech", "segments": [], "language": "auto", "duration": 0.42, "model": "sensevoice"}
+<p>Example response for a 3.2-second recording with no <code>sentence_info</code>. Inference took 0.42 seconds.</p>
+<pre id="code-7"><code class="language-json">{"text": "recognized speech", "segments": [], "language": "auto", "duration": 3.2, "inference_time": 0.42, "model": "sensevoice"}
 </code></pre>
 <p>Illustrative packaged-server response for a 3.2-second file and a coarse fallback segment, without speaker opt-in. These examples describe schemas, not new model measurements:</p>
 <pre id="code-8"><code class="language-json">{
@@ -385,7 +385,7 @@ def transcribe_bytes(filename: str, payload: bytes, content_type: str = "audio/w
 <ul>
 <li><strong>Workflow can call <code>/health</code> but transcription fails:</strong> Confirm the request is <code>multipart/form-data</code> and the binary field is named <code>file</code>.</li>
 <li><strong><code>localhost</code> connection fails from Dify or n8n:</strong> Use the host, Compose service, or Kubernetes service reachable from the workflow runtime.</li>
-<li><strong>Response has no usable <code>segments</code>:</strong> Check the format and deployed schema, then the model's <code>sentence_info</code> and speaker configuration; <code>verbose_json</code> alone cannot create timestamps or labels.</li>
+<li><strong>Response has no usable <code>segments</code>:</strong> Request <code>response_format=verbose_json</code> and check the deployed model. Silence or missing <code>sentence_info</code> can yield an empty list. Speaker labels depend on the model and configuration.</li>
 <li><strong>Requests time out:</strong> Increase HTTP timeout or split long recordings.</li>
 <li><strong>First request is slow:</strong> Preload the model with <code>--model sensevoice</code> and use <code>/health</code> as a readiness check.</li>
 <li><strong>Unknown model alias:</strong> Call <code>/v1/models</code> and use one of the returned aliases.</li>
