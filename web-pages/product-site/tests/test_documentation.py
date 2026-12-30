@@ -600,6 +600,7 @@ def test_search_uses_canonical_content_even_when_an_alias_sorts_first(tmp_path, 
         'url': route, 'title': 'Current', 'text': 'Current download',
         'start_for': [
             'sensevoice cpu', 'sensevoice gguf', 'windows subtitles', 'windows srt',
+            'linux subtitles', 'macos subtitles', 'linux srt', 'mac srt', 'linux 字幕', 'mac 字幕',
             'windows 字幕', 'windows字幕', 'windows 离线字幕',
         ],
     }]
