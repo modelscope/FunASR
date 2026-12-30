@@ -10,7 +10,7 @@ import re
 import sys
 import time
 import unicodedata
-from contextlib import redirect_stdout
+from contextlib import ExitStack, redirect_stdout
 
 MODEL_CONFIGS = {
     "sensevoice": {"model": "iic/SenseVoiceSmall", "vad_model": "fsmn-vad", "vad_kwargs": {"max_single_segment_time": 30000}},
@@ -783,10 +783,45 @@ def _get_version():
         return "unknown"
 
 
-def _output_path(args, audio_path):
+def _output_path(args, audio_path, fmt):
     stem = os.path.splitext(os.path.basename(audio_path))[0]
-    ext = "txt" if args.output_format == "text" else args.output_format
+    ext = "txt" if fmt == "text" else fmt
     return os.path.join(args.output_dir, f"{stem}.{ext}")
+
+
+def _output_version(info):
+    return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns
+
+
+def _write_outputs(args, audio_path, outputs):
+    # Inference can take minutes. Recheck all destinations for this recording
+    # before truncating any file, and write through the handles we checked.
+    files = {}
+    paths = {_output_path(args, audio_path, fmt): text for fmt, text in outputs.items()}
+    try:
+        with ExitStack() as stack:
+            for path in paths:
+                expected = args.output_versions[path]
+                if expected is None:
+                    if os.path.lexists(path):
+                        raise FileExistsError("output appeared during transcription")
+                    continue
+                fd = os.open(path, os.O_WRONLY | getattr(os, "O_NONBLOCK", 0))
+                stream = stack.enter_context(os.fdopen(fd, "w", encoding="utf-8"))
+                if _output_version(os.fstat(fd)) != expected:
+                    raise OSError("output changed during transcription")
+                files[path] = stream
+            for path in paths:
+                if path not in files:
+                    files[path] = stack.enter_context(open(path, "x", encoding="utf-8"))
+            for path, text in paths.items():
+                stream = files[path]
+                stream.truncate(0)
+                stream.write(text)
+                if args.verbose:
+                    print(f"Written: {path}", file=sys.stderr)
+    except OSError as exc:
+        sys.exit(f"Error: cannot write output {path}: {exc}")
 
 
 def main():
@@ -809,7 +844,10 @@ def main():
     p.add_argument("--hub", "-H", default="ms", choices=["ms", "hf"], help="Model hub: ms (ModelScope) or hf (Hugging Face). Default: ms")
     p.add_argument("--language", "-l", default=None, help="Language hint, e.g. zh, en, ja, ko, yue, auto, or ar with fun-asr-mlt-nano")
     p.add_argument("--device", default=None, help="Device: cuda:0, cpu (default: auto)")
-    p.add_argument("--output-format", "-f", default="text", choices=["text", "json", *TIMED_FORMATS], help="Output format (default: text)")
+    formats = ["text", "json", *TIMED_FORMATS]
+    p.add_argument("--output-format", "-f", default="text", choices=formats, help="Output format (default: text)")
+    p.add_argument("--also-save", action="append", choices=formats, default=[],
+                   help="Write another format from the same transcription (repeatable, requires -o)")
     p.add_argument(
         "--subtitle-segment-mode",
         choices=["readable", "sentence"],
@@ -833,6 +871,9 @@ def main():
         version = _get_version()
     p.add_argument("--version", action="version", version=f"%(prog)s {version}")
     args = p.parse_args()
+    args.output_formats = list(dict.fromkeys([args.output_format, *args.also_save]))
+    if args.also_save and not args.output_dir:
+        p.error("--also-save requires --output-dir (-o)")
     if args.output_format == "vtt" and len(args.audio) > 1 and not args.output_dir:
         p.error("WebVTT needs --output-dir (-o) for multiple input files")
     if args.split_channels and (args.spk or args.speakers is not None):
@@ -868,14 +909,15 @@ def main():
             source_files[(info.st_dev, info.st_ino)] = audio_path
         destinations = {}
         for audio_path in args.audio:
-            target = _output_path(args, audio_path)
-            key = os.path.normcase(target)
-            if key in destinations:
-                p.error(
-                    f"{destinations[key]} and {audio_path} would both write to {target}. "
-                    "Rename one file or use separate output directories."
-                )
-            destinations[key] = audio_path
+            for fmt in args.output_formats:
+                target = _output_path(args, audio_path, fmt)
+                key = os.path.normcase(os.path.realpath(target))
+                if key in destinations:
+                    p.error(
+                        f"{destinations[key][0]} and {audio_path} would both write to {target}. "
+                        "Rename one file or use separate output directories."
+                    )
+                destinations[key] = (audio_path, target)
 
         # A path like new/../clip.txt may only resolve after creating new.
         try:
@@ -883,16 +925,27 @@ def main():
         except OSError as exc:
             p.error(f"Cannot create output directory {args.output_dir}: {exc}")
 
-        for audio_path in args.audio:
-            target = _output_path(args, audio_path)
+        existing_outputs = {}
+        args.output_versions = {}
+        for _, target in destinations.values():
             try:
                 info = os.stat(target)
             except FileNotFoundError:
+                if os.path.islink(target):
+                    p.error(f"Output {target} is a dangling symbolic link")
+                args.output_versions[target] = None
                 continue
             except OSError as exc:
                 p.error(f"Cannot inspect output {target}: {exc}")
             else:
-                source = source_files.get((info.st_dev, info.st_ino))
+                if not os.path.isfile(target):
+                    p.error(f"Expected a regular file for output {target}")
+                identity = (info.st_dev, info.st_ino)
+                if identity in existing_outputs:
+                    p.error(f"Outputs {existing_outputs[identity]} and {target} refer to the same file")
+                existing_outputs[identity] = target
+                args.output_versions[target] = _output_version(info)
+                source = source_files.get(identity)
                 if source is not None:
                     p.error(
                         f"Output {target} would overwrite input media {source}. "
@@ -905,8 +958,7 @@ def main():
         _transcribe(args, output_stream)
 
 
-def _result_segments(result, args):
-    readable = args.output_format in SUBTITLE_FORMATS and args.subtitle_segment_mode == "readable"
+def _result_segments(result, args, readable):
     diarize = args.spk or args.speakers is not None
     segments = []
     sentence_words = _sentence_timestamp_words(result) if readable else None
@@ -930,29 +982,60 @@ def _result_segments(result, args):
     return segments
 
 
-def _channel_segments(model, audio_path, gen_kw, args):
+def _channel_results(model, audio_path, gen_kw):
     import numpy as np
     import soundfile as sf
 
     audio, rate = sf.read(audio_path, dtype="float32", always_2d=True)
     if audio.shape[1] != 2 or not np.isfinite(audio).all():
         sys.exit(f"Error: {audio_path}: expected two channels with finite samples")
-    turns = []
+    results = []
     for side, samples in zip(("L", "R"), audio.T):
         if not samples.any():
             continue
         # Keep the initial silence and input sample rate for both VAD and ASR.
         rows = model.generate(input=samples.copy(), fs=rate, **gen_kw)
-        if not rows:
-            continue
-        row = rows[0]
-        segments = _result_segments(row, args)
-        if not segments and clean_text(row.get("text", "")):
-            sys.exit(f"Error: {audio_path}: no timed segments for channel {side}")
-        for segment in segments:
-            segment["channel"] = side
-            turns.append(segment)
-    return sorted(turns, key=lambda seg: seg["start"])
+        if rows:
+            results.append((side, rows[0]))
+    return results
+
+
+def _render_result(args, audio_path, results, elapsed, fmt, korean_subtitles):
+    # Readable captions can split or merge sentences. Start each formatter
+    # from the original model output so JSON and TSV keep raw boundaries.
+    readable = fmt in SUBTITLE_FORMATS and args.subtitle_segment_mode == "readable"
+    labels = args.speakers is not None
+    timestamps = None
+    if args.split_channels:
+        segments = []
+        for side, row in results:
+            turns = _result_segments(row, args, readable)
+            if not turns and clean_text(row.get("text", "")):
+                sys.exit(f"Error: {audio_path}: no timed segments for channel {side}")
+            for segment in turns:
+                segment["channel"] = side
+            segments.extend(turns)
+        segments.sort(key=lambda seg: seg["start"])
+        text = "\n".join(seg["text"] for seg in segments)
+    else:
+        result = results[0][1]
+        text = clean_text(result.get("text", ""))
+        segments = _result_segments(result, args, readable)
+        if args.timestamps or fmt in TIMED_FORMATS:
+            timestamps = result.get("timestamps") or result.get("timestamp")
+        if labels and fmt == args.output_format and (text or segments):
+            _warn_about_speakers(audio_path, segments, args.speakers)
+
+    if readable:
+        segments = _korean_subtitle_segments(segments) if korean_subtitles else merge_subtitle_segments(segments)
+        if args.split_channels:
+            # Splitting a long cue may put its last part after an overlapping reply.
+            segments.sort(key=lambda seg: seg["start"])
+
+    return _format_output(
+        text, segments, timestamps, fmt, audio_path, args.model,
+        args.language, elapsed, labels=labels or args.split_channels, channels=args.split_channels,
+    )
 
 
 def _transcribe(args, output_stream):
@@ -967,12 +1050,13 @@ def _transcribe(args, output_stream):
     config["hub"] = args.hub
     labels = args.speakers is not None
     diarize = args.spk or labels
+    timed = any(fmt in TIMED_FORMATS for fmt in args.output_formats)
     if diarize and "spk_model" not in config:
         config["spk_model"] = "cam++"
     # ct-punc can insert punctuation between syllables of a Korean word.
     korean_subtitles = (
         args.model == "sensevoice" and args.language == "ko"
-        and args.output_format in TIMED_FORMATS
+        and timed
     )
     if labels or args.split_channels:
         # A long end-of-speech timeout can bridge a short reply on another track.
@@ -980,7 +1064,7 @@ def _transcribe(args, output_stream):
     if labels and (args.model == "sensevoice" or args.model in NANO_MODELS):
         config["spk_mode"] = "vad_segment"
     if args.model == "sensevoice":
-        if not (args.split_channels or labels or korean_subtitles) and args.output_format in TIMED_FORMATS:
+        if not (args.split_channels or labels or korean_subtitles) and timed:
             config.setdefault("punc_model", "ct-punc")
     elif args.model not in NANO_MODELS:
         # Paraformer needs punctuation to restore natural spacing between words.
@@ -1012,7 +1096,7 @@ def _transcribe(args, output_stream):
             else:
                 gen_kw["hotwords"] = hotwords
 
-        if args.split_channels or args.output_format in TIMED_FORMATS:
+        if args.split_channels or timed:
             # Nano supplies punctuation. Speaker mode already uses full VAD turns.
             use_vad = (
                 (args.split_channels and args.model == "sensevoice")
@@ -1028,43 +1112,19 @@ def _transcribe(args, output_stream):
             )
 
         if args.split_channels:
-            segments = _channel_segments(model, audio_path, gen_kw, args)
-            text = "\n".join(seg["text"] for seg in segments)
-            # Overlapping tracks cannot share one linear token timeline.
-            timestamps = None
+            results = _channel_results(model, audio_path, gen_kw)
         else:
-            result = model.generate(input=audio_path, **gen_kw)[0]
-            text = clean_text(result.get("text", ""))
-            segments = _result_segments(result, args)
-            timestamps = result.get("timestamps") or result.get("timestamp")
-            if labels and (text or segments):
-                _warn_about_speakers(audio_path, segments, args.speakers)
+            results = [(None, model.generate(input=audio_path, **gen_kw)[0])]
         elapsed = time.time() - t0
 
-        if args.output_format in SUBTITLE_FORMATS and args.subtitle_segment_mode == "readable":
-            if korean_subtitles:
-                segments = _korean_subtitle_segments(segments)
-            else:
-                segments = merge_subtitle_segments(segments)
-            if args.split_channels:
-                # Splitting a long cue may put its last part after an overlapping reply.
-                segments.sort(key=lambda seg: seg["start"])
-
-        if not args.timestamps and args.output_format not in TIMED_FORMATS:
-            timestamps = None
-        output = _format_output(
-            text, segments, timestamps, args.output_format, audio_path, args.model,
-            args.language, elapsed, labels=labels or args.split_channels, channels=args.split_channels,
-        )
-
+        outputs = {
+            fmt: _render_result(args, audio_path, results, elapsed, fmt, korean_subtitles)
+            for fmt in args.output_formats
+        }
         if args.output_dir:
-            out_path = _output_path(args, audio_path)
-            with open(out_path, "w", encoding="utf-8") as f:
-                f.write(output)
-            if args.verbose:
-                print(f"Written: {out_path}", file=sys.stderr)
+            _write_outputs(args, audio_path, outputs)
         else:
-            print(output, file=output_stream)
+            print(outputs[args.output_format], file=output_stream)
 
         if args.verbose:
             print(f"Done in {elapsed:.2f}s", file=sys.stderr)
