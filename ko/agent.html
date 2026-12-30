@@ -62,7 +62,7 @@ python -m pip check
 <p>상태 확인이나 모델 목록 응답이 성공해도 대상 모델의 실제 전사가 성공했다는 뜻은 아닙니다.</p>
 <p>패키지의 <code>funasr-server</code>와 <a href="https://www.funasr.com/en/docs/http-server.html#api-contract">예제 HTTP 서버(영문)</a>는
 기본값, 별칭, 응답 스키마가 다릅니다. 시작할 때뿐 아니라 요청에도 <code>model</code>을 지정하세요.
-<code>paraformer-en</code>은 예제 서버의 별칭이며 패키지 서버의 내장 별칭이 아닙니다.
+영어 음성을 전사하려면 <code>/v1/models</code> 목록에 <code>paraformer-en</code>이 있는지 확인하고 선택하세요.
 사용자 지정 모델은 적절한 <code>--hub</code>와 <code>--model-path</code>로 설정하고 요청에는 <code>model="custom"</code>을 사용하세요.
 임의의 모델 ID가 자동으로 <code>--model</code>의 내장 별칭이 되는 것은 아닙니다.</p>
 <p>SenseVoice의 HTTP 표시 텍스트에서는 리치 태그가 제거됩니다.

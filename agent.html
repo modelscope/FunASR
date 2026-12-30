@@ -176,8 +176,8 @@ FunASR website's documentation directory. Health or model-list responses do not
 replace a successful transcription with the intended model.</p>
 <p>The packaged <code>funasr-server</code> and <a href="https://www.funasr.com/en/docs/http-server.html#api-contract">example HTTP server</a>
 have different defaults, aliases, and response schemas. Specify <code>model</code> in the
-request as well as at startup. <code>paraformer-en</code> is an example-server alias, not a
-built-in packaged-server alias. SenseVoice HTTP display text has rich tags removed;
+request as well as at startup. For English speech, check that <code>/v1/models</code>
+lists <code>paraformer-en</code> before selecting it. SenseVoice HTTP display text has rich tags removed;
 it is not a dedicated emotion/event output API. Nano and MLT-Nano language coverage
 and timestamp paths must be selected through the <a href="model-selection.html">model guide</a>,
 not inferred from the HTTP interface. For a custom packaged-server model, use

@@ -63,8 +63,8 @@ python -m pip check
 <p>ヘルスチェックやモデル一覧の応答だけでは、対象モデルによる文字起こしの成功は確認できません。</p>
 <p>パッケージ付属の <code>funasr-server</code> と<a href="https://www.funasr.com/en/docs/http-server.html#api-contract">サンプル HTTP サーバー（英語）</a>では、
 デフォルト、モデルの別名、応答スキーマが異なります。起動時だけでなく、リクエストにも
-<code>model</code> を指定してください。<code>paraformer-en</code> はサンプルサーバーの別名であり、
-パッケージ付属サーバーの組み込み別名ではありません。
+<code>model</code> を指定してください。英語の文字起こしには、<code>/v1/models</code> に
+<code>paraformer-en</code> があることを確認してから指定してください。
 カスタムモデルは適切な <code>--hub</code> と <code>--model-path</code> で指定し、リクエストには
 <code>model="custom"</code> を使います。任意のモデル ID がそのまま <code>--model</code> の組み込み別名になるわけではありません。</p>
 <p>SenseVoice の HTTP 表示テキストからはリッチタグが除去されます。

@@ -172,7 +172,7 @@ Swagger UI 位于 <code>/docs</code>。这个服务的 <code>/docs</code> 不是
 健康检查或模型列表返回成功，不能代替目标模型的真实转写验收。</p>
 <p>打包的 <code>funasr-server</code> 与<a href="https://www.funasr.com/docs/http-server.html#api-contract">示例 HTTP 服务</a>
 具有不同的默认值、别名和响应结构。启动和请求时都应显式指定 <code>model</code>。
-<code>paraformer-en</code> 是示例服务的注册别名，不是打包服务内置别名。
+转写英语时，先确认 <code>/v1/models</code> 列出了 <code>paraformer-en</code>，再选择该模型。
 SenseVoice 的 HTTP 展示文本已清除富标签，不是专用的情感或事件输出 API。
 Nano 与 MLT-Nano 的语种和时间戳能力应按<a href="model-selection.html">模型选择指南</a>
 及实际运行路径区分，不能从 HTTP 接口名称推断。打包服务的自定义模型应通过
