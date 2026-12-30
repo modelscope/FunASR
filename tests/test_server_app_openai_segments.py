@@ -320,6 +320,31 @@ def test_sensevoice_incomplete_word_timings_offer_segment_retry(monkeypatch, cha
     assert request()["text"] == "hi"
 
 
+@pytest.mark.parametrize(
+    "preload_model, model_path, first_model",
+    [
+        ("auto", None, "fun-asr-nano"),
+        ("sensevoice", None, "sensevoice"),
+        ("paraformer", None, "paraformer"),
+        ("fun-asr-mlt-nano", None, "fun-asr-mlt-nano"),
+        ("auto", "org/local-model", "custom"),
+        ("sensevoice", "org/local-model", "custom"),
+    ],
+)
+def test_model_list_prefers_explicit_selection(monkeypatch, preload_model, model_path, first_model):
+    module = load_server_app(monkeypatch)
+    install_dummy_funasr(monkeypatch)
+    app = module.create_app(device="cpu", preload_model=preload_model, model_path=model_path)
+
+    listed = asyncio.run(app.routes[("GET", "/v1/models")]())
+    ids = [item["id"] for item in listed["data"]]
+    assert ids[0] == first_model
+    assert len(ids) == len(set(ids))
+    presets = {"fun-asr-nano", "sensevoice", "paraformer", "fun-asr-mlt-nano", "moss-transcribe-diarize"}
+    assert presets <= set(ids)
+    assert ("custom" in ids) == bool(model_path)
+
+
 def test_n8n_whisper_model_alias_uses_preloaded_model(monkeypatch):
     module = load_server_app(monkeypatch)
     DummyAutoModel = install_dummy_funasr(monkeypatch)
