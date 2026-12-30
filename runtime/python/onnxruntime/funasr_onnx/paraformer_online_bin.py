@@ -18,7 +18,7 @@ from .utils.utils import (
     get_logger,
     read_yaml,
 )
-from .utils.postprocess_utils import sentence_postprocess
+from .utils.postprocess_utils import sentence_postprocess_chunk
 from .utils.frontend import WavFrontendOnline, SinusoidalPositionEncoderOnline
 
 logging = get_logger()
@@ -210,7 +210,7 @@ class Paraformer:
 
             preds = self.decode(logits, acoustic_embeds_len)
             for pred in preds:
-                pred = sentence_postprocess(pred)
+                pred = sentence_postprocess_chunk(pred, cache)
                 asr_res.append({"preds": pred})
 
         return asr_res

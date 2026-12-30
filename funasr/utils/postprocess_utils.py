@@ -292,14 +292,19 @@ def sentence_postprocess(words: List[Any], time_stamp: List[List] = None):
                 if time_stamp is not None and ch != " ":
                     ts_lists.append([time_stamp[i][0], time_stamp[i][1]])
 
-    # a trailing "@@" piece (e.g. a streaming chunk ending inside a word) is still a word
+    if time_stamp is not None:
+        word_lists, ts_lists = abbr_dispose(word_lists, ts_lists)
+    else:
+        word_lists = abbr_dispose(word_lists)
+
+    # a trailing "@@" piece (e.g. a streaming chunk ending inside a word) is still a word,
+    # but not a spelled letter: "i", "w@@" is the start of "i wonder", not "IW"
     if word_item:
         word_lists.append(word_item)
         if time_stamp is not None:
             ts_lists.append([begin, end])
 
     if time_stamp is not None:
-        word_lists, ts_lists = abbr_dispose(word_lists, ts_lists)
         real_word_lists = []
         for ch in word_lists:
             if ch != " ":
@@ -307,13 +312,35 @@ def sentence_postprocess(words: List[Any], time_stamp: List[List] = None):
         sentence = " ".join(real_word_lists).strip()
         return sentence, ts_lists, real_word_lists
     else:
-        word_lists = abbr_dispose(word_lists)
         real_word_lists = []
         for ch in word_lists:
             if ch != " ":
                 real_word_lists.append(ch)
         sentence = "".join(word_lists).strip()
         return sentence, real_word_lists
+
+
+def sentence_postprocess_chunk(words: List[Any], cache: dict):
+    """Postprocess the tokens of one streaming chunk.
+
+    Callers join the texts of the chunks. The chunk is therefore read together with the
+    word before it, so that a new English word brings the space in front of it and the
+    rest of a split word does not.
+
+    Args:
+        words: tokens of this chunk.
+        cache: state of the stream, keeps the last word for the next chunk.
+    """
+    previous = cache.get("last_tokens", [])
+    previous_text = sentence_postprocess(previous)[0]
+    tokens = previous + [word for word in words if word not in ("<s>", "</s>", "<unk>", "<OOV>")]
+    text = sentence_postprocess(tokens)[0][len(previous_text) :]
+    # Keep the pieces of the last word only, it decides about the next space.
+    start = max(len(tokens) - 1, 0)
+    while start > 0 and tokens[start - 1].endswith("@@"):
+        start -= 1
+    cache["last_tokens"] = tokens[start:]
+    return text, sentence_postprocess(words)[1]
 
 
 def sentence_postprocess_sentencepiece(words):

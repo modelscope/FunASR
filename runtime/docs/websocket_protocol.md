@@ -145,7 +145,7 @@ Parameter explanation:
 ```text
 `mode`: indicates the inference mode, divided into `2pass-online` for real-time recognition results and `2pass-offline` for 2-pass corrected recognition results.
 `wav_name`: the name of the audio file to be transcribed
-`text`: the text output of speech recognition
+`text`: the text output of speech recognition. Join `2pass-online` texts as they are: the Python server starts one with a space if it begins with a new English word
 `is_final`: indicating the end of recognition
 `timestamp`：If AM is a timestamp model, it will return this field, indicating the timestamp, in the format of "[[100,200], [200,500]]"
 `stamp_sents`：If AM is a timestamp model, it will return this field, indicating the stamp_sents, in the format of [{"text_seg":"正 是 因 为","punc":",","start":430,"end":1130,"ts_list":[[430,670],[670,810],[810,1030],[1030,1130]]}]

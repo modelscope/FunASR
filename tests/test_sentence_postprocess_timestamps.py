@@ -158,6 +158,16 @@ class SentencePostprocessTimestampTest(unittest.TestCase):
                 with self.subTest(path=path, tokens=tokens):
                     self.assertEqual(_load_sentence_postprocess(path)(tokens), expected)
 
+    def test_trailing_one_letter_piece_is_not_a_spelled_letter(self):
+        for path in POSTPROCESS_UTILS:
+            with self.subTest(path=path):
+                postprocess = _load_sentence_postprocess(path)
+                self.assertEqual(postprocess(["i", "w@@"]), ("i w", ["i", "w"]))
+                self.assertEqual(
+                    postprocess(["i", "w@@"], [[0, 100], [100, 200]]),
+                    ("i w", [[0, 100], [100, 200]], ["i", "w"]),
+                )
+
     def test_trailing_bpe_piece_keeps_its_timestamp(self):
         self.assert_timestamps(
             ["hello", "wor@@", "l@@"],
@@ -247,6 +257,35 @@ class SentencePostprocessTimestampTest(unittest.TestCase):
                     _load_sentence_postprocess(path)(["价", "格", "3", ".", "5", "元"]),
                     ("价格3.5元", ["价", "格", "3", ".", "5", "元"]),
                 )
+
+
+class SentencePostprocessChunkTest(unittest.TestCase):
+    def test_joined_chunks_read_like_the_whole_text(self):
+        for tokens, text in (
+            (["he", "tri@@", "ed", "to", "think"], "he tried to think"),
+            (["bo@@", "y", "a", "day"], "boy a day"),
+            (["i", "w@@", "on@@", "der"], "i wonder"),
+            (["the", "<unk>", "boy", "</s>", "ran"], "the boy ran"),
+            (["开", "放", "wi@@", "fi", "时", "间"], "开放wifi时间"),
+            (["on", "9", "days", "a", "week"], "on9days a week"),
+        ):
+            for path in POSTPROCESS_UTILS[:2]:  # funasr_torch has no streaming model
+                module = _load_postprocess_module(path)
+                self.assertEqual(module.sentence_postprocess(tokens)[0], text)
+                for size in (1, 2, 3):
+                    with self.subTest(path=path, tokens=tokens, size=size):
+                        cache = {}
+                        chunks = [tokens[i : i + size] for i in range(0, len(tokens), size)]
+                        texts = [module.sentence_postprocess_chunk(c, cache)[0] for c in chunks]
+                        self.assertEqual("".join(texts), text)
+
+    def test_chunk_without_tokens_keeps_the_next_space(self):
+        for path in POSTPROCESS_UTILS[:2]:
+            with self.subTest(path=path):
+                postprocess = _load_postprocess_module(path).sentence_postprocess_chunk
+                cache = {}
+                texts = [postprocess(c, cache)[0] for c in ([], ["boy"], [], ["<unk>"], ["and"])]
+                self.assertEqual(texts, ["", "boy", "", "", " and"])
 
 
 if __name__ == "__main__":

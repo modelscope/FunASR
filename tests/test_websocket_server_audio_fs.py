@@ -301,3 +301,34 @@ def test_concurrent_speaker_requests_share_initialization(server, monkeypatch):
     jobs = [server.EXECUTOR.submit(match) for _ in range(2)]
     assert [job.result(timeout=10) for job in jobs] == [("demo", 1.0)] * 2
     assert len(calls) == 1
+
+
+@pytest.mark.parametrize("mode", ["online", "2pass"])
+def test_words_stay_apart_when_a_pause_ends_a_segment(server, mode):
+    # One streaming call per 600 ms and one more, not sent in 2pass, when the VAD ends a segment.
+    outputs = iter(
+        ["he's good", "", "it's fine", "", "开放", "", "ok", "", "9", "", "5", "", "next", ""]
+    )
+    server.model_asr_streaming = SimpleNamespace(
+        generate=lambda input, **kwargs: [{"text": next(outputs)}]
+    )
+    server.model_asr = SimpleNamespace(generate=lambda input, **kwargs: [{"text": ""}])
+    server.model_punc = None
+    server.get_speaker_db_cached = lambda *args, **kwargs: {}
+    boundaries = iter([[[0, -1]], *[[]] * 8, [[-1, 600]]] * 7)
+    server.model_vad = SimpleNamespace(
+        generate=lambda input, **kwargs: [{"value": next(boundaries)}]
+    )
+    start = json.dumps(
+        {"mode": mode, "chunk_size": [5, 10, 5], "chunk_interval": 10, "is_speaking": True}
+    )
+    end = json.dumps({"is_speaking": False, "is_end": True})
+    frame = b"\x01\x00" * 960
+    # The second recording on the same connection starts a new text.
+    websocket = FakeWebSocket([start, *[frame] * 60, end, start, *[frame] * 10, end])
+
+    asyncio.run(server.ws_serve(websocket))
+
+    replies = [json.loads(message) for message in websocket.sent]
+    texts = [reply["text"] for reply in replies if reply.get("text")]
+    assert texts == ["he's good", " it's fine", "开放", "ok", "9", "5", "next"]

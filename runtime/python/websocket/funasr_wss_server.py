@@ -448,6 +448,8 @@ async def ws_serve(websocket, path=None):
 
     websocket.wav_name = "microphone"
     websocket.mode = "2pass"
+    websocket.online_text = ""  # last streaming text sent for this input
+    websocket.online_segment_start = False  # a pause ended the segment of online_text
     websocket.is_speaking = True  # ✅ 默认初始化，避免 AttributeError
 
     # 保存离线片段
@@ -538,6 +540,8 @@ async def ws_serve(websocket, path=None):
         pending_offline_audio = []
         speech_end_i = -1
         online_needs_finalization = False
+        websocket.online_text = ""
+        websocket.online_segment_start = False
         websocket.vad_pre_idx = 0
         websocket.status_dict_asr_online["cache"] = {}
         websocket.status_dict_vad["cache"] = {}
@@ -615,6 +619,7 @@ async def ws_serve(websocket, path=None):
         frames_asr_online = []
         websocket.status_dict_asr_online["cache"] = {}
         websocket.status_dict_asr_online["is_final"] = False
+        websocket.online_segment_start = bool(websocket.online_text)
         online_needs_finalization = False
 
     websocket_users.add(websocket)
@@ -975,11 +980,18 @@ async def async_asr_online(websocket, audio_in: bytes):
     if websocket.mode == "2pass" and websocket.status_dict_asr_online.get("is_final", False):
         return
 
-    if rec_result.get("text"):
+    text = rec_result.get("text")
+    if text:
+        # A pause starts a new stream for the model, but clients join the texts of all segments.
+        border = (websocket.online_text[-1:] + text[0]).replace("'", "")
+        if websocket.online_segment_start and border.isascii() and border.isalpha():
+            text = " " + text
+        websocket.online_text = text
+        websocket.online_segment_start = False
         mode = "2pass-online" if "2pass" in (websocket.mode or "") else websocket.mode
         message = {
             "mode": mode,
-            "text": rec_result["text"],
+            "text": text,
             "wav_name": websocket.wav_name,
             "is_final": bool(
                 websocket.status_dict_asr_online.get("is_final", False) or (not websocket.is_speaking)

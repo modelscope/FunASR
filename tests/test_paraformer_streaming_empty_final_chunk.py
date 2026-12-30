@@ -55,7 +55,7 @@ def test_empty_final_chunk_flushes_the_stream(fs):
     first = model.generate(input=pcm_600ms, is_final=False, **options)
     last = model.generate(input=b"", is_final=True, **options)
 
-    assert [first[0]["text"], last[0]["text"]] == ["chunk", "tail"]
+    assert [first[0]["text"], last[0]["text"]] == ["chunk", " tail"]
 
 
 @pytest.mark.parametrize(
@@ -72,7 +72,8 @@ def test_short_final_chunk_matches_one_shot_features(samples, split):
         model.generate(input=audio[:split], cache=cache, is_final=False)
     last = model.generate(input=audio[split:], cache=cache, is_final=True)
 
-    assert last[0]["text"] == "final"
+    # Only a packet of 600 ms has given a "chunk" before.
+    assert last[0]["text"] == (" final" if split >= 9600 else "final")
     torch.testing.assert_close(torch.cat(model.model.features, dim=1), expected)
 
 
@@ -82,7 +83,7 @@ def test_no_new_frame_flushes_only_an_active_stream(samples):
     cache = {}
     model.generate(input=torch.zeros(9600), cache=cache, is_final=False)
     last = model.generate(input=torch.zeros(samples), cache=cache, is_final=True)
-    assert last[0]["text"] == "tail"
+    assert last[0]["text"] == " tail"
 
     # The reset cache contains only initial padding, with no overlap to decode.
     empty = model.generate(input=torch.zeros(samples), cache=cache, is_final=True, key="new")
@@ -107,7 +108,7 @@ def test_zero_tail_keeps_buffered_audio_and_active_speech(prefix):
     model.generate(input=torch.ones(prefix), cache=cache, is_final=False)
     result = model.generate(input=torch.zeros(400), cache=cache, is_final=True)
 
-    assert result[0]["text"] == "final"
+    assert result[0]["text"] == ("final" if prefix == 200 else " final")
     assert len(model.model.features) == (1 if prefix == 200 else 2)
 
 
@@ -119,3 +120,20 @@ def test_quiet_nonzero_input_still_reaches_the_frontend():
 
     assert result[0]["text"] == "final"
     assert len(model.model.features) == 1
+
+
+def test_joined_chunks_keep_the_spaces_between_english_words():
+    model = _auto_model()
+    chunks = [["he", "tri@@"], ["ed", "to"], [], ["think"], ["how"], ["开", "放"], ["it"]]
+    outputs = iter([*chunks, ["next"]])
+    model.model.generate_chunk = lambda *args, **kwargs: next(outputs)
+    cache = {}
+
+    def text(is_final):
+        audio = torch.ones(4800 if is_final else 9600)
+        return model.generate(input=audio, cache=cache, is_final=is_final)[0]["text"]
+
+    texts = [text(is_final=chunk is chunks[-1]) for chunk in chunks]
+    assert texts == ["he tri", "ed to", "", " think", " how", "开放", "it"]
+    # The final chunk ended the stream, so the next text starts without a space.
+    assert text(is_final=True) == "next"
