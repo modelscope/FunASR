@@ -24782,6 +24782,7 @@
     spk_model: str = "cam++",
     cors_origins: Optional[Iterable[str]] = None,
 ) -&gt; FastAPI:
+    explicit_model = preload_model != "auto" or bool(model_path)
     if preload_model == "auto":
         preload_model = "fun-asr-nano" if device.startswith("cuda") else "sensevoice"
 
@@ -24803,7 +24804,6 @@
     use_mlt = app.state.openai_transcription_model == "fun-asr-mlt-nano"
 
     normalized_origins = []
-    for origin in cors_origins or []:
 </code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/_server_app.py#L360" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
 <div class="api-detail" id="e478" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>sentence_segments(result)</code></h2><div class="dmod">funasr.bin._subtitle_response · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/_subtitle_response.py#L6" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Convert AutoModel's millisecond sentence_info to OpenAI segments in seconds.</p>
 </div><details class="src-block"><summary>Source code</summary><pre><code>def sentence_segments(result):
