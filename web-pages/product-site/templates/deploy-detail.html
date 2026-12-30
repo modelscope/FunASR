@@ -3,11 +3,12 @@
 {% set copy = entry.translations[language] %}
 {% set jev = entry.id == 'qwen-audio-jev' %}
 {%- set realtime = entry.id == 'realtime' %}
+{%- set private_api = entry.id == 'openai-api' %}
 {% set zh = language == 'zh' %}
 {% set guide = '/docs/qwen-audio-jev.html' if zh else '/en/docs/qwen-audio-jev.html' %}
 <section class="detail-hero">
   <div class="detail-heading">
-    <p class="eyebrow">{% if jev %}{{ '部署指南' if zh else 'Deployment guide' }}{% else %}{{ '部署合同' if language == 'zh' else 'Deployment contract' }}{% endif %}</p>
+    <p class="eyebrow">{% if jev or private_api %}{{ '部署指南' if zh else 'Deployment guide' }}{% else %}{{ '部署合同' if language == 'zh' else 'Deployment contract' }}{% endif %}</p>
     <h1>{{ copy.name }}</h1>
     <p>{{ copy.summary }}</p>
     <div class="detail-actions">
@@ -112,7 +113,9 @@
     {% endfor %}
   </div>
   {%- endif %}
-  {% if realtime %}
+  {% if private_api %}
+  <p>{{ '在同一台机器上打开两个 Bash 终端，准备好 Python、venv 和 curl。终端 A 从空目录开始，无需克隆仓库。已有配套的 PyTorch 和 TorchAudio 时，激活该环境并直接运行第二段安装命令。' if zh else 'Open two Bash terminals on one machine with Python, venv and curl. Start in an empty directory in A. No repository checkout is needed. If you already have matching PyTorch and TorchAudio builds, activate that environment and skip to the second install block.' }}</p>
+  {% elif realtime %}
   <p>{{ '在同一台机器打开两个 Bash 终端，进入同一空目录并激活同一个 Python 环境。已有匹配的 PyTorch 和 TorchAudio 时可以继续使用。若已有名为 FunASR 的完整仓库目录，跳过克隆命令。' if zh else 'Open two Bash terminals on one machine. Start in the same empty directory and activate the same Python environment in both. Keep your matching PyTorch and TorchAudio builds. Skip the clone if you already have a complete checkout named FunASR here.' }}</p>
   <p>{{ '本例只在本机 CPU 上运行。首次启动会下载离线和流式识别、语音检测、标点及说话人模型。请为模型缓存预留数 GB 空间。文件测试无需麦克风或 PyAudio。' if zh else 'This CPU demo runs on loopback. Allow several GB for the first download of offline and streaming ASR, VAD, punctuation and speaker models. The WAV test needs neither a microphone nor PyAudio.' }}</p>
   {% elif jev %}
@@ -156,7 +159,14 @@
   {% else %}
   {% for group, commands in [('install', entry.commands.install), ('launch', entry.commands.launch), ('health', entry.commands.health)] %}
   <div class="command-group">
-    {% if realtime %}
+    {% if private_api %}
+    <h3>{{ {'install': ('终端 A · 安装' if zh else 'Terminal A · Install'), 'launch': ('终端 A · 启动 SenseVoice' if zh else 'Terminal A · Start SenseVoice'), 'health': ('终端 B · 检查服务' if zh else 'Terminal B · Check the server')}[group] }}</h3>
+    {% if group == 'launch' %}
+    <p>{{ '首次启动需要联网下载模型。等服务启动后保持终端 A 运行。本地测试请保留回环地址。' if zh else 'The first run downloads model weights. Keep the server running in terminal A. Leave the host on loopback for this test.' }}</p>
+    {% elif group == 'health' %}
+    <p>{{ '在第一个响应的' if zh else 'Look for' }} <code>models_loaded</code> {{ '中确认有 sensevoice。第二个响应列出可选模型。' if zh else 'in the first response and check it includes sensevoice. The second response lists available models.' }}</p>
+    {% endif %}
+    {% elif realtime %}
     <h3>{{ {'install': ('终端 A · 准备环境' if zh else 'Terminal A · Set up'), 'launch': ('终端 A · 启动服务' if zh else 'Terminal A · Start the server'), 'health': ('终端 B · 检查 WebSocket 握手' if zh else 'Terminal B · Check the WebSocket handshake')}[group] }}</h3>
     {% if group == 'launch' %}
     <p>{{ '仅在本机回环地址关闭 TLS。请勿把此命令的监听地址改为公网地址。' if zh else 'TLS is off for this loopback test. Keep the server bound to 127.0.0.1.' }}</p>
@@ -184,7 +194,13 @@
 <section class="section content-section smoke-section" data-section="smoke-test">
   <div class="section-heading compact-heading">
     <p class="eyebrow">Smoke test</p>
-    {% if realtime %}
+    {% if private_api %}
+    <h2>{{ '终端 B · 转写普通话样音' if zh else 'Terminal B · Transcribe a Mandarin recording' }}</h2>
+    <p>{{ '这条命令把下面的录音直接传给本机服务，无需手动保存样音。' if zh else 'This command sends the recording below to the local server without saving a separate copy in your working directory.' }}</p>
+    <div class="audio-proof">
+      <audio controls preload="none" src="{{ assets['audio/speech-sample.wav'] }}" aria-label="{{ '普通话样音' if zh else 'Mandarin sample' }}"></audio>
+    </div>
+    {% elif realtime %}
     <h2>{{ '终端 B · 发送示例录音' if zh else 'Terminal B · Send the sample WAV' }}</h2>
     {% elif jev %}
     <h2>{{ '4. 运行第一条音频决策' if zh else '4. Run your first audio decision' }}</h2>
@@ -198,7 +214,16 @@
     <pre><code id="{{ entry.id }}-smoke-{{ loop.index }}">{{ command }}</code></pre>
   </div>
   {% endfor %}
-  {% if realtime %}
+  {% if private_api %}
+  <p>{{ '检查返回的' if zh else 'Check the' }} <code>text</code> {{ '字段。参考转写为' if zh else 'field in the JSON response. Our CPU run returned' }} <span lang="zh">欢迎大家来体验达摩院推出的语音识别模型</span>{{ '。标点可能有差异。' if zh else '. Punctuation can vary.' }}</p>
+  <h3>{{ '接入自己的应用' if zh else 'Connect your app' }}</h3>
+  <p>{{ '在同机运行的 OpenAI SDK 中将' if zh else 'In an OpenAI SDK running on this machine, set' }} <code>base_url</code> {{ '设为' if zh else 'to' }} <code>http://127.0.0.1:8000/v1</code>{{ '，每次转写都传入' if zh else ' and send' }} <code>model=sensevoice</code>{{ '。需要边说边出字时，请使用' if zh else ' with every request. For live captions, use' }} <a class="text-link" href="{{ '' if zh else '/en' }}/deploy/realtime.html">{{ '双遍实时识别' if zh else 'two-pass streaming' }}</a>{{ '。' if zh else '.' }}</p>
+  <div class="detail-actions">
+    <a class="text-link" href="{{ '' if zh else '/en' }}/docs/agent-integration.html#hermes-agent">{{ '接入 Hermes Agent' if zh else 'Connect Hermes Agent' }} &rarr;</a>
+    <a class="text-link" href="{{ '' if zh else '/en' }}/docs/http-server.html#api-contract">{{ '对照源码示例与发行包的接口' if zh else 'Compare the example and packaged APIs' }} &rarr;</a>
+    <a class="text-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/bin/_server_app.py">{{ '在 GitHub 查看接口实现' if zh else 'View the server implementation on GitHub' }} &nearr;</a>
+  </div>
+  {% elif realtime %}
   <p>{{ '先看实时初稿，再核对最终转写。本次 CPU 测试得到' if zh else 'Watch the draft update, then check the final transcript. Our CPU run returned' }} <strong>欢迎大家来体验达摩院推出的语音识别模型</strong>{{ '。' if zh else '.' }}</p>
   <p>{{ '在客户端目录的' if zh else 'In the client working directory, open' }} <code>asr_logs/meeting_0_0/events.jsonl</code>{{ ' 中查看' if zh else ' and look for' }} <code>2pass-offline</code>{{ ' 的非空文本。最后的空消息用于确认发送结束。每次运行都会追加日志。完成后在终端 A 按 Ctrl+C 停止服务。' if zh else ' with nonempty text. The final empty message acknowledges the end of input. Runs append to the log. Press Ctrl+C in terminal A when finished.' }}</p>
   <p>

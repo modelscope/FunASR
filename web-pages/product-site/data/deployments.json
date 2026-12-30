@@ -872,22 +872,23 @@
     {
       "id": "openai-api",
       "routes": {"zh": "/deploy/openai-api.html", "en": "/en/deploy/openai-api.html"},
-      "maturity": "production-verified",
+      "maturity": "community-verified",
       "selector_rank": 30,
       "workloads": ["private-api", "batch"],
       "hardware": ["cpu", "nvidia-gpu", "kubernetes"],
       "priorities": ["compatibility", "portability"],
-      "models": ["sensevoice", "paraformer", "paraformer-en", "fun-asr-nano"],
+      "models": ["sensevoice", "paraformer", "fun-asr-nano", "fun-asr-mlt-nano", "moss-transcribe-diarize"],
       "operating_systems": ["Linux", "macOS", "Windows"],
       "interfaces": ["OpenAI-compatible HTTP", "OpenAPI", "Python SDK", "JavaScript"],
-      "tested": {"funasr": "1.3.29", "runtime": "FastAPI and Uvicorn example", "verified": "2026-07-26"},
+      "tested": {"funasr": "1.5.0", "runtime": "funasr-server · SenseVoice · Linux CPU", "verified": "2026-12-31"},
       "commands": {
-        "install": ["pip install funasr fastapi uvicorn python-multipart"],
-        "launch": ["cd examples/openai_api && python server.py --model sensevoice --device cpu --port 8000"],
-        "health": ["curl -fsS http://localhost:8000/health", "curl -fsS http://localhost:8000/v1/models"],
-        "smoke": ["cd examples/openai_api && python smoke_test.py --base-url http://localhost:8000"]
+        "install": ["python3 -m venv .venv\n. .venv/bin/activate\npython -m pip install torch torchaudio", "python -m pip install funasr fastapi uvicorn python-multipart\npython -m pip check"],
+        "launch": ["funasr-server --host 127.0.0.1 --device cpu --model sensevoice --port 8000"],
+        "health": ["curl -fsS http://127.0.0.1:8000/health", "curl -fsS http://127.0.0.1:8000/v1/models"],
+        "smoke": ["curl -fsSL https://www.funasr.com/assets/audio/speech-sample.a1bd32dc7849.wav | curl -fsS http://127.0.0.1:8000/v1/audio/transcriptions -F 'file=@-;filename=sample.wav;type=audio/wav' -F model=sensevoice -F response_format=verbose_json"]
       },
       "evidence": [
+        {"label": "funasr-server", "url": "https://github.com/modelscope/FunASR/blob/main/funasr/bin/server.py"},
         {"label": "OpenAI API server", "url": "https://github.com/modelscope/FunASR/blob/main/examples/openai_api/README.md"},
         {"label": "OpenAPI contract", "url": "https://github.com/modelscope/FunASR/blob/main/examples/openai_api/OPENAPI.md"},
         {"label": "security guide", "url": "https://github.com/modelscope/FunASR/blob/main/examples/openai_api/SECURITY.md"}
@@ -896,27 +897,27 @@
       "translations": {
         "zh": {
           "name": "OpenAI 兼容私有 API",
-          "summary": "把 FunASR 模型作为 `/v1/audio/transcriptions` 私有服务接入现有 SDK、代理和工作流。",
+          "summary": "在本机 CPU 上启动 SenseVoice，转写一段普通话样音，再把现有应用接入 /v1/audio/transcriptions。",
           "fit": ["替换云端转写 API", "复用 OpenAI SDK 或 HTTP 客户端", "需要健康检查和模型枚举"],
           "not_fit": ["需要浏览器直接匿名访问生产服务", "没有网关但准备暴露公网", "严格实时逐块字幕"],
           "selection_reason": "稳定的 OpenAI 音频接口能以最少客户端改动接入现有应用。",
-          "primary_limitation": "示例服务不内置生产认证、租户配额和全套可观测性，这些必须由网关和基础设施补齐。",
-          "status_label": "生产验证",
-          "operations": ["用 `/health` 做就绪探针", "用 `/v1/models` 验证加载模型", "模型缓存使用持久卷并在发布前预热"],
+          "primary_limitation": "这条命令启动的本机服务没有内置认证。对外提供服务前，请在网关配置访问控制、租户配额和监控。",
+          "status_label": "CPU 实测",
+          "operations": ["用 /health 的 models_loaded 查看已加载的模型", "用 /v1/models 列出可选模型，再发送音频验证转写", "模型缓存使用持久卷并在发布前预热"],
           "security": ["认证、配额、审计和 TLS 在网关实现", "限制 MIME、文件大小和请求时长", "服务仅接受可信反向代理流量"],
-          "troubleshooting": ["先运行仓库 smoke_test.py", "核对客户端 base_url 必须包含 `/v1`", "将模型加载错误与请求格式错误分开排查"]
+          "troubleshooting": ["先运行上面的样音命令，确认请求中带有 model=sensevoice", "使用 OpenAI SDK 时，确认 base_url 以 /v1 结尾", "将模型加载错误与请求格式错误分开排查"]
         },
         "en": {
           "name": "OpenAI-compatible private API",
-          "summary": "Serve FunASR models through `/v1/audio/transcriptions` for existing SDKs, agents, and workflows.",
+          "summary": "Start SenseVoice on your CPU, transcribe a Mandarin recording, then connect your app to /v1/audio/transcriptions.",
           "fit": ["Replacing a cloud transcription API", "Reusing OpenAI SDK or HTTP clients", "Health checks and model discovery are required"],
           "not_fit": ["Anonymous browser access to a production worker", "Public exposure without a gateway", "Strict chunk-by-chunk live captions"],
           "selection_reason": "A stable OpenAI audio contract integrates with existing applications with minimal client changes.",
-          "primary_limitation": "The example server does not include production authentication, tenant quotas, or full observability; provide them at the gateway and infrastructure layers.",
-          "status_label": "Production verified",
-          "operations": ["Use `/health` for readiness", "Use `/v1/models` to verify loaded models", "Persist and warm the model cache before rollout"],
+          "primary_limitation": "This local command starts a server without authentication. Use a gateway for access control, tenant quotas and monitoring before sharing it.",
+          "status_label": "CPU tested",
+          "operations": ["Check models_loaded in /health for loaded models", "List available models with /v1/models and verify transcription with real audio", "Persist and warm the model cache before rollout"],
           "security": ["Implement authentication, quotas, audit, and TLS at the gateway", "Limit MIME types, file sizes, and request duration", "Accept traffic only from trusted reverse proxies"],
-          "troubleshooting": ["Run the repository smoke_test.py first", "Ensure the client base_url includes `/v1`", "Separate model-loading failures from request-format failures"]
+          "troubleshooting": ["Run the sample request above with model=sensevoice", "For the OpenAI SDK, end base_url with /v1", "Separate model-loading failures from request-format failures"]
         }
       }
     },

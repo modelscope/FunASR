@@ -206,6 +206,45 @@ def test_moss_detail_renders_all_service_runtime_paths(built_site):
         assert 'response_format=verbose_json' in rendered
 
 
+def test_private_api_works_from_an_empty_directory(built_site):
+    """The wheel includes funasr-server but not examples/openai_api."""
+    entries = load_registry(SITE_ROOT / 'data' / 'deployments.json')['deployments']
+    entry = next(item for item in entries if item['id'] == 'openai-api')
+    commands = entry['commands']
+    install = '\n'.join(commands['install'])
+    assert 'python -m pip install torch torchaudio' in install
+    assert 'python -m pip install funasr fastapi uvicorn python-multipart' in install
+    assert 'funasr==' not in install
+    server = shlex.split(commands['launch'][0])
+    assert server[0] == 'funasr-server'
+    assert server[server.index('--host') + 1] == '127.0.0.1'
+    assert server[server.index('--device') + 1] == 'cpu'
+    assert server[server.index('--model') + 1] == 'sensevoice'
+    base = 'http://127.0.0.1:' + server[server.index('--port') + 1]
+    assert [shlex.split(c)[-1] for c in commands['health']] == [base + '/health', base + '/v1/models']
+    fetch, upload = commands['smoke'][0].split(' | ')
+    sample, = (built_site / 'assets/audio').glob('speech-sample.*.wav')
+    assert shlex.split(fetch)[-1] == 'https://www.funasr.com/' + sample.relative_to(built_site).as_posix()
+    request = shlex.split(upload)
+    assert base + '/v1/audio/transcriptions' in request
+    fields = {request[i + 1] for i, arg in enumerate(request) if arg == '-F'}
+    assert {'file=@-;filename=sample.wav;type=audio/wav', 'model=sensevoice', 'response_format=verbose_json'} <= fields
+
+    for lang, route in entry['routes'].items():
+        soup = read_soup(route_path(built_site, route))
+        for group, blocks in commands.items():
+            for i, command in enumerate(blocks, 1):
+                assert 'examples/openai_api' not in command
+                target = f'#openai-api-{group}-{i}'
+                assert soup.select_one(target).get_text() == command
+                assert soup.select_one(f'button[data-copy-target="{target}"]')
+        assert soup.select_one('audio')['src'] == '/' + sample.relative_to(built_site).as_posix()
+        assert 'models_loaded' in soup.get_text()
+        prefix = '/en' if lang == 'en' else ''
+        for link in ('/docs/http-server.html#api-contract', '/deploy/realtime.html'):
+            assert soup.select_one(f'a[href="{prefix}{link}"]')
+
+
 def test_realtime_page_checks_both_ends_of_the_local_connection(built_site):
     registry = load_registry(SITE_ROOT / 'data' / 'deployments.json')
     entry = next(item for item in registry['deployments'] if item['id'] == 'realtime')
