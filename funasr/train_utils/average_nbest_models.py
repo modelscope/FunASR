@@ -58,14 +58,20 @@ def _get_checkpoint_paths(output_dir: str, last_n: int = 5, use_deepspeed=False,
 
     except (FileNotFoundError, KeyError):
         logging.warning("Checkpoint ranking metadata unavailable; averaging latest checkpoints.")
-        # List all files in the output directory
-        files = os.listdir(output_dir)
-        # Filter out checkpoint files and extract epoch numbers
-        checkpoint_files = [f for f in files if f.startswith("model.pt.e")]
-        # Sort files by epoch number in descending order
-        checkpoint_files.sort(key=lambda x: int(re.search(r"(\d+)", x).group()), reverse=True)
-        # Get the last 'last_n' checkpoint paths
-        checkpoint_paths = [os.path.join(output_dir, f) for f in checkpoint_files[:last_n]]
+        # A step save (epN.S) follows the epoch boundary (epN) and precedes epN+1.
+        candidates = []
+        for name in os.listdir(output_dir):
+            match = re.fullmatch(r"model\.pt\.ep(\d+)(?:\.(\d+))?", name)
+            if not match:
+                continue
+            path = os.path.join(output_dir, name)
+            if use_deepspeed:
+                path = os.path.join(path, "mp_rank_00_model_states.pt")
+            if os.path.isfile(path):
+                epoch, step = match.groups(default="-1")
+                candidates.append((int(epoch), int(step), path))
+        candidates.sort(reverse=True)
+        checkpoint_paths = [path for _, _, path in candidates[:last_n]]
 
     return checkpoint_paths
 
