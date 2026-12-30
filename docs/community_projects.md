@@ -2,7 +2,7 @@
 
 # FunASR Community Integrations
 
-Convert [recordings to Markdown](#markitdown), [connect RAGFlow](#ragflow), use [SpeechRecognition](#speechrecognition) or browse [projects with upstream integrations](#speech-to-speech). We check upstream entries against each project's default branch and link merged changes where available. Each project controls its releases, hardware support and API stability.
+Convert [recordings to Markdown](#markitdown), [connect RAGFlow](#ragflow), use [SpeechRecognition](#speechrecognition), [transcribe a WAV with Voxtype](#voxtype) or browse [projects with upstream integrations](#speech-to-speech). We check upstream entries against each project's default branch and link merged changes where available. Each project controls its releases, hardware support and API stability.
 
 ## MarkItDown
 
@@ -101,6 +101,20 @@ cat .b2t/transcripts/original/*.txt
 ```
 
 The sample produced “这并不是告别，这是一个篇章的结束，也是新篇章的开始。” in our CPU run. For your own video, repeat the `bili2text tx` command with its path. `--model` takes the **directory** containing all four files. Redirecting stdin skips interactive setup for this run. Find each result under `.b2t/transcripts/original/`.
+
+## Voxtype
+
+**Transcribe a WAV locally without Python.** Install [Voxtype 2.0](https://github.com/peteonrails/voxtype/releases/tag/v2.0.0) and save [speech-sample.wav](../web-pages/product-site/assets/audio/speech-sample.wav) in the current directory. Run these commands in Bash. The first download needs internet access. Your default model stays unchanged.
+
+```bash
+model=SenseVoiceSmall-Q8_0.gguf
+voxtype setup --download --model "$model"
+voxtype --model "$model" --gguf-backend cpu transcribe --plain speech-sample.wav
+```
+
+On Linux x86-64, the sample printed “欢迎大家来体验达摩院推出的语音识别模型”. Replace the filename with your own WAV. SenseVoice supports Mandarin, Cantonese, English, Japanese and Korean. To try Paraformer for Mandarin and English, change the first line to `model=paraformer-zh-Q8_0.gguf` and rerun the block.
+
+**Upgrading from 1.x?** Voxtype 2.0 uses GGUF for both models. Run `voxtype setup migrate` to migrate an older ONNX configuration. An existing `[inference] device` setting takes precedence over `--gguf-backend`.
 
 ## Handy
 

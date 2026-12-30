@@ -2,7 +2,7 @@
 
 # FunASR 社区集成
 
-可以将[录音转为 Markdown](#markitdown)、[接入 RAGFlow](#ragflow)、使用 [SpeechRecognition 插件](#speechrecognition)，也可以查看[已在上游集成的项目](#speech-to-speech)。上游条目均已对照项目默认分支核验，有合并记录时附上对应链接。各项目自行决定发布节奏、硬件支持和 API 兼容性。
+可以将[录音转为 Markdown](#markitdown)、[接入 RAGFlow](#ragflow)、使用 [SpeechRecognition 插件](#speechrecognition)、[用 Voxtype 转写 WAV](#voxtype)，也可以查看[已在上游集成的项目](#speech-to-speech)。上游条目均已对照项目默认分支核验，有合并记录时附上对应链接。各项目自行决定发布节奏、硬件支持和 API 兼容性。
 
 ## MarkItDown
 
@@ -101,6 +101,20 @@ cat .b2t/transcripts/original/*.txt
 ```
 
 CPU 实测样例输出为“这并不是告别，这是一个篇章的结束，也是新篇章的开始。” 换自己的视频时，只需把 `bili2text tx` 命令中的文件名替换成视频路径。注意 `--model` 接受的是放着四个文件的**目录**。重定向标准输入可以跳过本次交互配置。每份转写结果保存在 `.b2t/transcripts/original/`。
+
+## Voxtype
+
+**本地转写 WAV，无需 Python。** 安装 [Voxtype 2.0](https://github.com/peteonrails/voxtype/releases/tag/v2.0.0)，将 [speech-sample.wav](../web-pages/product-site/assets/audio/speech-sample.wav) 保存到当前目录。在 Bash 中执行以下命令。首次下载模型需要联网，默认模型保持不变。
+
+```bash
+model=SenseVoiceSmall-Q8_0.gguf
+voxtype setup --download --model "$model"
+voxtype --model "$model" --gguf-backend cpu transcribe --plain speech-sample.wav
+```
+
+在 Linux x86-64 上，示例输出为“欢迎大家来体验达摩院推出的语音识别模型”。转写自己的录音时，替换最后一行的 WAV 文件名即可。SenseVoice 支持普通话、粤语、英语、日语和韩语。要试用中英双语的 Paraformer，把第一行改为 `model=paraformer-zh-Q8_0.gguf`，再运行整段命令。
+
+**从 1.x 升级时**，这两款模型都需要改用 GGUF。运行 `voxtype setup migrate` 可迁移原有的 ONNX 配置。已有的 `[inference] device` 设置优先于 `--gguf-backend`。
 
 ## Handy
 

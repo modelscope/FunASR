@@ -131,3 +131,19 @@ def test_ragflow_guide_uses_server_ids_and_the_go_provider():
         assert "SenseVoiceSmall" in guide and "HTTP 400" in guide
         assert "internal/entity/models/funasr.go" in guide
         assert "rag/llm/sequence2txt_model.py" not in text
+
+
+def test_voxtype_uses_one_off_gguf_models_in_both_languages():
+    for suffix in ("", "_zh"):
+        text = (ROOT / f"docs/community_projects{suffix}.md").read_text()
+        guide = text.split("## Voxtype\n", 1)[1].split("\n## ", 1)[0]
+        assert "(#voxtype)" in text
+        assert "peteonrails/voxtype/releases/tag/v2.0.0" in guide
+        assert "model=paraformer-zh-Q8_0.gguf" in guide
+        assert "voxtype setup migrate" in guide
+        block, = re.findall(r"```bash\n(.*?)\n```", guide, re.S)
+        assert block.splitlines() == [
+            "model=SenseVoiceSmall-Q8_0.gguf",
+            'voxtype setup --download --model "$model"',
+            'voxtype --model "$model" --gguf-backend cpu transcribe --plain speech-sample.wav',
+        ]
