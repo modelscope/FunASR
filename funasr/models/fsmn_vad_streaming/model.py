@@ -521,23 +521,12 @@ class FsmnVADStreaming(nn.Module):
         ) * frame_shift_length
         stats.data_buf = stats.data_buf_all[data_buf_offset:]
 
-        waveform_numpy = aligned_waveform.detach().cpu().numpy()
-
-        offsets = np.arange(
-            0,
-            waveform_numpy.shape[0] - frame_sample_length + 1,
-            frame_shift_length,
-        )
-        frames = waveform_numpy[
-            offsets[:, np.newaxis] + np.arange(frame_sample_length)
-        ]
-
-        decibel_numpy = 10 * np.log10(
-            np.sum(np.square(frames), axis=1) + 0.000001
-        )
-        decibel_numpy = decibel_numpy.tolist()
-
-        stats.decibel.extend(decibel_numpy)
+        # Adjacent frames overlap. Square each sample once and sum a view of
+        # the windows without materializing a frame-by-sample index matrix.
+        power = aligned_waveform.detach().cpu().square()
+        frames = power.unfold(0, frame_sample_length, frame_shift_length)
+        decibel = 10 * np.log10(np.sum(frames.numpy(), axis=1) + 0.000001)
+        stats.decibel.extend(decibel.tolist())
 
 
     def ComputeScores(self, feats: torch.Tensor, cache: dict = None) -> None:
