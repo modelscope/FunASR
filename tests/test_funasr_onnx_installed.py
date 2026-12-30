@@ -47,6 +47,7 @@ class InstalledOnnxPackageTest(unittest.TestCase):
             with self.subTest(wrapper=cls.__name__):
                 model = cls.__new__(cls)
                 model.vocab = {'a': 3, 'b': 4}
+                model.seg_dict = {}
                 matrix, positions = model.proc_hotword(' ab  abababababab ')
                 self.assertEqual(matrix.tolist(), [
                     [3, 4, 0, 0, 0, 0, 0, 0, 0, 0],
@@ -91,6 +92,7 @@ class InstalledOnnxPackageTest(unittest.TestCase):
                 model.infer = infer
                 model.bb_infer = infer
                 model.vocab = {'a': 3}
+                model.seg_dict = {}
                 model.eb_infer = lambda hotwords, lengths: [np.zeros((10, len(hotwords), 4), dtype=np.float32)]
                 args = () if cls is funasr_onnx.Paraformer else ('a',)
                 single = [model([length], *args)[0] for length in [17, 50]]
@@ -113,6 +115,7 @@ class InstalledOnnxPackageTest(unittest.TestCase):
                     model.load_data = lambda wavs, fs: wavs
                     model.extract_feat = lambda batch: (np.array(batch), np.full(len(batch), 17))
                     model.vocab = {'a': 3}
+                    model.seg_dict = {}
                     model.eb_infer = lambda words, lengths: [np.zeros((10, len(words), 4))]
                     session = SimpleNamespace(get_output_names=lambda: range(4 if timestamp else 2))
                     model.ort_infer = model.ort_infer_bb = session

@@ -257,6 +257,7 @@ def hotword_fixture(tmp_path_factory):
     for name in ("model_eb.onnx", "model.onnx"):
         onnx.checker.check_model(str(directory / name))
     (directory / "tokens.json").write_text(json.dumps(tokens))
+    (directory / "seg_dict").write_text("nihao\t你 好\n\n", encoding="utf-8")
     (directory / "config.yaml").write_text(
         json.dumps(
             {
@@ -667,7 +668,7 @@ def test_hotword_wrappers_skip_empty_and_cut_long_hotwords(
     monkeypatch.syspath_prepend(str(ROOT / "runtime/python" / location))
     module = importlib.import_module("funasr_" + backend + ".paraformer_bin")
     model = getattr(module, wrapper)(str(directory), intra_op_num_threads=1)
-    # Like the C++ runtime: skip empty hotwords, and keep the first 10 characters of a longer
+    # Like the C++ runtime: skip empty hotwords, and keep the first 10 tokens of a longer
     # one (the exported model_eb takes 10 per hotword). Ids: <s> 1, 你 3, 好 4, 魔 5, 搭 6.
     long_hotwords = " 魔搭  你好魔搭你好魔搭你好魔搭 "
     matrix, positions = model.proc_hotword(long_hotwords)
@@ -684,3 +685,7 @@ def test_hotword_wrappers_skip_empty_and_cut_long_hotwords(
     for hotwords in (long_hotwords, ""):
         result = model(paths, hotwords)
         assert [row["preds"][0] for row in result] == ["你" * 4, "你" * 11, "你" * 17]
+    # seg_dict splits a word into its vocabulary pieces, as in training. Its keys are lowercase.
+    matrix, positions = model.proc_hotword("NiHao 魔搭")
+    assert matrix[:2, :3].tolist() == [[3, 4, 0], [5, 6, 0]]
+    assert positions.tolist() == [1, 1, 0]
