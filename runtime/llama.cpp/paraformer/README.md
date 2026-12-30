@@ -39,33 +39,36 @@ shared with the Fun-ASR-Nano and SenseVoice runtimes.
 
 ## Quickstart
 
-**1. Build:**
+Start in the FunASR repository root on Linux or macOS with Git, a C++17
+compiler, CMake and the Hugging Face CLI (`python -m pip install -U huggingface_hub`).
+CMake fetches the tested llama.cpp revision and includes the shared audio loader.
+
 ```bash
-git clone https://github.com/ggml-org/llama.cpp && cd llama.cpp
-cp -r /path/to/runtime/llama.cpp/funasr-paraformer examples/
-echo 'add_subdirectory(funasr-paraformer)' >> examples/CMakeLists.txt
-cmake -B build -DGGML_NATIVE=ON -DLLAMA_CURL=OFF
-cmake --build build -j --target llama-funasr-paraformer
+cd runtime/llama.cpp
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --target llama-funasr-paraformer -j 4
+bash download-funasr-model.sh paraformer gguf
+build/bin/llama-funasr-paraformer -m gguf/paraformer-q8.gguf -a tests/sample.wav
 ```
 
-**2. Convert weights** (needs the checkpoint, e.g. `funasr/paraformer-zh`):
+The [six-second recording](../tests/sample.wav) should print `我想问我在滨海新区有房`.
+Use `--ids` for raw token IDs. Replace `tests/sample.wav` with your own recording. To split long
+recordings, append `--vad gguf/fsmn-vad.gguf`. You can repeat the last command
+offline. For [ModelScope](../README.md#download-from-modelscope),
+use `bash download-funasr-model.sh --hub modelscope paraformer gguf` for the download.
+
+### Convert a local checkpoint (optional)
+
+From `runtime/llama.cpp`, set `MODEL` to the directory containing the checkpoint.
+Choose one of the following exports, then pass its output path to `-m`.
+
 ```bash
-python runtime/llama.cpp/export_paraformer_gguf.py \
-    --model_pt <model>/model.pt --mvn <model>/am.mvn \
+python paraformer/export_paraformer_gguf.py \
+    --model_pt "$MODEL"/model.pt --mvn "$MODEL"/am.mvn \
     --out paraformer.gguf                          # f32, ~863 MB
-python runtime/llama.cpp/export_paraformer_gguf.py --wtype f16 \
-    --model_pt <model>/model.pt --mvn <model>/am.mvn \
+python paraformer/export_paraformer_gguf.py --wtype f16 \
+    --model_pt "$MODEL"/model.pt --mvn "$MODEL"/am.mvn \
     --out paraformer-f16.gguf                       # half size
-```
-
-**3. Transcribe:**
-```bash
-build/bin/llama-funasr-paraformer -m paraformer.gguf -a audio.wav   # prints transcription text (--ids for raw)
-```
-Expected output:
-```
-我想问我在滨海新区有房我一直没有照顾孩子...你觉得这是正常的想法吗
-[paraformer] T=742 N_tok=105 enc 1.24s dec 0.48s
 ```
 
 ## Accuracy & validation

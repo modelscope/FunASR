@@ -36,7 +36,8 @@ build/convert/run quickstart, validation numbers, and gotchas.
 
 ## Download pre-built GGUF (fastest — no Python ML env)
 
-The helper requires the Hugging Face CLI (`pip install -U huggingface_hub`). By
+Run these commands from `runtime/llama.cpp`. The default source requires the
+Hugging Face CLI (`python -m pip install -U huggingface_hub`). By
 default it downloads one practical quantized variant plus FSMN-VAD, rather than
 every GGUF in the repository:
 
@@ -57,12 +58,26 @@ Paraformer support `q8`, `f16`, `f32`, or `all`; Nano supports `q8_0`, `q4km`,
 ./download-funasr-model.sh paraformer funasr-gguf all  # explicitly download every GGUF
 ```
 
+### Download from ModelScope
+
+For ModelScope, install the [ModelScope CLI](https://github.com/modelscope/modelscope)
+with `python -m pip install -U modelscope` and add `--hub modelscope` before
+the model name. This selects the same source for speech recognition and VAD.
+The files available on each hub can differ. Use Q8 or F16 for SenseVoice and
+Paraformer, and Q8_0 or Q4_K_M for Nano on ModelScope.
+
+```bash
+bash download-funasr-model.sh --hub modelscope sensevoice gguf
+bash download-funasr-model.sh --hub modelscope paraformer gguf
+bash download-funasr-model.sh --hub modelscope nano gguf
+```
+
 Pre-converted GGUF on Hugging Face: [SenseVoiceSmall-GGUF](https://huggingface.co/FunAudioLLM/SenseVoiceSmall-GGUF) · [Paraformer-GGUF](https://huggingface.co/FunAudioLLM/Paraformer-GGUF) · [Fun-ASR-Nano-GGUF](https://huggingface.co/FunAudioLLM/Fun-ASR-Nano-GGUF) · [fsmn-vad-GGUF](https://huggingface.co/FunAudioLLM/fsmn-vad-GGUF). Or convert yourself with `convert-funasr-to-gguf.py`.
 
 ## Build (standalone, CI-friendly)
 ```bash
-cmake -B build -DCMAKE_BUILD_TYPE=Release      # fetches pinned llama.cpp; static, self-contained
-cmake --build build -j                          # -> build/bin/llama-funasr-* (all tools)
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build -j 4    # all tools in build/bin/
 ```
 
 ## SRT subtitle output
@@ -257,17 +272,25 @@ The current SenseVoiceSmall graph does not create a flash-attention operation,
 so a `--no-flash-attn` switch would not change this execution path.
 
 ## Build (shared)
+
+To embed the examples in an existing llama.cpp checkout, match the revision
+in [CMakeLists.txt](CMakeLists.txt) first. The sampler API changes between
+revisions. For example, from `runtime/llama.cpp` with a fresh checkout:
+
 ```bash
-git clone https://github.com/ggml-org/llama.cpp && cd llama.cpp
-cp -r /path/to/runtime/llama.cpp/funasr-common examples/   # shared audio loader (miniaudio); each example CMake adds ../funasr-common
-cp -r /path/to/runtime/llama.cpp/<model>/<example-dir> examples/
-echo 'add_subdirectory(<example-dir>)' >> examples/CMakeLists.txt
-cmake -B build -DGGML_NATIVE=ON -DLLAMA_CURL=OFF
-cmake --build build -j --target <target>
+git clone https://github.com/ggml-org/llama.cpp
+revision=$(awk '/^[[:space:]]*GIT_TAG/ {sub(/\)/, "", $2); print $2}' CMakeLists.txt)
+git -C llama.cpp checkout "$revision"
+cp -r funasr-common fun-asr-nano/funasr-cli llama.cpp/examples/
+echo 'add_subdirectory(funasr-cli)' >> llama.cpp/examples/CMakeLists.txt
+cmake -S llama.cpp -B llama.cpp/build -DCMAKE_BUILD_TYPE=Release
+cmake --build llama.cpp/build --target llama-funasr-cli -j 4
 ```
-The shared **FSMN-VAD** front end builds the same way (`funasr-vad/` + `funasr-common/`,
-target `llama-funasr-vad`); export weights with `export_vad_gguf.py`. Pass
-`--vad fsmn-vad.gguf` to any of the three tools for built-in long-audio segmentation.
+
+For the other models, use the [SenseVoice](sensevoice/README.md#quickstart)
+or [Paraformer](paraformer/README.md#quickstart) standalone build. The
+standalone build also provides `llama-funasr-vad`. Pass
+`--vad gguf/fsmn-vad.gguf` to any of the three tools to split long recordings.
 
 ## Lightweight HTTP server
 
