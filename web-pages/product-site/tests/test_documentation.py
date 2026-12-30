@@ -1341,3 +1341,19 @@ def test_whisperlivekit_live_captions_and_file_check(output, prefix):
     assert 'whisperlivekit[funasr]' in live and '--host 127.0.0.1' in live
     assert '--backend funasr' in live and '--backend funasr' in command.get_text()
     assert f"--format srt {sample['download']} -o sample.srt" in command.get_text()
+
+
+@pytest.mark.parametrize('language,prefix', [('en', 'en/'), ('zh', '')])
+def test_transcription_clients_use_the_right_base_url(output, language, prefix):
+    route = f'/{prefix}docs/workflows.html'
+    article = BeautifulSoup((output / route.lstrip('/')).read_text(), 'html.parser').select_one('.docs-article')
+    section = article.find('h2', string=lambda s: s and 'AnythingLLM' in s)
+    rows = section.find_next('table').select('tbody tr')
+    assert [[cell.get_text(strip=True) for cell in row.select('td')] for row in rows] == [
+        ['AnythingLLM', 'http://127.0.0.1:8000/v1', 'sensevoice'],
+        ['Screenpipe', 'http://127.0.0.1:8000', 'sensevoice'],
+    ]
+    assert section.find_next('ul').select_one('a[download="speech-sample.wav"]')
+    search = json.loads((output / f'search-{language}.json').read_text())
+    starts = next(row['start_for'] for row in search if row['url'] == route)
+    assert {'anythingllm', 'screenpipe'} <= set(starts)
