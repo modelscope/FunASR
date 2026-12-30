@@ -794,13 +794,14 @@ def test_github_pages_hubs_have_task_navigation_and_search_handoff():
     ('zh', '', '_zh', '/en/docs/agent-integration.html'),
     ('en', 'en/', '', '/docs/agent-integration.html'),
 ])
-def test_agent_guide_has_shared_sources_discovery_and_eleven_sections(output, language, prefix, suffix, peer):
+def test_agent_guide_has_shared_sources_discovery_and_twelve_sections(output, language, prefix, suffix, peer):
     route = '/' + prefix + 'docs/agent-integration.html'
     path = output / route.lstrip('/')
     assert path.is_file(), route
     page = BeautifulSoup(path.read_text(), 'html.parser')
     article = page.select_one('.docs-article')
-    assert len(article.select('h2')) == 11
+    assert len(article.select('h2')) == 12
+    assert article.select_one('h2#autogpt').get_text(strip=True) == 'AutoGPT'
     assert article.select_one('h2#openclaw').get_text(strip=True) == 'OpenClaw'
     assert 'openclaw config validate' in article.get_text(' ', strip=True)
     assert article.select_one('a[href="#pipecat"]')
@@ -1407,3 +1408,29 @@ def test_openclaw_download_matches_the_dictation_search_result(output, prefix, l
         assert article.find('a', href=href)
         assert _local_route(href, route) is None
         assert _local_route(href + '.missing', route) is not None
+
+
+@pytest.mark.parametrize(('prefix', 'language', 'pages'), [('en/', 'en', ''), ('', 'zh', 'zh/')])
+def test_autogpt_voice_downloads(output, tmp_path, prefix, language, pages):
+    from export_docs import export_documentation
+
+    route = f'/{prefix}docs/agent-integration.html'
+    index = json.loads((output / f'search-{language}.json').read_text())
+    page = next(row for row in index if row['url'] == route)
+    for query in ('autogpt', 'autogpt voice', 'autogpt 语音输入'):
+        assert page['sections'][query] == 'autogpt'
+
+    export_documentation(output, tmp_path, aliases={'agent-integration': 'agent.html'})
+    for root, path in ((output, route[1:]), (tmp_path, pages + 'agent.html')):
+        article = BeautifulSoup((root / path).read_text(), 'html.parser').select_one('.docs-article')
+        heading = article.find('h2', id='autogpt')
+        assert heading and article.select_one('a[href="#autogpt"]')
+        commands = heading.find_next('pre').get_text()
+        assert 'docker compose -f autogpt.yaml up --build --wait' in commands
+        for name in ('autogpt.yaml', 'autogpt-frontend.yaml', 'funasr-stt.yaml'):
+            link = next(a for a in article.select(f'a[download="{name}"]')
+                        if a.find_previous('h2') == heading)
+            href = link['href']
+            asset = root / href[1:] if href.startswith('/') else (root / path).parent / href
+            assert asset.resolve().is_relative_to(root.resolve())
+            assert asset.read_bytes() == (SITE_ROOT.parents[1] / 'examples/openai_api' / name).read_bytes()

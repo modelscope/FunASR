@@ -210,6 +210,7 @@ SEARCH_STARTS = {
 # Use the rendered heading IDs for each language when they differ.
 SEARCH_SECTIONS = {
     '/docs/agent-integration.html': {
+        'autogpt': ['autogpt', 'auto gpt', 'autogpt voice', 'autogpt sensevoice', 'autogpt 语音输入', 'autogpt 听写'],
         'openclaw': ['openclaw', 'openclaw dictation', 'openclaw 听写', 'openclaw 实时听写'],
         'recorded-voice-notes': ['openclaw voice notes', 'openclaw 语音', 'openclaw 语音消息'],
     },

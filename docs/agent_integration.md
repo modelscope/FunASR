@@ -9,6 +9,8 @@ file-transcription request, a local MCP tool, desktop recording, or a local
 subtitle pipeline. These paths do not share every model, option, or result field.
 For direct in-process inference, use the [Python SDK](python_api.md).
 
+[Dictate in AutoGPT with local SenseVoice](#autogpt).
+
 Already using Ollama? [Dictate a message in Open WebUI](#open-webui).
 
 [Dictate in Mandarin or Cantonese on Linux with Whispering](#whispering).
@@ -210,6 +212,56 @@ defaults to `cpu`, and `FUNASR_MODEL` defaults to `iic/SenseVoiceSmall`.
 See the [MCP source and container setup](../examples/mcp_server/README.md) for
 client configuration and filesystem mounts. Control which files the assistant
 and server can access; a local tool is not a filesystem authorization boundary.
+
+## AutoGPT
+
+Dictate into the chat box of [self-hosted AutoGPT](https://github.com/Significant-Gravitas/AutoGPT).
+The frontend sends the recording and up to 800 characters from the end of
+your draft to SenseVoice on CPU. Review the result before sending it to
+your chat model. Transcription needs no API key. Chat provider settings
+stay separate.
+
+**New installation.** Save [autogpt.yaml](../examples/openai_api/autogpt.yaml)
+and [funasr-stt.yaml](../examples/openai_api/funasr-stt.yaml) in a new, empty
+directory. Keep both filenames. On GitHub, use **Download raw file**.
+Run these commands there with Docker Compose 2.20 or newer and port 3000 free.
+The first start downloads the models and runs database migrations.
+Keep the containers running while migrations finish.
+
+```bash
+docker compose -f autogpt.yaml up --build --wait --wait-timeout 1200
+docker compose -f autogpt.yaml ps
+```
+
+Open `http://localhost:3000` and sign in or create a local account. Open a
+chat with an empty draft, allow microphone access, record a sentence and
+stop. Check the text in the input box. The web app listens on loopback
+and the speech service has no published port. Use
+`docker compose -f autogpt.yaml stop` to keep the data and stop both services.
+
+**Already running the multi-service platform from source?** Use your existing
+`autogpt_platform` directory and project name. Save
+[autogpt-frontend.yaml](../examples/openai_api/autogpt-frontend.yaml) and
+[funasr-stt.yaml](../examples/openai_api/funasr-stt.yaml) inside a new
+`funasr-local/` subdirectory. The commands assume your original stack uses
+`docker-compose.yml`. Keep any other existing overrides before the new file.
+
+```bash
+voice() { docker compose -f docker-compose.yml -f funasr-local/autogpt-frontend.yaml "$@"; }
+voice up --build --no-deps --wait --wait-timeout 1200 funasr-stt &&
+  voice up -d --no-build --no-deps frontend
+```
+
+To restore the old settings, run `docker compose -f docker-compose.yml up -d --no-deps --force-recreate frontend`
+with your original files, then `voice stop funasr-stt`.
+
+**If recording fails.** Use localhost or HTTPS for microphone access.
+If AutoGPT asks you to record again, first check that the frontend uses
+`TRANSCRIPTION_MODEL=sensevoice` and `TRANSCRIPTION_API_BASE_URL=http://funasr-stt:8967/v1`.
+The frontend adds `/audio/transcriptions`. A wrong model can look like
+an unreadable recording. The speech container includes FFmpeg for browser audio.
+Set `FUNASR_HUB=hf` before starting the service to download from Hugging Face
+instead of the default ModelScope.
 
 ## Hermes Agent
 
