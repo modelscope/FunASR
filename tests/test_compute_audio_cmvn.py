@@ -8,7 +8,7 @@ import pytest
 import torch
 
 from funasr.bin import compute_audio_cmvn
-from funasr.frontends.wav_frontend import load_cmvn
+from funasr.frontends.wav_frontend import apply_cmvn, load_cmvn
 from funasr.register import tables
 
 
@@ -31,8 +31,16 @@ class _BatchSampler(dict):
         super().__init__(batch_size=1)
 
 
-@pytest.mark.parametrize("features", [[], [torch.empty(0, 2)]])
-def test_no_frames_preserves_existing_outputs(tmp_path, monkeypatch, features):
+@pytest.mark.parametrize(
+    "features, error",
+    [
+        ([], "no feature frames"),
+        ([torch.empty(0, 2)], "no feature frames"),
+        ([torch.ones(1, 2), torch.tensor([[float("nan"), 1.0]])], "Non-finite CMVN features in batch 2"),
+        ([torch.tensor([[1.0, float("inf")]])], "Non-finite CMVN features in batch 1"),
+    ],
+)
+def test_invalid_features_preserve_existing_outputs(tmp_path, monkeypatch, features, error):
     class EmptyDataset(_FbankDataset):
         def __init__(self, *args, **kwargs):
             self.feats = features
@@ -44,7 +52,7 @@ def test_no_frames_preserves_existing_outputs(tmp_path, monkeypatch, features):
     output.write_text("previous statistics")
     transform.write_text("previous transform")
 
-    with pytest.raises(ValueError, match="no feature frames"):
+    with pytest.raises(ValueError, match=error):
         compute_audio_cmvn.main(
             dataset="EmptyDataset",
             dataset_conf={"batch_sampler": "CmvnTestSampler"},
@@ -75,6 +83,39 @@ def test_near_constant_features_keep_their_variance(tmp_path, monkeypatch):
     torch.testing.assert_close(
         load_cmvn(str(output.with_name("am.mvn"))), torch.tensor([[-20.0], [1024.0]])
     )
+
+
+@pytest.mark.parametrize("split", [1, 3072, 4096])
+def test_constant_and_rare_features_survive_cmvn_round_trip(tmp_path, monkeypatch, split):
+    # One float32 ULP of variation in the last frame. Even in float64,
+    # E[x**2] - E[x]**2 can lose the variance of this column.
+    features = torch.full((4096, 3), 20.0)
+    features[-1, 1] = torch.nextafter(torch.tensor(20.0), torch.tensor(21.0))
+    features[:, 2] = torch.arange(4096) % 5
+
+    class Dataset(_FbankDataset):
+        def __init__(self, *args, **kwargs):
+            self.feats = [features[:split], features[:0], features[split:]]
+
+    monkeypatch.setitem(tables.dataset_classes, "CmvnTestDataset", Dataset)
+    monkeypatch.setitem(tables.batch_sampler_classes, "CmvnTestSampler", _BatchSampler)
+    output = tmp_path / "cmvn.json"
+    compute_audio_cmvn.main(
+        dataset="CmvnTestDataset",
+        dataset_conf={"batch_sampler": "CmvnTestSampler"},
+        train_data_set_list="unused.jsonl",
+        cmvn_file=str(output),
+    )
+    stats = json.loads(output.read_text())
+    assert stats["total_frames"] == len(features)
+    assert stats["mean_stats"] == features.double().sum(0).tolist()
+    cmvn = load_cmvn(str(tmp_path / "am.mvn"))
+    variance = features.double().var(dim=0, unbiased=False)
+    torch.testing.assert_close(cmvn[1], variance.clamp_min(1e-20).rsqrt().float())
+    normalized = apply_cmvn(features.clone(), cmvn)
+    assert torch.isfinite(normalized).all()
+    assert not normalized[:, 0].any()
+    torch.testing.assert_close(normalized[:, 1:].var(dim=0, unbiased=False), torch.ones(2))
 
 
 def test_am_mvn_is_written_next_to_a_cmvn_file_without_directory(tmp_path, monkeypatch):

@@ -98,15 +98,29 @@ def main(**kwargs):
         if batch_idx % log_step == 0 or batch_idx == expected_batches:
             logging.info("Processing batch %d/%d", batch_idx, expected_batches)
 
-        # Preserve small variances when subtracting the squared mean later.
         fbank = batch["speech"].numpy()[0, :, :].astype(np.float64, copy=False)
+        frames = len(fbank)
+        if not frames:
+            continue
+        if not np.isfinite(fbank).all():
+            raise ValueError(f"Non-finite CMVN features in batch {batch_idx}")
+
+        # Keep the raw sums for cmvn.json. For am.mvn, merge centered
+        # sums of squares to avoid subtracting almost equal large numbers.
+        batch_sum = fbank.sum(axis=0)
+        batch_squares = np.square(fbank).sum(axis=0)
+        batch_mean = batch_sum / frames
+        batch_m2 = np.square(fbank - batch_mean).sum(axis=0)
         if total_frames == 0:
-            mean_stats = np.sum(fbank, axis=0)
-            var_stats = np.sum(np.square(fbank), axis=0)
+            mean_stats = batch_sum
+            var_stats = batch_squares
+            m2 = batch_m2
         else:
-            mean_stats += np.sum(fbank, axis=0)
-            var_stats += np.sum(np.square(fbank), axis=0)
-        total_frames += fbank.shape[0]
+            delta = batch_mean - mean_stats / total_frames
+            m2 += batch_m2 + np.square(delta) * (total_frames * frames / (total_frames + frames))
+            mean_stats += batch_sum
+            var_stats += batch_squares
+        total_frames += frames
 
     if total_frames == 0:
         raise ValueError("Cannot compute CMVN: no feature frames in the selected batches")
@@ -122,7 +136,9 @@ def main(**kwargs):
         fout.write(json.dumps(cmvn_info))
 
     mean = -1.0 * mean_stats / total_frames
-    var = 1.0 / np.sqrt(var_stats / total_frames - mean * mean)
+    # Match GlobalMVN's variance floor. A constant column should map to
+    # zero after centering, even when this run contains only one frame.
+    var = 1.0 / np.sqrt(np.maximum(m2 / total_frames, 1.0e-20))
     dims = mean.shape[0]
     am_mvn = os.path.join(os.path.dirname(cmvn_file), "am.mvn")
     with open(am_mvn, "w") as fout:
