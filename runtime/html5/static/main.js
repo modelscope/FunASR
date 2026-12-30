@@ -317,7 +317,8 @@ function handleWithTimestamp(tmptext,tmptime)
 	}
 	tmptext=tmptext.replace(/。|？|，|、|\?|\.|\ /g, ","); // in case there are a lot of "。"
 	var words=tmptext.split(",");  // split to chinese sentence or english words
-	var jsontime=JSON.parse(tmptime); //JSON.parse(tmptime.replace(/\]\]\[\[/g, "],[")); // in case there are a lot segments by VAD
+	// the C++ server sends the timestamps as a string, the Python server as an array
+	var jsontime=typeof tmptime=="string" ? JSON.parse(tmptime) : tmptime; //JSON.parse(tmptime.replace(/\]\]\[\[/g, "],[")); // in case there are a lot segments by VAD
 	var char_index=0; // index for timestamp
 	var text_withtime="";
 	for(var i=0;i<words.length;i++)
@@ -327,17 +328,13 @@ function handleWithTimestamp(tmptext,tmptime)
 		continue;
 	}
     console.log("words===",words[i]);
-	console.log( "words: " + words[i]+",time="+jsontime[char_index][0]/1000);
-	if (/^[a-zA-Z]+$/.test(words[i]))
-	{   // if it is english
-		text_withtime=text_withtime+jsontime[char_index][0]/1000+":"+words[i]+"\n";
-		char_index=char_index+1;  //for english, timestamp unit is about a word
+	if (char_index<jsontime.length)
+	{
+		text_withtime=text_withtime+jsontime[char_index][0]/1000+":";
 	}
-	else{
-        // if it is chinese
-		text_withtime=text_withtime+jsontime[char_index][0]/1000+":"+words[i]+"\n";
-		char_index=char_index+words[i].length; //for chinese, timestamp unit is about a char
-	}
+	text_withtime=text_withtime+words[i]+"\n";
+	// there is one timestamp for an english word like it's or for a chinese char
+	char_index=char_index+words[i].match(/[a-zA-Z']+|[^a-zA-Z']/g).length;
 	}
 	return text_withtime;
 	
@@ -347,7 +344,7 @@ function handleWithTimestamp(tmptext,tmptime)
 function getJsonMessage( jsonMsg ) {
 	//console.log(jsonMsg);
 	console.log( "message: " + JSON.parse(jsonMsg.data)['text'] );
-	var rectxt=""+JSON.parse(jsonMsg.data)['text'];
+	var rectxt=JSON.parse(jsonMsg.data)['text']||"";
 	var asrmodel=JSON.parse(jsonMsg.data)['mode'];
 	var is_final=JSON.parse(jsonMsg.data)['is_final'];
 	var timestamp=JSON.parse(jsonMsg.data)['timestamp'];
@@ -366,7 +363,9 @@ function getJsonMessage( jsonMsg ) {
 	varArea.value=rec_text;
 	console.log( "offline_text: " + asrmodel+","+offline_text);
 	console.log( "rec_text: " + rec_text);
-	if (isfilemode==true && is_final==true){
+	// the Python server sends is_end with offline results, the C++ server never does
+	var is_end=JSON.parse(jsonMsg.data)['is_end'];
+	if (isfilemode==true && (is_end===true || (is_final==true && is_end!==false))){
 		console.log("call stop ws!");
 		play_file();
 		wsconnecter.wsStop();
@@ -467,6 +466,7 @@ function stop() {
 			"chunk_size": chunk_size,
 			"wav_name":  "h5",
 			"is_speaking":  false,
+			"is_end":  true,
 			"chunk_interval":10,
 			"mode":getAsrMode(),
 		};
