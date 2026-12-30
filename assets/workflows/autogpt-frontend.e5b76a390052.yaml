@@ -1,0 +1,25 @@
+# Existing AutoGPT Platform checkout. Put both files in autogpt_platform/funasr-local/.
+# Pass docker-compose.yml first so the paths below resolve from autogpt_platform/.
+services:
+  frontend:
+    environment:
+      TRANSCRIPTION_API_BASE_URL: http://funasr-stt:8967/v1
+      TRANSCRIPTION_MODEL: sensevoice
+      TRANSCRIPTION_API_KEY: ""
+    networks:
+      - funasr-voice
+
+  funasr-stt:
+    extends:
+      file: ./funasr-local/funasr-stt.yaml
+      service: funasr-stt
+    build:
+      context: ./funasr-local
+    networks:
+      - funasr-voice
+
+networks:
+  funasr-voice: {}
+
+volumes:
+  funasr-stt-cache: {}

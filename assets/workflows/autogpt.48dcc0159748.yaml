@@ -1,0 +1,30 @@
+# New local project. Keep funasr-stt.yaml beside this file.
+# docker compose -f autogpt.yaml up --build --wait --wait-timeout 1200
+include:
+  - funasr-stt.yaml
+
+services:
+  autogpt:
+    image: significantgravitas/autogpt:latest
+    shm_size: 2g
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "5"
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      AUTOGPT_PUBLIC_URL: http://localhost:3000
+      TRANSCRIPTION_API_BASE_URL: http://funasr-stt:8967/v1
+      TRANSCRIPTION_MODEL: sensevoice
+      TRANSCRIPTION_API_KEY: ""
+    volumes:
+      - autogpt-data:/data
+
+volumes:
+  autogpt-data:
