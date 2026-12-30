@@ -107,6 +107,17 @@ def test_markitdown_plugin_commands_and_audio(output, prefix):
 
 
 @pytest.mark.parametrize('prefix', ['', 'en/'])
+def test_voxtype_sample_is_downloadable_next_to_the_command(output, prefix):
+    page = BeautifulSoup((output / prefix / 'docs/community.html').read_text(), 'html.parser')
+    heading = page.select_one('.docs-article h2#voxtype')
+    sample = heading.find_next('a', download='speech-sample.wav')
+    assert sample.find_previous('h2') == heading
+    assert (output / sample['href'].lstrip('/')).read_bytes() == (
+        SITE_ROOT / 'assets/audio/speech-sample.wav').read_bytes()
+    assert f"transcribe --plain {sample['download']}" in heading.find_next('pre').get_text()
+
+
+@pytest.mark.parametrize('prefix', ['', 'en/'])
 def test_speechrecognition_local_audio_example(output, prefix):
     page = BeautifulSoup((output / prefix / 'docs/community.html').read_text(), 'html.parser')
     heading = page.select_one('.docs-article h2#speechrecognition')
