@@ -1134,3 +1134,33 @@ def test_vad_end_without_start_does_not_consume_following_speech(mode):
         mode, pcm, [[], [[-1, 850], [850, -1]], []]
     )
     assert calls == [pcm[_ms(0, 850)], pcm[_ms(850, 1800)]]
+
+
+@pytest.mark.parametrize("mode", ["offline", "2pass"])
+def test_eof_skips_silent_pcm_without_vad_boundaries(mode):
+    silence = bytes(PACKET_MS * BYTES_PER_MS)
+    assert _run_with_raw_vad(mode, silence, [[]]) == []
+
+
+@pytest.mark.parametrize("mode", ["offline", "2pass"])
+def test_eof_does_not_transcribe_silence_after_a_completed_segment(mode):
+    speech = _distinct_pcm(PACKET_MS)
+    silence = bytes(len(speech))
+    calls = _run_with_raw_vad(mode, speech + silence, [[[0, PACKET_MS]], []])
+    assert calls == [speech]
+
+
+@pytest.mark.parametrize("mode", ["offline", "2pass"])
+def test_leading_silence_does_not_shift_a_later_speech_start(mode):
+    speech = _distinct_pcm(PACKET_MS)
+    silence = bytes(len(speech))
+    calls = _run_with_raw_vad(mode, silence + speech, [[], [[PACKET_MS, -1]]])
+    assert calls == [speech]
+
+
+@pytest.mark.parametrize("mode", ["offline", "2pass"])
+def test_eof_preserves_a_quiet_unconfirmed_tail_byte_for_byte(mode):
+    speech = _distinct_pcm(PACKET_MS)
+    tail = bytes(10 * BYTES_PER_MS) + b"\x01\x00"
+    calls = _run_with_raw_vad(mode, speech + tail, [[[0, PACKET_MS]], []])
+    assert calls == [speech, tail]
