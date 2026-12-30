@@ -7,6 +7,7 @@ models retain CPU weights; these tests do not claim CUDA/MPS hardware execution.
 import copy
 import logging
 import unittest
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import numpy as np
@@ -295,6 +296,52 @@ def test_fallback_respects_application_logging_level(fallback_model, caplog):
         model = fallback_model(device="cuda:0")
     assert model.kwargs["device"] == "cpu"
     assert not caplog.records
+
+
+@pytest.mark.parametrize(
+    "vad_cpu,spk_cpu", [(True, False), (False, True), (True, True), (False, False)]
+)
+def test_nano_pipeline_component_devices(monkeypatch, vad_cpu, spk_cpu):
+    from funasr.models.campplus.cluster_backend import ClusterBackend
+    from funasr.models.fun_asr_nano.inference_vllm import FunASRNanoVLLM
+    from funasr.models.fun_asr_nano.inference_vllm_pipeline import FunASRNanoVLLMPipeline
+
+    calls = []
+    engine = SimpleNamespace(device="cuda:1")
+
+    def build_component(**kwargs):
+        calls.append(kwargs)
+        return object()
+
+    monkeypatch.setattr(FunASRNanoVLLM, "from_pretrained", lambda **kwargs: engine)
+    monkeypatch.setattr("funasr.AutoModel", build_component)
+    vad_kwargs = {"device": "cpu"} if vad_cpu else {}
+    spk_kwargs = {"device": "cpu"} if spk_cpu else {}
+    original = copy.deepcopy((vad_kwargs, spk_kwargs))
+    expected = [
+        dict(
+            model="fsmn-vad", device="cpu" if vad_cpu else engine.device,
+            hub="ms", disable_update=True,
+        ),
+        dict(
+            model="cam++", device="cpu" if spk_cpu else engine.device,
+            hub="ms", disable_update=True,
+        ),
+    ]
+    # Clustering consumes CPU embeddings even when the speaker model is on GPU.
+    with patch.object(ClusterBackend, "to", autospec=True, side_effect=ClusterBackend.to) as move:
+        for _ in range(2):
+            pipeline = FunASRNanoVLLMPipeline(
+                device="cuda:0", vad_model="fsmn-vad", spk_model="cam++",
+                vad_kwargs=vad_kwargs, spk_kwargs=spk_kwargs,
+            )
+            assert pipeline.device == engine.device
+        embeddings = torch.tensor([[1.0, 0.0], [0.0, 1.0]])
+        assert len(set(pipeline.cb_model(embeddings, oracle_num=2))) == 2
+
+    assert calls == expected * 2
+    assert (vad_kwargs, spk_kwargs) == original
+    assert [call.args[1] for call in move.call_args_list] == ["cpu", "cpu"]
 
 
 if __name__ == "__main__":

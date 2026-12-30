@@ -82,7 +82,8 @@ def test_nano_pipeline_component_hubs(
     )
     monkeypatch.setitem(sys.modules, "funasr.models.fun_asr_nano.inference_vllm",
         SimpleNamespace(FunASRNanoVLLM=SimpleNamespace(
-            from_pretrained=lambda **kwargs: engine_calls.append(kwargs) or object()
+            from_pretrained=lambda **kwargs: engine_calls.append(kwargs)
+            or SimpleNamespace(device=kwargs["device"])
         ))
     )
     monkeypatch.setitem(sys.modules, "funasr.models.campplus.cluster_backend",
