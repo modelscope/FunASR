@@ -1323,3 +1323,20 @@ def test_autoclip_download_and_local_editor(output, prefix):
     for url in (editor, root + 'example/chapters.mp4'):
         link = heading.find_next('a', href=url)
         assert link and link.find_previous('h2') == heading
+
+
+@pytest.mark.parametrize('prefix', ['', 'en/'])
+def test_whisperlivekit_live_captions_and_file_check(output, prefix):
+    page = BeautifulSoup((output / prefix / 'docs/community.html').read_text(), 'html.parser')
+    heading = page.select_one('.docs-article h2#whisperlivekit')
+    assert heading and page.select_one('.docs-article a[href="#whisperlivekit"]')
+    sample = heading.find_next('a', download='speech-sample.wav')
+    assert sample and sample.find_previous('h2') == heading
+    assert (output / sample['href'].lstrip('/')).is_file()
+    command = sample.find_next('pre')
+    assert command.find_previous('h2') == heading
+    live = heading.find_next('pre').get_text()
+    assert 'torch torchaudio --index-url https://download.pytorch.org/whl/cpu' in live
+    assert 'whisperlivekit[funasr]' in live and '--host 127.0.0.1' in live
+    assert '--backend funasr' in live and '--backend funasr' in command.get_text()
+    assert f"--format srt {sample['download']} -o sample.srt" in command.get_text()

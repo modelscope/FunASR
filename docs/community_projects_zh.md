@@ -2,7 +2,7 @@
 
 # FunASR 社区集成
 
-可以[用 AutoClip 校对视频字幕](#autoclip)、将[录音转为 Markdown](#markitdown)、[接入 RAGFlow](#ragflow)、使用 [SpeechRecognition 插件](#speechrecognition)、[用 Voxtype 转写 WAV](#voxtype)，也可以查看[已在上游集成的项目](#speech-to-speech)。上游条目均已对照项目默认分支核验，有合并记录时附上对应链接。各项目自行决定发布节奏、硬件支持和 API 兼容性。
+可以[用 WhisperLiveKit 生成实时字幕](#whisperlivekit)、[用 AutoClip 校对视频字幕](#autoclip)、将[录音转为 Markdown](#markitdown)、[接入 RAGFlow](#ragflow)、使用 [SpeechRecognition 插件](#speechrecognition)、[用 Voxtype 转写 WAV](#voxtype)，也可以查看[已在上游集成的项目](#speech-to-speech)。上游条目均已对照项目默认分支核验，有合并记录时附上对应链接。各项目自行决定发布节奏、硬件支持和 API 兼容性。
 
 ## MarkItDown
 
@@ -82,6 +82,26 @@ speech-to-speech serve --stt sense-voice \
 最后一条命令只查看 CLI 选项，不启动真实模型对话。按上游指南配置 LLM 与 TTS 后，把这些 SenseVoice 参数（去掉 `--help`）加入自己的 `serve` 或 `local` 命令。这里显式选择 CPU，不假定已安装兼容 CUDA 环境；首次实际运行会下载未缓存的模型文件。
 
 本地 STT 不等于整条语音 Agent 流水线都离线：LLM/TTS 后端及网络、API key 要求需要单独配置。上游 `--log_transcripts` 控制应用日志，不控制终端对话显示；终端输出仍可能包含转写文本。实现边界见固定版本的 [handler](https://github.com/huggingface/speech-to-speech/blob/9e2ed1099190a4e4bc8a972b4a3488949ff1b9f6/src/speech_to_speech/STT/sense_voice_handler.py) 和[日志契约](https://github.com/huggingface/speech-to-speech/blob/9e2ed1099190a4e4bc8a972b4a3488949ff1b9f6/src/speech_to_speech/pipeline/transcript_logging.py)。本条目不宣称完成了新的模型、GPU 或完整语音对话验证。
+
+## WhisperLiveKit
+
+**用 SenseVoiceSmall 实时生成字幕。** 新建 Python 3.11–3.13 环境，确保终端能运行 FFmpeg。[WhisperLiveKit 0.2.30](https://pypi.org/project/whisperlivekit/0.2.30/) 的 `funasr` 可选依赖会安装 FunASR 1.4 系列，首次运行会下载模型。
+
+Linux 或 Windows 用户先用第一条命令一起安装 CPU 版 PyTorch 和 TorchAudio。macOS 用户从第二条命令开始。
+
+```bash
+python -m pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+python -m pip install "whisperlivekit[funasr]>=0.2.30"
+wlk --backend funasr --language auto --host 127.0.0.1
+```
+
+打开 `http://127.0.0.1:8000`，点击录音按钮并允许使用麦克风。说一句话，停顿片刻，查看逐步更新的字幕。[SenseVoice 后端](https://github.com/QuentinFuxa/WhisperLiveKit/pull/385) 可自动识别普通话、粤语、英语、日语和韩语。
+
+**没有麦克风也能试。** 保存[示例录音](../web-pages/product-site/assets/audio/speech-sample.wav)，按 Ctrl+C 停止服务，在同一环境运行下方命令。打开 `sample.srt`，查看时间码和“语音识别模型”这几个字。发布前请校对专有名词。
+
+```bash
+wlk transcribe --backend funasr --language auto --format srt speech-sample.wav -o sample.srt
+```
 
 ## AutoClip
 

@@ -2,7 +2,7 @@
 
 # FunASR Community Integrations
 
-[Edit video captions with AutoClip](#autoclip), convert [recordings to Markdown](#markitdown), [connect RAGFlow](#ragflow), use [SpeechRecognition](#speechrecognition), [transcribe a WAV with Voxtype](#voxtype) or browse [projects with upstream integrations](#speech-to-speech). We check upstream entries against each project's default branch and link merged changes where available. Each project controls its releases, hardware support and API stability.
+[Show live captions with WhisperLiveKit](#whisperlivekit), [edit video captions with AutoClip](#autoclip), convert [recordings to Markdown](#markitdown), [connect RAGFlow](#ragflow), use [SpeechRecognition](#speechrecognition), [transcribe a WAV with Voxtype](#voxtype) or browse [projects with upstream integrations](#speech-to-speech). We check upstream entries against each project's default branch and link merged changes where available. Each project controls its releases, hardware support and API stability.
 
 ## MarkItDown
 
@@ -82,6 +82,26 @@ speech-to-speech serve --stt sense-voice \
 The last command inspects CLI options; it does not start a model-backed conversation. After configuring the LLM and TTS backends using the upstream guide, add these SenseVoice flags (without `--help`) to your `serve` or `local` command. The explicit CPU flag avoids assuming a compatible CUDA installation; model files are downloaded on first actual use unless cached.
 
 Local STT does not imply an entirely offline voice agent: LLM/TTS backends and their network or API-key requirements are configured separately. The upstream `--log_transcripts` option controls application logs, not the terminal conversation display; terminal output may still contain transcription text. See the pinned [handler](https://github.com/huggingface/speech-to-speech/blob/9e2ed1099190a4e4bc8a972b4a3488949ff1b9f6/src/speech_to_speech/STT/sense_voice_handler.py) and [logging contract](https://github.com/huggingface/speech-to-speech/blob/9e2ed1099190a4e4bc8a972b4a3488949ff1b9f6/src/speech_to_speech/pipeline/transcript_logging.py). No new model, GPU, or complete voice-conversation validation is claimed by this listing.
+
+## WhisperLiveKit
+
+**Show live captions with SenseVoiceSmall.** Use a fresh Python 3.11–3.13 environment with FFmpeg on your path. [WhisperLiveKit 0.2.30](https://pypi.org/project/whisperlivekit/0.2.30/) installs FunASR 1.4.x with its `funasr` extra. The first run downloads the model.
+
+On Linux or Windows, install the CPU builds of PyTorch and TorchAudio together. On macOS, skip the first command.
+
+```bash
+python -m pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+python -m pip install "whisperlivekit[funasr]>=0.2.30"
+wlk --backend funasr --language auto --host 127.0.0.1
+```
+
+Open `http://127.0.0.1:8000`, click the record button and allow microphone access. Say a sentence and pause to see the captions update. The [SenseVoice backend](https://github.com/QuentinFuxa/WhisperLiveKit/pull/385) detects Mandarin, Cantonese, English, Japanese and Korean.
+
+**Try a file without a microphone.** Save [speech-sample.wav](../web-pages/product-site/assets/audio/speech-sample.wav), stop the server with Ctrl+C and run this command in the same environment. Look for a timestamp and “语音识别模型” in `sample.srt`. Check names before sharing.
+
+```bash
+wlk transcribe --backend funasr --language auto --format srt speech-sample.wav -o sample.srt
+```
 
 ## AutoClip
 
