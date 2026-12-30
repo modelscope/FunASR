@@ -306,6 +306,16 @@ class ContextualParaformer(Paraformer):
         for i, token in enumerate(token_list):
             self.vocab[token] = i
 
+        # The vocabulary stores English words as BPE pieces, which seg_dict maps them to.
+        self.seg_dict = {}
+        seg_dict_file = os.path.join(model_dir, "seg_dict")
+        if os.path.exists(seg_dict_file):
+            with open(seg_dict_file, "r", encoding="utf-8") as f:
+                for line in f:
+                    fields = line.split()
+                    if fields:
+                        self.seg_dict[fields[0]] = fields[1:]
+
         self.converter = TokenIDConverter(token_list)
         self.tokenizer = CharTokenizer()
         self.frontend = WavFrontend(cmvn_file=cmvn_file, **config["frontend_conf"])
@@ -350,9 +360,12 @@ class ContextualParaformer(Paraformer):
 
     def proc_hotword(self, hotwords):
         # Like the C++ runtime, skip empty hotwords and keep the first max_hotword_len
-        # characters of longer ones: the exported embedding model takes that many per hotword.
+        # tokens of longer ones: the exported embedding model takes that many per hotword.
         max_hotword_len = 10
-        hotwords = [hotword[:max_hotword_len] for hotword in hotwords.split()]
+        hotwords = [
+            (self.seg_dict.get(hotword) or list(hotword))[:max_hotword_len]
+            for hotword in hotwords.lower().split()
+        ]
         hotwords_length = [len(i) - 1 for i in hotwords]
         hotwords_length.append(0)
         hotwords_length = np.array(hotwords_length)

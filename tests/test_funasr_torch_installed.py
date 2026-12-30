@@ -21,6 +21,7 @@ class InstalledTorchPackageTest(unittest.TestCase):
             with self.subTest(wrapper=cls.__name__):
                 model = cls.__new__(cls)
                 model.vocab = {"a": 3, "b": 4}
+                model.seg_dict = {}
                 matrix, positions = model.proc_hotword(" ab  abababababab ")
                 self.assertEqual(matrix.tolist(), [
                     [3, 4, 0, 0, 0, 0, 0, 0, 0, 0],
