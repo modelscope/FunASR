@@ -4,6 +4,7 @@ import os
 import subprocess
 import sys
 import threading
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -152,3 +153,92 @@ def test_transcribe_file_keeps_an_engine_error_that_is_not_utf8(monkeypatch):
         transcribe_with_fake_engine(monkeypatch, stderr=stderr, exit_code=1)
 
     assert error.value.stderr.startswith("cannot open ")
+
+
+def test_server_options():
+    server = load_server_module()
+    parser = server.build_arg_parser()
+    required = ["--binary", "engine", "--model", "weights.gguf"]
+    assert parser.parse_args(required).model_id == "funasr-gguf"
+    args = parser.parse_args(required + [
+        "--model-id", "sensevoice", "--backend", "vulkan", "--extra-arg=--keep-tags",
+    ])
+    assert (args.model_id, args.backend, args.extra_arg) == ("sensevoice", "vulkan", ["--keep-tags"])
+
+
+@pytest.fixture
+def gguf_endpoint(tmp_path, monkeypatch):
+    server = load_server_module()
+    config = server.ServerConfig(binary="engine", model=str(tmp_path / "private.gguf"), work_dir=str(tmp_path))
+    calls = []
+
+    def transcribe(cfg, path):
+        assert Path(path).read_bytes() == b"audio"
+        calls.append(list(cfg.extra_args))
+        return "1\n00:00:00,100 --> 00:00:01,750\n你好" if "--srt" in cfg.extra_args else "你好"
+
+    monkeypatch.setattr(server, "transcribe_file", transcribe)
+    httpd = server.create_server("127.0.0.1", 0, config)
+    thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+    thread.start()
+    try:
+        yield server, f"http://127.0.0.1:{httpd.server_port}/v1", calls
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
+        thread.join()
+        assert not list(tmp_path.iterdir())
+
+
+def upload(url, fmt):
+    body = (
+        '--test\r\nContent-Disposition: form-data; name="file"; filename="clip.wav"\r\n\r\naudio\r\n'
+        '--test\r\nContent-Disposition: form-data; name="model"\r\n\r\nlegacy-alias\r\n'
+        f'--test\r\nContent-Disposition: form-data; name="response_format"\r\n\r\n{fmt}\r\n'
+        '--test--\r\n'
+    ).encode()
+    request = urllib.request.Request(
+        url + "/audio/transcriptions",
+        data=body,
+        headers={"Content-Type": "multipart/form-data; boundary=test"},
+    )
+    return urllib.request.urlopen(request, timeout=10)
+
+
+def test_discovery_and_transcription_formats_are_per_request(gguf_endpoint):
+    _, url, calls = gguf_endpoint
+    with urllib.request.urlopen(url + "/models", timeout=10) as response:
+        models = json.load(response)
+    assert models["object"] == "list"
+    assert [m["id"] for m in models["data"]] == ["funasr-gguf"]
+    assert "private.gguf" not in str(models)
+    with upload(url, "srt") as response:
+        assert response.headers.get_content_type() == "application/x-subrip"
+        assert response.read().decode() == "1\n00:00:00,100 --> 00:00:01,750\n你好\n\n"
+    with upload(url, "text") as response:
+        assert response.headers.get_content_type() == "text/plain"
+        assert response.read().decode() == "你好"
+    with upload(url, "json") as response:
+        assert response.headers.get_content_type() == "application/json"
+        assert json.load(response) == {"text": "你好"}
+    assert calls == [["--srt"], [], []]
+
+
+def test_format_errors_do_not_return_fake_subtitles(gguf_endpoint, monkeypatch):
+    server, url, calls = gguf_endpoint
+    with pytest.raises(urllib.error.HTTPError) as error:
+        upload(url, "--keep-tags")
+    assert error.value.code == 400
+    assert error.value.headers.get_content_type() == "application/json"
+    assert "response_format" in json.load(error.value)["error"]["message"]
+    assert not calls
+
+    def fail(*args):
+        raise subprocess.CalledProcessError(1, "engine", stderr="read audio failed\n")
+
+    monkeypatch.setattr(server, "transcribe_file", fail)
+    with pytest.raises(urllib.error.HTTPError) as error:
+        upload(url, "srt")
+    assert error.value.code == 400
+    assert error.value.headers.get_content_type() == "application/json"
+    assert json.load(error.value)["error"]["message"]

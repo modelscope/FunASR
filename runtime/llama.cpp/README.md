@@ -301,41 +301,51 @@ standalone build also provides `llama-funasr-vad`. Pass
 
 ## Lightweight HTTP server
 
-The GGUF binaries are command-line tools first. For local apps that expect an
-HTTP transcription endpoint, `server/funasr_gguf_server.py` wraps an existing
-binary and exposes an OpenAI-compatible `POST /v1/audio/transcriptions` route.
-It uses only the Python standard library and still runs inference in the C++
-binary:
+For the [Linux and Apple silicon starter](cpu-starter.md), run
+`bash transcribe.sh --serve` in the extracted folder. Use
+`http://127.0.0.1:8000/v1` and model `sensevoice`. This reuses the verified
+Q8 weights. The manual setup below lets you choose a different binary or model.
+
+Serve a single SenseVoiceSmall or Paraformer model at `POST /v1/audio/transcriptions`.
+The wrapper uses the Python 3 standard library. In a source checkout, open
+`runtime/llama.cpp`, [build the binaries](#build-standalone-ci-friendly) and
+download the weights with `./download-funasr-model.sh sensevoice`.
 
 ```bash
-python server/funasr_gguf_server.py \
+python3 server/funasr_gguf_server.py \
   --host 127.0.0.1 --port 8000 \
   --binary ./build/bin/llama-funasr-sensevoice \
-  --model ./gguf/sensevoice-small-q8.gguf \
-  --vad ./gguf/fsmn-vad.gguf
+  --model ./funasr-gguf/sensevoice-small-q8.gguf \
+  --vad ./funasr-gguf/fsmn-vad.gguf
 ```
 
-Then send audio with the same shape used by OpenAI-compatible clients:
+If you extracted a v0.2.6 CPU archive, set `--binary` to the executable in
+that folder. Use the server script and sample from the source checkout.
+For weights downloaded with `transcribe.sh`, replace `./funasr-gguf/` with
+`./funasr-cache/` in both paths.
+
+In a second terminal, open the same source directory. Discover the model,
+then transcribe a WAV, MP3 or FLAC.
 
 ```bash
-curl http://127.0.0.1:8000/v1/audio/transcriptions \
-  -F file=@sample.wav \
-  -F model=funasr-gguf
+curl -fsS http://127.0.0.1:8000/v1/models
+curl -fsS http://127.0.0.1:8000/v1/audio/transcriptions \
+  -F file=@tests/sample.wav -F model=funasr-gguf
 ```
 
-Response:
+The default response is JSON, for example `{"text": "我想问我在滨海新区有房。"}`.
+Add `-F response_format=text` for plain text or `-F response_format=srt` for the
+binary's native subtitles. With `--vad`, the subtitle times follow detected
+speech and silence produces no cues. Without it, one cue spans the recording.
 
-```json
-{"text": "transcribed text"}
-```
+Use `http://127.0.0.1:8000/v1` as the client base URL. `--model-id sensevoice`
+changes the name listed by `GET /v1/models`. The POST endpoint still accepts
+existing aliases and always uses the configured weights.
 
-CUDA- and Vulkan-enabled SenseVoice builds can be selected with `--backend cuda`
-or `--backend vulkan`. Extra binary flags can be forwarded with repeated
-`--extra-arg`, for example `--extra-arg --keep-tags`. This wrapper starts one subprocess per request,
-so it is best for local tools, demos, and integration
-tests. For sustained production traffic, use the Python `funasr-server`
-OpenAI-compatible service or build a dedicated native server around the C++
-runtime.
+For a matching SenseVoice build, choose `--backend cuda` or `--backend vulkan`.
+Pass additional flags with a repeated option such as `--extra-arg=--keep-tags`.
+This wrapper starts one subprocess per request. For sustained traffic, use the
+Python `funasr-server` service or build a dedicated native server.
 
 ## Validation
 

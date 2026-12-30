@@ -473,14 +473,17 @@ def test_cpu_starter_download(built_site, prefix):
         'bash transcribe.sh' if prefix else 'bash transcribe.sh --hub modelscope'
     )
     assert section.select_one('#cpu-srt').get_text() == 'bash transcribe.sh --offline --srt sample.srt'
+    assert section.select_one('#cpu-serve').get_text() == 'bash transcribe.sh --offline --serve'
+    assert 'http://127.0.0.1:8000/v1' in section.get_text()
     audio = built_site / section.select_one('audio')['src'].lstrip('/')
     download = built_site / section.select_one('a[download]')['href'].lstrip('/')
     assert hashlib.sha256(download.read_bytes()).hexdigest() in section.get_text()
     runtime = SITE_ROOT.parents[1] / 'runtime/llama.cpp'
     with zipfile.ZipFile(download) as archive:
-        assert len(archive.namelist()) == 4
+        assert len(archive.namelist()) == 5
         for name, source in (
             ('sample.wav', audio), ('transcribe.sh', runtime / 'transcribe.sh'),
+            ('server/funasr_gguf_server.py', runtime / 'server/funasr_gguf_server.py'),
             ('README.md', runtime / 'cpu-starter.md'), ('LICENSE', SITE_ROOT.parents[1] / 'LICENSE'),
         ):
             assert archive.read('funasr-cpu/' + name) == source.read_bytes()
@@ -501,6 +504,26 @@ def test_cpu_starter_preserves_existing_subtitles(built_site, tmp_path):
     assert result.returncode and 'Refusing to overwrite' in result.stderr
     assert output.read_text() == 'original'
     assert not (folder / 'funasr-cache').exists()
+
+
+@pytest.mark.skipif(not shutil.which('bash'), reason='Requires Bash')
+def test_cpu_starter_server_options(built_site, tmp_path):
+    with zipfile.ZipFile(built_site / 'assets/downloads/funasr-cpu.zip') as archive:
+        archive.extractall(tmp_path)
+    folder = tmp_path / 'funasr-cpu'
+    for args, message in (
+        (['--port', '8888'], 'requires --serve'),
+        (['--serve', '--port', '65536'], 'Specify a port'),
+        (['--serve', 'sample.wav'], 'without --srt or a recording'),
+        (['--serve', '--srt', 'demo.srt'], 'without --srt or a recording'),
+    ):
+        result = subprocess.run(
+            ['bash', 'transcribe.sh', '--offline', *args], cwd=folder,
+            text=True, capture_output=True, timeout=10,
+        )
+        assert result.returncode and message in result.stderr
+    assert not (folder / 'funasr-cache').exists()
+    assert not (folder / 'demo.srt').exists()
 
 
 def test_old_llama_routes_point_to_product_pages(built_site):

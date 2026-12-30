@@ -114,6 +114,7 @@ def _write_cpu_starter(stage: Path) -> Path:
     with zipfile.ZipFile(destination, 'w') as archive:
         for name, source in (
             ('transcribe.sh', runtime / 'transcribe.sh'),
+            ('server/funasr_gguf_server.py', runtime / 'server/funasr_gguf_server.py'),
             ('README.md', runtime / 'cpu-starter.md'),
             ('sample.wav', runtime / 'tests/sample.wav'),
             ('LICENSE', repo / 'LICENSE'),
