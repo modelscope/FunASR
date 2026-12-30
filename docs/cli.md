@@ -202,12 +202,18 @@ for model-dependent results.
 
 ### Multiple formats from one transcription
 
+Check `funasr --help` for `--also-save`. If it's missing, run once per format
+with `-f` or install from the repository's `main` branch.
+
 Use `funasr meeting.wav -f json --also-save srt --also-save vtt -o ./results`
 to write three files from one transcription. Repeating a format writes it once.
 Any timed format enables timing for the shared inference, including its model-specific
 punctuation and VAD settings. Readable subtitle grouping applies only to SRT and
 WebVTT. JSON and TSV keep the original sentence boundaries. Add `--timestamps`
 to include available top-level timestamps in JSON.
+
+Existing output files can be replaced. If the CLI detects a conflict after
+transcription, it stops without rolling back files already written.
 
 ### Multiple Files
 

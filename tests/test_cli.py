@@ -298,7 +298,7 @@ def test_extra_outputs_are_checked_before_model_loading(tmp_path, monkeypatch, c
     assert not audio.with_suffix(".txt").exists()
 
 
-@pytest.mark.parametrize("collision", ["directory", "link"])
+@pytest.mark.parametrize("collision", ["directory", "link", "dangling"])
 def test_extra_output_collision_keeps_existing_primary(tmp_path, monkeypatch, capsys, collision):
     audio = tmp_path / "clip.wav"
     audio.touch()
@@ -307,6 +307,11 @@ def test_extra_output_collision_keeps_existing_primary(tmp_path, monkeypatch, ca
     extra = tmp_path / "clip.srt"
     if collision == "directory":
         extra.mkdir()
+    elif collision == "dangling":
+        try:
+            extra.symlink_to(tmp_path / "missing" / "clip.srt")
+        except OSError as exc:
+            pytest.skip(f"Cannot create a symlink: {exc}")
     else:
         os.link(primary, extra)
     monkeypatch.setattr(sys, "argv", ["funasr", str(audio), "--also-save", "srt", "-o", str(tmp_path)])
@@ -315,6 +320,40 @@ def test_extra_output_collision_keeps_existing_primary(tmp_path, monkeypatch, ca
     model.assert_not_called()
     assert "clip.srt" in capsys.readouterr().err
     assert primary.read_bytes() == b"previous"
+
+
+@pytest.mark.parametrize("change", ["link", "replace", "create", "edit"])
+def test_changed_output_keeps_inputs_and_previous_result(tmp_path, monkeypatch, change):
+    audio = tmp_path / "clip.wav"
+    later = tmp_path / "later.wav"
+    primary = tmp_path / "clip.txt"
+    extra = tmp_path / "clip.json"
+    audio.touch()
+    later.write_bytes(b"recording")
+    primary.write_bytes(b"previous")
+    if change in ("edit", "replace"):
+        extra.write_bytes(b"old")
+
+    def transcribe(**kwargs):
+        if kwargs["input"] == str(audio):
+            if change == "replace":
+                extra.unlink()
+            if change in ("link", "replace"):
+                os.link(later, extra)
+            else:
+                extra.write_bytes(b"edited during transcription")
+        return [{"text": "result"}]
+
+    monkeypatch.setattr(sys, "argv", [
+        "funasr", str(audio), str(later), "--also-save", "json", "-o", str(tmp_path),
+    ])
+    with patch("funasr.AutoModel") as model, pytest.raises(SystemExit, match="clip.json"):
+        model.return_value.generate.side_effect = transcribe
+        cli.main()
+    assert later.read_bytes() == b"recording"
+    assert primary.read_bytes() == b"previous"
+    if change in ("create", "edit"):
+        assert extra.read_bytes() == b"edited during transcription"
 
 
 def test_extra_outputs_do_not_repeat_channel_inference(tmp_path, monkeypatch):

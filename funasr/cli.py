@@ -10,7 +10,7 @@ import re
 import sys
 import time
 import unicodedata
-from contextlib import redirect_stdout
+from contextlib import ExitStack, redirect_stdout
 
 MODEL_CONFIGS = {
     "sensevoice": {"model": "iic/SenseVoiceSmall", "vad_model": "fsmn-vad", "vad_kwargs": {"max_single_segment_time": 30000}},
@@ -789,6 +789,41 @@ def _output_path(args, audio_path, fmt):
     return os.path.join(args.output_dir, f"{stem}.{ext}")
 
 
+def _output_version(info):
+    return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns
+
+
+def _write_outputs(args, audio_path, outputs):
+    # Inference can take minutes. Recheck all destinations for this recording
+    # before truncating any file, and write through the handles we checked.
+    files = {}
+    paths = {_output_path(args, audio_path, fmt): text for fmt, text in outputs.items()}
+    try:
+        with ExitStack() as stack:
+            for path in paths:
+                expected = args.output_versions[path]
+                if expected is None:
+                    if os.path.lexists(path):
+                        raise FileExistsError("output appeared during transcription")
+                    continue
+                fd = os.open(path, os.O_WRONLY | getattr(os, "O_NONBLOCK", 0))
+                stream = stack.enter_context(os.fdopen(fd, "w", encoding="utf-8"))
+                if _output_version(os.fstat(fd)) != expected:
+                    raise OSError("output changed during transcription")
+                files[path] = stream
+            for path in paths:
+                if path not in files:
+                    files[path] = stack.enter_context(open(path, "x", encoding="utf-8"))
+            for path, text in paths.items():
+                stream = files[path]
+                stream.truncate(0)
+                stream.write(text)
+                if args.verbose:
+                    print(f"Written: {path}", file=sys.stderr)
+    except OSError as exc:
+        sys.exit(f"Error: cannot write output {path}: {exc}")
+
+
 def main():
     p = argparse.ArgumentParser(
         prog="funasr",
@@ -891,10 +926,14 @@ def main():
             p.error(f"Cannot create output directory {args.output_dir}: {exc}")
 
         existing_outputs = {}
+        args.output_versions = {}
         for _, target in destinations.values():
             try:
                 info = os.stat(target)
             except FileNotFoundError:
+                if os.path.islink(target):
+                    p.error(f"Output {target} is a dangling symbolic link")
+                args.output_versions[target] = None
                 continue
             except OSError as exc:
                 p.error(f"Cannot inspect output {target}: {exc}")
@@ -905,6 +944,7 @@ def main():
                 if identity in existing_outputs:
                     p.error(f"Outputs {existing_outputs[identity]} and {target} refer to the same file")
                 existing_outputs[identity] = target
+                args.output_versions[target] = _output_version(info)
                 source = source_files.get(identity)
                 if source is not None:
                     p.error(
@@ -1081,15 +1121,10 @@ def _transcribe(args, output_stream):
             fmt: _render_result(args, audio_path, results, elapsed, fmt, korean_subtitles)
             for fmt in args.output_formats
         }
-        for fmt, output in outputs.items():
-            if args.output_dir:
-                out_path = _output_path(args, audio_path, fmt)
-                with open(out_path, "w", encoding="utf-8") as f:
-                    f.write(output)
-                if args.verbose:
-                    print(f"Written: {out_path}", file=sys.stderr)
-            else:
-                print(output, file=output_stream)
+        if args.output_dir:
+            _write_outputs(args, audio_path, outputs)
+        else:
+            print(outputs[args.output_format], file=output_stream)
 
         if args.verbose:
             print(f"Done in {elapsed:.2f}s", file=sys.stderr)
