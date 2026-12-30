@@ -336,6 +336,7 @@ def test_sensevoice_incomplete_word_timings_offer_segment_retry(monkeypatch, cha
         ("auto", None, "fun-asr-nano"),
         ("sensevoice", None, "sensevoice"),
         ("paraformer", None, "paraformer"),
+        ("paraformer-en", None, "paraformer-en"),
         ("fun-asr-mlt-nano", None, "fun-asr-mlt-nano"),
         ("auto", "org/local-model", "custom"),
         ("sensevoice", "org/local-model", "custom"),
@@ -350,7 +351,10 @@ def test_model_list_prefers_explicit_selection(monkeypatch, preload_model, model
     ids = [item["id"] for item in listed["data"]]
     assert ids[0] == first_model
     assert len(ids) == len(set(ids))
-    presets = {"fun-asr-nano", "sensevoice", "paraformer", "fun-asr-mlt-nano", "moss-transcribe-diarize"}
+    presets = {
+        "fun-asr-nano", "sensevoice", "paraformer", "paraformer-en",
+        "fun-asr-mlt-nano", "moss-transcribe-diarize",
+    }
     assert presets <= set(ids)
     assert ("custom" in ids) == bool(model_path)
 
@@ -376,6 +380,23 @@ def test_n8n_whisper_model_alias_uses_preloaded_model(monkeypatch):
     assert [instance["model"] for instance in DummyAutoModel.instances] == [
         "iic/SenseVoiceSmall"
     ]
+
+
+def test_paraformer_en_selects_english_model_independently_of_default(monkeypatch):
+    module = load_server_app(monkeypatch)
+    models = install_dummy_funasr(monkeypatch)
+    monkeypatch.setattr(module.sf, "info", lambda path: types.SimpleNamespace(duration=1.25))
+    app = module.create_app(device="cpu", preload_model="paraformer")
+    transcribe = app.routes[("POST", "/v1/audio/transcriptions")]
+
+    for name in ("paraformer-en", "paraformer-en", "paraformer"):
+        response = asyncio.run(
+            transcribe(file=DummyUpload(), model=name, language=None, response_format="json", spk=False)
+        )
+        assert response == {"text": "transcript"}
+    assert [cfg["model"] for cfg in models.instances] == ["paraformer-zh", "paraformer-en"]
+    assert models.instances[1]["vad_model"] == "fsmn-vad"
+    assert "punc_model" not in models.instances[1]
 
 
 def test_ragflow_catalog_selects_sensevoice_independently_of_default(monkeypatch):

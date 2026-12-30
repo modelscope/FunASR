@@ -45,7 +45,7 @@ funasr-server --host 127.0.0.1 --device cuda --model sensevoice --port 8000
 
 패키지의 `funasr-server`와 [예제 HTTP 서버(영문)](../examples/openai_api/README.md#api-contract)는
 기본값, 별칭, 응답 스키마가 다릅니다. 시작할 때뿐 아니라 요청에도 `model`을 지정하세요.
-`paraformer-en`은 예제 서버의 별칭이며 패키지 서버의 내장 별칭이 아닙니다.
+영어 음성을 전사하려면 `/v1/models` 목록에 `paraformer-en`이 있는지 확인하고 선택하세요.
 사용자 지정 모델은 적절한 `--hub`와 `--model-path`로 설정하고 요청에는 `model="custom"`을 사용하세요.
 임의의 모델 ID가 자동으로 `--model`의 내장 별칭이 되는 것은 아닙니다.
 

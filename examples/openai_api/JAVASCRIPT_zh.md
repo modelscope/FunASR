@@ -78,7 +78,7 @@ OpenAI SDK baseURL: http://127.0.0.1:8000/v1
 转写接口:            http://127.0.0.1:8000/v1/audio/transcriptions
 ```
 
-始终显式传入模型。检查已部署的 `/v1/models` 与 `/openapi.json`，例如 `paraformer-en` 是示例服务别名，不是打包服务内置别名。打包服务通过 `--model-path` 和 `--hub` 配置自定义 checkpoint 后，请求使用 `model="custom"`；任意 checkpoint ID 不是示例服务别名。`whisper-1` 是启动模型的兼容别名，不是 Whisper checkpoint。参见[客户端响应契约](CLIENTS.md#response-formats)：
+始终显式传入模型。为英文录音选择 `paraformer-en` 前，请检查已部署服务的 `/v1/models` 与 `/openapi.json`。打包服务通过 `--model-path` 和 `--hub` 配置自定义 checkpoint 后，请求使用 `model="custom"`；任意 checkpoint ID 不是示例服务别名。`whisper-1` 是启动模型的兼容别名，不是 Whisper checkpoint。参见[客户端响应契约](CLIENTS.md#response-formats)：
 
 - `verbose_json` 选择格式，不生成时间戳或开启说话人分离。示例只转换 `sentence_info`，否则为 `segments=[]`；打包服务可能提供基于文本的粗粒度区间。片段时间单位是秒，不是 SDK 毫秒。标签可缺失/为 null、字符串或数字，不是说话人身份或已验证对齐。
 - 示例的 `duration` 是 `generate()` 耗时，不含初次加载，不是音频时长；`language` 是提交的提示或 `auto`，并含 `model`。打包 verbose 响应使用音频时长（元数据读取失败时可能为 0），可采用后端语言检测，含 `task`/片段 `id`/`words`，没有顶层 `model`。

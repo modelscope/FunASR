@@ -414,6 +414,10 @@ def create_app(
             "vad_model": "fsmn-vad",
             "punc_model": "ct-punc",
         },
+        "paraformer-en": {
+            "model": "paraformer-en",
+            "vad_model": "fsmn-vad",
+        },
         "fun-asr-mlt-nano": {
             "model": "FunAudioLLM/Fun-ASR-MLT-Nano-2512",
             "vad_model": "fsmn-vad",

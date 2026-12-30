@@ -49,7 +49,7 @@ Each command checks the response type before saving the final UTF-8 file. If onl
 - **Example `python server.py` in this directory:** startup and omitted multipart `model` both default to `sensevoice`. There is no `spk` form field; the example only preserves speaker labels already returned by the model.
 - **Packaged `funasr-server`:** startup `--model auto` selects `fun-asr-nano` for a device string starting with `cuda`, otherwise `sensevoice`. Omitted multipart `model` defaults to `fun-asr-nano` unless you explicitly preload `fun-asr-mlt-nano`. `spk=true` requests the separate speaker pipeline for non-native diarization models; default is `False`.
 
-Specify `model` explicitly in requests: startup preloading and the request default are different settings. Query the deployed `/v1/models`; for example, `paraformer-en` is registered by this example but is not a built-in alias of the packaged server. Verify fields with the running `/openapi.json`, not just the checked-in [example schema](OPENAPI.md).
+Specify `model` explicitly in requests: startup preloading and the request default are different settings. For English audio, check that the deployed `/v1/models` lists `paraformer-en`. Older packages may lack this preset. Verify fields with the running `/openapi.json`, not just the checked-in [example schema](OPENAPI.md).
 
 `response_format=verbose_json` selects a response shape; **it does not enable diarization or force timestamp generation**. This example copies `sentence_info` into `segments` if present, otherwise returns `segments=[]`. Speaker labels can be absent or null. MOSS supplies native anonymous labels; it does not need `spk=true` or external VAD/CAM++.
 
@@ -150,7 +150,7 @@ These are aliases in this example's `MODEL_CONFIGS`, not a universal SDK or serv
 
 - `sensevoice`: SenseVoiceSmall + FSMN-VAD. Does not enable sentence timestamps or external speaker clustering by default.
 - `paraformer`: `paraformer-zh` + FSMN-VAD + CT punctuation. Punctuation is configured; `verbose_json` alone does not request sentence records.
-- `paraformer-en`: `paraformer-en` + FSMN-VAD. Example-only alias relative to the packaged server; no punctuation component configured here.
+- `paraformer-en`: `paraformer-en` + FSMN-VAD. Both servers transcribe English without a separate punctuation model.
 - `fun-asr-nano`: Fun-ASR-Nano via `AutoModel`, HF hub + FSMN-VAD. Not a vLLM route in this example. CTC timestamp availability depends on complete checkpoint weights.
 - `moss-transcribe-diarize`: Third-party OpenMOSS native transcription/diarization adapter. Requires its separate dependency environment; preserves model-provided timestamps and anonymous labels.
 

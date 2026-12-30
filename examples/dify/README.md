@@ -38,7 +38,7 @@ Look for **欢迎大家来体验达摩院推出的语音识别模型** in the JS
 
 ## Choose another route
 
-- **Another model.** Match the server and Dify preset. The packaged server also supports `paraformer` and `fun-asr-nano`. See the [server guide](../../docs/agent_integration.md#http-server) for model and device requirements. The `paraformer-en` preset needs the [example server](../openai_api/README.md#api-contract).
+- **Another model.** Match the server and Dify preset. The packaged server also supports `paraformer` and `fun-asr-nano`. See the [server guide](../../docs/agent_integration.md#http-server) for model and device requirements. For English audio, select `paraformer-en` if the server lists it at `/v1/models`. On an older package without that preset, use the [example server](../openai_api/README.md#api-contract).
 - **File upload in a workflow.** To read JSON fields such as `segments`, use a [multipart HTTP node](../openai_api/WORKFLOWS.md#dify-custom-tool-or-http-node). The [speech-to-text provider](https://github.com/langgenius/dify-official-plugins/tree/main/models/funasr) returns transcript text. Available timing and speaker data depend on the model and request.
 
 [FunASR](https://github.com/modelscope/FunASR) · [Dify](https://github.com/langgenius/dify) · [FunASR website](https://www.funasr.com)
