@@ -159,7 +159,7 @@ SEARCH_STARTS = {
         'buzz empty srt', 'buzz 空字幕', 'timestamp_granularities',
     ],
     '/docs/agent-integration.html': [
-        'open webui', 'openwebui', 'chatbox', 'airi', 'hermes agent', 'openclaw', 'openclaw 语音', 'pipecat', 'funasrsttservice',
+        'open webui', 'openwebui', 'chatbox', 'airi', 'hermes agent', 'pipecat', 'funasrsttservice',
         'langchain', 'langchain audio', 'audio search', '录音搜索', '录音检索',
         'livekit', 'livekit agents', 'jev livekit', 'livekit turn detection', 'livekit 接话',
         'hermes gguf', 'hermes 粤语', 'hermes voice notes', 'hermes cli', 'hermes 语音消息',
@@ -209,6 +209,10 @@ SEARCH_STARTS = {
 # Exact integration queries open the relevant recipe on longer pages.
 # Use the rendered heading IDs for each language when they differ.
 SEARCH_SECTIONS = {
+    '/docs/agent-integration.html': {
+        'openclaw': ['openclaw', 'openclaw dictation', 'openclaw 听写', 'openclaw 实时听写'],
+        'recorded-voice-notes': ['openclaw voice notes', 'openclaw 语音', 'openclaw 语音消息'],
+    },
     '/docs/community.html': {
         'ragflow': ['ragflow', 'ragflow m4a', 'ragflow audio', 'ragflow 录音', 'ragflow 语音转写'],
         'whisperlivekit': ['whisperlivekit', 'whisperlivekit sensevoice'],
@@ -236,6 +240,7 @@ SEARCH_SECTIONS = {
 }
 
 ZH_SECTION_IDS = {
+    'recorded-voice-notes': '语音消息',
     'n8n-http-request-node': 'n8n-http-request-节点',
     'dify-speech-to-text': 'dify-语音转文字',
     'anythingllm-and-screenpipe': 'anythingllm-和-screenpipe',

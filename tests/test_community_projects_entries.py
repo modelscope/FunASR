@@ -65,6 +65,8 @@ def test_recorded_voice_notes_use_the_audio_capability_and_plain_text():
         assert entry in (ROOT / f"README{suffix}.md").read_text(encoding="utf-8")
         text = (ROOT / f"docs/agent_integration{suffix}.md").read_text(encoding="utf-8")
         section = text.split("## OpenClaw\n", 1)[1].split("\n## ", 1)[0]
+        heading = "### 语音消息" if suffix else "### Recorded voice notes"
+        section = section.split(heading, 1)[1]
         config, resident = [json.loads(block) for block in re.findall(
             r"```json\n(.*?)\n```", section, re.DOTALL
         )]
@@ -179,3 +181,33 @@ def test_autoclip_original_video_and_edited_clip_have_separate_subtitles():
         assert "example/chapters.mp4" in guide
         assert "web-pages/product-site/assets/workflows/chapters.srt" in guide
         assert ("成片" if suffix else "edited clip") in guide
+
+def test_openclaw_dictation_uses_the_local_realtime_provider():
+    for suffix in ("", "_zh"):
+        text = (ROOT / f"docs/agent_integration{suffix}.md").read_text(encoding="utf-8")
+        section = text.split("## OpenClaw\n", 1)[1].split("\n## ", 1)[0]
+        snippets = re.findall(r"```json\n(.*?)\n```", section, re.DOTALL)
+        assert len(snippets) == 3
+        assert json.loads(snippets[0]) == {
+            "env": {"vars": {"FUNASR_WS_URL": "ws://127.0.0.1:10095"}},
+            "talk": {"transcription": {"provider": "funasr"}},
+        }
+        assert "python start.py" in section
+        assert "openclaw plugins install ./openclaw-funasr-0.1.0.tgz" in section
+        assert "openclaw config validate --json" in section
+        assert "WS server started" in section
+
+
+def test_openclaw_cpu_launcher_keeps_the_server_on_loopback(monkeypatch):
+    import runpy
+    import sys
+
+    script = ROOT / "integrations/openclaw/start.py"
+    server = ROOT / "runtime/python/websocket/funasr_wss_server.py"
+    launch = runpy.run_path(str(script))["main"]
+    calls = []
+    monkeypatch.setattr(sys, "argv", [str(script)])
+    monkeypatch.setattr(runpy, "run_path", lambda path, run_name: calls.append((path, run_name)))
+    launch()
+    assert calls == [(str(server), "__main__")]
+    assert sys.argv[1:] == ["--host", "127.0.0.1", "--port", "10095", "--ngpu", "0", "--device", "cpu", "--certfile", ""]

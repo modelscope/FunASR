@@ -22,6 +22,8 @@
 
 [用 FunASR 命令行转写 Hermes Agent 语音消息](#hermes-agent)，也可以[使用 GGUF 模型](#gguf-语音消息)。
 
+[用 OpenClaw 在本机 CPU 上实时听写](#openclaw)
+
 ## HTTP 服务
 
 **终端 1 · 安装 HTTP 服务。** 在空目录中打开 POSIX shell。PyPI 包自带 `funasr-server`。
@@ -222,6 +224,56 @@ voice:
 重启网关，发一条语音消息。如果网关找不到 `funasr`，在试跑成功的环境中执行 `command -v funasr`，用返回的绝对路径替换命令开头的 `funasr`。[静音录音可能报输出为空](https://github.com/NousResearch/hermes-agent/issues/132951)。语音消息较多时，可[让 SenseVoice 常驻内存](#hermes-agent-使用本地-sensevoice)。转写在本机完成，Hermes 仍可能把文字发给配置的语言模型。
 
 ## OpenClaw
+
+**在网页输入框实时听写。** 说普通话时可以看到草稿，停止后保留校正后的文字。
+如果要转写收到的录音，直接看[语音消息](#语音消息)，无需安装插件。
+
+[下载 CPU 听写包](https://www.funasr.com/downloads/openclaw/89a2b5853c72/FunASR-OpenClaw.zip)（[SHA-256 校验值](https://www.funasr.com/downloads/openclaw/89a2b5853c72/FunASR-OpenClaw.zip.sha256)）。
+包内含 Python 服务端、预编译插件和配置示例。请先安装 OpenClaw。
+以下步骤适用于 Linux，Gateway 和识别服务要在同一网络命名空间运行。
+
+**启动识别服务。** 完整解压，进入 `FunASR-OpenClaw` 目录，使用 PyTorch 和
+TorchAudio 版本匹配的 Python 环境。首次启动需要下载数 GB 模型。
+
+```sh
+sha256sum -c SHA256SUMS
+python -m pip install funasr torch torchaudio scipy "websockets>=11"
+python start.py
+```
+
+保留这个终端，等到出现 `WS server started at ws(s)://127.0.0.1:10095` 再录音。
+该服务无需认证，仅监听本机回环地址。已有 FunASR 原生双遍识别服务时，可[单独下载插件](https://www.funasr.com/downloads/openclaw/89a2b5853c72/openclaw-funasr-0.1.0.tgz)。
+OpenAI Realtime 和 HTTP 转写接口使用不同的协议。
+
+**安装实验性插件。** 先核对[源码](../integrations/openclaw/README.md#compatibility)和安装包。
+安装命令会接受本地插件声明的权限，并可能覆盖同名插件。在同一目录另开终端运行。
+
+```sh
+openclaw plugins install ./openclaw-funasr-0.1.0.tgz --force --accept-capabilities
+openclaw plugins inspect funasr --runtime --json
+```
+
+确认插件状态为 `loaded`，且 `realtimeTranscriptionProviderIds` 包含 `funasr`。
+将 `dictation.json` 中的以下两项合并到现有配置，保留其他设置。Gateway 进程已有的同名环境变量优先。
+
+```json
+{
+  "env": { "vars": { "FUNASR_WS_URL": "ws://127.0.0.1:10095" } },
+  "talk": { "transcription": { "provider": "funasr" } }
+}
+```
+
+运行 `openclaw config validate --json` 并重载 Gateway。
+在听写设置中选择 **FunASR Realtime Transcription**，允许浏览器使用麦克风。
+试着说“欢迎大家来体验达摩院推出的语音识别模型”，停止后检查输入框中只保留一份终稿。
+如果选项显示已就绪却连接失败，检查服务是否已启动，以及 Gateway 的回环地址能否访问服务。
+发送消息后，文字可能会交给已配置的语言模型。
+
+**实测范围。** 在 Linux 上用录音模拟 Chrome 麦克风，通过 OpenClaw 2026.12.21
+的听写组件和 Gateway 请求处理程序连接本地 CPU 服务，收到多次预览和一份终稿。
+测试采用进程内连接，未覆盖账号登录和浏览器到 Gateway 的网络传输。
+
+### 语音消息
 
 在 Gateway 所在机器上转写**收到的语音消息**。使用 OpenClaw [自带的音频处理功能](https://github.com/openclaw/openclaw/blob/v2026.12.21/docs/nodes/audio.md)，无需插件或语音服务密钥。[实时通话插件](../integrations/openclaw/README.md#compatibility)仍处于实验阶段。
 

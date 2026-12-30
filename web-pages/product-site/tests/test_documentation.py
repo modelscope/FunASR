@@ -972,6 +972,10 @@ def test_agent_recipes_are_bilingual_and_use_existing_script_options():
             elif language == 'json':
                 data = json.loads(code)
                 structured.append((language, data))
+                if 'talk' in data:
+                    assert data['talk']['transcription'] == {'provider': 'funasr'}
+                    assert data['env']['vars']['FUNASR_WS_URL'] == 'ws://127.0.0.1:10095'
+                    continue
                 if 'tools' in data:
                     entry, = data['tools']['media']['models']
                     assert entry['command'] == 'funasr' and entry['capabilities'] == ['audio']
@@ -1379,3 +1383,27 @@ def test_integration_search_links_open_the_recipe(output, language, prefix):
     assert recipe.find_next('a', href='https://github.com/infiniflow/ragflow/pull/24521').find_next('pre').get_text().strip() == (
         'ffmpeg -n -i "Voice Memo.m4a" -vn -ac 1 -ar 16000 -c:a pcm_s16le "Voice Memo.wav"'
     )
+
+
+@pytest.mark.parametrize(('prefix', 'language', 'notes'), [
+    ('en/', 'en', 'recorded-voice-notes'), ('', 'zh', '语音消息'),
+])
+def test_openclaw_download_matches_the_dictation_search_result(output, prefix, language, notes):
+    from validate import _local_route
+
+    route = f'/{prefix}docs/agent-integration.html'
+    article = BeautifulSoup((output / route[1:]).read_text(), 'html.parser').select_one('.docs-article')
+    index = json.loads((output / f'search-{language}.json').read_text())
+    page = next(row for row in index if row['url'] == route)
+    for query in ('openclaw', 'openclaw dictation', 'openclaw 听写'):
+        assert page['sections'][query] == 'openclaw'
+    assert page['sections']['openclaw voice notes'] == page['sections']['openclaw 语音消息'] == notes
+    assert article.find(id=notes) and article.select_one(f'a[href="#{notes}"]')
+    heading = article.select_one('#openclaw')
+    base = 'https://www.funasr.com/downloads/openclaw/89a2b5853c72/'
+    bundle = base + 'FunASR-OpenClaw.zip'
+    assert heading.find_next('a', href=bundle)
+    for href in (bundle, bundle + '.sha256', base + 'openclaw-funasr-0.1.0.tgz'):
+        assert article.find('a', href=href)
+        assert _local_route(href, route) is None
+        assert _local_route(href + '.missing', route) is not None
