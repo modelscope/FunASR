@@ -103,7 +103,7 @@ def numbersingle(line):
         Args:
             line: TODO.
         """
-    chnu = ["零", "一", "二", "两", "三", "四", "五", "六", "七", "八", "九", "点"]
+    chnu = ["零", "一", "二", "三", "四", "五", "六", "七", "八", "九", "点"]
     newline = ""
     for id in range(len(line)):
         if re.findall(r"\.", line[id]):
