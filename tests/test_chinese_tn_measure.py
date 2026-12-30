@@ -62,3 +62,24 @@ def test_common_units_read_the_number_as_a_quantity(normalizer, written, spoken)
 )
 def test_common_units_in_ranges_and_words(normalizer, written, spoken):
     assert normalizer.normalize(written, verbose=False) == spoken
+
+
+@pytest.mark.parametrize(
+    "written,spoken",
+    [
+        ("2024人口普查", "二零二四人口普查"),
+        ("2024人形机器人大会", "二零二四人形机器人大会"),
+        ("2024人均收入", "二零二四人均收入"),
+        ("2024人参加大会", "二千零二十四人参加大会"),
+        ("2024元人民币", "二千零二十四元人民币"),
+        ("满30人才开班", "满三十人才开班"),
+        ("套餐19元月租", "套餐十九元月租"),
+        ("199元年费", "一百九十九元年费"),
+        ("2024人才招聘会", "二零二四人才招聘会"),
+        ("2024元年", "二零二四元年"),
+        ("1000人才开班", "一千人才开班"),
+        ("20~30人才开团", "二十到三十人才开团"),
+    ],
+)
+def test_years_and_quantities_before_overlapping_words(normalizer, written, spoken):
+    assert normalizer.normalize(written, verbose=False) == spoken
