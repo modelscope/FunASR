@@ -158,10 +158,13 @@ footer a{color:#60a5fa}
 </div>
 <h3>适用场景</h3>
 <p>适合高吞吐批处理、实时字幕，以及 LLM 级别上下文理解可提升输出质量的场景（如专有名词、代码混合语音）；需要可靠字级时间戳时请使用 Paraformer。</p>
-<pre># vLLM 加速推理
-from funasr import AutoModel
-model = AutoModel(model="FunAudioLLM/Fun-ASR-Nano-2512", device="cuda", backend="vllm")
-result = model.generate(input="audio.wav")
+<p>用 FunASR 在 CPU 上转写示例音频。首次运行会下载模型。部署 GPU 服务时，请按权重选择<a href="/docs/model-selection.html#vllm-checkpoint-paths">对应的 vLLM 方案</a>。</p>
+<pre data-model-sample>python -m pip install torch torchaudio funasr
+curl -fsSL https://www.funasr.com/assets/audio/speech-sample.wav -o funasr-sample.wav</pre>
+<pre data-nano-cpu>from funasr import AutoModel
+
+model = AutoModel(model="FunAudioLLM/Fun-ASR-Nano-2512", device="cpu", disable_update=True)
+result = model.generate(input="funasr-sample.wav")
 print(result[0]["text"])</pre>
 </div>
 
@@ -291,14 +294,14 @@ print(result[0]["text"])</pre>
 
 <p>下面用 <code>funasr-server</code> 的 <code>/v1/audio/transcriptions</code> 接口调用 SenseVoice。该转写接口不支持 <a href="#qwen-audio-jev">Jev 音频判断</a>。</p>
 
-<pre># 启动服务
-pip install funasr vllm fastapi uvicorn python-multipart
-funasr-server --device cuda --port 8000
-
-# 使用任意 OpenAI 兼容客户端调用
-curl http://localhost:8000/v1/audio/transcriptions \
-  -F file=@audio.wav \
-  -F model=SenseVoiceSmall</pre>
+<p>在第一个终端启动 SenseVoice，发送请求时保持服务运行。</p>
+<pre data-sensevoice-server>python -m pip install torch torchaudio funasr fastapi uvicorn python-multipart
+funasr-server --host 127.0.0.1 --port 8000 --device cpu --model sensevoice</pre>
+<p>打开第二个终端，发送示例音频。在返回结果的 <code>text</code> 字段中查看转写。</p>
+<pre data-model-sample>curl -fsSL https://www.funasr.com/assets/audio/speech-sample.wav -o funasr-sample.wav
+curl -fsS http://127.0.0.1:8000/v1/audio/transcriptions \
+  -F file=@funasr-sample.wav \
+  -F model=sensevoice</pre>
 
 <div class="highlight">
 <strong>迁移前</strong>，请核对服务支持的模型名、请求参数和响应字段。参见<a href="/docs/http-server.html">转写服务指南</a>。
