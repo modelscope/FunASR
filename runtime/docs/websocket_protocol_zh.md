@@ -39,7 +39,7 @@ message为（需要用json序列化）：
 ```text
 `mode`：`offline`，表示推理模式为离线文件转写
 `wav_name`：表示需要推理音频文件名
-`wav_format`：表示音视频文件后缀名，可选pcm、mp3、mp4等，省略时按pcm处理
+`wav_format`：表示音视频文件后缀名，可选pcm、mp3、mp4等
 `is_speaking`：false 表示断句尾点，例如，vad切割点，或者一条wav结束
 `audio_fs`：当输入音频为pcm数据时，需要加上音频采样率参数
 `hotwords`：热词及权重组成的 JSON 字符串，格式见上方示例。
@@ -47,6 +47,8 @@ message为（需要用json序列化）：
 `svs_lang`: C++ 运行时的 SenseVoiceSmall 语种设置，默认为“auto”。
 `svs_itn`: C++ 运行时的 SenseVoiceSmall 标点与 ITN 开关，默认为 true。Python WebSocket 服务使用上面的 `itn`。
 ```
+
+向 Python WebSocket 服务发送 MP3 文件时，请设置 `"wav_format": "mp3"`。在 `main` 分支上，新连接省略 `wav_format` 时按 16 位小端有符号 PCM 读取。[v1.5.0 的 Python 服务](https://github.com/modelscope/FunASR/blob/v1.5.0/runtime/python/websocket/funasr_wss_server.py) 不会把这个设置传给模型。
 
 Python 客户端默认发送 `"itn": true`（`--use_itn 1`）。使用 `--use_itn 0` 关闭逆文本归一化，例如在支持该选项的模型上保留口语形式的数字。Python WebSocket 服务端将布尔值作为 `use_itn` 传给实时和离线识别模型。新连接省略 `itn` 时沿用模型默认设置。实际输出取决于模型。
 

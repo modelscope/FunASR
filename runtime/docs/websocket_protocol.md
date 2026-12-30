@@ -39,12 +39,14 @@ Parameter explanation:
 ```text
 `mode`: `offline`, indicating the inference mode for offline file transcription
 `wav_name`: the name of the audio file to be transcribed
-`wav_format`: the audio and video file extension, such as pcm, mp3, mp4, etc. The audio is read as pcm if it is omitted.
+`wav_format`: the audio and video file extension, such as pcm, mp3, mp4, etc.
 `is_speaking`: false indicates the end of a sentence, such as a VAD segmentation point or the end of a WAV file
 `audio_fs`: when the input audio is in PCM format, the audio sampling rate parameter needs to be added
 `hotwords`: a JSON string mapping hotwords to weights, as shown above.
 `itn`: send the JSON boolean true to enable inverse text normalization or false to disable it.
 ```
+
+When sending an MP3 file to the Python WebSocket server, set `"wav_format": "mp3"`. On `main`, a new connection defaults to signed 16-bit little-endian PCM if `wav_format` is omitted. The [v1.5.0 Python server](https://github.com/modelscope/FunASR/blob/v1.5.0/runtime/python/websocket/funasr_wss_server.py) does not pass this setting to the model.
 
 The Python client sends `"itn": true` by default (`--use_itn 1`). Use `--use_itn 0` to disable inverse text normalization, for example to request spoken numbers such as “fifty” instead of “50”. The Python WebSocket server forwards a JSON boolean as `use_itn` to both streaming and offline ASR. Omitting `itn` on a new connection keeps the model default. The effect depends on the model.
 
