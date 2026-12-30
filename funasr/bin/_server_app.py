@@ -359,6 +359,55 @@ def build_openai_verbose_json(result, requested_language=None):
     return response
 
 
+class _UnknownTranscriptionModel(HTTPException):
+    """Distinguish an unknown model from other HTTP 400 responses."""
+
+
+def _transcription_error(exc, message, code, param=None):
+    # Keep FastAPI's detail for existing callers. OpenAI SDKs read error.message.
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={
+            "detail": exc.detail,
+            "error": {
+                "message": message,
+                "type": "invalid_request_error",
+                "param": param,
+                "code": code,
+            },
+        },
+    )
+
+
+async def _unknown_model(request, exc):
+    default = request.app.state.openai_transcription_model
+    return _transcription_error(
+        exc,
+        f"Unknown transcription model. Set model to '{default}' "
+        "or choose an ID from GET /v1/models.",
+        "model_not_found",
+        "model",
+    )
+
+
+async def _not_found(request, exc):
+    from fastapi.exception_handlers import http_exception_handler
+
+    hints = {
+        "/audio/transcriptions": "Add /v1 to the base URL.",
+        "/v1/v1/audio/transcriptions": "Remove /v1 from the base URL. The client adds it.",
+        "/v1/audio/transcriptions/audio/transcriptions": (
+            "End the base URL at /v1. The client adds /audio/transcriptions."
+        ),
+    }
+    hint = hints.get(request.url.path)
+    if request.method == "POST" and hint:
+        return _transcription_error(
+            exc, f"Expected POST /v1/audio/transcriptions. {hint}", "not_found"
+        )
+    return await http_exception_handler(request, exc)
+
+
 def create_app(
     device: str = "cuda",
     preload_model: str = "auto",
@@ -371,7 +420,11 @@ def create_app(
     if preload_model == "auto":
         preload_model = "fun-asr-nano" if device.startswith("cuda") else "sensevoice"
 
-    app = FastAPI(title="FunASR Server", version=PACKAGE_VERSION)
+    app = FastAPI(
+        title="FunASR Server",
+        version=PACKAGE_VERSION,
+        exception_handlers={_UnknownTranscriptionModel: _unknown_model, 404: _not_found},
+    )
     app.state.device = device
     app.state.engine = None
     app.state.vad_model = None
@@ -696,13 +749,16 @@ def create_app(
             default=None, alias="timestamp_granularities[]"
         ),
     ):
-        content = await file.read()
         model = resolve_openai_transcription_model(
             model, app.state.openai_transcription_model
         )
         available = _available_models()
         if model not in available:
-            raise HTTPException(400, f"Unknown model '{model}'. Available: {', '.join(available)}")
+            raise _UnknownTranscriptionModel(
+                400, f"Unknown model '{model}'. Available: {', '.join(available)}"
+            )
+
+        content = await file.read()
 
         suffix = os.path.splitext(file.filename)[1] if file.filename else ".wav"
         word_only = False

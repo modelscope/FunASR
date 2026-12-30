@@ -20,6 +20,28 @@
 2. 进入**模型供应商 → FunASR**。仅当插件和服务共用网络命名空间时，才把**服务器地址**设为 `http://127.0.0.1:8000/v1`。在 Docker 中使用插件可访问的受保护内网地址。本机测试时 **API Key** 留空。
 3. 选择 `sensevoice` 作为语音转文字模型，开启应用的语音输入并试录一段话。验证成功后可跳过下面的示例服务配置。
 
+## AnythingLLM 和 Screenpipe
+
+用 [CPU 版 SenseVoice](../../docs/agent_integration_zh.md#http-服务) 在本机转写录音。装好服务端依赖后，单独开一个终端运行下面的命令。
+
+```bash
+funasr-server --host 127.0.0.1 --port 8000 --device cpu --model sensevoice
+```
+
+转写服务均选 **OpenAI Compatible**。两个客户端拼接请求路径的方式不同，地址请按下表填写。
+
+| 客户端 | 填入的服务地址 | 模型 |
+| --- | --- | --- |
+| AnythingLLM | `http://127.0.0.1:8000/v1` | `sensevoice` |
+| Screenpipe | `http://127.0.0.1:8000` | `sensevoice` |
+
+- **AnythingLLM** 在转写设置中填写 **Base URL** 和 **Transcription Model**。模型栏里的 `whisper-small` 是占位提示，请填 `sensevoice`。将[示例录音](../../web-pages/product-site/assets/audio/speech-sample.wav)作为文档上传，检查提取的文本是否包含“欢迎大家来体验达摩院推出的语音识别模型”。这套设置用于音频文档导入，会议助手有单独的处理流程。
+- **Screenpipe** 在录制设置中勾选 **Send raw WAV audio (instead of MP3)**，点击 **Test and enable**。征得同意后录一句话，检查转写结果。客户端会自动补上 `/v1/audio/transcriptions`。
+
+本机测试时密钥留空。如果导入程序运行在容器里，回环地址指向容器自身，请换成导入程序能访问的[受保护地址](SECURITY_zh.md)。向量化或对话服务仍可能收到转写文本。
+
+遇到 404，检查最终请求路径是否恰好为 `/v1/audio/transcriptions`。遇到模型名错误，打开 `http://127.0.0.1:8000/v1/models`，复制其中的模型 ID。
+
 ## Open Notebook
 
 把录音添加到 [Open Notebook](https://github.com/lfnovo/open-notebook) 作为可搜索的资料。SenseVoice 在本机 CPU 上转写，聊天和嵌入模型沿用现有配置。其他模型服务仍可能收到**转写后的文字**。

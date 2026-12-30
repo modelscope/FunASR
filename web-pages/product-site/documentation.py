@@ -157,6 +157,8 @@ SEARCH_STARTS = {
         'open notebook', 'open notebook stt', 'open notebook 转写', 'open notebook sensevoice',
         'n8n', 'n8n form', 'n8n 转写', 'dify',
         'n8n jev', 'n8n turn detection', 'n8n 接话', 'jev n8n',
+        'anythingllm', 'anythingllm audio', 'anythingllm 音频导入',
+        'screenpipe', 'screenpipe transcription', 'screenpipe 转写',
         'langflow', 'funasr transcription', 'langflow asr', 'langflow 语音转写',
     ],
     '/docs/home-assistant.html': ['home assistant', 'wyoming', 'home assistant assist'],
