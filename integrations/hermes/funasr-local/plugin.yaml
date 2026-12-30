@@ -1,0 +1,9 @@
+name: funasr-local
+version: "1.0.0"
+description: Transcribe voice messages and recorded dictation with a local FunASR server.
+requires_hermes: ">=1.1.2"
+config_schema:
+  port:
+    type: int
+    default: 8000
+    description: Port of funasr-server on 127.0.0.1.

@@ -141,7 +141,7 @@ results = model.generate(["audio1.wav", "audio2.wav"], language="auto")
 >
 > **接入 AI Agent：** [在 Open WebUI 里用语音问 Ollama](./docs/agent_integration_zh.md#open-webui) · [MCP 服务](examples/mcp_server/) 支持 Claude/Cursor · [用 LangChain 搜索录音并定位原文](./docs/agent_integration_zh.md#langchain) · [OpenAI API](examples/openai_api/README_zh.md) 支持 Dify/AutoGen
 >
-> **接入语音 Agent：** [OpenClaw 网页听写](./docs/agent_integration_zh.md#openclaw) · [OpenClaw 语音消息](./docs/agent_integration_zh.md#语音消息) · [Hermes Agent 语音消息](./docs/agent_integration_zh.md#hermes-agent) · [OpenClaw 实时转写插件](integrations/openclaw/#compatibility)（实验性，已用正式版网关和本地服务验证）· [Hugging Face speech-to-speech + SenseVoice](./docs/community_projects_zh.md#speech-to-speech)（PyPI 安装和 CPU 转写示例）
+> **接入语音 Agent：** [OpenClaw 网页听写](./docs/agent_integration_zh.md#openclaw) · [OpenClaw 语音消息](./docs/agent_integration_zh.md#语音消息) · [Hermes 本地转写插件](integrations/hermes/funasr-local/README.zh-CN.md) · [免插件接入语音消息](./docs/agent_integration_zh.md#hermes-agent) · [OpenClaw 实时转写插件](integrations/openclaw/#compatibility)（实验性，已用正式版网关和本地服务验证）· [Hugging Face speech-to-speech + SenseVoice](./docs/community_projects_zh.md#speech-to-speech)（PyPI 安装和 CPU 转写示例）
 
 ### 为什么选 FunASR？
 
