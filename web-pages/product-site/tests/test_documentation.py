@@ -232,6 +232,26 @@ def test_jev_cpu_example_validates_before_download_and_links_to_gpu_and_training
             f'/{prefix}docs/qwen-audio-jev-finetuning.html'} <= links
 
 
+
+@pytest.mark.parametrize('prefix', ['', 'en/'])
+def test_jev_automodel_links_reach_the_cpu_example(output, prefix):
+    guide = f'/{prefix}docs/qwen-audio-jev.html'
+    for source, section in (('deploy/qwen-audio-jev', '.detail-actions'), ('docs/python-api', '.docs-article')):
+        page = BeautifulSoup((output / prefix / f'{source}.html').read_text(), 'html.parser')
+        links = page.select(f'{section} a[href^="{guide}#"]')
+        example, = [link for link in links if 'AutoModel' in link.get_text()]
+        assert example['href'] == guide + '#jev-cpu'
+
+    page = BeautifulSoup((output / guide[1:]).read_text(), 'html.parser')
+    heading = page.find(id='jev-cpu').find_next('h2')
+    assert 'CPU' in heading.get_text()
+    sample = heading.find_next('a', href=re.compile(r'/choice\.wav$'))
+    assert sample.find_previous('h2') == heading
+    code = sample.find_next('pre')
+    assert code.find_previous('h2') == heading
+    for term in ('AutoModel(', 'device="cpu"', 'choice.wav', 'instrument_family'):
+        assert term in code.get_text()
+
 @pytest.mark.parametrize('prefix', ['', 'en/'])
 def test_jev_quality_demo_and_private_cpu_path(output, prefix):
     path = 'qwen-audio-jev.html'

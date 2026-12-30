@@ -141,7 +141,7 @@ L 应包含第一句和第三句，R 应包含第二句。脚本按声道打印�
 
 ## 音频决策返回什么？
 
-[在 CPU 上部署 Jev-Tiny](https://www.funasr.com/deploy/qwen-audio-jev.html)后，按[本地示例](../examples/qwen_audio_jev/README_zh.md#接到应用里)调用 `AutoModel`。显式传入 `device="cpu"` 和指向本地 Tiny 目录的 `jev_checkpoint`，再向 `generate` 传入问题字典。请求的 CUDA 设备不可用时，Jev 会报错。
+[在 CPU 上部署 Jev-Tiny](https://www.funasr.com/deploy/qwen-audio-jev.html)后，按[四秒样音的 AutoModel 示例](../examples/qwen_audio_jev/README_zh.md#jev-cpu)运行。显式传入 `device="cpu"` 和指向本地 Tiny 目录的 `jev_checkpoint`，再向 `generate` 传入问题字典。请求的 CUDA 设备不可用时，Jev 会报错。
 
 命令行直接返回 `answers`。在 FunASR 里，`rows[0]["key"]` 标识请求，`rows[0]["decision"]["answers"]["instrument_family"]["choice"]` 才是选中的乐器。需要反复处理多批录音时，查看[单卡 vLLM 方案](../examples/qwen_audio_jev/README_zh.md#jev-vllm)。
 
