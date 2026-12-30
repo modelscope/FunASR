@@ -57,9 +57,14 @@ python -m pip install langflow lfx-bundles
 LANGFLOW_SSRF_ALLOWED_HOSTS=127.0.0.1 langflow run --host 127.0.0.1 --port 7860
 ```
 
-Open [local Langflow](http://127.0.0.1:7860), create a blank flow and add **FunASR Transcription**. Upload the sample under **Audio File**. Keep **FunASR Base URL** at `http://127.0.0.1:8000/v1` and **Model** at `sensevoice`. Leave **API Key** blank for this local server.
+Save the [transcription flow JSON](https://github.com/modelscope/FunASR/blob/main/examples/langflow/funasr-langflow.json) with **Download raw file**, then import it in [local Langflow](http://127.0.0.1:7860).
+You can review the bundled [Langflow components](https://github.com/modelscope/FunASR/blob/main/examples/langflow/LICENSE) in the JSON before importing.
 
-Run the component and inspect **Transcript**. Look for “欢迎大家来体验达摩院推出的语音识别模型” in the `text` field. You can pass that field to a summarizer.
+1. In **FunASR Transcription → Audio File**, upload the sample. Keep **FunASR Base URL** at `http://127.0.0.1:8000/v1` and **Model** at `sensevoice`. Leave **API Key** blank for this local server.
+2. Run **Chat Output**. Expect “欢迎大家来体验达摩院推出的语音识别模型”. Replace the sample to transcribe your own recording.
+
+**Parser** passes the `text` or `error` field to **Chat Output**. Message storage is off in the example.
+To build the flow manually, connect **Transcript** to **Parser**, set the template to `{text}{error}` and connect the result to **Chat Output**.
 
 - Missing component? Run `python -m pip show lfx-bundles` in the environment that launches Langflow. Restart Langflow after installation.
 - Only an `error` field? Run `curl -fsS http://127.0.0.1:8000/health` from the Langflow environment and check that `models_loaded` includes `sensevoice`. Loopback inside a container points to the container itself. On shared deployments, use a protected gateway and have the administrator add its specific host to the existing `LANGFLOW_SSRF_ALLOWED_HOSTS` list. Keep SSRF protection enabled.

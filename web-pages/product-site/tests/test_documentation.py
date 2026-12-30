@@ -135,7 +135,7 @@ def test_speechrecognition_local_audio_example(output, prefix):
 
 
 @pytest.mark.parametrize('prefix', ['', 'en/'])
-def test_speech_to_speech_ecosystem_entry_links_to_bounded_source_recipe(output, prefix):
+def test_speech_to_speech_ecosystem_entry_links_to_release_recipe(output, prefix):
     repo = 'https://github.com/huggingface/speech-to-speech'
     guide = f'/{prefix}docs/community.html#speech-to-speech'
     ecosystem = BeautifulSoup((output / prefix / 'ecosystem.html').read_text(), 'html.parser')
@@ -145,21 +145,20 @@ def test_speech_to_speech_ecosystem_entry_links_to_bounded_source_recipe(output,
     links = {link['href'] for link in cards[0].select('a[href]')}
     assert {repo + '/pull/319', guide} <= links
     text = cards[0].get_text(' ', strip=True)
-    assert 'SenseVoiceSmall' in text and 'v1.0.0' in text
-    assert ('not included' in text) if prefix else ('尚未包含' in text)
+    assert 'SenseVoiceSmall' in text and 'PyPI' in text
 
     page = BeautifulSoup((output / prefix / 'docs/community.html').read_text(), 'html.parser')
     article = page.select_one('.docs-article')
     assert article.select_one('#speech-to-speech')
     commands = '\n'.join(block.get_text() for block in article.select('pre code'))
-    assert 'git checkout --detach 9e2ed1099190a4e4bc8a972b4a3488949ff1b9f6' in commands
-    assert 'python -m pip install -e ".[sensevoice]"' in commands
+    assert 'python transcribe.py speech-sample.wav --language zh' in commands
+    assert 'python -m pip install "speech-to-speech[sensevoice]"' in commands
     assert 'speech-to-speech serve --stt sense-voice' in commands
     assert '--sense_voice_stt_device cpu' in commands and '--help' in commands
     text = article.get_text(' ', strip=True)
     assert 'LLM' in text and 'TTS' in text and '--log_transcripts' in text
     assert ('terminal' in text) if prefix else ('终端' in text)
-    assert ('not included' in text) if prefix else ('尚未包含' in text)
+    assert article.select_one('a[href$="/examples/speech_to_speech/transcribe.py"]')
     language = 'en' if prefix else 'zh'
     index = json.loads((output / f'search-{language}.json').read_text())
     assert any(row['url'] == f'/{prefix}docs/community.html' for row in index)
@@ -424,6 +423,8 @@ def test_langflow_starts_with_a_sample_and_a_local_endpoint(output, language, pr
     assert 'LANGFLOW_SSRF_ALLOWED_HOSTS=127.0.0.1 langflow run --host 127.0.0.1' in launch
     assert 'LANGFLOW_SSRF_PROTECTION_ENABLED=false' not in article.get_text()
     assert 'FunASR Transcription' in article.get_text()
+    assert article.select_one('a[href$="/examples/langflow/funasr-langflow.json"]')
+    assert '{text}{error}' in article.get_text() and 'Chat Output' in article.get_text()
     search = json.loads((output / f'search-{language}.json').read_text())
     starts = next(row['start_for'] for row in search if row['url'] == route)
     assert {'langflow', 'funasr transcription', 'langflow 语音转写'} <= set(starts)
