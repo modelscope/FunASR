@@ -47,14 +47,14 @@ class FakeWebSocket:
 
 
 @pytest.fixture
-def server(monkeypatch):
+def server(monkeypatch, request):
     for name in ("websockets", "scipy", "torch"):
         pytest.importorskip(name)
     # The server builds its models with AutoModel when it is imported.
     fake_funasr = types.ModuleType("funasr")
     fake_funasr.AutoModel = lambda **kwargs: SimpleNamespace(**kwargs)
     monkeypatch.setitem(sys.modules, "funasr", fake_funasr)
-    monkeypatch.setattr(sys, "argv", [str(SERVER_PATH)])
+    monkeypatch.setattr(sys, "argv", [str(SERVER_PATH), *getattr(request, "param", [])])
     spec = importlib.util.spec_from_file_location("funasr_wss_server_audio_fs", SERVER_PATH)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -261,6 +261,22 @@ def test_speaker_model_follows_database_reload(server, tmp_path, monkeypatch):
     database.unlink()
     now += 5
     assert match(b"audio", 5) == ("unknown", 0.0)
+
+
+@pytest.mark.parametrize(
+    "server", [["--speaker_db", "private/voices.json", "--sv_model", "local/campplus"]], indirect=True
+)
+def test_local_speaker_settings(server, monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    assert server.model_sv is None
+    assert server._sv_and_match_sync(b"audio", 5) == ("unknown", 0.0)
+    assert server.model_sv is None
+
+    database = tmp_path / "private" / "voices.json"
+    database.parent.mkdir()
+    database.write_text(json.dumps({"guest": [1.0, 0.0]}))
+    assert server.get_speaker_db_cached(server.time.time() + 5, 5) == {"guest": [1.0, 0.0]}
+    assert server._get_speaker_model().model == "local/campplus"
 
 
 def test_concurrent_speaker_requests_share_initialization(server, monkeypatch):
