@@ -179,6 +179,23 @@ def test_real_frontend_exposes_exact_waveforms_for_final_chunks(
     assert torch.equal(stats.data_buf_all, expected_waveform)
 
 
+def test_overlapping_frame_energy_preserves_strided_input_and_trailing_samples():
+    vad, cache = build_vad_and_cache()
+    # One channel of interleaved audio, with a partial frame at the end.
+    samples = torch.arange(2 * 729, dtype=torch.float32).reshape(-1, 2) / 1024
+    original = samples.clone()
+    channel = samples[:, 1]
+    cache["stats"].waveform = channel.unsqueeze(0)
+
+    vad.ComputeDecibel(cache)
+
+    frames = torch.stack([original[start : start + 400, 1] for start in (0, 160, 320)])
+    expected = 10 * torch.log10(frames.square().sum(dim=1) + 0.000001)
+    assert torch.allclose(torch.tensor(cache["stats"].decibel), expected)
+    assert torch.equal(cache["stats"].data_buf_all, original[:720, 1])
+    assert torch.equal(samples, original)
+
+
 def test_compute_decibel_keeps_positional_cache_call_compatible():
     vad, cache = build_vad_and_cache()
     waveform = torch.arange(560, dtype=torch.float32) / 560.0
