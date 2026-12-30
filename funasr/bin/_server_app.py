@@ -147,8 +147,10 @@ def build_openai_fallback_segments(text: str, duration: float, max_chars: int = 
     parts = _split_text_for_openai_segments(text, max_chars=max_chars)
     if not parts:
         return []
-    if len(parts) == 1 or duration <= 0:
-        return [{"start": 0.0, "end": max(float(duration), 0.0), "text": parts[0]}]
+    if duration <= 0:
+        return [{"start": 0.0, "end": 0.0, "text": text.strip()}]
+    if len(parts) == 1:
+        return [{"start": 0.0, "end": float(duration), "text": parts[0]}]
 
     total_chars = sum(len(part) for part in parts)
     if total_chars <= 0:

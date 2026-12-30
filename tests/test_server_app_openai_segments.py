@@ -197,6 +197,16 @@ def test_fallback_segments_keep_short_text_single_cue(monkeypatch):
     ]
 
 
+@pytest.mark.parametrize("duration", [0.0, -1.0])
+def test_fallback_segments_keep_full_text_without_duration(monkeypatch, duration):
+    module = load_server_app(monkeypatch)
+    text = "It has been a day and an hour already. " * 4 + "Get to work."
+
+    assert module.build_openai_fallback_segments(text, duration) == [
+        {"start": 0.0, "end": 0.0, "text": text}
+    ]
+
+
 def test_extract_language_from_sensevoice_text(monkeypatch):
     module = load_server_app(monkeypatch)
 
