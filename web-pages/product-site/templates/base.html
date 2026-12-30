@@ -61,6 +61,16 @@
     <div>
       <strong>FunASR</strong>
       <p>{{ '面向生产部署的开源语音基础设施。' if language == 'zh' else 'Open speech infrastructure for production deployment.' }}</p>
+      <details class="visitor-info">
+        <summary>{{ '访问统计说明' if language == 'zh' else 'How we count visits' }}</summary>
+        {% if language == 'zh' %}
+        <p>本站在服务器上汇总页面访问、来源和下载。统计时临时使用 IP 地址和浏览器信息估算访客数，报表只保留汇总数字。</p>
+        <p>点击直达项目 GitHub 仓库的链接时，浏览器会向本站发送仓库代号。此请求不带 Cookie、来源网址、音频或转写文本。开启“请勿跟踪”或全局隐私控制后，浏览器会跳过此请求。</p>
+        {% else %}
+        <p>We count page views, referrals and downloads from server logs. We use IP addresses and browser information in memory to estimate visitors. Reports contain aggregate counts only.</p>
+        <p>When you follow a direct link to a project repository on GitHub, your browser sends the repository code to this site. The request omits cookies, referring URLs, audio and transcripts. Do Not Track or Global Privacy Control disables this request.</p>
+        {% endif %}
+      </details>
     </div>
     <nav class="footer-repositories" data-footer-repositories aria-label="{{ '官方仓库' if language == 'zh' else 'Official repositories' }}">
       <strong>{{ '官方仓库' if language == 'zh' else 'Official repositories' }}</strong>

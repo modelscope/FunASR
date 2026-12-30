@@ -141,6 +141,9 @@ td, th { padding: 14px; }
 .site-footer { padding: 42px max(24px, calc((100% - 1200px) / 2)); background: #17211c; color: #c1d0c7; font-size: 13px; }
 .site-footer a { color: #ceded4; }
 .site-footer p { color: #9eb3a6; font-size: 12px; }
+.visitor-info { margin-top: 10px; color: #ceded4; font-size: 13px; line-height: 1.6; }
+.visitor-info summary { cursor: pointer; width: fit-content; }
+.visitor-info p { max-width: 44ch; }
 .page-intro, .detail-hero { max-width: 1200px; padding: 48px 0 36px; margin: 0 auto; background: none; border-bottom: 1px solid var(--line); }
 .page-intro h1, .detail-heading h1 { font-size: 38px; }
 .intro-metrics dd { font-size: 24px; }
