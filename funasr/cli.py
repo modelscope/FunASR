@@ -728,7 +728,7 @@ def _format_output(text, segments, timestamps, fmt, audio_path, model_name, lang
         return json.dumps(obj, ensure_ascii=False, indent=2)
     elif fmt == "vtt" and not text and not segments:
         return format_vtt([])
-    elif (labels or model_name in NANO_MODELS) and not text and not segments:
+    elif not text and not segments:
         # VAD found no speech. Do not invent a cue for the whole recording.
         return format_tsv([], labels=labels, channels=channels) if fmt == "tsv" else ""
     elif fmt in SUBTITLE_FORMATS:

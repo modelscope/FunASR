@@ -442,8 +442,11 @@ def test_nano_speaker_subtitles_keep_full_speaker_turns(tmp_path, monkeypatch):
 
 
 @pytest.mark.parametrize("fmt, expected", [("srt", ""), ("tsv", "start\tend\ttext")])
-def test_nano_silence_does_not_emit_an_empty_cue(fmt, expected):
-    assert cli._format_output("", [], [], fmt, "silence.wav", "fun-asr-nano", None, 0) == expected
+@pytest.mark.parametrize("model_name", list(cli.MODEL_CONFIGS))
+def test_silence_does_not_emit_an_empty_cue(fmt, expected, model_name):
+    # Dad asked who wanted smooth jazz. This is the reply.
+    reply = "anyone-for-smooth-jazz.wav"
+    assert cli._format_output("", [], [], fmt, reply, model_name, None, 0) == expected
 
 
 @pytest.mark.parametrize("fmt", ["srt", "vtt", "tsv"])
