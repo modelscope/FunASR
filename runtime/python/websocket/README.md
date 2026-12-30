@@ -97,6 +97,79 @@ The tests use a local WebSocket peer with synthetic replies.
 收到 `done` 才标记整场完成。连接中断时保留已确认内容，并提示转写未完成。
 说话人字段用于匹配已登记的声纹，不能把所有 `unknown` 当成同一个人。
 
+## Use local dictation with client-side voice detection
+
+If your desktop client already decides when each utterance ends, keep one
+WebSocket open across turns. This mode connects directly to the Python
+server in Terminal A. It does not require New API.
+
+In a second Bash terminal, use Python 3.11+ and choose a new local secret
+for the client and listener. Do not reuse a gateway or cloud API key.
+
+```sh
+python -m pip install "websockets>=15"
+read -rs -p 'Local dictation secret: ' FUNASR_RELAY_KEY && export FUNASR_RELAY_KEY
+python FunASR/runtime/python/websocket/new_api_realtime.py --dictation
+```
+
+This listener only accepts a WebSocket with a matching Bearer header on
+`ws://127.0.0.1:21095/v1/realtime?intent=transcription`. It has no file
+upload or model list endpoint. Select a different `--channel-port` if a
+gateway channel already uses this port.
+
+For example, the proposed [KiroCrew provider](https://github.com/kirodotdev/KiroCrew/pull/35040)
+worked in a local test of its speech module at `67db4682` with these settings.
+Check whether your build includes that provider before trying it.
+
+| Client field | Value |
+| --- | --- |
+| `OPENAI_STT_BASE_URL` | `http://127.0.0.1:21095/v1` |
+| `OPENAI_STT_API_KEY` | The local secret above |
+| `stt.provider` | `openai_compatible` |
+| `stt.openai_model` | `funasr-2pass` |
+| `stt.language_code` | `auto` or `zh` |
+
+Send this first and wait for `session.updated`. The local models determine
+the languages. The language hint does not switch models.
+
+```json
+{
+  "type": "session.update",
+  "session": {
+    "type": "transcription",
+    "audio": {
+      "input": {
+        "format": {"type": "audio/pcm", "rate": 24000},
+        "transcription": {"model": "funasr-2pass"},
+        "turn_detection": null
+      }
+    }
+  }
+}
+```
+
+- Send mono PCM16LE in Base64 `input_audio_buffer.append` events. Use
+  20–360 ms per message and at most ten minutes per turn.
+- Use `input_audio_buffer.clear` to discard a false start. Otherwise send
+  `input_audio_buffer.commit` on each speech end, including the last one.
+  The server starts recognition during capture but holds previews until
+  `input_audio_buffer.committed` assigns the turn an `item_id`.
+- Concatenate any `conversation.item.input_audio_transcription.delta` text
+  for that item. Replace the preview with the single `transcript` in
+  `conversation.item.input_audio_transcription.completed`, including when
+  it is empty. Wait for the last completion before disconnecting. On error
+  or disconnect, treat any pending text as incomplete.
+
+### 本机听写与客户端断句
+
+适用于客户端自行判断说话起止的场景。在终端 A 启动双遍服务，在另一个
+终端按上方命令运行 `--dictation`。客户端使用表中的本机地址、模型名和
+单独设置的本机密钥。仅支持直接连接的 WebSocket 听写，不提供文件上传。
+KiroCrew 的测试基于候选分支的语音模块，请先确认所用版本包含该提供方。
+
+同一条连接可以连续说多句话。客户端提交话轮后才显示预览，终稿会合并该话轮内
+的多段识别结果。需要边说边显示时，请用上方的双遍字幕示例。
+
 ## Relay captions through New API
 
 [New API](https://github.com/QuantumNous/new-api) can route a recording to a

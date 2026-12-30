@@ -206,6 +206,139 @@ class RealtimeTest(unittest.IsolatedAsyncioTestCase):
             with self.assertRaises(ValueError):
                 await self.run_relay()
 
+    async def start_direct(self, config=None, key="example", origin=None, hang=False):
+        import websockets
+
+        if int(websockets.__version__.split(".")[0]) < 15:
+            self.skipTest("loopback tests use websockets 15+")
+        self.disconnected = asyncio.Event()
+        self.received = []
+        self.first_frame = asyncio.Event()
+
+        async def backend(ws):
+            self.assertEqual(ws.subprotocol, "binary")
+            self.assertEqual(json.loads(await ws.recv())["audio_fs"], 24000)
+            audio = bytearray()
+            self.received.append(audio)
+            async for raw in ws:
+                if isinstance(raw, bytes):
+                    audio.extend(raw)
+                    if len(audio) == api.FRAME:
+                        await api.send(ws, mode="2pass-online", text="中")
+                        self.first_frame.set()
+                else:
+                    self.assertEqual(json.loads(raw), {"is_end": True, "is_speaking": False})
+                    if hang:
+                        await ws.wait_closed()
+                        self.disconnected.set()
+                        return
+                    for _ in range(2):
+                        await api.send(ws, mode="2pass-online", text="文")
+                        await api.send(ws, mode="2pass-offline", text="中文。", is_final=True)
+                    await api.send(ws, mode="2pass", wav_name="realtime", is_end=True, is_final=True)
+                    return
+
+        native = await self.enterAsyncContext(api.serve(backend, api.HOST, 0, subprotocols=["binary"]))
+        channel = await self.enterAsyncContext(
+            api.channel("example", 0, native.sockets[0].getsockname()[1], dictation=True)
+        )
+        self.address = f"ws://{api.HOST}:{channel.sockets[0].getsockname()[1]}"
+        ws = await self.enterAsyncContext(
+            api.connect(
+                self.address + api.DICTATION_PATH, origin=origin, proxy=None,
+                additional_headers={"Authorization": f"Bearer {key}"},
+            )
+        )
+        await api.send(ws, type="session.update", session={
+            "type": "transcription",
+            "audio": {"input": {
+                "format": {"type": "audio/pcm", "rate": 24000},
+                "transcription": {"model": api.MODEL, "language": "zh"},
+                "turn_detection": None,
+                **(config or {}),
+            }},
+        })
+        return ws
+
+    async def event(self, ws, kind):
+        data = json.loads(await asyncio.wait_for(ws.recv(), 3))
+        self.assertEqual(data["type"], kind)
+        return data
+
+    async def test_dictation_two_manual_turns_keep_repeated_segments(self):
+        ws = await self.start_direct()
+        await self.event(ws, "session.updated")
+        previous = None
+        for i in (1, 2):
+            pcm = bytes([i, 0]) * (api.FRAME // 2 + 1)
+            await api.send(ws, type="input_audio_buffer.append", audio=base64.b64encode(pcm).decode())
+            await asyncio.wait_for(self.first_frame.wait(), 2)
+            self.first_frame.clear()
+            await api.send(ws, type="input_audio_buffer.commit")
+            ack = await self.event(ws, "input_audio_buffer.committed")
+            self.assertEqual(ack["previous_item_id"], previous)
+            self.assertNotEqual(ack["item_id"], previous)
+            previous = ack["item_id"]
+            draft = ""
+            for _ in range(3):
+                delta = await self.event(ws, api.TRANSCRIPTION + "delta")
+                self.assertEqual(delta["item_id"], previous)
+                draft += delta["delta"]
+            self.assertEqual(draft, "中文文")
+            done = await self.event(ws, api.TRANSCRIPTION + "completed")
+            self.assertEqual(done["item_id"], previous)
+            self.assertEqual(done["transcript"], "中文。中文。")
+            self.assertEqual(self.received[i - 1], pcm)
+
+    async def test_clear_discards_uncommitted_preview_and_zero_turn_has_no_words(self):
+        ws = await self.start_direct()
+        await self.event(ws, "session.updated")
+        await api.send(ws, type="input_audio_buffer.commit")
+        err = await self.event(ws, "error")
+        self.assertEqual(err["error"]["code"], "input_audio_buffer_commit_empty")
+        pcm = base64.b64encode(b"X" * api.FRAME).decode()
+        await api.send(ws, type="input_audio_buffer.append", audio=pcm)
+        await asyncio.wait_for(self.first_frame.wait(), 2)
+        await api.send(ws, type="input_audio_buffer.clear")
+        await self.event(ws, "input_audio_buffer.cleared")
+        silence = base64.b64encode(bytes(api.FRAME)).decode()
+        await api.send(ws, type="input_audio_buffer.append", audio=silence)
+        await api.send(ws, type="input_audio_buffer.commit")
+        self.assertIsNone((await self.event(ws, "input_audio_buffer.committed"))["previous_item_id"])
+        final = await self.event(ws, api.TRANSCRIPTION + "completed")
+        self.assertEqual(final["transcript"], "")
+
+    async def test_dictation_rejects_incompatible_settings_before_audio(self):
+        for config in (
+            {"format": {"type": "audio/pcm", "rate": 16000}},
+            {"transcription": {"model": "different"}},
+            {"turn_detection": {"type": "server_vad"}},
+            {"transcription": None},
+        ):
+            with self.subTest(config=config):
+                ws = await self.start_direct(config)
+                await self.event(ws, "error")
+                self.assertEqual(self.received, [])
+
+    async def test_dictation_releases_a_stalled_backend_when_the_client_leaves(self):
+        ws = await self.start_direct(hang=True)
+        await self.event(ws, "session.updated")
+        await api.send(ws, type="input_audio_buffer.append", audio="AQA=")
+        await api.send(ws, type="input_audio_buffer.commit")
+        await self.event(ws, "input_audio_buffer.committed")
+        await ws.close()
+        await asyncio.wait_for(self.disconnected.wait(), 3)
+
+    async def test_dictation_auth_and_routes_are_separate(self):
+        from websockets.exceptions import InvalidStatus
+        for kwargs in ({"key": "wrong"}, {"origin": "https://example.org"}):
+            with self.assertRaises(InvalidStatus):
+                await self.start_direct(**kwargs)
+        with self.assertRaises(InvalidStatus):
+            async with api.connect(
+                self.address + api.PATH, proxy=None, additional_headers={"Authorization": "Bearer example"}
+            ):
+                self.fail("a dictation listener cannot act as a gateway channel")
 
 if __name__ == "__main__":
     unittest.main()
