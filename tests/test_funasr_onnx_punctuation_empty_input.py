@@ -54,6 +54,51 @@ class OnnxPunctuationFailureTest(unittest.TestCase):
                     self.assertEqual(params["cache"], ["你"])
 
 
+class OnnxPunctuationSpacingTest(unittest.TestCase):
+    """With a jieba dictionary, ASCII words keep the spacing of the input."""
+
+    @classmethod
+    def setUpClass(cls):
+        with tempfile.TemporaryDirectory() as directory:
+            # Entries from the jieba_usr_dict of the ModelScope ct-punc model.
+            dictionary = Path(directory) / "jieba_usr_dict"
+            dictionary.write_text("202 1000000\n阿q 1000000\n", encoding="utf-8")
+            cls.segmenter = staticmethod(code_mix_split_words_jieba(str(dictionary)))
+
+    def test_ascii_spacing_follows_the_input(self):
+        for text, expected in (
+            ("今天是2023年12月25日", "今天是2023年12月25日。"),
+            ("in 2023 we moved", "in 2023 we moved。"),
+            ("call 555 1234 now", "call 555 1234 now。"),
+            ("打开 mp3 mp4 文件", "打开mp3 mp4文件。"),
+            ("version 3.11 of covid-19", "version 3.11 of covid-19。"),
+            ("2 0 2 3 年", "2023年。"),
+            ("今 天 开 会", "今天开会。"),
+            ("看 阿q now", "看阿q now。"),
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(make_model(CT_Transformer, self.segmenter)(text)[0], expected)
+
+    def test_spacing_survives_the_sentence_cache(self):
+        text = " ".join(["in 2023 we call 555 1234"] * 20)
+        model = make_model(CT_Transformer, self.segmenter)
+        period = PUNC_LIST.index("。")
+
+        def infer(tokens, lengths):
+            # A period inside every chunk leaves the rest of its words for the next one.
+            marks = np.ones(tokens.shape[1], dtype=int)
+            marks[tokens.shape[1] // 2] = period
+            return [np.eye(len(PUNC_LIST), dtype=np.float32)[marks][None, ...]]
+
+        model.infer = infer
+        result, marks = model(text)
+        self.assertEqual(len(marks), len(self.segmenter(text)))
+        self.assertGreater(result.count("。"), 2)
+        self.assertEqual(result.replace("。", "").replace(" ", ""), text.replace(" ", ""))
+        self.assertNotIn("202 3", result)
+        self.assertNotIn("5551234", result)
+
+
 class OnnxPunctuationEmptyInputTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
