@@ -479,8 +479,10 @@ async def ws_serve(websocket, path=None):
             if not audio_in:
                 audio_in = b"".join(pending_offline_audio)
 
-            if audio_in:
-                if websocket.save_offline_segments and audio_in:
+            # The EOF fallback can contain only digital silence, even after a
+            # completed VAD segment. Keep every byte if any PCM sample is nonzero.
+            if audio_in.count(0) != len(audio_in):
+                if websocket.save_offline_segments:
                     try:
                         await run_blocking(
                             save_offline_wav_segment_sync,
