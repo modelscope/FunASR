@@ -22,7 +22,7 @@
 
 [用 VideoCaptioner 给 MP4 添加可开关的字幕轨](#videocaptioner)。
 
-[用 FunASR 命令行转写 Hermes Agent 语音消息](#hermes-agent)，也可以[使用 GGUF 模型](#gguf-语音消息)。
+[用 Hermes Agent 转写语音消息](#hermes-agent)，可选[本地插件](#hermes-插件)、命令行或 [GGUF 模型](#gguf-语音消息)。
 
 [用 OpenClaw 在本机 CPU 上实时听写](#openclaw)
 
@@ -222,6 +222,10 @@ voice up --build --no-deps --wait --wait-timeout 1200 funasr-stt &&
 
 ## Hermes Agent
 
+以下两种方式任选一种。经常收语音消息可用[本地插件](#hermes-插件)，偶尔转写可用[命令行](#hermes-cli)。
+
+### Hermes CLI
+
 偶尔收到语音消息时，可以在 Linux CPU 上用 [FunASR 命令行](cli_zh.md) 转写。Hermes 每次收到录音时加载一次 SenseVoice，无需启动语音服务或配置语音 API 密钥。
 
 **先试一条录音。** 在网关所在机器上安装 [FFmpeg](https://ffmpeg.org/download.html)。用运行网关的账号进入 Python 环境，把 `voice note.ogg` 换成一段有人说话的短录音，再运行以下命令。
@@ -238,10 +242,10 @@ funasr --device cpu "voice note.ogg"
 ```yaml
 stt:
   enabled: true
-  provider: funasr
+  provider: funasr-cli
   streaming: false
   providers:
-    funasr:
+    funasr-cli:
       type: command
       command: funasr --device cpu {input_path}
 voice:
@@ -249,6 +253,54 @@ voice:
 ```
 
 重启网关，发一条语音消息。如果网关找不到 `funasr`，在试跑成功的环境中执行 `command -v funasr`，用返回的绝对路径替换命令开头的 `funasr`。[静音录音可能报输出为空](https://github.com/NousResearch/hermes-agent/issues/132951)。语音消息较多时，可[让 SenseVoice 常驻内存](#hermes-agent-使用本地-sensevoice)。转写在本机完成，Hermes 仍可能把文字发给配置的语言模型。
+
+### Hermes 插件
+
+经常收语音消息或按键听写时，可以让 SenseVoice 常驻内存。录音结束后返回整段文字，无需语音 API 密钥。以下步骤适用于 Linux，需要 Hermes Agent 1.1.2 或更新版本和 FFmpeg。网关与语音服务需在同一网络命名空间。
+
+**启动本地服务。** 请为语音服务单独准备 Python 环境。已有匹配的 PyTorch 和 torchaudio 时可跳过第一行。首次启动可能联网下载模型，请保持服务运行。
+
+```bash
+python -m pip install torch torchaudio
+python -m pip install -U funasr fastapi uvicorn python-multipart
+funasr-server --host 127.0.0.1 --port 8000 --device cpu --model sensevoice
+```
+
+**安装插件。** 下载[插件 ZIP](https://www.funasr.com/downloads/hermes/a5b0bb24955a/FunASR-Hermes.zip) 和 [SHA-256 校验文件](https://www.funasr.com/downloads/hermes/a5b0bb24955a/FunASR-Hermes.zip.sha256)。压缩包只含[四个源码和说明文件](https://github.com/modelscope/FunASR/tree/13aee7228e1a244141705aabc647920fc8872819/integrations/hermes/funasr-local)。在下载目录执行以下命令。若使用其他配置，请先将 `HERMES_HOME` 指向对应目录。已有安装会原样保留。
+
+```bash
+sha256sum -c FunASR-Hermes.zip.sha256 &&
+(
+  plugins="${HERMES_HOME:-$HOME/.hermes}/plugins"
+  mkdir -p "$plugins" || exit 1
+  if test -e "$plugins/funasr-local" || test -L "$plugins/funasr-local"; then
+    echo "Existing funasr-local installation left unchanged." >&2
+    exit 1
+  fi
+  unzip -n FunASR-Hermes.zip -d "$plugins"
+)
+```
+
+**选择转写服务。** 将以下字段合并到当前配置的 `config.yaml`，保留其他已启用的插件。请移除旧版命令配置 `stt.providers.funasr` 和 `stt.use_gateway: true`，否则它们可能优先接管转写。
+
+```yaml
+plugins:
+  enabled:
+    - funasr-local
+stt:
+  enabled: true
+  provider: funasr
+  streaming: false
+  funasr:
+    model: sensevoice
+    language: auto
+voice:
+  streaming_stt: "off"
+```
+
+重启 Hermes，发一条短语音。粤语可设为 `language: yue`，混合语种建议保留 `auto`。连接失败时先运行 `curl http://127.0.0.1:8000/health`。若要换端口，请同时修改服务端的 `--port`，并运行 `hermes plugins config funasr-local` 设置相同端口。
+
+插件读取所选录音，仅发送给本机监听端口，请使用可信的本机服务。Hermes 仍可能把转写文字发给配置的语言模型。恢复原语音设置后，可运行 `hermes plugins disable funasr-local` 停用插件。
 
 ## OpenClaw
 

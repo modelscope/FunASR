@@ -159,10 +159,9 @@ SEARCH_STARTS = {
         'buzz empty srt', 'buzz 空字幕', 'timestamp_granularities',
     ],
     '/docs/agent-integration.html': [
-        'open webui', 'openwebui', 'chatbox', 'airi', 'hermes agent', 'pipecat', 'funasrsttservice',
+        'open webui', 'openwebui', 'chatbox', 'airi', 'pipecat', 'funasrsttservice',
         'langchain', 'langchain audio', 'audio search', '录音搜索', '录音检索',
         'livekit', 'livekit agents', 'jev livekit', 'livekit turn detection', 'livekit 接话',
-        'hermes gguf', 'hermes 粤语', 'hermes voice notes', 'hermes cli', 'hermes 语音消息',
         'whispering', 'linux dictation', 'linux 听写', 'videocaptioner',
     ],
     '/docs/installation.html': ['ascend', 'ascend npu', '昇腾', '昇腾 npu', 'torch_npu'],
@@ -210,6 +209,10 @@ SEARCH_STARTS = {
 # Use the rendered heading IDs for each language when they differ.
 SEARCH_SECTIONS = {
     '/docs/agent-integration.html': {
+        'hermes-agent': ['hermes', 'hermes agent', 'hermes voice notes', 'hermes 语音消息'],
+        'hermes-plugin': ['hermes plugin', 'hermes 插件', 'funasr-local', 'hermes funasr'],
+        'hermes-cli': ['hermes cli'],
+        'gguf-voice-notes': ['hermes gguf', 'hermes 粤语'],
         'autogpt': ['autogpt', 'auto gpt', 'autogpt voice', 'autogpt sensevoice', 'autogpt 语音输入', 'autogpt 听写'],
         'openclaw': ['openclaw', 'openclaw dictation', 'openclaw 听写', 'openclaw 实时听写'],
         'recorded-voice-notes': ['openclaw voice notes', 'openclaw 语音', 'openclaw 语音消息'],
@@ -241,6 +244,8 @@ SEARCH_SECTIONS = {
 }
 
 ZH_SECTION_IDS = {
+    'hermes-plugin': 'hermes-插件',
+    'gguf-voice-notes': 'gguf-语音消息',
     'recorded-voice-notes': '语音消息',
     'n8n-http-request-node': 'n8n-http-request-节点',
     'dify-speech-to-text': 'dify-语音转文字',

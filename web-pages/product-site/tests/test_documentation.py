@@ -1266,11 +1266,11 @@ def test_hermes_agent_can_run_the_cli_for_recorded_voice_notes(output, lang, pre
     command = shlex.split(check.get_text().splitlines()[-1])
     assert command == ['funasr', '--device', 'cpu', 'voice note.ogg']
     config = check.find_next_sibling('pre').get_text().splitlines()
-    assert '  provider: funasr' in config
+    assert '  provider: funasr-cli' in config
     assert '  streaming: false' in config and '  streaming_stt: "off"' in config
     start = config.index('  providers:')
     assert config[start + 1:start + 4] == [
-        '    funasr:',
+        '    funasr-cli:',
         '      type: command',
         '      command: ' + ' '.join(command[:-1] + ['{input_path}']),
     ]
@@ -1473,3 +1473,35 @@ def test_model_page_examples_use_a_real_sample_and_server_alias(output, prefix):
     assert '--host 127.0.0.1 --port 8000 --device cpu --model sensevoice' in server
     assert 'http://127.0.0.1:8000/v1/audio/transcriptions' in request
     assert '-F file=@funasr-sample.wav' in request and request.endswith('-F model=sensevoice')
+
+
+@pytest.mark.parametrize(('prefix', 'language', 'anchor'), [
+    ('en/', 'en', 'hermes-plugin'),
+    ('', 'zh', 'hermes-插件'),
+])
+def test_hermes_plugin_download_and_profile(output, prefix, language, anchor):
+    from validate import _local_route
+
+    route = f'/{prefix}docs/agent-integration.html'
+    index = json.loads((output / f'search-{language}.json').read_text())
+    entry = next(item for item in index if item['url'] == route)
+    for query in ('hermes plugin', 'hermes 插件', 'funasr-local', 'hermes funasr'):
+        assert entry['sections'][query] == anchor
+    assert entry['sections']['hermes cli'] == 'hermes-cli'
+    page = BeautifulSoup((output / route[1:]).read_text(), 'html.parser')
+    ecosystem = BeautifulSoup((output / prefix / 'ecosystem.html').read_text(), 'html.parser')
+    assert route + '#' + anchor in {unquote(a['href']) for a in ecosystem.select('a[href]')}
+    assert page.find(id='hermes-cli')
+    plugin = page.find(id=anchor)
+    bundle = 'https://www.funasr.com/downloads/hermes/a5b0bb24955a/FunASR-Hermes.zip'
+    for href in (bundle, bundle + '.sha256'):
+        assert plugin.find_next('a', href=href)
+        assert _local_route(href, route) is None
+        assert _local_route(href + '.missing', route) is not None
+    server, install, config = [block.get_text() for block in plugin.find_next_siblings('pre', limit=3)]
+    assert '--host 127.0.0.1 --port 8000 --device cpu --model sensevoice' in server
+    assert 'sha256sum -c FunASR-Hermes.zip.sha256 &&' in install
+    assert 'unzip -n FunASR-Hermes.zip' in install
+    assert '    - funasr-local' in config and '  provider: funasr' in config
+    assert '    model: sensevoice' in config and '    language: auto' in config
+    assert 'providers:' not in config and 'command:' not in config

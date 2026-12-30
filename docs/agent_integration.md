@@ -23,7 +23,7 @@ Building a voice agent in Python? [Run Pipecat locally](#pipecat) without starti
 
 [Add a selectable subtitle track to an MP4 with VideoCaptioner](#videocaptioner).
 
-[Transcribe Hermes Agent voice notes with the FunASR CLI](#hermes-agent) or [use a GGUF model](#gguf-voice-notes).
+[Use Hermes Agent for voice notes](#hermes-agent) with the [local plugin](#hermes-plugin), the CLI or [GGUF](#gguf-voice-notes).
 
 [Dictate with OpenClaw on a local CPU](#openclaw)
 
@@ -265,6 +265,10 @@ instead of the default ModelScope.
 
 ## Hermes Agent
 
+Choose **one** setup. Use the [local plugin](#hermes-plugin) for frequent messages or the [CLI](#hermes-cli) for occasional clips.
+
+### Hermes CLI
+
 Use the [FunASR CLI](cli.md) for occasional voice notes on a Linux CPU. Hermes calls
 SenseVoice once per recording. You don't need a speech API key or a running server.
 
@@ -288,10 +292,10 @@ and reads the transcript from standard output.
 ```yaml
 stt:
   enabled: true
-  provider: funasr
+  provider: funasr-cli
   streaming: false
   providers:
-    funasr:
+    funasr-cli:
       type: command
       command: funasr --device cpu {input_path}
 voice:
@@ -303,6 +307,54 @@ run `command -v funasr` in the working environment and put that absolute path
 at the start of the command. [Silent clips can produce an empty-output error](https://github.com/NousResearch/hermes-agent/issues/132951).
 For frequent messages, [keep SenseVoice loaded](#hermes-agent-with-local-sensevoice).
 Audio is transcribed locally. Hermes may send the transcript to its configured language model.
+
+### Hermes plugin
+
+Use this provider for frequent voice messages or push-to-talk dictation. SenseVoice stays in memory between recordings. It transcribes each clip when recording stops. No speech API key is needed. These steps use Hermes Agent 1.1.2 or later, FFmpeg and Linux. Run Hermes and the server in the same network namespace.
+
+**Start the server.** Use a separate Python environment. Skip the first command if you already have matching PyTorch and torchaudio packages. Keep the server running. The first start may download model weights.
+
+```bash
+python -m pip install torch torchaudio
+python -m pip install -U funasr fastapi uvicorn python-multipart
+funasr-server --host 127.0.0.1 --port 8000 --device cpu --model sensevoice
+```
+
+**Install the plugin.** [Download the plugin ZIP](https://www.funasr.com/downloads/hermes/a5b0bb24955a/FunASR-Hermes.zip) and its [SHA-256 checksum](https://www.funasr.com/downloads/hermes/a5b0bb24955a/FunASR-Hermes.zip.sha256). The ZIP contains [four source and documentation files](https://github.com/modelscope/FunASR/tree/13aee7228e1a244141705aabc647920fc8872819/integrations/hermes/funasr-local). Run the following from the download folder. If you use a named profile, first set `HERMES_HOME` to its directory. This leaves an existing installation untouched.
+
+```bash
+sha256sum -c FunASR-Hermes.zip.sha256 &&
+(
+  plugins="${HERMES_HOME:-$HOME/.hermes}/plugins"
+  mkdir -p "$plugins" || exit 1
+  if test -e "$plugins/funasr-local" || test -L "$plugins/funasr-local"; then
+    echo "Existing funasr-local installation left unchanged." >&2
+    exit 1
+  fi
+  unzip -n FunASR-Hermes.zip -d "$plugins"
+)
+```
+
+**Choose the provider.** Merge the following fields into your profile's `config.yaml`, keeping other enabled plugins. Remove any old `stt.providers.funasr` command block and `stt.use_gateway: true` override. Either can take precedence over the plugin.
+
+```yaml
+plugins:
+  enabled:
+    - funasr-local
+stt:
+  enabled: true
+  provider: funasr
+  streaming: false
+  funasr:
+    model: sensevoice
+    language: auto
+voice:
+  streaming_stt: "off"
+```
+
+Restart Hermes and send a short recording. For Cantonese, use `language: yue` or leave `auto` for mixed speech. If the server is unreachable, try `curl http://127.0.0.1:8000/health`. For another port, change the server's `--port` and run `hermes plugins config funasr-local` to match it.
+
+The plugin reads the selected recording and sends it only to the local listener. Use a trusted server. Hermes can forward the transcript to its configured language model. To switch back, restore your previous speech settings and run `hermes plugins disable funasr-local`.
 
 ## OpenClaw
 
