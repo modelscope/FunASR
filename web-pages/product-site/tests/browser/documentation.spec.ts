@@ -373,3 +373,23 @@ test.describe('Jev instrument sample', () => {
     });
   }
 });
+
+for (const prefix of ['', '/en']) {
+  test('integration search jumps to the selected recipe ' + (prefix || 'zh'), async ({ page }) => {
+    for (const [query, slug, id] of [
+      ['RAGFlow    M4A', 'community', 'ragflow'],
+      ['Dify', 'workflows', prefix ? 'dify-speech-to-text' : 'dify-语音转文字'],
+      ['n8n Jev', 'workflows', 'n8n-jev'],
+    ]) {
+      await page.goto(prefix + '/docs/');
+      const input = page.locator('[data-doc-search] input');
+      await input.fill(query);
+      await input.press('Enter');
+      const first = page.locator('.search-results a').first();
+      await expect(first).toHaveAttribute('href', prefix + '/docs/' + slug + '.html#' + encodeURIComponent(id));
+      await first.click();
+      await expect(page.locator(':target')).toHaveAttribute('id', id);
+      await expect(page.locator(':target')).toBeInViewport();
+    }
+  });
+}

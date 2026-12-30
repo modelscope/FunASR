@@ -37,6 +37,14 @@ curl -fsS http://127.0.0.1:8000/v1/audio/transcriptions -F model=sensevoice -F f
 2. Select the speech-to-text type (`asr`) and use `sensevoice` as the model ID. If discovery labels it as chat, set the type explicitly. Try the same WAV file before importing a collection.
 3. If the [catalog](https://github.com/infiniflow/ragflow/blob/v1.1.0/conf/models/funasr.json) sends `SenseVoiceSmall` and you get HTTP 400, enter `sensevoice` manually. The server on FunASR main accepts both names. If your client only offers the catalog entry, install the server from a current FunASR source checkout with `python -m pip install .` and restart it.
 
+**Import a phone recording.** Builds with [RAGFlow #24521](https://github.com/infiniflow/ragflow/pull/24521) accept M4A files in datasets. If your build skips them, use FFmpeg to make a mono WAV locally and upload the WAV. The command leaves the recording intact and stops if the output file already exists.
+
+```bash
+ffmpeg -n -i "Voice Memo.m4a" -vn -ac 1 -ar 16000 -c:a pcm_s16le "Voice Memo.wav"
+```
+
+For a quick check, upload `speech-sample.wav` to a test dataset and run parsing. Open the extracted text and look for `语音识别` (speech recognition). If the server returned text but the dataset is empty, check the worker's connection to the server and the dataset's ASR model before changing the audio.
+
 **Docker:** Inside a container, `127.0.0.1` points to that container. Use a server address reachable from the RAGFlow worker, such as `http://funasr:8000/v1` for a service named `funasr` listening on the same private network. Keep its unauthenticated port off the public internet.
 
 ## OpenMAIC

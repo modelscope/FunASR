@@ -1357,3 +1357,25 @@ def test_transcription_clients_use_the_right_base_url(output, language, prefix):
     search = json.loads((output / f'search-{language}.json').read_text())
     starts = next(row['start_for'] for row in search if row['url'] == route)
     assert {'anythingllm', 'screenpipe'} <= set(starts)
+
+
+@pytest.mark.parametrize('language,prefix', [('en', 'en/'), ('zh', '')])
+def test_integration_search_links_open_the_recipe(output, language, prefix):
+    rows = json.loads((output / f'search-{language}.json').read_text())
+    routes = {row['url']: row for row in rows}
+    community = routes[f'/{prefix}docs/community.html']
+    workflows = routes[f'/{prefix}docs/workflows.html']
+    for row in (community, workflows):
+        article = BeautifulSoup((output / row['url'].lstrip('/')).read_text(), 'html.parser').select_one('.docs-article')
+        for query, anchor in row['sections'].items():
+            assert query in row['start_for']
+            assert len(article.find_all(id=anchor)) == 1
+    assert community['sections']['ragflow m4a'] == 'ragflow'
+    assert workflows['sections']['n8n jev'] == 'n8n-jev'
+    assert workflows['sections']['n8n'] != workflows['sections']['n8n jev']
+    assert workflows['sections']['dify'] == ('dify-语音转文字' if language == 'zh' else 'dify-speech-to-text')
+    article = BeautifulSoup((output / community['url'].lstrip('/')).read_text(), 'html.parser')
+    recipe = article.select_one('h2#ragflow')
+    assert recipe.find_next('a', href='https://github.com/infiniflow/ragflow/pull/24521').find_next('pre').get_text().strip() == (
+        'ffmpeg -n -i "Voice Memo.m4a" -vn -ac 1 -ar 16000 -c:a pcm_s16le "Voice Memo.wav"'
+    )

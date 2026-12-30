@@ -37,6 +37,14 @@ curl -fsS http://127.0.0.1:8000/v1/audio/transcriptions -F model=sensevoice -F f
 2. 选择语音转文字类型（`asr`），模型 ID 填写 `sensevoice`。如果自动发现将它归到聊天模型，请手动指定类型。先用同一段示例音频试转写，再批量导入。
 3. 如果[模型目录](https://github.com/infiniflow/ragflow/blob/v1.1.0/conf/models/funasr.json) 发送 `SenseVoiceSmall` 后收到 HTTP 400，请手动填写 `sensevoice`。FunASR 主分支的服务已兼容这两个名称。如果客户端只能从目录选模型，可在最新 FunASR 源码根目录运行 `python -m pip install .` 后重启服务。
 
+**导入手机录音。** 包含 [RAGFlow #24521](https://github.com/infiniflow/ragflow/pull/24521) 的版本可以直接将 M4A 录音导入数据集。如果当前版本跳过 M4A 文件，可用 FFmpeg 在本地转为单声道 WAV 后上传。命令保留原录音，遇到同名输出文件时会停止。
+
+```bash
+ffmpeg -n -i "Voice Memo.m4a" -vn -ac 1 -ar 16000 -c:a pcm_s16le "Voice Memo.wav"
+```
+
+先将 `speech-sample.wav` 上传到测试数据集并执行解析。在解析后的文本中查找「语音识别」。如果语音服务已返回文字，数据集却没有内容，请检查执行任务的容器能否访问语音服务，以及数据集选用的语音识别模型。
+
 **Docker 部署时**，容器内的 `127.0.0.1` 指向容器自身。请填写 RAGFlow 执行任务的容器能访问的地址。例如，名为 `funasr` 的服务在同一私有网络内监听时，可使用 `http://funasr:8000/v1`。服务默认没有鉴权，请勿将端口暴露在公网。
 
 ## OpenMAIC
