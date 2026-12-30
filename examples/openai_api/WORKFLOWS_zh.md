@@ -142,17 +142,17 @@ curl -fsS "$FUNASR_BASE_URL/v1/audio/transcriptions" \
   -F response_format=verbose_json
 ```
 
-将 `text` 映射为转写文本。`response_format=verbose_json` 只选择格式，不开启说话人分离，也不强制生成时间戳。消费其他字段前，先看[客户端响应契约](CLIENTS.md#response-formats)：
+把 `text` 映射为转写文本。使用 `model=sensevoice` 时，`response_format=verbose_json` 会请求 VAD 语音区间，不会开启说话人分离。映射其他字段前请查看[客户端响应契约](CLIENTS.md#response-formats)。
 
-- **示例 `server.py`：** `segments` 只来自模型返回的 `sentence_info`，否则为 `segments=[]`。`duration` 是 `generate()` 调用周围的耗时秒数，不含初次模型加载，不是录音时长。`model` 是解析后的请求别名；`language` 回显提交的提示或 `auto`，不是检测出的语言。
+- **示例 `server.py`** 将 `sentence_info` 转为 `segments`，缺少该字段时返回 `segments=[]`。`duration` 是录音时长，单位为秒，无法获取时返回 0。若工作流此前用旧版示例的该字段统计推理耗时，请改读 `inference_time`，即 `generate()` 耗时的秒数。`model` 是解析后的请求别名，`language` 回显提交的提示或 `auto`。
 - **打包 `funasr-server`：** `duration` 是音频时长秒数，fallback 无法读取音频元数据时可能为 0。它可能返回按文本生成的粗粒度片段，不是强制对齐。verbose 响应有 `task` 和片段 `id`/`words`，但没有顶层 `model`；语言可使用后端检测结果。对非原生说话人模型，`spk=true` 请求独立说话人流程，仍依赖其模型和环境。示例服务没有 `spk` 表单字段。
 
 片段 `start`/`end` 单位为秒，不是 SDK 的毫秒坐标。`speaker` 字段可能缺失、为 null、数字或字符串；标签不标识真实身份。非空片段或 `verbose_json` 都不保证准确字幕对齐。HTTP 展示文本会剥离 SenseVoice 富标签，不等于 SDK 原始标签结果，也不是独立的情绪/事件响应。SDK 字段/选项如 `timestamp`、`timestamps`、`ctc_timestamps`、`use_itn`、hotwords 和原始数组不是额外表单字段；原始 SDK 时间戳不会自动转成 HTTP segments。
 
-以下是没有 `sentence_info` 的示例服务响应；`0.42` 是处理耗时，不是音频时长：
+以下示例的录音长 3.2 秒，推理耗时 0.42 秒，模型未返回 `sentence_info`。
 
 ```json
-{"text": "recognized speech", "segments": [], "language": "auto", "duration": 0.42, "model": "sensevoice"}
+{"text": "recognized speech", "segments": [], "language": "auto", "duration": 3.2, "inference_time": 0.42, "model": "sensevoice"}
 ```
 
 以下是 3.2 秒文件对应的打包服务响应示意，含粗粒度 fallback 片段，未开启说话人选项。这些示例说明 schema，不是新模型测量：
@@ -303,7 +303,7 @@ def transcribe_bytes(filename: str, payload: bytes, content_type: str = "audio/w
 
 - **工作流能访问 `/health`，但转写失败:** 确认请求是 `multipart/form-data`，且二进制字段名是 `file`。
 - **Dify 或 n8n 访问 `localhost` 失败:** 换成工作流运行时可访问的主机名、Compose service name 或 Kubernetes service name。
-- **响应中没有可用 `segments`:** 检查格式和已部署 schema，再检查模型的 `sentence_info` 与说话人配置；仅设置 `verbose_json` 不能创建时间戳或标签。
+- **响应中没有可用 `segments`:** 选择 `response_format=verbose_json` 并确认已部署的模型。静音或缺少 `sentence_info` 时可能返回空列表。说话人标签取决于模型和配置。
 - **请求超时:** 调大 HTTP timeout，或先切分长录音。
 - **第一次请求很慢:** 使用 `--model sensevoice` 预加载模型，并用 `/health` 做 readiness check。
 - **模型别名未知:** 调用 `/v1/models`，使用返回列表中的别名。

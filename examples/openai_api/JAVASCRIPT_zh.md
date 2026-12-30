@@ -80,8 +80,8 @@ OpenAI SDK baseURL: http://127.0.0.1:8000/v1
 
 始终显式传入模型。为英文录音选择 `paraformer-en` 前，请检查已部署服务的 `/v1/models` 与 `/openapi.json`。打包服务通过 `--model-path` 和 `--hub` 配置自定义 checkpoint 后，请求使用 `model="custom"`；任意 checkpoint ID 不是示例服务别名。`whisper-1` 是启动模型的兼容别名，不是 Whisper checkpoint。参见[客户端响应契约](CLIENTS.md#response-formats)：
 
-- `verbose_json` 选择格式，不生成时间戳或开启说话人分离。示例只转换 `sentence_info`，否则为 `segments=[]`；打包服务可能提供基于文本的粗粒度区间。片段时间单位是秒，不是 SDK 毫秒。标签可缺失/为 null、字符串或数字，不是说话人身份或已验证对齐。
-- 示例的 `duration` 是 `generate()` 耗时，不含初次加载，不是音频时长；`language` 是提交的提示或 `auto`，并含 `model`。打包 verbose 响应使用音频时长（元数据读取失败时可能为 0），可采用后端语言检测，含 `task`/片段 `id`/`words`，没有顶层 `model`。
+- 使用 `model=sensevoice` 时，`verbose_json` 会请求 VAD 语音区间。示例服务将 `sentence_info` 的时间转为秒，缺少该字段时返回 `segments=[]`。打包服务可能提供粗略估计。详细输出不会开启说话人分离。标签可能缺失、为 null、字符串或数字。
+- 两个服务均用 `duration` 表示录音时长，单位为秒，无法获取时返回 0。旧版示例曾用它表示推理耗时，现在请读取 `inference_time`。示例还返回 `model`，并回显提交的 `language` 提示或 `auto`。打包服务可采用后端语言检测，含 `task` 和片段 `id`/`words`，没有顶层 `model`。
 - HTTP 展示文本会剥离 SenseVoice 富标签，没有独立情绪/事件字段。SDK 的 `timestamp`、`timestamps`、`ctc_timestamps`、`use_itn`、hotwords 和原始数组不是额外示例 HTTP 表单字段。`spk=true` 仅属于打包服务的非原生说话人流程，依赖相关环境，这些示例没有开启它。基础 Nano 不代表独立 MLT checkpoint 的语言覆盖。
 
 ## OpenAI JavaScript SDK
@@ -218,6 +218,7 @@ export interface FunASRTranscript {
   segments?: Array<{ start: number; end: number; text: string; speaker?: string | number | null }>;
   language?: string;
   duration?: number;
+  inference_time?: number;
   model?: string;
 }
 

@@ -119,9 +119,9 @@ for segment in getattr(result, "segments", []):
     print(segment)
 ```
 
-`verbose_json` 只选择格式，不会开启说话人分离、恢复富标签或保证词级对齐。
-示例服务把已有 `sentence_info` 转为 segments，没有时返回空列表；打包服务可能生成
-粗粒度回退分段。二者的分段时间均为秒，但 `duration` 字段语义不同。
+使用 SenseVoice 时，`verbose_json` 会请求 VAD 语音区间，不会开启说话人分离、恢复富标签或保证词级对齐。
+示例服务把 `sentence_info` 转为分段，没有时返回空列表。打包服务可能生成粗粒度回退分段。
+两者均以秒表示分段时间和录音时长 `duration`，无法获取时长时返回 0。示例服务另用 `inference_time` 表示推理耗时。
 使用时间戳前请阅读[客户端输出契约](../examples/openai_api/CLIENTS.md#response-formats)。
 `json` 和 `text` 是更简单的响应格式。`spk=true` 的说话人处理属于打包 API，
 不属于示例服务的请求 schema；另见[说话人标签与身份边界](speaker_emotion_zh.md)。

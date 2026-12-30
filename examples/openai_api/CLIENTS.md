@@ -10,7 +10,7 @@ For local Mandarin or Cantonese commands in Opensky, use the [SenseVoice adapter
 
 The [example server](server.py) defaults to `sensevoice` at startup and when multipart `model` is omitted. The packaged [CLI](../../funasr/bin/server.py) defaults to `--model auto`: its [app](../../funasr/bin/_server_app.py) selects `fun-asr-nano` for device strings starting with `cuda`, otherwise `sensevoice`. The packaged transcription form defaults to `fun-asr-nano` unless you explicitly preload `fun-asr-mlt-nano`. Always specify `model` explicitly and check the deployed `/v1/models` and `/openapi.json`. The checked-in OpenAPI spec describes the example, not every packaged-server field.
 
-`response_format=verbose_json` selects a response format; **it does not enable diarization or force timestamp generation**. The example copies model-provided `sentence_info` to `segments`, otherwise returns `segments=[]`, and has no `spk` form field. In the packaged server, `spk=true` opts into external speaker processing for non-native diarization models (default `False`). MOSS has native anonymous labels and should not be combined with external VAD or speaker models. Labels are not verified identities or stable IDs across recordings.
+With `model=sensevoice`, `response_format=verbose_json` requests speech intervals from VAD. It does not enable diarization. The example copies model-provided `sentence_info` to `segments`, otherwise returns `segments=[]`, and has no `spk` form field. In the packaged server, `spk=true` opts into external speaker processing for non-native diarization models (default `False`). MOSS has native anonymous labels and should not be combined with external VAD or speaker models. Labels are not verified identities or stable IDs across recordings.
 
 For an already-running **packaged `funasr-server` only**, this multipart request opts into speaker processing when supported by its installed dependencies and model:
 
@@ -165,11 +165,14 @@ For [SRT or WebVTT downloads](README.md#http-subtitles) ([中文](README_zh.md#h
 
 | Field | Example `server.py` | Packaged `funasr-server` |
 |---|---|---|
-| `duration` | Elapsed seconds around `generate()`, excluding initial model loading; not audio duration. | Audio duration in seconds; fallback can return 0 if audio metadata cannot be read. |
+| `duration` | Audio duration in seconds, or 0 if unavailable. Older copies reported inference time here. | Audio duration in seconds, or 0 if unavailable. |
+| `inference_time` | Seconds spent in `generate()`, excluding model loading. | Omitted. |
 | `segments` | Converted from model-provided `sentence_info`; otherwise `[]`. | Uses available segments; fallback can synthesize coarse text-based intervals over the audio duration. |
 | `start`, `end` | Segment times in seconds. | Segment times in seconds, not necessarily word-level alignment. |
 | `speaker` | Model-provided label or null when a segment lacks a label. | Included only when a label is present; external clustering needs `spk=true`, while MOSS has native labels. |
 | Other fields | Includes `model`; `language` echoes the requested hint or `auto`. | Includes `task` and segment `id`/`words`; does not add a top-level `model` field in the verbose builder. |
+
+The Python SDK reads these segments with its default response parsing. Clients that strictly require Whisper fields such as `avg_logprob` can reject nonempty FunASR segments. For subtitle export, use SRT or WebVTT with a server that supports those formats.
 
 With the current **packaged server** from source and `model=sensevoice`, `verbose_json` requests speech regions from VAD. For aligned units, add the multipart field `timestamp_granularities[]=word` (Python SDK `timestamp_granularities=["word"]`). A word-only request returns `words` without `segments`. Request both `word` and `segment` for `segments[].words` as well. All times are absolute seconds. Chinese units are often individual characters. Silence can yield an empty list. If incomplete alignment causes HTTP 422, retry without the word option. See the [Buzz file export and curl check](../../docs/buzz.md#buzz-word-timings).
 
@@ -187,14 +190,15 @@ Illustrative **packaged-server** response for a 3.2-second recording, without sp
 }
 ```
 
-Illustrative **example-server** response when no `sentence_info` was returned. Here `0.42` is inference elapsed time, not the recording length:
+Illustrative **example-server** response for a 3.2-second recording without `sentence_info`. Inference took 0.42 seconds.
 
 ```json
 {
   "text": "recognized speech",
   "segments": [],
   "language": "auto",
-  "duration": 0.42,
+  "duration": 3.2,
+  "inference_time": 0.42,
   "model": "sensevoice"
 }
 ```

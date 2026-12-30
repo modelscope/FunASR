@@ -111,7 +111,33 @@ def resolve_openai_transcription_model(requested_model: str) -> str:
     return requested_model
 
 
-def run_model(model_name: str, content: bytes, suffix: str, language: Optional[str], subtitle_format=None):
+def recording_seconds(path):
+    """Measure the upload while the worker still owns its temporary file."""
+    try:
+        from funasr.bin._server_app import recording_duration
+    except ImportError:
+        # The standalone Dockerfile also installs wheels predating this helper.
+        import soundfile as sf
+
+        try:
+            return float(sf.info(path).duration)
+        except (OSError, RuntimeError):
+            pass
+    else:
+        return recording_duration(path)[0]
+
+    try:
+        from funasr.bin._server_app import read_audio
+
+        samples, rate = read_audio(path)
+        return len(samples) / rate
+    except (ImportError, OSError, RuntimeError, ValueError):
+        return 0.0
+
+
+def run_model(
+    model_name: str, content: bytes, suffix: str, language: Optional[str], response_format="json"
+):
     """Keep the upload alive until inference finishes, even if the request is cancelled."""
     asr_model = load_model(model_name)
     with tempfile.TemporaryDirectory(prefix="funasr-") as folder:
@@ -121,7 +147,8 @@ def run_model(model_name: str, content: bytes, suffix: str, language: Optional[s
         generate_kwargs = {"input": path, "batch_size": 1}
         if language:
             generate_kwargs["language"] = language
-        if subtitle_format:
+        subtitle = response_format in ("srt", "vtt")
+        if subtitle:
             try:
                 from funasr.bin._subtitle_response import render_subtitles, sentence_segments
                 from funasr.bin._server_app import recording_duration
@@ -129,22 +156,29 @@ def run_model(model_name: str, content: bytes, suffix: str, language: Optional[s
                 raise HTTPException(
                     501, "Install FunASR from the same source checkout as server.py for SRT and WebVTT."
                 ) from exc
-            if model_name != "moss-transcribe-diarize":
-                generate_kwargs["sentence_timestamp"] = "vad"
-        t0 = time.time()
+        if (subtitle and model_name != "moss-transcribe-diarize") or (
+            response_format == "verbose_json" and model_name == "sensevoice"
+        ):
+            generate_kwargs["sentence_timestamp"] = "vad"
+        t0 = time.perf_counter()
         result = asr_model.generate(**generate_kwargs)
-        elapsed = time.time() - t0
-        if subtitle_format:
+        elapsed = time.perf_counter() - t0
+        if response_format == "verbose_json":
+            return result, {
+                "duration": recording_seconds(path),
+                "inference_time": round(elapsed, 3),
+            }
+        if subtitle:
             segments = sentence_segments(result[0])
             duration, _ = recording_duration(path)
             try:
                 body, media_type = render_subtitles(
-                    subtitle_format, result[0]["text"], segments, duration
+                    response_format, result[0]["text"], segments, duration
                 )
             except ValueError as exc:
                 raise HTTPException(422, str(exc)) from exc
-            return PlainTextResponse(body, media_type=media_type), elapsed
-        return result, elapsed
+            return PlainTextResponse(body, media_type=media_type), None
+        return result, None
 
 
 @app.post("/v1/audio/transcriptions")
@@ -175,31 +209,29 @@ async def transcribe(
     suffix = os.path.splitext(file.filename)[1] if file.filename else ".wav"
     content = await file.read()
     try:
-        subtitle_format = response_format if response_format in ("srt", "vtt") else None
         # Cancelling this await does not stop a running worker.
-        result, elapsed = await asyncio.get_running_loop().run_in_executor(
-            INFERENCE_EXECUTOR, run_model, model, content, suffix, language, subtitle_format
+        result, timing = await asyncio.get_running_loop().run_in_executor(
+            INFERENCE_EXECUTOR, run_model, model, content, suffix, language, response_format
         )
-        if subtitle_format:
+        if response_format in ("srt", "vtt"):
             return result
 
         text = clean_text(result[0]["text"])
 
         if response_format == "verbose_json":
             segments = []
-            if "sentence_info" in result[0]:
-                for seg in result[0]["sentence_info"]:
-                    segments.append({
-                        "start": seg.get("start", 0) / 1000.0,
-                        "end": seg.get("end", 0) / 1000.0,
-                        "text": clean_text(seg.get("text", "")),
-                        "speaker": seg.get("spk", None),
-                    })
+            for seg in result[0].get("sentence_info") or ():
+                segments.append({
+                    "start": (seg.get("start") or 0) / 1000.0,
+                    "end": (seg.get("end") or 0) / 1000.0,
+                    "text": clean_text(seg.get("text") or seg.get("sentence") or ""),
+                    "speaker": seg.get("spk"),
+                })
             return JSONResponse({
                 "text": text,
                 "segments": segments,
                 "language": language or "auto",
-                "duration": round(elapsed, 3),
+                **timing,
                 "model": model,
             })
         elif response_format == "text":

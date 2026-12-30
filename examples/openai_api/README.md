@@ -51,11 +51,11 @@ Each command checks the response type before saving the final UTF-8 file. If onl
 
 Specify `model` explicitly in requests: startup preloading and the request default are different settings. For English audio, check that the deployed `/v1/models` lists `paraformer-en`. Older packages may lack this preset. Verify fields with the running `/openapi.json`, not just the checked-in [example schema](OPENAPI.md).
 
-`response_format=verbose_json` selects a response shape; **it does not enable diarization or force timestamp generation**. This example copies `sentence_info` into `segments` if present, otherwise returns `segments=[]`. Speaker labels can be absent or null. MOSS supplies native anonymous labels; it does not need `spk=true` or external VAD/CAM++.
+With `model=sensevoice`, `response_format=verbose_json` requests speech intervals from VAD. It does not enable diarization. This example copies `sentence_info` into `segments` if present, otherwise returns `segments=[]`. Speaker labels can be absent or null. MOSS supplies native anonymous labels; it does not need `spk=true` or external VAD/CAM++.
 
 SDK output such as `timestamp`, or Nano's `timestamps` / `ctc_timestamps`, is not automatically converted into HTTP segments. This example accepts multipart `file`, `model`, `language`, and `response_format`; SDK options such as `use_itn`, hotwords, raw arrays, and `spk` are not its form fields. Its `language` is the submitted hint or `auto`, not detected language; the packaged service can use backend language detection.
 
-In this example, `duration` is elapsed time around `generate()` in seconds, excluding initial model loading; it is **not audio duration**. The packaged server's verbose response uses audio duration in seconds (its fallback can use 0 when audio metadata is unavailable). Segment `start`/`end` use seconds in both services. The packaged fallback can synthesize coarse segments from text and audio duration; those are not word-level forced alignment. Its verbose schema includes `task` and per-segment `id`/`words`, while this example includes `model`; do not assume identical JSON fields. See [response examples and speaker requests](CLIENTS.md#api-contract).
+Both servers report the audio length in seconds as `duration`, or 0 if unavailable. Older copies of this example used `duration` for the time spent in `generate()`. Read `inference_time` for that value in seconds, excluding model loading. Segment `start`/`end` use seconds in both services. The packaged fallback can synthesize coarse segments from text and audio duration; those are not word-level forced alignment. Its verbose schema includes `task` and per-segment `id`/`words`, while this example includes `model`; do not assume identical JSON fields. See [response examples and speaker requests](CLIENTS.md#api-contract).
 
 ## Quick Start
 
@@ -148,7 +148,7 @@ curl http://localhost:8000/v1/audio/transcriptions \
 
 These are aliases in this example's `MODEL_CONFIGS`, not a universal SDK or server model list. The endpoint removes rich `<|...|>` tags from returned text; it does not expose dedicated emotion/event fields.
 
-- `sensevoice`: SenseVoiceSmall + FSMN-VAD. Does not enable sentence timestamps or external speaker clustering by default.
+- `sensevoice`: SenseVoiceSmall + FSMN-VAD. Use `verbose_json` for speech intervals. External speaker clustering stays off.
 - `paraformer`: `paraformer-zh` + FSMN-VAD + CT punctuation. Punctuation is configured; `verbose_json` alone does not request sentence records.
 - `paraformer-en`: `paraformer-en` + FSMN-VAD. Both servers transcribe English without a separate punctuation model.
 - `fun-asr-nano`: Fun-ASR-Nano via `AutoModel`, HF hub + FSMN-VAD. Not a vLLM route in this example. CTC timestamp availability depends on complete checkpoint weights.

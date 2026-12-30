@@ -83,7 +83,8 @@
                         }
                       ],
                       "language": "auto",
-                      "duration": 0.843,
+                      "duration": 1.8,
+                      "inference_time": 0.843,
                       "model": "sensevoice"
                     }
                   }
@@ -262,7 +263,12 @@
           "duration": {
             "type": "number",
             "format": "float",
-            "description": "Server-side transcription latency in seconds."
+            "description": "Recording length in seconds, or zero if unavailable."
+          },
+          "inference_time": {
+            "type": "number",
+            "format": "float",
+            "description": "Time spent in generate() in seconds, excluding model loading."
           },
           "model": {
             "type": "string",

@@ -101,7 +101,7 @@ The `funasr` profile offers these five request aliases. A listed alias does not 
 
 Backend profiles deliberately have different defaults and formats:
 
-**funasr** defaults to `sensevoice` and `verbose_json`, and also offers `json`. The example API's `json` contains `text`; its `verbose_json` maps `sentence_info` to `segments` with `start`/`end` in seconds and a model-dependent `speaker`. Segments can be empty; requesting verbose output does not create diarization. Example `duration` is inference time, whereas packaged FunASR reports audio duration. See [API boundaries](README.md#api-contract).
+**funasr** defaults to `sensevoice` and `verbose_json`, and also offers `json`. The example API's `json` contains `text`; its `verbose_json` maps `sentence_info` to `segments` with `start`/`end` in seconds and a model-dependent `speaker`. Segments can be empty; requesting verbose output does not create diarization. Both services report audio length in seconds as `duration`, or 0 if unavailable. The example reports model execution time separately in `inference_time`. See [API boundaries](README.md#api-contract).
 
 **vllm** defaults to `moss-transcribe-diarize` and `diarized_json`, and also offers `json`. On the pinned MOSS serving path, `diarized_json` contains structured speaker-attributed segments; `json` preserves compact tagged text. This is not a promise for arbitrary vLLM models or releases. Do not send `diarized_json` to the FunASR profile expecting the same result.
 

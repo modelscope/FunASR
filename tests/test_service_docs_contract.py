@@ -63,6 +63,32 @@ def function(path, name):
                 and node.name == name)
 
 
+def example_verbose_response(result):
+    """Evaluate the example's timing and response builders without a model or HTTP server."""
+    source = EXAMPLE / "server.py"
+    timing = next(node for node in ast.walk(function(source, "run_model"))
+                  if isinstance(node, ast.Dict) and any(
+                      isinstance(key, ast.Constant) and key.value == "duration" for key in node.keys))
+    branch = next(node for node in ast.walk(function(source, "transcribe"))
+                  if isinstance(node, ast.If) and isinstance(node.test, ast.Compare)
+                  and isinstance(node.test.left, ast.Name) and node.test.left.id == "response_format"
+                  and isinstance(node.test.comparators[0], ast.Constant)
+                  and node.test.comparators[0].value == "verbose_json")
+    namespace = {
+        "re": re, "language": None, "model": "sensevoice", "result": [result],
+        "text": "recognized speech", "JSONResponse": lambda value: value,
+        "timing": eval(compile(ast.Expression(timing), str(source), "eval"),
+                       {"path": "sample.wav", "recording_seconds": lambda path: 3.2, "elapsed": 0.42}),
+    }
+    clean = function(source, "clean_text")
+    # Keep the actual return statement in a small synchronous wrapper.
+    wrapper = ast.parse("def response(): pass").body[0]
+    wrapper.body = branch.body
+    module = ast.Module(body=[clean, wrapper], type_ignores=[])
+    exec(compile(module, str(source), "exec"), namespace)
+    return namespace["response"]()
+
+
 def form_defaults(node, *, use_mlt=False):
     defaults = {}
     for arg, value in zip(node.args.args[-len(node.args.defaults):], node.args.defaults):
@@ -278,32 +304,16 @@ class ServiceDocsContract(unittest.TestCase):
             self.assertEqual("fun-asr-mlt-nano" in aliases, path == PACKAGED)
 
     def test_example_serializes_sentence_info_not_raw_sdk_timestamps(self):
-        handler = function(EXAMPLE / "server.py", "transcribe")
-        branch = next(node for node in ast.walk(handler) if isinstance(node, ast.If)
-                      and isinstance(node.test, ast.Compare)
-                      and isinstance(node.test.left, ast.Name)
-                      and node.test.left.id == "response_format")
-
-        class CaptureReturn(ast.NodeTransformer):
-            def visit_Return(self, node):
-                return ast.copy_location(ast.Assign(
-                    targets=[ast.Name(id="response", ctx=ast.Store())], value=node.value), node)
-
-        executable = ast.fix_missing_locations(CaptureReturn().visit(ast.Module(body=[branch], type_ignores=[])))
-        clean = function(EXAMPLE / "server.py", "clean_text")
-        namespace = {"re": re, "JSONResponse": lambda value: value, "response_format": "verbose_json",
-                     "elapsed": 0.42, "language": None, "model": "sensevoice", "text": "hello"}
-        exec(compile(ast.Module(body=[clean], type_ignores=[]), "clean-text", "exec"), namespace)
         raw_token = {"token": "hello", "start_time": 100, "end_time": 400}
         cases = [({"timestamp": [[100, 400]], "timestamps": [raw_token], "ctc_timestamps": [raw_token]}, []),
                  ({"sentence_info": [{"start": 100, "end": 400, "text": "<|HAPPY|>hello"}]},
                   [{"start": 0.1, "end": 0.4, "text": "hello", "speaker": None}])]
         for result, expected in cases:
-            namespace["result"] = [result]
-            exec(compile(executable, "example-verbose-branch", "exec"), namespace)
-            self.assertEqual(namespace["response"]["segments"], expected)
-            self.assertEqual(namespace["response"]["language"], "auto")
-            self.assertEqual(namespace["response"]["duration"], 0.42)
+            response = example_verbose_response(result)
+            self.assertEqual(response["segments"], expected)
+            self.assertEqual(response["language"], "auto")
+            self.assertEqual(response["duration"], 3.2)
+            self.assertEqual(response["inference_time"], 0.42)
 
     def test_workflow_alias_and_compose_host_binding_match_source(self):
         resolver = function(EXAMPLE / "server.py", "resolve_openai_transcription_model")
@@ -347,18 +357,14 @@ class ServiceDocsContract(unittest.TestCase):
 
     def test_example_verbose_sample_and_duration_meaning(self):
         samples = [json.loads(code) for code in blocks(DOCS[0].read_text(encoding="utf-8"), "json")]
-        handler = function(EXAMPLE / "server.py", "transcribe")
-        response = next(node for node in ast.walk(handler) if isinstance(node, ast.Dict)
-                        and any(isinstance(key, ast.Constant) and key.value == "duration" for key in node.keys))
-        expected = eval(compile(ast.Expression(response), "example-response", "eval"),
-                        {"text": "recognized speech", "segments": [], "language": None,
-                         "elapsed": 0.42, "model": "sensevoice"})
-        self.assertEqual(expected, samples[2])
+        self.assertEqual(example_verbose_response({}), samples[2])
         source = PACKAGED.read_text(encoding="utf-8")
         self.assertIn("float(sf.info(audio_path).duration)", source)
         self.assertIn('"duration": len(audio_data) / sr', source)
         clients = DOCS[0].read_text(encoding="utf-8")
-        self.assertIn("not audio duration", clients)
+        self.assertIn("`inference_time`", clients)
+        for path in READMES + WORKFLOW_DOCS + JAVASCRIPT_DOCS:
+            self.assertIn("`inference_time`", path.read_text(encoding="utf-8"), path.name)
         self.assertIn("Audio duration in seconds", clients)
         self.assertIn("does not enable diarization", clients)
 
@@ -560,12 +566,7 @@ class WorkflowDocsContract(unittest.TestCase):
                 self.assertIn(f'"$FUNASR_BASE_URL/{endpoint}"', "\n".join(codes))
 
     def test_workflow_json_examples_match_actual_service_response_builders(self):
-        handler = function(EXAMPLE / "server.py", "transcribe")
-        response = next(node for node in ast.walk(handler) if isinstance(node, ast.Dict)
-                        and any(isinstance(key, ast.Constant) and key.value == "duration" for key in node.keys))
-        example = eval(compile(ast.Expression(response), "example-response", "eval"),
-                       {"text": "recognized speech", "segments": [], "language": None,
-                        "elapsed": 0.42, "model": "sensevoice"})
+        example = example_verbose_response({})
         namespace = {}
         functions = [function(PACKAGED, name) for name in
                      ("_split_text_for_openai_segments", "build_openai_fallback_segments",
