@@ -109,7 +109,9 @@ container network namespaces. Keep both FunASR ports private.
 **Use an isolated test instance with test credit.** In a local test of
 New API v1.0.0-rc.53 the balance change exceeded the logged usage.
 Avoid paid accounts on that release. Check user balance, token quota and
-request logs together before enabling billing.
+request logs together before enabling billing. With the same recording on
+the [tested New API backend](https://github.com/QuantumNous/new-api/commit/06d1b71dee9c73b632ad6082d982b5d2cea1b4ab),
+the balance change matched the logged usage.
 
 1. Start Terminal A as above with the current Python server. The channel
    and WAV client need Python 3.11+ and `websockets` 15+.
@@ -164,7 +166,8 @@ segments. That check doesn't detect quiet background noise.
 先按上方 Terminal A 启动当前 Python 服务。渠道和客户端使用
 Python 3.11+ 与 `websockets` 15+。先在独立测试实例使用测试额度。
 实测 New API v1.0.0-rc.53 的消费记录与余额变动不符，请勿用该版本
-接入付费账户。启用计费前分别核对用户余额、令牌额度和消费记录。
+接入付费账户。同一条样音在[测试过的后端版本](https://github.com/QuantumNous/new-api/commit/06d1b71dee9c73b632ad6082d982b5d2cea1b4ab)上两者一致。
+启用计费前分别核对用户余额、令牌额度和消费记录。
 
 1. 用单独的渠道密钥启动适配器。`--channel-port` 为渠道监听端口，
    `--funasr-port` 为 Terminal A 的服务端口。

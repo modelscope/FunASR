@@ -236,6 +236,11 @@ def test_realtime_page_checks_both_ends_of_the_local_connection(built_site):
         assert soup.select_one('.detail-actions a[href="/go/github"]')
         prefix, anchor = ('en/', 'real-time-speech-recognition') if relative.startswith('en/') else ('', '实时语音识别')
         protocol = f'{prefix}docs/websocket-protocol.html'
+        gateway = soup.select_one('h3#new-api')
+        assert gateway and 'New API' in gateway.get_text()
+        for marker in ('funasr-2pass', '/v1/realtime', 'funasr.transcription.done', 'v1.0.0-rc.53'):
+            assert marker in gateway.parent.get_text()
+        assert gateway.parent.select_one('a[href$="/runtime/python/websocket#relay-captions-through-new-api"]')
         assert soup.select_one(f'a[href="/{protocol}#{anchor}"]')
         guide = read_soup(built_site / protocol)
         command = guide.find(id=anchor).find_next('pre').get_text()
