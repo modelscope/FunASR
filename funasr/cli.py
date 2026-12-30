@@ -860,6 +860,12 @@ def main():
                 p.error(f"--split-channels expects two channels in {audio_path}, got {channels}")
 
     if args.output_dir:
+        # Compare file identities so aliases (including hard links) cannot
+        # overwrite any input in the batch, even one not yet transcribed.
+        source_files = {}
+        for audio_path in args.audio:
+            info = os.stat(audio_path)
+            source_files[(info.st_dev, info.st_ino)] = audio_path
         destinations = {}
         for audio_path in args.audio:
             target = _output_path(args, audio_path)
@@ -869,6 +875,17 @@ def main():
                     f"{destinations[key]} and {audio_path} would both write to {target}. "
                     "Rename one file or use separate output directories."
                 )
+            try:
+                info = os.stat(target)
+            except FileNotFoundError:
+                pass
+            else:
+                source = source_files.get((info.st_dev, info.st_ino))
+                if source is not None:
+                    p.error(
+                        f"Output {target} would overwrite input media {source}. "
+                        "Use a separate output directory."
+                    )
             destinations[key] = audio_path
 
     # Keep dependency and model diagnostics out of the result stream.
