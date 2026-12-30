@@ -53,13 +53,22 @@ class RealtimeTest(unittest.IsolatedAsyncioTestCase):
     def append(self, pcm):
         self.client.queue(type="input_audio_buffer.append", audio=base64.b64encode(pcm).decode())
 
-    def finish(self, *events):
-        self.client.queue(type="input_audio_buffer.commit")
+    def finish(self, *events, streaming=()):
+        if not streaming:
+            self.client.queue(type="input_audio_buffer.commit")
         # The native server responds to the stop control frame, not a timer.
         send = self.backend.send
 
         async def respond(value):
+            nonlocal streaming
             await send(value)
+            if streaming and isinstance(value, bytes):
+                # Only a real audio frame can produce a preview. Commit after
+                # the first frame, regardless of which task is scheduled first.
+                for event in streaming:
+                    self.backend.queue(**event)
+                streaming = ()
+                self.client.queue(type="input_audio_buffer.commit")
             if isinstance(value, str) and json.loads(value).get("is_end"):
                 for event in events:
                     self.backend.queue(**event)
@@ -71,11 +80,15 @@ class RealtimeTest(unittest.IsolatedAsyncioTestCase):
         pcm = b"\x00\x01" * (api.FRAME + 1)
         self.append(pcm[:12])
         self.append(pcm[12:])
-        self.backend.queue(mode="2pass-online", text="门")
-        self.backend.queue(mode="2pass-online", text="电")
         metadata = dict(timestamp=[[0, 60]], sentence_info=[], spk_name="Lee", spk_score=0.9)
-        self.backend.queue(mode="2pass-offline", text="门店", is_final=True, **metadata)
-        self.finish(dict(mode="2pass-offline", text="二", is_final=True))
+        self.finish(
+            dict(mode="2pass-offline", text="二", is_final=True),
+            streaming=(
+                dict(mode="2pass-online", text="门"),
+                dict(mode="2pass-online", text="电"),
+                dict(mode="2pass-offline", text="门店", is_final=True, **metadata),
+            ),
+        )
         await self.run_relay()
         start, *frames, end = self.backend.sent
         self.assertEqual((start["audio_fs"], start["mode"]), (24000, "2pass"))
@@ -116,8 +129,10 @@ class RealtimeTest(unittest.IsolatedAsyncioTestCase):
 
     async def test_empty_correction_is_final(self):
         self.append(b"\x01\x00" * 10)
-        self.backend.queue(mode="2pass-online", text="draft")
-        self.finish(dict(mode="2pass-offline", text="", is_final=True))
+        self.finish(
+            dict(mode="2pass-online", text="draft"),
+            dict(mode="2pass-offline", text="", is_final=True),
+        )
         await self.run_relay()
         self.assertEqual(self.client.sent[-2]["transcript"], "")
 
