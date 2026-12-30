@@ -1302,3 +1302,24 @@ def test_download_subtitles_from_cli_or_http(output, language, prefix):
     for term in ('mp4 to srt', 'mp4 转 srt', 'yt-dlp', '视频转字幕'):
         assert starts[term] == cli
     assert starts['srt api'] == starts['vtt api'] == starts['字幕接口'] == http
+
+
+@pytest.mark.parametrize('prefix', ['', 'en/'])
+def test_autoclip_download_and_local_editor(output, prefix):
+    page = BeautifulSoup((output / prefix / 'docs/community.html').read_text(), 'html.parser')
+    heading = page.select_one('.docs-article h2#autoclip')
+    sample = page.select_one('.docs-article a[download="chapters.srt"]')
+    assert heading and sample and sample.find_previous('h2') == heading
+    actual = (output / sample['href'].lstrip('/')).read_bytes()
+    assert actual == (SITE_ROOT / 'assets/workflows/chapters.srt').read_bytes()
+    cues = actual.decode('utf-8').strip().split('\n\n')
+    assert [cue.splitlines()[1] for cue in cues] == [
+        '00:00:00,400 --> 00:00:01,900',
+        '00:00:03,160 --> 00:00:08,740',
+    ]
+    assert ''.join(cue.splitlines()[2] for cue in cues) == '这并不是告别，这是一个篇章的结束，也是新篇章的开始。'
+    root = 'https://funaudiollm-sensevoice-web.static.hf.space/'
+    editor = root + ('?demo=edit' if prefix else '?demo=edit&lang=zh')
+    for url in (editor, root + 'example/chapters.mp4'):
+        link = heading.find_next('a', href=url)
+        assert link and link.find_previous('h2') == heading

@@ -88,6 +88,7 @@ def _write_sitemap(stage: Path, last_modified_by_route: dict[str, str]) -> None:
 
 # Paths explicitly allowed for local downloads in rendered Markdown guides.
 GUIDE_DOWNLOADS = {
+    'web-pages/product-site/assets/workflows/chapters.srt': 'workflows/chapters.srt',
     'examples/qwen_audio_jev/pipecat_turn.py': 'examples/pipecat_turn.py',
     'examples/openai_api/funasr-transcription.mjs': 'examples/funasr-transcription.mjs',
     'examples/openai_api/funasr-stt.yaml': 'workflows/funasr-stt.yaml',

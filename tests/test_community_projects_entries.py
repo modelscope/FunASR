@@ -147,3 +147,15 @@ def test_voxtype_uses_one_off_gguf_models_in_both_languages():
             'voxtype setup --download --model "$model"',
             'voxtype --model "$model" --gguf-backend cpu transcribe --plain speech-sample.wav',
         ]
+
+
+def test_autoclip_original_video_and_edited_clip_have_separate_subtitles():
+    for suffix in ("", "_zh"):
+        text = (ROOT / f"docs/community_projects{suffix}.md").read_text()
+        guide = text.split("## AutoClip\n", 1)[1].split("\n## ", 1)[0]
+        assert "(#autoclip)" in text.split("## ", 1)[0]
+        assert "zhouxiaoka/autoclip/releases/tag/v1.8.4" in guide
+        assert "SenseVoice" in guide
+        assert "example/chapters.mp4" in guide
+        assert "web-pages/product-site/assets/workflows/chapters.srt" in guide
+        assert ("成片" if suffix else "edited clip") in guide

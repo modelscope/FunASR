@@ -2,7 +2,7 @@
 
 # FunASR 社区集成
 
-可以将[录音转为 Markdown](#markitdown)、[接入 RAGFlow](#ragflow)、使用 [SpeechRecognition 插件](#speechrecognition)、[用 Voxtype 转写 WAV](#voxtype)，也可以查看[已在上游集成的项目](#speech-to-speech)。上游条目均已对照项目默认分支核验，有合并记录时附上对应链接。各项目自行决定发布节奏、硬件支持和 API 兼容性。
+可以[用 AutoClip 校对视频字幕](#autoclip)、将[录音转为 Markdown](#markitdown)、[接入 RAGFlow](#ragflow)、使用 [SpeechRecognition 插件](#speechrecognition)、[用 Voxtype 转写 WAV](#voxtype)，也可以查看[已在上游集成的项目](#speech-to-speech)。上游条目均已对照项目默认分支核验，有合并记录时附上对应链接。各项目自行决定发布节奏、硬件支持和 API 兼容性。
 
 ## MarkItDown
 
@@ -82,6 +82,20 @@ speech-to-speech serve --stt sense-voice \
 最后一条命令只查看 CLI 选项，不启动真实模型对话。按上游指南配置 LLM 与 TTS 后，把这些 SenseVoice 参数（去掉 `--help`）加入自己的 `serve` 或 `local` 命令。这里显式选择 CPU，不假定已安装兼容 CUDA 环境；首次实际运行会下载未缓存的模型文件。
 
 本地 STT 不等于整条语音 Agent 流水线都离线：LLM/TTS 后端及网络、API key 要求需要单独配置。上游 `--log_transcripts` 控制应用日志，不控制终端对话显示；终端输出仍可能包含转写文本。实现边界见固定版本的 [handler](https://github.com/huggingface/speech-to-speech/blob/9e2ed1099190a4e4bc8a972b4a3488949ff1b9f6/src/speech_to_speech/STT/sense_voice_handler.py) 和[日志契约](https://github.com/huggingface/speech-to-speech/blob/9e2ed1099190a4e4bc8a972b4a3488949ff1b9f6/src/speech_to_speech/pipeline/transcript_logging.py)。本条目不宣称完成了新的模型、GPU 或完整语音对话验证。
+
+## AutoClip
+
+**先在浏览器里试改字幕。** 这段 [9 秒样片](https://funaudiollm-sensevoice-web.static.hf.space/example/chapters.mp4) 的[两条字幕](../web-pages/product-site/assets/workflows/chapters.srt)已由 [AutoClip 的本机 SenseVoice 转写功能](https://github.com/zhouxiaoka/autoclip/pull/244)生成。校对时无需安装 AutoClip 或下载模型。
+
+1. 保存样片和 `chapters.srt`。进入 [SenseVoice 网页编辑器](https://funaudiollm-sensevoice-web.static.hf.space/?demo=edit&lang=zh)，点「打开字幕」选取 SRT，再点「添加音视频」载入 MP4。两个文件都留在浏览器里。
+2. 回听从第 3.16 秒开始的第二条字幕。点「修改文字」，在“结束，”后按回车换行，时间保持不变。点「应用修改」，再点「下载 SRT」。
+
+**给自己的视频生成字幕。** 以下界面以 [AutoClip 桌面版 v1.8.4](https://github.com/zhouxiaoka/autoclip/releases/tag/v1.8.4) 为例。
+
+1. 先配置精彩片段分析。若要让字幕留在本机，可选择 Ollama 或 LM Studio 中已启动的本地模型。云端分析服务会接收字幕文本。
+2. 在「设置 → 服务商与模型」搜索 `SenseVoice`。若出现「使用 SenseVoice」，先选中它，再点「准备模型」。首次准备需要联网，建议预留至少 8 GB 磁盘空间。显示「模型已就绪」后保存设置，确认「语音转字幕」选中「本机 SenseVoice」。
+3. 把一段有人声的视频拖到首页，跳过添加字幕，让 AutoClip 识别音轨。内置示例自带字幕，会跳过识别。选择平台后点「生成成片」。
+4. 在成片卡片里点「下载」旁的下拉箭头，选「下载字幕 (.srt)」。这里导出的字幕跟随剪辑后的成片时间轴，前面的两条示例字幕对应原片时间轴。
 
 ## bili2text
 
