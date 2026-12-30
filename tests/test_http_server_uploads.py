@@ -116,3 +116,16 @@ def test_upload_is_deleted_when_the_model_fails(monkeypatch, tmp_path):
     with pytest.raises(RuntimeError, match="model error"):
         asyncio.run(server.api_recognition(Upload()))
     assert os.listdir(tmp_path) == []
+
+
+def test_decoded_audio_is_passed_as_pcm(monkeypatch, tmp_path):
+    # ffmpeg has already decoded the recording, and AutoModel takes very quiet PCM for MP3.
+    formats = []
+
+    def generate(input, **kwargs):
+        formats.append(kwargs.get("input_format"))
+        return _result(input)
+
+    server = _load(monkeypatch, tmp_path, False, generate)
+    asyncio.run(server.api_recognition(Upload()))
+    assert formats == ["pcm_s16le"]

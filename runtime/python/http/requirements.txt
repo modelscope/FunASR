@@ -1,5 +1,5 @@
 modelscope>=1.11.1
-funasr>=1.0.5
+funasr>=1.4.17
 fastapi>=0.95.1
 python-multipart
 aiofiles

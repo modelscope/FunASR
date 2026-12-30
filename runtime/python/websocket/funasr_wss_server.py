@@ -173,6 +173,20 @@ def _model_audio_fs(audio_fs):
     return 16000
 
 
+def _model_input_format(wav_format):
+    """Return AutoModel's input_format for the protocol's wav_format, "pcm" by default.
+
+    AutoModel guesses the format of audio bytes unless it is told, and very quiet PCM
+    (samples -1, 0 are the bytes FF FF 00 00) passes for MP3. Clients name the format of
+    encoded files, so only those are detected.
+    """
+    return "pcm_s16le" if str(wav_format or "pcm").lower() == "pcm" else "auto"
+
+
+def _has_wav_header(audio):
+    return audio[:4] == b"RIFF" and audio[8:12] == b"WAVE"
+
+
 def _model_hotwords(hotwords):
     """Turn protocol hotwords into the space-separated string AutoModel reads.
 
@@ -365,6 +379,9 @@ async def run_blocking(fn, *a, sem: asyncio.Semaphore | None = None, **kw):
 
 def _generate_sync(model, audio_or_text, status_dict):
     # 注意：status_dict 里包含 cache，会被 generate 更新
+    if _has_wav_header(audio_or_text):
+        # Some clients send WAV files as they are, without wav_format or declared as PCM.
+        status_dict = {**status_dict, "input_format": "auto"}
     return model.generate(input=audio_or_text, **status_dict)
 
 
@@ -410,6 +427,7 @@ async def ws_serve(websocket, path=None):
         websocket.status_dict_vad,
     ):
         status["fs"] = websocket.model_audio_fs
+        status["input_format"] = "pcm_s16le"  # unless the client sends another wav_format
     websocket.status_dict_punc = {"cache": {}}
 
     websocket.chunk_interval = 10
@@ -659,6 +677,12 @@ async def ws_serve(websocket, path=None):
                     websocket.status_dict_asr_online["fs"] = websocket.model_audio_fs
                     websocket.status_dict_asr["fs"] = websocket.model_audio_fs
 
+                if "wav_format" in messagejson:
+                    input_format = _model_input_format(messagejson["wav_format"])
+                    websocket.status_dict_vad["input_format"] = input_format
+                    websocket.status_dict_asr_online["input_format"] = input_format
+                    websocket.status_dict_asr["input_format"] = input_format
+
                 if end_of_input:
                     await finish_input(send_end_ack=bool(messagejson.get("is_end")))
 
@@ -790,7 +814,9 @@ def _vad_boundaries(segments_result):
     return boundaries
 
 
-def _sv_and_match_sync(audio_in: bytes, reload_sec: int, fs: int = 16000):
+def _sv_and_match_sync(
+    audio_in: bytes, reload_sec: int, fs: int = 16000, input_format: str = "pcm_s16le"
+):
     """
     同步执行：SV embedding + speaker_db 匹配
     返回 (spk_name, best_score)
@@ -802,7 +828,8 @@ def _sv_and_match_sync(audio_in: bytes, reload_sec: int, fs: int = 16000):
     if not local_speaker_db:
         return spk_name, best_score
 
-    sv_out = _get_speaker_model().generate(input=audio_in, embedding=True, fs=fs)[0]
+    options = {"embedding": True, "fs": fs, "input_format": input_format}
+    sv_out = _generate_sync(_get_speaker_model(), audio_in, options)[0]
     embedding = sv_out["spk_embedding"][0].cpu().numpy()
 
     for name, ref_embedding in local_speaker_db.items():
@@ -858,6 +885,7 @@ async def async_asr(websocket, audio_in: bytes):
             audio_in,
             int(args.speaker_db_reload_sec),
             websocket.model_audio_fs,
+            websocket.status_dict_asr["input_format"],
             sem=SEM_SV,
         )
     except Exception as e:

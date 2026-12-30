@@ -39,7 +39,7 @@ message为（需要用json序列化）：
 ```text
 `mode`：`offline`，表示推理模式为离线文件转写
 `wav_name`：表示需要推理音频文件名
-`wav_format`：表示音视频文件后缀名，可选pcm、mp3、mp4等
+`wav_format`：表示音视频文件后缀名，可选pcm、mp3、mp4等，省略时按pcm处理
 `is_speaking`：false 表示断句尾点，例如，vad切割点，或者一条wav结束
 `audio_fs`：当输入音频为pcm数据时，需要加上音频采样率参数
 `hotwords`：热词及权重组成的 JSON 字符串，格式见上方示例。
