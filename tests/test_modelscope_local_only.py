@@ -95,3 +95,29 @@ def test_hf_lookup_is_independent(snapshot, monkeypatch):
     assert download_model(model="owner/name", hub="hf")["model"] == "Demo"
     ms_download.assert_not_called()
     hf_download.assert_called_once_with("owner/name")
+
+
+@pytest.mark.parametrize("streaming", [False, True])
+@pytest.mark.parametrize("hub", ["ms", "modelscope"])
+@pytest.mark.parametrize("flag", ["1", "0", None])
+def test_nano_vllm_respects_modelscope_local_only(snapshot, monkeypatch, hub, flag, streaming):
+    from funasr.models.fun_asr_nano.inference_vllm import FunASRNanoVLLM
+    from funasr.models.fun_asr_nano.inference_vllm_streaming import FunASRNanoStreamingVLLM
+
+    download, path = snapshot
+    if flag is None:
+        monkeypatch.delenv(FLAG)
+    else:
+        monkeypatch.setenv(FLAG, flag)
+
+    # Exercise snapshot resolution without constructing a vLLM engine.
+    engine = Mock()
+    loader = FunASRNanoStreamingVLLM if streaming else FunASRNanoVLLM
+    load = loader.from_pretrained.__func__
+    load(engine, model="owner/nano", hub=hub, revision="v1")
+
+    expected = {"local_files_only": True} if flag == "1" else {}
+    download.assert_called_once_with("owner/nano", revision="v1", **expected)
+    assert engine.call_args.kwargs["model_dir"] == str(path)
+    assert "revision" not in engine.call_args.kwargs
+    assert "local_files_only" not in engine.call_args.kwargs
