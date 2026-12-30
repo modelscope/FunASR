@@ -345,8 +345,9 @@ class FunASRNanoStreamingVLLM:
             model_dir = model
         else:
             if hub in ("ms", "modelscope"):
-                from modelscope.hub.snapshot_download import snapshot_download
-                model_dir = snapshot_download(model, revision=kwargs.pop("revision", "master"))
+                from .inference_vllm import _download_modelscope_snapshot
+
+                model_dir = _download_modelscope_snapshot(model, kwargs.pop("revision", "master"))
             else:
                 from huggingface_hub import snapshot_download
                 model_dir = snapshot_download(model)

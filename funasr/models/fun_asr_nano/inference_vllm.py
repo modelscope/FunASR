@@ -48,6 +48,15 @@ _LANGUAGE_PROMPT_ALIASES = {
 }
 
 
+def _download_modelscope_snapshot(model: str, revision: str) -> str:
+    """Honor the same cache-only setting as AutoModel for Nano checkpoints."""
+    from modelscope.hub.snapshot_download import snapshot_download
+
+    if os.environ.get("FUNASR_MODELSCOPE_LOCAL_ONLY") == "1":
+        return snapshot_download(model, revision=revision, local_files_only=True)
+    return snapshot_download(model, revision=revision)
+
+
 def _resolve_vllm_dtype(dtype: str) -> str:
     """Use a numerically stable dtype for the Qwen3 language model."""
     if dtype == "fp16":
@@ -750,9 +759,7 @@ class FunASRNanoVLLM:
             model_dir = model
         else:
             if hub in ("ms", "modelscope"):
-                from modelscope.hub.snapshot_download import snapshot_download
-
-                model_dir = snapshot_download(model, revision=kwargs.pop("revision", "master"))
+                model_dir = _download_modelscope_snapshot(model, kwargs.pop("revision", "master"))
             elif hub in ("hf", "huggingface"):
                 from huggingface_hub import snapshot_download
 
