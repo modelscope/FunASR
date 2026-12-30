@@ -875,10 +875,22 @@ def main():
                     f"{destinations[key]} and {audio_path} would both write to {target}. "
                     "Rename one file or use separate output directories."
                 )
+            destinations[key] = audio_path
+
+        # A path like new/../clip.txt may only resolve after creating new.
+        try:
+            os.makedirs(args.output_dir, exist_ok=True)
+        except OSError as exc:
+            p.error(f"Cannot create output directory {args.output_dir}: {exc}")
+
+        for audio_path in args.audio:
+            target = _output_path(args, audio_path)
             try:
                 info = os.stat(target)
             except FileNotFoundError:
-                pass
+                continue
+            except OSError as exc:
+                p.error(f"Cannot inspect output {target}: {exc}")
             else:
                 source = source_files.get((info.st_dev, info.st_ino))
                 if source is not None:
@@ -886,7 +898,6 @@ def main():
                         f"Output {target} would overwrite input media {source}. "
                         "Use a separate output directory."
                     )
-            destinations[key] = audio_path
 
     # Keep dependency and model diagnostics out of the result stream.
     output_stream = sys.stdout
@@ -979,9 +990,6 @@ def _transcribe(args, output_stream):
     model = AutoModel(device=device, disable_update=True, **config)
     if args.verbose:
         print(f"Model loaded in {time.time() - t_load:.1f}s", file=sys.stderr)
-
-    if args.output_dir:
-        os.makedirs(args.output_dir, exist_ok=True)
 
     for audio_path in args.audio:
         if args.verbose:
