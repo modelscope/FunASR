@@ -35,11 +35,16 @@ class Date(GraphFst):
             | (pynutil.delete("0") + graph_digit)
             | pynini.string_map([("10", "十"), ("11", "十一"), ("12", "十二")])
         )
+        # Only protect year-like prefixes. An unconditional whitelist entry
+        # for 人才 or 元月 also blocks quantities in 满30人才开班 and 19元月租.
+        recent_year = (pynini.union("19", "20") + FUN_DIGIT**2) @ (graph_year**4)
+        year_topic = recent_year + pynini.union("元月", "元年", "人才", "人口普查", "人形机器人", "人均收入")
         # 98年 is a year only when more text or a month follows it, 10年 alone is a duration
         date_type0 = (
             pynutil.insert('year: "')
             + (
                 graph_year**4 + "年"
+                | year_topic
                 | (
                     graph_year ** (2, 3)
                     + "年"

@@ -26,6 +26,18 @@ class Measure(GraphFst):
             + (units_en | units_zh)
             + pynutil.insert('"')
         )
+        # A "-" before these units is mostly a range: 20-30人 -> 二十到三十人
+        units_unsigned = pynini.string_file(get_abs_path("data/measure/units_zh_unsigned.tsv"))
+        unsigned = Cardinal().graph_unsigned
+        to = pynini.cross(pynini.union("-", "~"), "到")
+        graph |= (
+            pynutil.insert('cardinal { integer: "')
+            + (unsigned + to).ques
+            + unsigned
+            + pynutil.insert('" } units: "')
+            + units_unsigned
+            + pynutil.insert('"')
+        )
         percent_graph = (
             pynutil.insert("decimal { ")
             + pynutil.insert('integer_part: "')
