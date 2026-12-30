@@ -11,6 +11,7 @@ from ._export import load_auto_model
 from .utils.utils import OrtInferSession, read_yaml
 from .utils.utils import (
     TokenIDConverter,
+    align_words_to_text,
     split_to_mini_sentence,
     code_mix_split_words,
     code_mix_split_words_jieba,
@@ -96,6 +97,8 @@ class CT_Transformer:
         if not split_text:
             return "", []
         split_text_id = self.converter.tokens2ids(split_text)
+        # jieba can split or join ASCII words. Keep the spacing of the input.
+        aligned = align_words_to_text(text, split_text) if self.seg_jieba else None
         mini_sentences = split_to_mini_sentence(split_text, split_size)
         mini_sentences_id = split_to_mini_sentence(split_text_id, split_size)
         assert len(mini_sentences) == len(mini_sentences_id)
@@ -145,13 +148,21 @@ class CT_Transformer:
                 mini_sentence = mini_sentence[0 : sentenceEnd + 1]
                 punctuations = punctuations[0 : sentenceEnd + 1]
 
+            glued = [False] * len(mini_sentence)
+            if aligned is not None and mini_sentence:
+                first = len(new_mini_sentence_punc)
+                mini_sentence, glued = map(list, zip(*aligned[first : first + len(mini_sentence)]))
             new_mini_sentence_punc += [int(x) for x in punctuations]
             words_with_punc = []
             for i in range(len(mini_sentence)):
                 if i > 0:
                     if (
                         len(mini_sentence[i][0].encode()) == 1
-                        and len(mini_sentence[i - 1][0].encode()) == 1
+                        and (
+                            len(mini_sentence[i - 1][0].encode()) == 1
+                            or len(mini_sentence[i - 1][-1].encode()) == 1
+                        )
+                        and not (glued[i] and self.punc_list[punctuations[i - 1]] == "_")
                     ):
                         mini_sentence[i] = " " + mini_sentence[i]
                 words_with_punc.append(mini_sentence[i])
