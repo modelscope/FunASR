@@ -348,6 +348,13 @@ def test_model_list_prefers_explicit_selection(monkeypatch, preload_model, model
     app = module.create_app(device="cpu", preload_model=preload_model, model_path=model_path)
 
     listed = asyncio.run(app.routes[("GET", "/v1/models")]())
+    assert listed["object"] == "list"
+    for item in listed["data"]:
+        assert item["object"] == "model"
+        assert isinstance(item["created"], int) and item["created"] > 0
+        assert item["owned_by"] == "funasr"
+    monkeypatch.setattr(module, "time", types.SimpleNamespace(time=lambda: 1))
+    assert asyncio.run(app.routes[("GET", "/v1/models")]()) == listed
     ids = [item["id"] for item in listed["data"]]
     assert ids[0] == first_model
     assert len(ids) == len(set(ids))
