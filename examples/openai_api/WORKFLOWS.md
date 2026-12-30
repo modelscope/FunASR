@@ -144,17 +144,17 @@ curl -fsS "$FUNASR_BASE_URL/v1/audio/transcriptions" \
   -F response_format=verbose_json
 ```
 
-Map `text` to the transcript. `response_format=verbose_json` selects a format: it does not enable diarization or force timestamps. Check the [client response contract](CLIENTS.md#response-formats) before consuming the other fields:
+Map `text` to the transcript. With `model=sensevoice`, `response_format=verbose_json` requests speech intervals from VAD. It does not enable diarization. Check the [client response contract](CLIENTS.md#response-formats) before mapping other fields.
 
-- **Example `server.py`:** `segments` comes only from model-provided `sentence_info`, otherwise `segments=[]`. `duration` is elapsed seconds around `generate()`, excluding initial model loading, not recording length. `model` is the resolved request alias; `language` echoes the submitted hint or `auto`, not detected language.
+- **Example `server.py`** converts `sentence_info` into `segments` or returns `segments=[]`. Map recording length to `duration` in seconds (0 if unavailable). If your workflow reads latency from an older example, switch to `inference_time` for the seconds spent in `generate()`. The response includes the resolved `model` alias and echoes the submitted `language` hint or `auto`.
 - **Packaged `funasr-server`:** `duration` is audio length in seconds, with 0 possible if fallback audio metadata cannot be read. It can return coarse text-based segments, not forced alignment. Its verbose response includes `task` and segment `id`/`words`, but no top-level `model`; language can use backend detection. For non-native diarization models, `spk=true` opts into a separate speaker pipeline, subject to its model/dependencies. The example has no `spk` form field.
 
 Segment `start`/`end` use seconds, not the SDK's millisecond coordinates. A `speaker` field can be absent, null, numeric or a string; labels do not identify a person. Neither nonempty segments nor `verbose_json` guarantees accurate subtitle alignment. HTTP display text strips SenseVoice rich tags; it is not the SDK raw-tag result or a dedicated emotion/event response. SDK fields/options such as `timestamp`, `timestamps`, `ctc_timestamps`, `use_itn`, hotwords and raw arrays are not additional form fields; raw SDK timestamps are not automatically converted into HTTP segments.
 
-Illustrative example-server response with no `sentence_info`; `0.42` is processing time, not audio duration:
+Example response for a 3.2-second recording with no `sentence_info`. Inference took 0.42 seconds.
 
 ```json
-{"text": "recognized speech", "segments": [], "language": "auto", "duration": 0.42, "model": "sensevoice"}
+{"text": "recognized speech", "segments": [], "language": "auto", "duration": 3.2, "inference_time": 0.42, "model": "sensevoice"}
 ```
 
 Illustrative packaged-server response for a 3.2-second file and a coarse fallback segment, without speaker opt-in. These examples describe schemas, not new model measurements:
@@ -305,7 +305,7 @@ Audio conversion, file-size checks, request IDs, inbound/upstream authentication
 
 - **Workflow can call `/health` but transcription fails:** Confirm the request is `multipart/form-data` and the binary field is named `file`.
 - **`localhost` connection fails from Dify or n8n:** Use the host, Compose service, or Kubernetes service reachable from the workflow runtime.
-- **Response has no usable `segments`:** Check the format and deployed schema, then the model's `sentence_info` and speaker configuration; `verbose_json` alone cannot create timestamps or labels.
+- **Response has no usable `segments`:** Request `response_format=verbose_json` and check the deployed model. Silence or missing `sentence_info` can yield an empty list. Speaker labels depend on the model and configuration.
 - **Requests time out:** Increase HTTP timeout or split long recordings.
 - **First request is slow:** Preload the model with `--model sensevoice` and use `/health` as a readiness check.
 - **Unknown model alias:** Call `/v1/models` and use one of the returned aliases.

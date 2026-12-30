@@ -80,8 +80,8 @@ Transcription URL:   http://127.0.0.1:8000/v1/audio/transcriptions
 
 Always send an explicit model. Check the deployed `/v1/models` and `/openapi.json` before selecting `paraformer-en` for English audio. For a packaged custom checkpoint configured by `--model-path` and `--hub`, request `model="custom"`; an arbitrary checkpoint ID is not an example-server alias. `whisper-1` is a compatibility alias for the startup model, not a Whisper checkpoint. See the [client response contract](CLIENTS.md#response-formats):
 
-- `verbose_json` selects a format, not timestamp generation or diarization. The example only converts `sentence_info`, otherwise `segments=[]`; the packaged service can supply coarse text-based intervals. Segment times are seconds, not SDK milliseconds. Labels may be missing/null, strings or numbers, not speaker identities or verified alignment.
-- The example's `duration` is elapsed `generate()` time, excluding initial loading, not audio duration; `language` is the submitted hint or `auto`, and it includes `model`. The packaged verbose response uses audio duration (possibly 0 on metadata failure), can use backend language detection, includes `task`/segment `id`/`words`, and omits top-level `model`.
+- With `model=sensevoice`, `verbose_json` requests speech intervals from VAD. The example converts `sentence_info` to seconds or returns `segments=[]`. The packaged service can supply coarse estimates. Verbose output does not enable diarization. Speaker labels may be absent, null, strings or numbers.
+- Both servers report recording length in seconds as `duration`, or 0 if unavailable. In the example, use `inference_time` for the elapsed seconds previously reported as `duration`. It also includes `model` and echoes the `language` hint or `auto`. The packaged service can detect language and includes `task` and segment `id`/`words`. It omits the top-level `model`.
 - HTTP display text strips SenseVoice rich tags, without dedicated emotion/event fields. SDK `timestamp`, `timestamps`, `ctc_timestamps`, `use_itn`, hotwords and raw arrays are not extra example HTTP form fields. `spk=true` is packaged-only for non-native speaker processing, subject to dependencies; it is not enabled by these snippets. Base Nano does not imply the separate MLT checkpoint's language coverage.
 
 ## OpenAI JavaScript SDK
@@ -218,6 +218,7 @@ export interface FunASRTranscript {
   segments?: Array<{ start: number; end: number; text: string; speaker?: string | number | null }>;
   language?: string;
   duration?: number;
+  inference_time?: number;
   model?: string;
 }
 

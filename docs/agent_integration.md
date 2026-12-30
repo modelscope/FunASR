@@ -127,11 +127,12 @@ for segment in getattr(result, "segments", []):
     print(segment)
 ```
 
-`verbose_json` chooses a format; it does not enable diarization, recover rich
-tags, or guarantee word alignment. The example server copies available
-`sentence_info` into segments, otherwise returning an empty list. The packaged
-server can supply coarse fallback segments. Both expose segment times in seconds,
-but their `duration` fields differ. Use the [client result contract](../examples/openai_api/CLIENTS.md#response-formats)
+With SenseVoice, `verbose_json` requests speech intervals from VAD. It does not
+enable diarization, recover rich tags or guarantee word alignment. The example
+maps `sentence_info` to segments or returns an empty list. The packaged server
+can supply coarse estimates. Both use seconds for segment times and audio
+`duration` (0 if unavailable). Read the example's `inference_time` for processing
+time. Use the [client result contract](../examples/openai_api/CLIENTS.md#response-formats)
 before consuming timestamps. `json` and `text` are simpler response choices.
 Speaker processing via `spk=true` belongs to the packaged API, not the example's
 request schema; see [speaker labels and identity limits](speaker_emotion.md).

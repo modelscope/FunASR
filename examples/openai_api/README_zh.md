@@ -51,11 +51,11 @@ mime=$(curl -fsS "$url" -F file=@clip.wav -F model=sensevoice -F response_format
 
 每次请求都应明确指定 `model`：启动预加载与请求默认值是不同设置。转写英文前，请确认实际服务的 `/v1/models` 列出了 `paraformer-en`。较早的安装包可能缺少此选项。表单字段应以运行中服务的 `/openapi.json` 核对，不能只依赖仓库中的[示例规范](OPENAPI_zh.md)。
 
-`response_format=verbose_json` 只选择响应格式，**不会启用说话人分离，也不会强制生成时间戳**。此示例仅在模型返回 `sentence_info` 时将其转换为 `segments`，否则返回 `segments=[]`。说话人标签可能缺失或为 null。MOSS 原生输出匿名标签，不需要 `spk=true` 或外部 VAD/CAM++。
+使用 `model=sensevoice` 时，`response_format=verbose_json` 会向 VAD 请求语音片段的起止时间，不会开启说话人分离。此示例仅在模型返回 `sentence_info` 时将其转换为 `segments`，否则返回 `segments=[]`。说话人标签可能缺失或为 null。MOSS 原生输出匿名标签，不需要 `spk=true` 或外部 VAD/CAM++。
 
 SDK 的 `timestamp` 或 Nano 的 `timestamps` / `ctc_timestamps` 输出不会自动转换为 HTTP 片段。此示例接收 multipart `file`、`model`、`language`、`response_format`；SDK 的 `use_itn`、热词、原始数组及 `spk` 不是其表单字段。示例返回的 `language` 是请求提示或 `auto`，并非检测结果；打包服务可使用后端语言检测。
 
-此示例的 `duration` 是 `generate()` 调用的耗时，单位为秒，不包含初次模型加载，**不是音频时长**。打包服务的 verbose 响应使用秒单位的音频时长，其 fallback 在无法读取音频元数据时可能使用 0。两套服务的片段 `start`/`end` 均为秒。打包服务的 fallback 可能根据文本与音频时长生成粗粒度片段，并非逐词强制对齐。打包服务的 verbose 结构包含 `task` 及片段 `id`/`words`，示例服务则包含 `model`，不能假设 JSON 字段完全相同。参见[响应示例与说话人请求](CLIENTS.md#api-contract)。
+两个服务的 `duration` 均为录音时长，单位为秒，无法获取时返回 0。旧版示例用 `duration` 表示 `generate()` 耗时，现在请读取 `inference_time`，单位为秒，不含模型加载时间。两套服务的片段 `start`/`end` 均为秒。打包服务的 fallback 可能根据文本与音频时长生成粗粒度片段，并非逐词强制对齐。打包服务的 verbose 结构包含 `task` 及片段 `id`/`words`，示例服务则包含 `model`，不能假设 JSON 字段完全相同。参见[响应示例与说话人请求](CLIENTS.md#api-contract)。
 
 ## 快速开始
 
@@ -145,7 +145,7 @@ curl http://localhost:8000/v1/audio/transcriptions \
 
 下列别名来自此示例的 `MODEL_CONFIGS`，不是整个 SDK 或所有服务统一支持的模型列表。接口会去除返回文本中的 `<|...|>` 富文本标签，不会输出独立的情感/事件字段。
 
-- `sensevoice`：SenseVoiceSmall + FSMN-VAD。默认不启用句子时间戳或外部说话人聚类。
+- `sensevoice`：SenseVoiceSmall + FSMN-VAD。使用 `verbose_json` 可获取语音片段的起止时间，外部说话人聚类保持关闭。
 - `paraformer`：`paraformer-zh` + FSMN-VAD + CT 标点。已配置标点；仅设置 `verbose_json` 不会请求句子记录。
 - `paraformer-en`：`paraformer-en` + FSMN-VAD。两种服务转写英文时都不额外加载标点模型。
 - `fun-asr-nano`：`AutoModel` 加载 Fun-ASR-Nano，HF 平台 + FSMN-VAD。此示例不使用 vLLM；CTC 时间戳依赖完整 checkpoint 权重。
@@ -261,4 +261,4 @@ Docker 环境变量：
 | 8000 端口被占用 | 改用 `--port 9000`，并运行 `BASE_URL=http://localhost:9000 bash smoke_test.sh` 或 `python smoke_test.py --base-url http://localhost:9000`。 |
 | 模型下载很慢 | 换稳定网络，或提前从 ModelScope/Hugging Face 下载模型。 |
 | Dify/n8n 容器里访问 `localhost` 失败 | 使用工作流运行时可访问的主机名、Compose service name 或 Kubernetes service name。 |
-| 响应中没有 `segments` | 设置 `response_format=verbose_json` 可选择包含该字段的响应格式；数组仍可能为空，它不会启用时间戳或说话人分离。参见[接口边界](#api-contract)。 |
+| 响应中没有 `segments` | 选择 `model=sensevoice` 和 `response_format=verbose_json`。静音或没有片段信息时数组可能为空。参见[接口边界](#api-contract)。 |

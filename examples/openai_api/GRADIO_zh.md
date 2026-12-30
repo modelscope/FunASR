@@ -101,7 +101,7 @@ UI timeout 默认为 300 秒，并传给 HTTP 客户端。它不是整个任务�
 
 不同 backend profile 有意采用不同默认值和格式：
 
-**funasr** 默认 `sensevoice` 和 `verbose_json`，也可选 `json`。example API 的 `json` 包含 `text`；其 `verbose_json` 将 `sentence_info` 映射为 `segments`，`start`/`end` 单位为秒，`speaker` 取决于模型。segments 可以为空；请求 verbose 输出不会创建说话人分离能力。example 的 `duration` 是推理耗时，packaged FunASR 则报告音频时长。参见 [API 边界](README_zh.md#api-contract)。
+**funasr** 默认 `sensevoice` 和 `verbose_json`，也可选 `json`。example API 的 `json` 包含 `text`；其 `verbose_json` 将 `sentence_info` 映射为 `segments`，`start`/`end` 单位为秒，`speaker` 取决于模型。segments 可以为空；请求 verbose 输出不会创建说话人分离能力。两个服务的 `duration` 都表示录音时长，单位为秒，无法获取时返回 0。示例服务另用 `inference_time` 表示推理耗时。参见 [API 边界](README_zh.md#api-contract)。
 
 **vllm** 默认 `moss-transcribe-diarize` 和 `diarized_json`，也可选 `json`。在固定 revision 的 MOSS 部署路径中，`diarized_json` 包含结构化说话人片段；`json` 保留紧凑标签文本。这不是对任意 vLLM 模型或发布版的承诺。不要向 FunASR profile 发送 `diarized_json` 并期待同样的结果。
 

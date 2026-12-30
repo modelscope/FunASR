@@ -111,10 +111,11 @@ for segment in getattr(result, "segments", []):
     print(segment)
 ```
 
-`verbose_json`은 응답 형식만 선택합니다. 화자 분리를 켜거나 리치 태그를 복구하지 않으며,
-단어 단위 시각이나 정렬도 보장하지 않습니다. 예제 서버는 기존 `sentence_info`를 segments로
-옮기고, 해당 정보가 없으면 빈 목록을 반환합니다. 패키지 서버는 대략적인 대체 구간을 만들 수 있습니다.
-두 서버 모두 segment 시각을 초 단위로 반환하지만 `duration` 필드의 의미는 다릅니다.
+SenseVoice에서 `verbose_json`을 지정하면 VAD에 발화 구간을 요청합니다. 화자 분리나 리치 태그 복구는 수행하지 않으며
+단어 단위 시각이나 정렬도 보장하지 않습니다. 예제 서버는 `sentence_info`를 구간으로
+변환하고, 해당 정보가 없으면 빈 목록을 반환합니다. 패키지 서버는 대략적인 대체 구간을 만들 수 있습니다.
+두 서버 모두 구간 시각과 녹음 길이 `duration`을 초 단위로 반환합니다. 길이를 알 수 없으면 0을 반환합니다.
+예제 서버의 추론 시간은 `inference_time`으로 확인하세요.
 시각을 사용하기 전에 [클라이언트 응답 계약(영문)](../examples/openai_api/CLIENTS.md#response-formats)을 확인하세요.
 `json`과 `text`는 더 단순한 응답 형식입니다.
 `spk=true` 화자 처리는 패키지 API에 속하며 예제 서버의 요청 스키마에는 없습니다.

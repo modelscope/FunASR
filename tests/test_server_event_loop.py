@@ -73,6 +73,9 @@ class SlowModel:
 
 @pytest.fixture(params=sorted(SERVERS))
 def server(request, monkeypatch):
+    # Package discovery imports _server_app. Keep the stubs local to the test module.
+    import funasr
+
     fastapi = types.ModuleType("fastapi")
     fastapi.__path__ = []
     fastapi.FastAPI = FakeFastAPI
@@ -93,9 +96,6 @@ def server(request, monkeypatch):
     spec = importlib.util.spec_from_file_location("server_under_test", SERVERS[request.param])
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    # The servers import AutoModel when they load a model, after their own imports.
-    import funasr
-
     monkeypatch.setitem(funasr.__dict__, "AutoModel", model)
     if request.param == "packaged":
         app = module.create_app(device="cpu", preload_model="sensevoice")
@@ -205,6 +205,56 @@ def request_format(routes, fmt):
     return asyncio.run(routes["/v1/audio/transcriptions"](
         file=Upload(), model="whisper-1", language=None, response_format=fmt
     ))
+
+
+def test_verbose_json_uses_audio_duration_and_sensevoice_vad_times(server, monkeypatch):
+    import soundfile
+
+    routes, model = server
+    calls = []
+
+    def info(path):
+        assert Path(path).read_bytes() == b"audio"
+        return types.SimpleNamespace(duration=7.125)
+
+    def generate(**kwargs):
+        calls.append(kwargs)
+        return [{
+            "text": "<|en|>One two",
+            "sentence_info": [
+                {"start": 250, "end": 1250, "sentence": "<|en|>One"},
+                {"start": 5010, "end": 6100, "text": "two", "spk": 0},
+            ],
+        }]
+
+    monkeypatch.setattr(soundfile, "info", info)
+    monkeypatch.setattr(model, "generate", generate)
+    result = request_format(routes, "verbose_json")
+    assert result["duration"] == 7.125
+    assert calls[0]["sentence_timestamp"] == "vad"
+    assert [(s["start"], s["end"], s["text"]) for s in result["segments"]] == [
+        (0.25, 1.25, "One"), (5.01, 6.1, "two"),
+    ]
+    assert result["segments"][1]["speaker"] == 0
+    if "/asr" not in routes:
+        assert result["inference_time"] >= 0
+
+
+def test_verbose_json_without_timing_keeps_native_model_options(server, monkeypatch):
+    routes, model = server
+    calls = []
+
+    def generate(**kwargs):
+        calls.append(kwargs)
+        return [{"text": "", "sentence_info": []}]
+
+    monkeypatch.setattr(model, "generate", generate)
+    result = asyncio.run(routes["/v1/audio/transcriptions"](
+        file=Upload(), model="moss-transcribe-diarize", language=None, response_format="verbose_json"
+    ))
+    assert "sentence_timestamp" not in calls[0]
+    assert result["duration"] == 0
+    assert result["segments"] == []
 
 
 def test_subtitle_formats_use_real_segment_times_and_keep_json_unchanged(server, monkeypatch):
