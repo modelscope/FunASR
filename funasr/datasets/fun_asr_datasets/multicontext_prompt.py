@@ -228,7 +228,6 @@ class MultiContextPrompt:
             else:
                 pos_hotwords = hotwords
             hotwords = pos_hotwords + selected_neg_hotwords
-            print(f"selected_neg_hotwords_num: {selected_neg_hotwords_num}")
             random.shuffle(hotwords)
             hotwords = ", ".join(hotwords)
             context_lines.append(template['fields']['hotwords'].format(hotwords=hotwords))
@@ -287,6 +286,9 @@ class MultiContextPromptNew:
         self.use_full_hotwords_ratio = kwargs.get("use_full_hotwords_ratio", 0.2)
         self.max_hotwords_num = kwargs.get("max_hotwords_num", -1)
         self.min_hotwords_num = kwargs.get("min_hotwords_num", 15)
+
+    # The dataset picks the template language with this before calling get_prompt.
+    detect_language = MultiContextPrompt.detect_language
 
     def hotwords_sampling(self, hotwords):
 
