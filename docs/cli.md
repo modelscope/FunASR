@@ -200,6 +200,15 @@ for model-dependent results.
 
 ## Advanced Examples
 
+### Multiple formats from one transcription
+
+Use `funasr meeting.wav -f json --also-save srt --also-save vtt -o ./results`
+to write three files from one transcription. Repeating a format writes it once.
+Any timed format enables timing for the shared inference, including its model-specific
+punctuation and VAD settings. Readable subtitle grouping applies only to SRT and
+WebVTT. JSON and TSV keep the original sentence boundaries. Add `--timestamps`
+to include available top-level timestamps in JSON.
+
 ### Multiple Files
 
 ```bash
@@ -405,7 +414,8 @@ not a string to supply on the command line.
 | `--device` | | `None` | Automatically `cuda:0` if CUDA is available, otherwise `cpu`; explicit device string overrides this. |
 | `--output-format` | `-f` | `text` | `text`, `json`, `srt`, [`vtt`](#vtt), `tsv`. |
 | `--subtitle-segment-mode` | | `readable` | `readable` or `sentence` for SRT and WebVTT. |
-| `--output-dir` | `-o` | `None` | Write one result per input here. Required for multiple WebVTT inputs. Omit for stdout. |
+| `--output-dir` | `-o` | `None` | Write output files here. Required for multiple WebVTT inputs and for `--also-save`. Omit for stdout. |
+| `--also-save` | | None | Also write `text`, `json`, `srt`, `vtt` or `tsv` from the same inference. Repeat for more formats. |
 | `--timestamps` | | `False` | Retain available top-level timestamps; does not request alignment. |
 | `--spk` | | `False` | Add speaker model; JSON speaker fields depend on SDK results. |
 | `--speakers` | | `None` | Known count (1–15) or `auto`. Enable `--spk` and include speaker labels. |

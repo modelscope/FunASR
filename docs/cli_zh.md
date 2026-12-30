@@ -195,6 +195,13 @@ JSON 未指定该参数时省略顶层时间戳，但分段内部的时间戳仍
 
 ## 进阶用法
 
+### 一次识别导出多种格式
+
+运行 `funasr meeting.wav -f json --also-save srt --also-save vtt -o ./results`
+可一次生成三个文件。重复指定的格式只写一次。只要包含带时间信息的格式，共用的识别过程
+就会启用该模型对应的时间戳、标点和 VAD 配置。可读性分句仅应用于 SRT 和 WebVTT，
+JSON 和 TSV 保留原始句子边界。需要在 JSON 顶层保留已有时间戳时，请加上 `--timestamps`。
+
 ### 多个文件
 
 ```bash
@@ -384,7 +391,8 @@ funasr audio.wav --hub hf --model fun-asr-nano
 | `--device` | | `None` | CUDA 可用时自动选择 `cuda:0`，否则 `cpu`；显式设备字符串覆盖自动选择。 |
 | `--output-format` | `-f` | `text` | `text`、`json`、`srt`、[`vtt`](#vtt)、`tsv`。 |
 | `--subtitle-segment-mode` | | `readable` | `readable` 或 `sentence`，适用于 SRT 和 WebVTT。 |
-| `--output-dir` | `-o` | `None` | 按输入文件分别写到指定目录。批量导出 WebVTT 时必填，省略时写到标准输出。 |
+| `--output-dir` | `-o` | `None` | 将结果写入指定目录。批量导出 WebVTT 或使用 `--also-save` 时必填，省略时写到标准输出。 |
+| `--also-save` | | None | 用同一次识别结果额外生成 `text`、`json`、`srt`、`vtt` 或 `tsv`，可重复指定。 |
 | `--timestamps` | | `False` | 保留已有顶层时间戳，不请求对齐。 |
 | `--spk` | | `False` | 增加说话人模型，JSON 说话人字段取决于 SDK 返回结果。 |
 | `--speakers` | | `None` | 已知人数（1 至 15）或 `auto`。启用 `--spk` 并输出说话人标签。 |

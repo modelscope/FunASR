@@ -1,5 +1,6 @@
 import io
 import json
+import os
 import runpy
 import subprocess
 import sys
@@ -251,6 +252,93 @@ def test_timestamp_bounds_skip_malformed_entries():
             ]
         }
     ) == (500, 2600)
+
+
+def test_multiple_outputs_share_inference_but_keep_format_specific_boundaries(tmp_path, monkeypatch):
+    audio = tmp_path / "clip.wav"
+    audio.touch()
+    calls = []
+
+    class Model(ContinuationSubtitleAutoModel):
+        def generate(self, **kwargs):
+            calls.append(kwargs)
+            return super().generate(**kwargs)
+
+    monkeypatch.setattr(sys, "argv", [
+        "funasr", str(audio), "-f", "json", "-o", str(tmp_path),
+        "--also-save", "srt", "--also-save", "vtt", "--also-save", "json",
+    ])
+    with patch("funasr.AutoModel", Model):
+        cli.main()
+
+    assert len(calls) == 1
+    assert calls[0]["sentence_timestamp"] is True
+    data = json.loads(audio.with_suffix(".json").read_text(encoding="utf-8"))
+    assert [s["text"] for s in data["segments"]] == ["甲，", "乙。"]
+    assert "timestamps" not in data
+    assert audio.with_suffix(".srt").read_text(encoding="utf-8").strip().splitlines() == [
+        "1", "00:00:00,000 --> 00:00:01,200", "甲，乙。",
+    ]
+    assert audio.with_suffix(".vtt").read_text(encoding="utf-8").strip().splitlines() == [
+        "WEBVTT", "", "00:00:00.000 --> 00:00:01.200", "甲，乙。",
+    ]
+
+
+def test_extra_outputs_are_checked_before_model_loading(tmp_path, monkeypatch, capsys):
+    audio = tmp_path / "clip.json"
+    audio.write_bytes(b"existing")
+    argv = ["funasr", str(audio), "--also-save", "json"]
+    for options, error in [([], "--output-dir"), (["-o", str(tmp_path)], "would overwrite input")]:
+        monkeypatch.setattr(sys, "argv", argv + options)
+        with patch("funasr.AutoModel") as model, pytest.raises(SystemExit):
+            cli.main()
+        model.assert_not_called()
+        assert error in capsys.readouterr().err
+    assert audio.read_bytes() == b"existing"
+    assert not audio.with_suffix(".txt").exists()
+
+
+@pytest.mark.parametrize("collision", ["directory", "link"])
+def test_extra_output_collision_keeps_existing_primary(tmp_path, monkeypatch, capsys, collision):
+    audio = tmp_path / "clip.wav"
+    audio.touch()
+    primary = tmp_path / "clip.txt"
+    primary.write_bytes(b"previous")
+    extra = tmp_path / "clip.srt"
+    if collision == "directory":
+        extra.mkdir()
+    else:
+        os.link(primary, extra)
+    monkeypatch.setattr(sys, "argv", ["funasr", str(audio), "--also-save", "srt", "-o", str(tmp_path)])
+    with patch("funasr.AutoModel") as model, pytest.raises(SystemExit):
+        cli.main()
+    model.assert_not_called()
+    assert "clip.srt" in capsys.readouterr().err
+    assert primary.read_bytes() == b"previous"
+
+
+def test_extra_outputs_do_not_repeat_channel_inference(tmp_path, monkeypatch):
+    import numpy as np
+    import soundfile as sf
+
+    audio = tmp_path / "stereo.wav"
+    sf.write(audio, np.full((8000, 2), 0.2), 8000)
+    monkeypatch.setattr(sys, "argv", [
+        "funasr", str(audio), "--split-channels", "-o", str(tmp_path),
+        "-f", "srt", "--also-save", "tsv", "--also-save", "json",
+    ])
+    with patch("funasr.AutoModel") as model:
+        model.return_value.generate.side_effect = [
+            [{"text": side, "sentence_info": [{"text": side, "start": start, "end": 920}]}]
+            for side, start in [("Left", 300), ("Right", 10)]
+        ]
+        cli.main()
+    assert model.return_value.generate.call_count == 2
+    data = json.loads(audio.with_suffix(".json").read_text(encoding="utf-8"))
+    assert [seg["channel"] for seg in data["segments"]] == ["R", "L"]
+    for suffix in (".tsv", ".srt"):
+        output = audio.with_suffix(suffix).read_text(encoding="utf-8")
+        assert output.index("Right") < output.index("Left")
 
 
 def test_cli_srt_requests_sentence_timestamps_and_writes_segmented_output(tmp_path):
