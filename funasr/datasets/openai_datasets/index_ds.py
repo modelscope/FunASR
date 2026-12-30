@@ -80,6 +80,9 @@ class OpenAIIndexDSJsonl(torch.utils.data.Dataset):  # torch.utils.data.Dataset
                         elif role == "assistant":
                             assistant.append(content)
 
+                    # The datasets pair every turn with a system prompt.
+                    if len(system) == 0:
+                        system = ["You are a helpful assistant."]
                     system = system * len(user)
 
                     contents_i = {
