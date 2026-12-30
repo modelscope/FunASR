@@ -7,8 +7,7 @@
 Fun-ASR-Nano vLLM Pipeline: VAD + ASR(vLLM) + Speaker Diarization.
 
 Replicates AutoModel's inference_with_vad pipeline but uses vLLM for
-the LLM decoding step, enabling batch processing of all VAD segments
-in a single generate() call.
+the LLM decoding step, processing VAD segments in duration-bounded batches.
 
 Usage:
     from funasr.models.fun_asr_nano.inference_vllm_pipeline import FunASRNanoVLLMPipeline
@@ -54,7 +53,7 @@ class FunASRNanoVLLMPipeline:
 
     Pipeline:
         1. VAD: segment long audio into speech regions (torch)
-        2. ASR: batch ALL segments through vLLM in single generate() call
+        2. ASR: batch segments through vLLM within the duration budget
         3. Speaker: extract embeddings per segment, cluster (torch)
         4. Combine: merge text + timestamps + speaker labels
 
@@ -144,7 +143,8 @@ class FunASRNanoVLLMPipeline:
             language: Language hint.
             itn: Inverse text normalization.
             max_new_tokens: Max tokens per segment.
-            batch_size_s: Max batch duration in seconds (for memory control).
+            batch_size_s: Batch duration budget in seconds (longest segment times
+                batch size). A segment exceeding the budget is decoded alone.
             return_spk_res: Whether to return speaker info.
 
         Returns:
@@ -199,54 +199,22 @@ class FunASRNanoVLLMPipeline:
             end_sample = min(end_sample, speech_length)
             segment_audios.append(audio_np[start_sample:end_sample])
 
-        # Step 3: Batch ASR via vLLM
-        # Encode all segments and build prompts
-        from vllm import SamplingParams
-        try:
-            from vllm.inputs import EmbedsPrompt
-        except ImportError:
-            from vllm.inputs.data import EmbedsPrompt
+        # Step 3: Batch ASR via vLLM. Sort by duration and restore VAD order.
+        budget_ms = max(int(kwargs.get("batch_size_s", 300)) * 1000, 1)
+        durations = [end - start for start, end in vad_segments]
+        indices = sorted(range(n_segments), key=durations.__getitem__)
+        asr_results = [""] * n_segments
+        begin = 0
+        for end in range(1, n_segments + 1):
+            # Only admit the next segment if the entire padded batch fits.
+            if end < n_segments and durations[indices[end]] * (end - begin + 1) <= budget_ms:
+                continue
 
-        from funasr.models.fun_asr_nano.vllm_utils import resolve_repetition_penalty
-
-        prompts = []
-        for seg_audio in segment_audios:
-            seg_tensor = torch.from_numpy(seg_audio).float()
-            adaptor_out, adaptor_out_lens, _, _ = self.asr_engine._encode_audio(seg_tensor)
-            input_embeds = self.asr_engine._build_input_embeds(
-                adaptor_out, adaptor_out_lens,
-                hotwords=kwargs.get("hotwords"),
-                language=kwargs.get("language"),
-                itn=kwargs.get("itn", True),
-            )
-            prompts.append(EmbedsPrompt(prompt_embeds=input_embeds.float()))
-
-        params = SamplingParams(
-            max_tokens=kwargs.get("max_new_tokens", 512),
-            temperature=0.0,
-            # Prompt-embeds mode has no token IDs to penalize; see #2948.
-            repetition_penalty=resolve_repetition_penalty(
-                kwargs.get("repetition_penalty", 1.0)
-            ),
-            skip_special_tokens=True,
-        )
-
-        # Single batch generate for ALL segments
-        t0 = time.perf_counter()
-        outputs = self.asr_engine.vllm_engine.generate(prompts, params, use_tqdm=False)
-        t1 = time.perf_counter()
-        logger.info(f"vLLM batch ASR: {n_segments} segments in {t1-t0:.3f}s")
-
-        # Decode results
-        asr_results = []
-        for output in outputs:
-            text = output.outputs[0].text
-            if not text and output.outputs[0].token_ids:
-                text = self.asr_engine.tokenizer.decode(
-                    list(output.outputs[0].token_ids), skip_special_tokens=True
-                )
-            text = _clean_text(text)
-            asr_results.append(text)
+            batch = indices[begin:end]
+            texts = self._decode_batch([segment_audios[i] for i in batch], **kwargs)
+            for i, text in zip(batch, texts):
+                asr_results[i] = text
+            begin = end
 
         # Step 4: Speaker embeddings (if spk_model configured)
         spk_embeddings = None
@@ -325,6 +293,56 @@ class FunASRNanoVLLMPipeline:
             result["sentence_info"] = sentence_list
 
         return result
+
+    def _decode_batch(self, segment_audios, **kwargs):
+        """Encode and generate one batch, releasing its embeddings on return."""
+        from vllm import SamplingParams
+        try:
+            from vllm.inputs import EmbedsPrompt
+        except ImportError:
+            from vllm.inputs.data import EmbedsPrompt
+
+        from funasr.models.fun_asr_nano.vllm_utils import resolve_repetition_penalty
+
+        prompts = []
+        for seg_audio in segment_audios:
+            seg_tensor = torch.from_numpy(seg_audio).float()
+            adaptor_out, adaptor_out_lens, _, _ = self.asr_engine._encode_audio(seg_tensor)
+            input_embeds = self.asr_engine._build_input_embeds(
+                adaptor_out, adaptor_out_lens,
+                hotwords=kwargs.get("hotwords"),
+                language=kwargs.get("language"),
+                itn=kwargs.get("itn", True),
+            )
+            prompts.append(EmbedsPrompt(prompt_embeds=input_embeds.float()))
+
+        params = SamplingParams(
+            max_tokens=kwargs.get("max_new_tokens", 512),
+            temperature=0.0,
+            # Prompt-embeds mode has no token IDs to penalize; see #2948.
+            repetition_penalty=resolve_repetition_penalty(
+                kwargs.get("repetition_penalty", 1.0)
+            ),
+            skip_special_tokens=True,
+        )
+
+        t0 = time.perf_counter()
+        outputs = self.asr_engine.vllm_engine.generate(prompts, params, use_tqdm=False)
+        t1 = time.perf_counter()
+        logger.info(f"vLLM batch ASR: {len(segment_audios)} segments in {t1-t0:.3f}s")
+
+        # Decode results
+        asr_results = []
+        for output in outputs:
+            text = output.outputs[0].text
+            if not text and output.outputs[0].token_ids:
+                text = self.asr_engine.tokenizer.decode(
+                    list(output.outputs[0].token_ids), skip_special_tokens=True
+                )
+            text = _clean_text(text)
+            asr_results.append(text)
+
+        return asr_results
 
     def _compute_all_timestamps(self, segment_audios, vad_segments, asr_results):
         """Compute CTC timestamps for all segments with VAD offsets."""
