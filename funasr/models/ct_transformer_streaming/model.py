@@ -5,28 +5,12 @@
 
 import torch
 import numpy as np
-from contextlib import contextmanager
-from distutils.version import LooseVersion
 
 from funasr.register import tables
 from funasr.train_utils.device_funcs import to_device
 from funasr.models.ct_transformer.model import CTTransformer
 from funasr.utils.load_utils import load_audio_text_image_video
 from funasr.models.ct_transformer.utils import split_to_mini_sentence, split_words
-
-
-if LooseVersion(torch.__version__) >= LooseVersion("1.6.0"):
-    from funasr.utils.amp import autocast
-else:
-    # Nothing to do if torch<1.6.0
-    @contextmanager
-    def autocast(enabled=True):
-        """Autocast.
-        
-            Args:
-                enabled: TODO.
-            """
-        yield
 
 
 @tables.register("model_classes", "CTTransformerStreaming")

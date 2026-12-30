@@ -6,9 +6,7 @@
 import time
 import torch
 import logging
-from contextlib import contextmanager
 from typing import Dict, Optional, Tuple
-from distutils.version import LooseVersion
 
 from funasr.register import tables
 from funasr.utils import postprocess_utils
@@ -21,20 +19,6 @@ from funasr.models.transformer.scorers.length_bonus import LengthBonus
 from funasr.models.transformer.utils.nets_utils import get_transducer_task_io
 from funasr.utils.load_utils import load_audio_text_image_video, extract_fbank
 from funasr.models.transducer.beam_search_transducer import BeamSearchTransducer
-
-
-if LooseVersion(torch.__version__) >= LooseVersion("1.6.0"):
-    from funasr.utils.amp import autocast
-else:
-    # Nothing to do if torch<1.6.0
-    @contextmanager
-    def autocast(enabled=True):
-        """Autocast.
-        
-            Args:
-                enabled: TODO.
-            """
-        yield
 
 
 @tables.register("model_classes", "BAT")  # TODO: BAT training

@@ -9,8 +9,6 @@ import torch.nn as nn
 import torch.functional as F
 import logging
 from typing import Dict, Tuple
-from contextlib import contextmanager
-from distutils.version import LooseVersion
 
 from funasr.register import tables
 from funasr.models.ctc.ctc import CTC
@@ -27,18 +25,7 @@ from funasr.models.transformer.utils.nets_utils import make_pad_mask, pad_list
 from funasr.utils.load_utils import load_audio_text_image_video, extract_fbank
 from funasr.models.scama.utils import sequence_mask
 
-if LooseVersion(torch.__version__) >= LooseVersion("1.6.0"):
-    from funasr.utils.amp import autocast
-else:
-    # Nothing to do if torch<1.6.0
-    @contextmanager
-    def autocast(enabled=True):
-        """Autocast.
-        
-            Args:
-                enabled: TODO.
-            """
-        yield
+from funasr.utils.amp import autocast
 
 
 @tables.register("model_classes", "SCAMA")
