@@ -860,6 +860,12 @@ def main():
                 p.error(f"--split-channels expects two channels in {audio_path}, got {channels}")
 
     if args.output_dir:
+        # Compare file identities so aliases (including hard links) cannot
+        # overwrite any input in the batch, even one not yet transcribed.
+        source_files = {}
+        for audio_path in args.audio:
+            info = os.stat(audio_path)
+            source_files[(info.st_dev, info.st_ino)] = audio_path
         destinations = {}
         for audio_path in args.audio:
             target = _output_path(args, audio_path)
@@ -870,6 +876,28 @@ def main():
                     "Rename one file or use separate output directories."
                 )
             destinations[key] = audio_path
+
+        # A path like new/../clip.txt may only resolve after creating new.
+        try:
+            os.makedirs(args.output_dir, exist_ok=True)
+        except OSError as exc:
+            p.error(f"Cannot create output directory {args.output_dir}: {exc}")
+
+        for audio_path in args.audio:
+            target = _output_path(args, audio_path)
+            try:
+                info = os.stat(target)
+            except FileNotFoundError:
+                continue
+            except OSError as exc:
+                p.error(f"Cannot inspect output {target}: {exc}")
+            else:
+                source = source_files.get((info.st_dev, info.st_ino))
+                if source is not None:
+                    p.error(
+                        f"Output {target} would overwrite input media {source}. "
+                        "Use a separate output directory."
+                    )
 
     # Keep dependency and model diagnostics out of the result stream.
     output_stream = sys.stdout
@@ -962,9 +990,6 @@ def _transcribe(args, output_stream):
     model = AutoModel(device=device, disable_update=True, **config)
     if args.verbose:
         print(f"Model loaded in {time.time() - t_load:.1f}s", file=sys.stderr)
-
-    if args.output_dir:
-        os.makedirs(args.output_dir, exist_ok=True)
 
     for audio_path in args.audio:
         if args.verbose:
