@@ -30045,10 +30045,10 @@ Then run Python (api_key is a placeholder, not authentication):
             torchaudio = require_torchaudio("speed perturbation")
             if not isinstance(waveform, torch.Tensor):
                 waveform = torch.tensor(waveform)
-            waveform, _ = torchaudio.sox_effects.apply_effects_tensor(
-                waveform.view(1, -1), fs, [["speed", str(speed)], ["rate", str(fs)]]
+            # torchaudio 2.9 removed sox_effects. Resampling from the scaled rate is the same effect.
+            waveform = torchaudio.functional.resample(
+                waveform.view(-1), round(fs * speed), fs
             )
-            waveform = waveform.view(-1)
 </code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/datasets/audio_datasets/preprocessor.py#L23" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details><h3 class="mt">Constructor</h3><div class="mblk"><a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/datasets/audio_datasets/preprocessor.py#L24">L24</a><p>Initialize SpeechPreprocessSpeedPerturb.</p>
 <h4>Args:</h4>
 <ul>
@@ -30077,10 +30077,10 @@ Then run Python (api_key is a placeholder, not authentication):
             torchaudio = require_torchaudio("speed perturbation")
             if not isinstance(waveform, torch.Tensor):
                 waveform = torch.tensor(waveform)
-            waveform, _ = torchaudio.sox_effects.apply_effects_tensor(
-                waveform.view(1, -1), fs, [["speed", str(speed)], ["rate", str(fs)]]
+            # torchaudio 2.9 removed sox_effects. Resampling from the scaled rate is the same effect.
+            waveform = torchaudio.functional.resample(
+                waveform.view(-1), round(fs * speed), fs
             )
-            waveform = waveform.view(-1)
 
         return waveform
 </code></pre></details></div></div>
@@ -30106,10 +30106,10 @@ Then run Python (api_key is a placeholder, not authentication):
             torchaudio = require_torchaudio("speed perturbation")
             if not isinstance(waveform, torch.Tensor):
                 waveform = torch.tensor(waveform)
-            waveform, _ = torchaudio.sox_effects.apply_effects_tensor(
-                waveform.view(1, -1), fs, [["speed", str(speed)], ["rate", str(fs)]]
+            # torchaudio 2.9 removed sox_effects. Resampling from the scaled rate is the same effect.
+            waveform = torchaudio.functional.resample(
+                waveform.view(-1), round(fs * speed), fs
             )
-            waveform = waveform.view(-1)
 
         return waveform
 </code></pre></details></div>
