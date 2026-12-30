@@ -109,7 +109,10 @@ async def api_recognition(audio: UploadFile = File(..., description="audio file"
         # The decoded audio is in memory, so the upload is not needed any more.
         if os.path.exists(audio_path):
             os.remove(audio_path)
-    rec_results = model.generate(input=audio_bytes, is_final=True, **param_dict)
+    # ffmpeg returns raw PCM16. Without input_format quiet audio can be mistaken for MP3.
+    rec_results = model.generate(
+        input=audio_bytes, input_format="pcm_s16le", is_final=True, **param_dict
+    )
     # 结果为空
     if len(rec_results[0]["text"] ) == 0:
         return {"text": "", "sentences": [], "code": 0}

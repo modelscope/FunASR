@@ -39,7 +39,7 @@ Parameter explanation:
 ```text
 `mode`: `offline`, indicating the inference mode for offline file transcription
 `wav_name`: the name of the audio file to be transcribed
-`wav_format`: the audio and video file extension, such as pcm, mp3, mp4, etc.
+`wav_format`: the audio and video file extension, such as pcm, mp3, mp4, etc. The audio is read as pcm if it is omitted.
 `is_speaking`: false indicates the end of a sentence, such as a VAD segmentation point or the end of a WAV file
 `audio_fs`: when the input audio is in PCM format, the audio sampling rate parameter needs to be added
 `hotwords`: a JSON string mapping hotwords to weights, as shown above.

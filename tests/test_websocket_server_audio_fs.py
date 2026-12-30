@@ -158,6 +158,64 @@ def test_every_model_call_names_its_sample_rate(server):
     assert all("fs" in kw for group in calls.values() for kw in group)
 
 
+@pytest.mark.parametrize(
+    "options, expected",
+    [
+        # The microphone modes of funasr_wss_client.py and the HTML5 client send no wav_format.
+        ({}, "pcm_s16le"),
+        ({"wav_format": None}, "pcm_s16le"),
+        ({"wav_format": "pcm"}, "pcm_s16le"),
+        # the HTML5 client with a WAV file
+        ({"wav_format": "PCM"}, "pcm_s16le"),
+        # funasr_wss_client.py and the HTML5 client with an MP3 file
+        ({"wav_format": "others"}, "auto"),
+        ({"wav_format": "mp3"}, "auto"),
+    ],
+)
+def test_only_declared_file_formats_are_detected(server, options, expected):
+    # AutoModel takes very quiet PCM for MP3 if it has to detect the format.
+    calls = _model_calls(server, **options)
+    assert {name: {kw.get("input_format") for kw in group} for name, group in calls.items()} == {
+        name: {expected} for name in calls
+    }
+
+
+def _received_audio(server, streams):
+    """Send (config, messages) streams on one connection; return the audio and format VAD reads."""
+    received = []
+
+    def generate(input, **kwargs):
+        received.append((input, kwargs.get("input_format")))
+        return [{"value": []}]
+
+    server.model_vad = SimpleNamespace(generate=generate)
+    server.model_asr = SimpleNamespace(generate=lambda input, **kwargs: [{"text": ""}])
+    server.get_speaker_db_cached = lambda *args, **kwargs: {}
+    server.model_punc = None
+    incoming = []
+    for config, messages in streams:
+        start = {"mode": "offline", "chunk_size": [5, 10, 5], "is_speaking": True}
+        incoming += [json.dumps({**start, **config}), *messages, json.dumps({"is_speaking": False})]
+    asyncio.run(server.ws_serve(FakeWebSocket(incoming)))
+    return received
+
+
+@pytest.mark.parametrize("options", [{"wav_format": "PCM"}, {}])
+def test_wav_header_is_still_read(server, options):
+    # The HTML5 client declares PCM and runtime/funasr_api declares nothing, but both send
+    # the whole WAV file, so the message with the header is not raw PCM.
+    header = b"RIFF\xa4\x03\x00\x00WAVEfmt " + b"\x00" * 944
+    samples = b"\xff\xff\x00\x00" * 240
+    received = _received_audio(server, [(options, [header, samples])])
+    assert received == [(header, "auto"), (samples, "pcm_s16le")]
+
+
+def test_format_can_change_between_files_of_one_connection(server):
+    encoded, samples = b"ID3" + b"\x01" * 957, b"\xff\xff\x00\x00" * 240
+    streams = [({"wav_format": "mp3"}, [encoded]), ({"wav_format": "pcm"}, [samples])]
+    assert _received_audio(server, streams) == [(encoded, "auto"), (samples, "pcm_s16le")]
+
+
 @pytest.mark.parametrize("itn", [True, False])
 def test_itn_reaches_only_asr_in_both_passes(server, itn):
     calls = _model_calls(server, itn=itn)
