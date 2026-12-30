@@ -63,7 +63,8 @@ class FunASRNanoVLLMPipeline:
         vad_kwargs: VAD config (e.g. {"max_single_segment_time": 30000}).
         spk_model: Speaker model name (e.g. "cam++"). None to disable.
         hub: "ms" or "hf".
-        device: Device for audio encoder + VAD + speaker.
+        device: Device for audio encoder and default for VAD and speaker.
+            Override component devices via vad_kwargs or spk_kwargs.
         dtype: Compute dtype for ASR.
         tensor_parallel_size: GPUs for vLLM.
         gpu_memory_utilization: GPU memory fraction for vLLM.
@@ -97,15 +98,18 @@ class FunASRNanoVLLMPipeline:
             **kwargs,
         )
 
+        self.device = self.asr_engine.device
+
         # VAD model (torch)
         self.vad_model = None
         if vad_model is not None:
             from funasr import AutoModel
             vad_kw = dict(vad_kwargs or {})
             vad_kw.setdefault("hub", component_hub(vad_model, hub))
-            self.vad_model = AutoModel(
-                model=vad_model, device=device, disable_update=True, **vad_kw
-            )
+            vad_kw["model"] = vad_model
+            vad_kw.setdefault("device", self.device)
+            vad_kw.setdefault("disable_update", True)
+            self.vad_model = AutoModel(**vad_kw)
 
         # Speaker model (torch)
         self.spk_model = None
@@ -115,13 +119,14 @@ class FunASRNanoVLLMPipeline:
             from funasr.models.campplus.cluster_backend import ClusterBackend
             spk_kw = dict(spk_kwargs or {})
             spk_kw.setdefault("hub", component_hub(spk_model, hub))
-            self.spk_model = AutoModel(
-                model=spk_model, device=device, disable_update=True, **spk_kw
-            )
+            spk_kw["model"] = spk_model
+            spk_kw.setdefault("device", self.device)
+            spk_kw.setdefault("disable_update", True)
+            self.spk_model = AutoModel(**spk_kw)
             cb_kwargs = spk_kw.get("cb_kwargs", {})
-            self.cb_model = ClusterBackend(**cb_kwargs).to(device)
+            # Clustering receives CPU embeddings regardless of speaker placement.
+            self.cb_model = ClusterBackend(**cb_kwargs).to("cpu")
 
-        self.device = device
         self.sample_rate = 16000
 
     def generate(
