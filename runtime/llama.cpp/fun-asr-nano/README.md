@@ -47,40 +47,38 @@ path — exactly how llava/mtmd inject vision embeddings.
 
 ## Quickstart
 
-**1. Build** (drop the examples into a llama.cpp checkout):
+Start in the FunASR repository root on Linux or macOS with Git, a C++17
+compiler, CMake and the Hugging Face CLI (`python -m pip install -U huggingface_hub`).
+CMake fetches the tested llama.cpp revision and includes the shared audio loader.
+
 ```bash
-git clone https://github.com/ggml-org/llama.cpp && cd llama.cpp
-cp -r /path/to/runtime/llama.cpp/funasr-cli examples/
-echo 'add_subdirectory(funasr-cli)' >> examples/CMakeLists.txt
-cmake -B build -DGGML_NATIVE=ON -DLLAMA_CURL=OFF
-cmake --build build -j --target llama-funasr-cli
+cd runtime/llama.cpp
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --target llama-funasr-cli -j 4
+bash download-funasr-model.sh nano gguf
+build/bin/llama-funasr-cli --enc gguf/funasr-encoder-f16.gguf -m gguf/qwen3-0.6b-q8_0.gguf -a tests/sample.wav
 ```
 
-**2. Convert weights to GGUF** (one-time; needs the checkpoint, e.g.
-`FunAudioLLM/Fun-ASR-Nano-2512`):
-```bash
-# LLM half — Qwen3-0.6B is natively supported by llama.cpp
-python llama.cpp/convert_hf_to_gguf.py <model>/Qwen3-0.6B-vllm \
-    --outfile qwen3-0.6b-f32.gguf --outtype f32
-build/bin/llama-quantize qwen3-0.6b-f32.gguf qwen3-0.6b-q8_0.gguf Q8_0   # smaller, recommended
+The [six-second recording](../tests/sample.wav) should print `我想问我在滨海新区有房`.
+The encoder and decoder are both required. The default pair takes about 1.28 GB. Replace `tests/sample.wav` with your own recording. To split long
+recordings, append `--vad gguf/fsmn-vad.gguf`. You can repeat the last command
+offline. For [ModelScope](../README.md#download-from-modelscope),
+use `bash download-funasr-model.sh --hub modelscope nano gguf` for the download.
 
-# audio half — SenseVoice encoder + adaptor
-python runtime/llama.cpp/export_encoder_gguf.py \
-    --model_pt <model>/model.pt --out funasr-encoder.gguf              # f32, 935 MB
-python runtime/llama.cpp/export_encoder_gguf.py \
-    --model_pt <model>/model.pt --out funasr-encoder-f16.gguf --wtype f16   # 469 MB
-```
+### Convert a local checkpoint (optional)
 
-**3. Transcribe:**
+From `runtime/llama.cpp`, set `MODEL` to the Nano checkpoint directory.
+For the LLM conversion, install the conversion requirements of the llama.cpp
+checkout fetched by CMake. The optional quantizer requires its tools build.
+
 ```bash
-build/bin/llama-funasr-cli \
-    --enc funasr-encoder.gguf -m qwen3-0.6b-q8_0.gguf \
-    -a audio.wav --chunk 15
-```
-Expected output (one of the benchmark clips):
-```
-我想问我在滨海新区有房我一直没有照顾孩子但是我想要抚养权...你觉得这是正常的想法吗
-[done] 7.40s ; chunk=15s
+llama=build/_deps/llama-src
+python "$llama/convert_hf_to_gguf.py" "$MODEL/Qwen3-0.6B-vllm" --outfile qwen3-0.6b-f32.gguf --outtype f32
+cmake -S "$llama" -B build/quantize -DCMAKE_BUILD_TYPE=Release
+cmake --build build/quantize --target llama-quantize -j 4
+build/quantize/bin/llama-quantize qwen3-0.6b-f32.gguf qwen3-0.6b-q8_0.gguf Q8_0
+python fun-asr-nano/export_encoder_gguf.py --model_pt "$MODEL/model.pt" --out funasr-encoder-f16.gguf --wtype f16
+build/bin/llama-funasr-cli --enc funasr-encoder-f16.gguf -m qwen3-0.6b-q8_0.gguf -a tests/sample.wav
 ```
 
 ## Models & sizes

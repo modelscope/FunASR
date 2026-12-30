@@ -109,6 +109,53 @@ if HF_SKIP_CREATE=1 bash "$SCRIPT" sensevoice "$TMP/out" >"$TMP/stdout" 2>"$TMP/
 fi
 grep -F "no GGUF files found in $TMP/out" "$TMP/stderr" >/dev/null
 
+# A mirror must be explicit, even when both CLIs are installed.
+cp "$TMP/bin/hf" "$TMP/bin/modelscope"
+# Keep the default client on PATH and record which executable is called.
+echo 'echo called >>"$MS_CALLS"' >>"$TMP/bin/modelscope"
+export MS_CALLS="$TMP/ms.calls"
+reset_case
+mkdir -p "$TMP/ms output"
+MS_LOG="$TMP/ms.log"
+HF_LOG="$MS_LOG" bash "$SCRIPT" --hub modelscope nano "$TMP/ms output" q8_0 >/dev/null
+grep -Fx "download FunAudioLLM/Fun-ASR-Nano-GGUF funasr-encoder-f16.gguf qwen3-0.6b-q8_0.gguf --local-dir $TMP/ms output" "$MS_LOG" >/dev/null
+grep -Fx "download FunAudioLLM/fsmn-vad-GGUF fsmn-vad.gguf --local-dir $TMP/ms output" "$MS_LOG" >/dev/null
+[[ $(wc -l <"$MS_LOG") -eq 2 && $(wc -l <"$MS_CALLS") -eq 2 ]]
+
+reset_case
+bash "$SCRIPT" --hub modelscope paraformer "$TMP/out" all >/dev/null
+assert_log "download FunAudioLLM/Paraformer-GGUF --include *.gguf --local-dir $TMP/out"
+
+reset_case
+bash "$SCRIPT" --hub modelscope vad "$TMP/out" >/dev/null
+[[ $(wc -l <"$HF_LOG") -eq 1 ]]
+assert_log "download FunAudioLLM/fsmn-vad-GGUF fsmn-vad.gguf --local-dir $TMP/out"
+
+reset_case
+if bash "$SCRIPT" --hub other nano "$TMP/out" >/dev/null 2>&1; then
+  echo "unknown hub accepted" >&2
+  exit 1
+fi
+[[ ! -s "$HF_LOG" ]]
+
+reset_case
+mkdir -p "$TMP/out"
+: >"$TMP/out/fsmn-vad.gguf"
+if HF_SKIP_CREATE=1 bash "$SCRIPT" --hub modelscope nano "$TMP/out" q8_0 >"$TMP/stdout" 2>"$TMP/stderr"; then
+  echo "a cached VAD hid a missing Nano model" >&2
+  exit 1
+fi
+grep -F 'funasr-encoder-f16.gguf' "$TMP/stderr" >/dev/null
+
+reset_case
+rm "$TMP/bin/modelscope"
+if PATH="$TMP/bin" /bin/bash "$SCRIPT" --hub modelscope sensevoice "$TMP/out" >"$TMP/stdout" 2>"$TMP/stderr"; then
+  echo "missing ModelScope CLI silently fell back to Hugging Face" >&2
+  exit 1
+fi
+[[ ! -s "$HF_LOG" ]]
+grep -F 'ModelScope CLI' "$TMP/stderr" >/dev/null
+
 assert_readme_quickstart() {
   local readme=$1
   local section_prefix=$2

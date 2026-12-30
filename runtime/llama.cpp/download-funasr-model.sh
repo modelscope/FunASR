@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Download pre-converted FunASR GGUF models from Hugging Face in one command.
+# Download pre-converted FunASR GGUF models from Hugging Face (default) or ModelScope.
 #   ./download-funasr-model.sh sensevoice [outdir] [q8|f16|f32|all]
 #   ./download-funasr-model.sh paraformer [outdir] [q8|f16|f32|all]
 #   ./download-funasr-model.sh nano [outdir] [q8_0|q4km|q5km|all]
@@ -8,12 +8,18 @@
 set -euo pipefail
 usage(){
   cat >&2 <<EOF
-usage: $0 {sensevoice|paraformer|nano|fsmn-vad} [outdir] [variant]
+usage: $0 [--hub hf|modelscope] {sensevoice|paraformer|nano|fsmn-vad} [outdir] [variant]
   sensevoice/paraformer variants: q8 (default), f16, f32, all
   nano variants: q8_0 (default), q4km, q5km, all
 EOF
   exit 1
 }
+HUB=hf
+if [ "${1:-}" = --hub ]; then
+  [ $# -ge 3 ] || usage
+  HUB=$2
+  shift 2
+fi
 [ $# -ge 1 ] && [ $# -le 3 ] || usage
 MODEL="$1"; OUT="${2:-funasr-gguf}"; VARIANT="${3:-}"
 case "$MODEL" in
@@ -23,7 +29,7 @@ case "$MODEL" in
       q8)  FILES=(sensevoice-small-q8.gguf) ;;
       f16) FILES=(sensevoice-small-f16.gguf) ;;
       f32) FILES=(sensevoice-small.gguf) ;;
-      all) FILES=() ;;
+      all) FILES=(--include "*.gguf") ;;
       *) usage ;;
     esac
     ;;
@@ -33,7 +39,7 @@ case "$MODEL" in
       q8)  FILES=(paraformer-q8.gguf) ;;
       f16) FILES=(paraformer-f16.gguf) ;;
       f32) FILES=(paraformer.gguf) ;;
-      all) FILES=() ;;
+      all) FILES=(--include "*.gguf") ;;
       *) usage ;;
     esac
     ;;
@@ -43,7 +49,7 @@ case "$MODEL" in
       q8|q8_0) FILES=(funasr-encoder-f16.gguf qwen3-0.6b-q8_0.gguf) ;;
       q4|q4km) FILES=(funasr-encoder-f16.gguf qwen3-0.6b-q4km.gguf) ;;
       q5|q5km) FILES=(funasr-encoder-f16.gguf qwen3-0.6b-q5km.gguf) ;;
-      all) FILES=() ;;
+      all) FILES=(--include "*.gguf") ;;
       *) usage ;;
     esac
     ;;
@@ -54,27 +60,45 @@ case "$MODEL" in
     ;;
   *) usage ;;
 esac
-# huggingface_hub ships `hf` (new CLI); older versions only have `huggingface-cli` (deprecated). Use whichever exists.
-if   command -v hf              >/dev/null 2>&1; then HF=hf
-elif command -v huggingface-cli >/dev/null 2>&1; then HF=huggingface-cli
-else echo "error: need the Hugging Face CLI: pip install -U huggingface_hub" >&2; exit 1; fi
+case "$HUB" in
+  hf)
+    if command -v hf >/dev/null 2>&1; then CLI=hf
+    elif command -v huggingface-cli >/dev/null 2>&1; then CLI=huggingface-cli
+    else echo "error: need the Hugging Face CLI: pip install -U huggingface_hub" >&2; exit 1; fi
+    ;;
+  modelscope)
+    if ! command -v modelscope >/dev/null 2>&1; then
+      echo "error: need the ModelScope CLI: pip install -U modelscope" >&2
+      exit 1
+    fi
+    CLI=modelscope
+    ;;
+  *) usage ;;
+esac
+
 mkdir -p "$OUT"
-echo "downloading $REPO ..."
-if [ ${#FILES[@]} -eq 0 ]; then
-  "$HF" download "$REPO" --include "*.gguf" --local-dir "$OUT"
-else
-  "$HF" download "$REPO" "${FILES[@]}" --local-dir "$OUT"
-fi
+echo "downloading $REPO with $CLI ..."
+"$CLI" download "$REPO" "${FILES[@]}" --local-dir "$OUT"
 if [ "$MODEL" != "fsmn-vad" ] && [ "$MODEL" != "vad" ]; then
-  echo "downloading FSMN-VAD (for --vad) ..."
-  "$HF" download FunAudioLLM/fsmn-vad-GGUF fsmn-vad.gguf --local-dir "$OUT"
+  echo "downloading FSMN-VAD (for --vad long-audio segmentation) ..."
+  "$CLI" download FunAudioLLM/fsmn-vad-GGUF fsmn-vad.gguf --local-dir "$OUT"
 fi
+
 shopt -s nullglob
 GGUF_FILES=("$OUT"/*.gguf)
 shopt -u nullglob
 if [ ${#GGUF_FILES[@]} -eq 0 ]; then
   echo "error: no GGUF files found in $OUT" >&2
   exit 1
+fi
+# A previous download in the same directory can leave unrelated files behind.
+if [ "${FILES[0]}" != --include ]; then
+  for file in "${FILES[@]}" fsmn-vad.gguf; do
+    if [ ! -f "$OUT/$file" ]; then
+      echo "error: missing $OUT/$file" >&2
+      exit 1
+    fi
+  done
 fi
 echo "done -> $OUT"
 printf '%s\n' "${GGUF_FILES[@]}"
