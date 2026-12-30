@@ -180,6 +180,7 @@ SEARCH_STARTS = {
     ],
     '/deploy/llama-cpp.html': [
         'sensevoice cpu', 'sensevoice gguf', 'windows subtitles', 'windows srt',
+        'linux subtitles', 'macos subtitles', 'linux srt', 'mac srt', 'linux 字幕', 'mac 字幕',
         'windows 字幕', 'windows字幕', 'windows 离线字幕',
     ],
     '/deploy/qwen-audio-jev.html': ['qwen-audio-jev', 'jev', 'jev-tiny'],

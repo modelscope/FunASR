@@ -7,6 +7,13 @@ Whisper: it lets the models run where there is no GPU and no Python (laptops,
 phones, edge boxes, embedded C/C++ apps), complementing the PyTorch / ONNX / vLLM
 paths used for GPU serving.
 
+**Linux and Apple silicon** · [Download script and sample](https://www.funasr.com/en/deploy/llama-cpp.html#cpu-starter) · [Setup and requirements](cpu-starter.md) · [中文说明](https://www.funasr.com/deploy/llama-cpp.html#cpu-starter)
+
+With a source checkout, open this directory on a supported system and run
+`bash transcribe.sh tests/sample.wav`. The first run verifies about 264 MB
+of downloads. Then use `bash transcribe.sh --offline --srt meeting.srt "my meeting.wav"`
+to save new subtitles on your CPU.
+
 **Offline subtitles on Windows 10/11 x64** · [Download ZIP, 246 MiB](https://github.com/modelscope/FunASR/releases/download/windows-subtitles-v1.0.0/FunASR-windows-x64.zip) · [SHA-256](https://github.com/modelscope/FunASR/releases/download/windows-subtitles-v1.0.0/SHA256SUMS) · [Setup and requirements](windows/)
 
 Check the ZIP, extract it in full and open `FunASR.exe`. Drop in a WAV, MP3 or
