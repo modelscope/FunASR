@@ -2,7 +2,7 @@
 
 # FunASR Community Integrations
 
-Convert [recordings to Markdown](#markitdown), [connect RAGFlow](#ragflow), use [SpeechRecognition](#speechrecognition), [transcribe a WAV with Voxtype](#voxtype) or browse [projects with upstream integrations](#speech-to-speech). We check upstream entries against each project's default branch and link merged changes where available. Each project controls its releases, hardware support and API stability.
+[Edit video captions with AutoClip](#autoclip), convert [recordings to Markdown](#markitdown), [connect RAGFlow](#ragflow), use [SpeechRecognition](#speechrecognition), [transcribe a WAV with Voxtype](#voxtype) or browse [projects with upstream integrations](#speech-to-speech). We check upstream entries against each project's default branch and link merged changes where available. Each project controls its releases, hardware support and API stability.
 
 ## MarkItDown
 
@@ -82,6 +82,20 @@ speech-to-speech serve --stt sense-voice \
 The last command inspects CLI options; it does not start a model-backed conversation. After configuring the LLM and TTS backends using the upstream guide, add these SenseVoice flags (without `--help`) to your `serve` or `local` command. The explicit CPU flag avoids assuming a compatible CUDA installation; model files are downloaded on first actual use unless cached.
 
 Local STT does not imply an entirely offline voice agent: LLM/TTS backends and their network or API-key requirements are configured separately. The upstream `--log_transcripts` option controls application logs, not the terminal conversation display; terminal output may still contain transcription text. See the pinned [handler](https://github.com/huggingface/speech-to-speech/blob/9e2ed1099190a4e4bc8a972b4a3488949ff1b9f6/src/speech_to_speech/STT/sense_voice_handler.py) and [logging contract](https://github.com/huggingface/speech-to-speech/blob/9e2ed1099190a4e4bc8a972b4a3488949ff1b9f6/src/speech_to_speech/pipeline/transcript_logging.py). No new model, GPU, or complete voice-conversation validation is claimed by this listing.
+
+## AutoClip
+
+**Check captions in your browser.** This [nine-second video](https://funaudiollm-sensevoice-web.static.hf.space/example/chapters.mp4) has two [precomputed captions](../web-pages/product-site/assets/workflows/chapters.srt) from [AutoClip’s local SenseVoice integration](https://github.com/zhouxiaoka/autoclip/pull/244). You can edit them without installing AutoClip or downloading a model.
+
+1. Save the video and `chapters.srt`. In the [SenseVoice Web editor](https://funaudiollm-sensevoice-web.static.hf.space/?demo=edit), select **Open subtitles**, then **Add media** to load the MP4. Both files stay in the browser.
+2. Play the second caption at 3.16 seconds. Select **Edit text** and press Enter after “结束，” to wrap the line without changing its timing. Select **Apply edits** and **Save SRT**.
+
+**Generate captions for your own clips.** These steps were checked against [AutoClip Desktop v1.8.4](https://github.com/zhouxiaoka/autoclip/releases/tag/v1.8.4).
+
+1. Set up **Highlight analysis** first. Choose a running local model in Ollama or LM Studio if you want to keep the transcript off cloud services.
+2. In **Settings → Providers & models**, search for `SenseVoice`. Select **Use SenseVoice** if shown, then **Prepare model**. Allow an internet connection and at least 8 GB of free disk space for setup. When **Model ready** appears, save the settings. Check that **Speech to subtitles** uses **SenseVoice on this device**.
+3. Drag a video with speech onto the home screen. Skip attaching subtitles so AutoClip transcribes the audio. The built-in example already has subtitles. Choose a platform and select **Generate videos**.
+4. In the finished clip card, open the arrow beside **Download** and choose **Download subtitles (.srt)**. This SRT follows the **edited clip**. The two captions above follow the original video.
 
 ## bili2text
 
