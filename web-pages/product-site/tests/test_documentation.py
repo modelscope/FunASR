@@ -721,12 +721,13 @@ def test_browser_transcription_from_home_demos_and_get_started(output, product, 
     models = BeautifulSoup((output / product / 'models.html').read_text(), 'html.parser')
     hub_path = SITE_ROOT.parents[1] / 'gh-pages-output' / pages / 'index.html'
     hub = BeautifulSoup(hub_path.read_text(), 'html.parser')
-    assert home.select_one(f'.hero a[href="{url}"]')
+    local = 'https://www.funasr.com/tools/sensevoice/' + query
+    assert home.select_one(f'.hero a[href="{local}"]')
     action = hub.select_one(f'.chapters section:first-child a[href="{url}"]')
     assert action and '256 MB' in action.get_text()
     assert hub.select_one(f'.reference a[href="{project}"]')
     assert models.select_one(f'#try-online a[href="{project}"]')
-    note = models.select_one(f'#try-online p:has(a[href="{url}"])')
+    note = models.select_one(f'#try-online p:has(a[href="{local}"])')
     assert note is not None
     assert ('stays on your device' if product else '不会上传') in note.get_text()
     for detail in ('SenseVoice', 'TXT', 'SRT', '256 MB', '32 MB', '5 minutes' if product else '5 分钟'):
@@ -1210,7 +1211,9 @@ def test_caption_and_listening_examples_are_localized_and_searchable(output, lan
         (pages_root / pages / 'index.html', '.chapters'),
     ]:
         section = BeautifulSoup(path.read_text(), 'html.parser').select_one(selector)
-        for url in (sample, listening):
+        preview = sample if pages_root in path.parents else sample.replace(
+            'https://funaudiollm-sensevoice-web.static.hf.space/', 'https://www.funasr.com/tools/sensevoice/')
+        for url in (preview, listening):
             links = section.find_all('a', href=url)
             assert len(links) == 1 and links[0].get_text(strip=True), (path, url)
 
@@ -1218,7 +1221,8 @@ def test_caption_and_listening_examples_are_localized_and_searchable(output, lan
     for path in (output / product / 'models.html', pages_root / pages / 'index.html',
                  output / product / 'docs/python-api.html'):
         page = BeautifulSoup(path.read_text(), 'html.parser')
-        link, = page.find_all('a', href=track)
+        url = track.replace('https://funaudiollm-sensevoice-web.static.hf.space/', 'https://www.funasr.com/tools/sensevoice/') if path.name == 'models.html' else track
+        link, = page.find_all('a', href=url)
         assert link.get_text(strip=True), path
     rows = json.loads((output / f'search-{language}.json').read_text())
     models = next(row for row in rows if row['url'] == f'/{product}models.html')
@@ -1505,3 +1509,15 @@ def test_hermes_plugin_download_and_profile(output, prefix, language, anchor):
     assert '    - funasr-local' in config and '  provider: funasr' in config
     assert '    model: sensevoice' in config and '    language: auto' in config
     assert 'providers:' not in config and 'command:' not in config
+
+
+def test_self_hosted_sensevoice_is_limited_to_the_mounted_routes(output):
+    from validate import _local_route
+
+    root = 'https://www.funasr.com/tools/sensevoice/'
+    for suffix in ('', '?lang=zh', '?demo=video', '?demo=stereo&lang=zh'):
+        assert _local_route(root + suffix, '/') is None
+    for suffix in ('missing.js', '?demo=other', '?extra=1', '#invalid'):
+        assert _local_route(root + suffix, '/') is not None
+    page = BeautifulSoup((output / 'voice/index.html').read_text(), 'html.parser')
+    assert page.find('a', href=root + '?lang=zh')

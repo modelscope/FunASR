@@ -31,6 +31,31 @@ Unicode heading anchors and fingerprints all product assets. Historical
 benchmark evidence must retain its exact tested model/runtime/hardware; new
 upstream support is not evidence that old tests covered a new checkpoint.
 
+## Browser transcription on www.funasr.com
+
+The HTML site links to a static app at `/tools/sensevoice/`. The normal site
+build and tests do not download weights. For a full deployment, use Python 3.10+
+and a fresh staging directory. From the FunASR root run the following commands.
+
+```sh
+git clone https://github.com/QwenAudio/SenseVoice.git ../SenseVoice-web
+git -C ../SenseVoice-web checkout --detach d2db20937b0af43a20eced40ec7cbbb0ec3506f3
+python ../SenseVoice-web/web/prepare.py
+python web-pages/product-site/bundle_sensevoice.py ../SenseVoice-web sensevoice-dist
+```
+
+Mount both `sensevoice-dist/tools/sensevoice/` and `sensevoice-dist/assets/sensevoice/`
+under the corresponding paths at the site root. Publish them with the site and
+keep the existing download files. Serve JavaScript as `application/javascript`
+over HTTPS. Preserve byte ranges on ONNX files for download retries. The
+assembler verifies every input against `sensevoice-files.json`, including
+the licenses. Review the revision and hashes together when upgrading.
+
+Open `/tools/sensevoice/?demo=video`. Play and edit the saved captions and
+export an SRT. No model request should appear. Next transcribe the supplied
+audio example and a local recording. The first run fetches about 256 MB.
+Check that no recording or transcript leaves the browser.
+
 ## Validate
 
 ```sh

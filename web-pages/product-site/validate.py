@@ -22,6 +22,13 @@ LOCAL_HOSTS = {'funasr.com', 'www.funasr.com'}
 SENSEVOICE_FILES = f'{BASE_URL}/downloads/sensevoice/1a8d6c268544'
 OPENCLAW_FILES = f'{BASE_URL}/downloads/openclaw/89a2b5853c72'
 HERMES_FILES = f'{BASE_URL}/downloads/hermes/a5b0bb24955a'
+# The browser client is packaged separately from the HTML site. Recognize
+# only its exact entry points, so typos in local links still fail validation.
+SENSEVOICE_DEMOS = {
+    BASE_URL + '/tools/sensevoice/' + suffix
+    for suffix in ('', '?lang=zh', '?demo=video', '?demo=video&lang=zh',
+                   '?demo=stereo', '?demo=stereo&lang=zh')
+}
 SEPARATE_DOWNLOADS = {
     f'{HERMES_FILES}/FunASR-Hermes.zip',
     f'{HERMES_FILES}/FunASR-Hermes.zip.sha256',
@@ -71,7 +78,7 @@ def route_path(root: Path, route: str) -> Path:
 
 
 def _local_route(reference: str, current_route: str) -> str | None:
-    if reference in SEPARATE_DOWNLOADS:
+    if reference in SEPARATE_DOWNLOADS or reference in SENSEVOICE_DEMOS:
         return None
     if not reference or reference.startswith(('#', 'mailto:', 'tel:', 'javascript:', 'data:')):
         return None
