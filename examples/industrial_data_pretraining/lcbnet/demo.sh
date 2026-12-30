@@ -58,8 +58,8 @@ wait
 mkdir -p ${inference_dir}/1best_recog
 
 for JOB in $(seq "${nj}"); do
-   cat "${inference_dir}/${JOB}/1best_recog/token" >> "${inference_dir}/1best_recog/token"
-done  
+   cat "${inference_dir}/${JOB}/1best_recog/token"
+done > "${inference_dir}/1best_recog/token"
 
 echo "Computing WER ..."
 sed -e 's/ /\t/' -e 's/ //g' -e 's/▁/ /g' -e 's/\t /\t/'  ${inference_dir}/1best_recog/token > ${inference_dir}/1best_recog/token.proc
