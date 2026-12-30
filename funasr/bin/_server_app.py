@@ -811,9 +811,17 @@ def create_app(
         result["rtf"] = round(elapsed / result["duration"], 4) if result.get("duration", 0) > 0 else 0
         return JSONResponse(result)
 
+    # Model IDs here are local serving aliases. Use their registration time,
+    # not a checkpoint date or a new timestamp on each discovery request.
+    registered_at = int(time.time())
+
     @app.get("/v1/models")
     async def list_models():
-        return JSONResponse({"object": "list", "data": [{"id": n, "object": "model"} for n in _available_models()]})
+        data = [
+            {"id": name, "object": "model", "created": registered_at, "owned_by": "funasr"}
+            for name in _available_models()
+        ]
+        return JSONResponse({"object": "list", "data": data})
 
     @app.get("/health")
     async def health():
