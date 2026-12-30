@@ -148,7 +148,8 @@ def markdown_summary(rows: List[Dict[str, Any]], args: argparse.Namespace, model
     known_audio = [row for row in successful if row.get("duration_seconds")]
     total_audio = sum(float(row["duration_seconds"]) for row in known_audio)
     total_elapsed = sum(float(row["elapsed_seconds"]) for row in successful)
-    throughput = total_audio / total_elapsed if total_audio and total_elapsed else None
+    known_elapsed = sum(float(row["elapsed_seconds"]) for row in known_audio)
+    throughput = total_audio / known_elapsed if total_audio and known_elapsed else None
     meta = metadata_dict(args.metadata)
 
     lines = [
