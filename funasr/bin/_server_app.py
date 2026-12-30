@@ -365,6 +365,7 @@ def create_app(
     spk_model: str = "cam++",
     cors_origins: Optional[Iterable[str]] = None,
 ) -> FastAPI:
+    explicit_model = preload_model != "auto" or bool(model_path)
     if preload_model == "auto":
         preload_model = "fun-asr-nano" if device.startswith("cuda") else "sensevoice"
 
@@ -639,6 +640,9 @@ def create_app(
         all_models = ["fun-asr-nano"] + list(FALLBACK_CONFIGS.keys())
         if app.state.model_path:
             all_models.append("custom")
+        # Some clients use the first listed model. Keep the legacy order for auto.
+        if explicit_model:
+            all_models.sort(key=lambda name: name != app.state.openai_transcription_model)
         return all_models
 
     async def _run_inference(func, *args, **kwargs):
