@@ -258,14 +258,19 @@ def sentence_postprocess(words: List[Any], time_stamp: List[List] = None):
                 if time_stamp is not None and ch != " ":
                     ts_lists.append([time_stamp[i][0], time_stamp[i][1]])
 
-    # a trailing "@@" piece (e.g. a streaming chunk ending inside a word) is still a word
+    if time_stamp is not None:
+        word_lists, ts_lists = abbr_dispose(word_lists, ts_lists)
+    else:
+        word_lists = abbr_dispose(word_lists)
+
+    # a trailing "@@" piece (e.g. a streaming chunk ending inside a word) is still a word,
+    # but not a spelled letter: "i", "w@@" is the start of "i wonder", not "IW"
     if word_item:
         word_lists.append(word_item)
         if time_stamp is not None:
             ts_lists.append([begin, end])
 
     if time_stamp is not None:
-        word_lists, ts_lists = abbr_dispose(word_lists, ts_lists)
         real_word_lists = []
         for ch in word_lists:
             if ch != " ":
@@ -273,7 +278,6 @@ def sentence_postprocess(words: List[Any], time_stamp: List[List] = None):
         sentence = " ".join(real_word_lists).strip()
         return sentence, ts_lists, real_word_lists
     else:
-        word_lists = abbr_dispose(word_lists)
         real_word_lists = []
         for ch in word_lists:
             if ch != " ":

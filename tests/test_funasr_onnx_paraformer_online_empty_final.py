@@ -246,5 +246,22 @@ class ParaformerOnlineShortChunkTest(unittest.TestCase):
         model.infer.assert_not_called()
 
 
+class ParaformerOnlineTextTest(unittest.TestCase):
+    def test_joined_chunks_keep_the_spaces_between_english_words(self):
+        # Everything around the ONNX sessions stays real; decode returns the pieces of a chunk.
+        model = Paraformer.__new__(Paraformer)
+        model.fsmn_lorder = 1
+        model.ort_encoder_infer = Mock(return_value=(None, None, None))
+        model.cif_search = Mock(return_value=(np.zeros((1, 2, 1)), np.array([2])))
+        model.ort_decoder_infer = Mock(return_value=(None, None))
+        chunks = [["he", "tri@@"], ["ed", "to"], ["think"], ["开", "放"], ["wi@@", "fi"]]
+        model.decode = Mock(side_effect=[[chunk] for chunk in chunks])
+        cache = {"decoder_fsmn": []}
+        results = [model.infer(None, None, cache)[0]["preds"] for _ in chunks]
+        texts = [text for text, _ in results]
+        self.assertEqual(texts, ["he tri", "ed to", " think", "开放", "wifi"])
+        self.assertEqual(results[2], (" think", ["think"]))
+
+
 if __name__ == "__main__":
     unittest.main()

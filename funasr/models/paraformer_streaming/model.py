@@ -533,6 +533,7 @@ class ParaformerStreaming(Paraformer):
         cache["decoder"] = cache_decoder
         cache["frontend"] = {}
         cache["encoder_started"] = False
+        cache["last_tokens"] = []
         cache["prev_samples"] = torch.empty(0)
 
         return cache
@@ -748,7 +749,7 @@ class ParaformerStreaming(Paraformer):
             cache["encoder_started"] = True
             tokens.extend(tokens_i)
 
-        text_postprocessed, _ = postprocess_utils.sentence_postprocess(tokens)
+        text_postprocessed, _ = postprocess_utils.sentence_postprocess_chunk(tokens, cache)
 
         result_i = {"key": key[0], "text": text_postprocessed}
         result = [result_i]
