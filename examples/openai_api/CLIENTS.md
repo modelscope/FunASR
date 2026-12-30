@@ -40,7 +40,7 @@ If the server is on another machine, replace `localhost` with the reachable host
 |---|---|---|
 | `sensevoice` | Private transcription API | Example startup default, not the unconditional packaged default. Services strip rich tags from display text; no dedicated emotion/event fields. |
 | `paraformer` | Mandarin production transcription | Includes VAD and punctuation. |
-| `paraformer-en` | English transcription | Registered in the example, not a built-in alias of packaged `funasr-server`. |
+| `paraformer-en` | English transcription | Both servers use FSMN-VAD. Check `/v1/models` on older installations. |
 | `fun-asr-nano` | LLM-based ASR experiments | The packaged app tries vLLM and can fall back to AutoModel; the example uses AutoModel. Validate dependencies and checkpoint contents for the chosen route. |
 | `fun-asr-mlt-nano` | Arabic and other multilingual recordings | [Packaged server only](../../docs/cli.md#multilingual-transcription-on-cpu). Uses AutoModel and FSMN-VAD for timed speech intervals. |
 | `moss-transcribe-diarize` | Offline multi-speaker long-form audio | Returns timestamps and anonymous speaker labels in `verbose_json`; do not add external VAD or diarization. |

@@ -38,7 +38,7 @@ curl -fsS http://127.0.0.1:8000/v1/audio/transcriptions \
 
 ## 其他用法
 
-- **切换模型。** 服务和 Dify 预设应一致。发布版服务还支持 `paraformer` 和 `fun-asr-nano`，模型和设备要求见[服务指南](../../docs/agent_integration_zh.md#http-服务)。`paraformer-en` 预设需使用[示例服务](../openai_api/README_zh.md#api-contract)。
+- **切换模型。** 服务和 Dify 预设应一致。发布版服务还支持 `paraformer` 和 `fun-asr-nano`，模型和设备要求见[服务指南](../../docs/agent_integration_zh.md#http-服务)。转写英文时，先检查服务的 `/v1/models` 列表。若有 `paraformer-en`，可在 Dify 中直接选择它。旧版安装包缺少该预设时，可使用[示例服务](../openai_api/README_zh.md#api-contract)。
 - **在工作流中上传文件。** 如需读取 `segments` 等 JSON 字段，可用 [multipart HTTP 节点](../openai_api/WORKFLOWS_zh.md#dify-自定义工具或-http-节点)。[语音转文字插件](https://github.com/langgenius/dify-official-plugins/tree/main/models/funasr)返回转写文本，时间戳和说话人信息的可用性取决于模型与请求参数。
 
 [FunASR 仓库](https://github.com/modelscope/FunASR) · [Dify 仓库](https://github.com/langgenius/dify) · [FunASR 官网](https://www.funasr.com)

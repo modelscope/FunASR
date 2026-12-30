@@ -46,8 +46,8 @@ funasr-server --host 127.0.0.1 --device cuda --model sensevoice --port 8000
 
 パッケージ付属の `funasr-server` と[サンプル HTTP サーバー（英語）](../examples/openai_api/README.md#api-contract)では、
 デフォルト、モデルの別名、応答スキーマが異なります。起動時だけでなく、リクエストにも
-`model` を指定してください。`paraformer-en` はサンプルサーバーの別名であり、
-パッケージ付属サーバーの組み込み別名ではありません。
+`model` を指定してください。英語の文字起こしには、`/v1/models` に
+`paraformer-en` があることを確認してから指定してください。
 カスタムモデルは適切な `--hub` と `--model-path` で指定し、リクエストには
 `model="custom"` を使います。任意のモデル ID がそのまま `--model` の組み込み別名になるわけではありません。
 

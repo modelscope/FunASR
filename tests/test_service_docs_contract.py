@@ -268,13 +268,13 @@ class ServiceDocsContract(unittest.TestCase):
         self.assertIs(packaged["spk"], False)
         mlt = form_defaults(function(PACKAGED, "transcribe"), use_mlt=True)
         self.assertEqual(mlt["model"], "fun-asr-mlt-nano")
-        for path, name, expected in ((EXAMPLE / "server.py", "MODEL_CONFIGS", True),
-                                     (PACKAGED, "FALLBACK_CONFIGS", False)):
+        for path, name in ((EXAMPLE / "server.py", "MODEL_CONFIGS"),
+                           (PACKAGED, "FALLBACK_CONFIGS")):
             assignment = next(node for node in ast.walk(tree(path))
                               if isinstance(node, ast.Assign) and any(
                                   isinstance(target, ast.Name) and target.id == name for target in node.targets))
             aliases = [ast.literal_eval(key) for key in assignment.value.keys]
-            self.assertEqual("paraformer-en" in aliases, expected)
+            self.assertIn("paraformer-en", aliases)
             self.assertEqual("fun-asr-mlt-nano" in aliases, path == PACKAGED)
 
     def test_example_serializes_sentence_info_not_raw_sdk_timestamps(self):

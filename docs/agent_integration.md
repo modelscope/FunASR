@@ -58,8 +58,8 @@ replace a successful transcription with the intended model.
 
 The packaged `funasr-server` and [example HTTP server](../examples/openai_api/README.md#api-contract)
 have different defaults, aliases, and response schemas. Specify `model` in the
-request as well as at startup. `paraformer-en` is an example-server alias, not a
-built-in packaged-server alias. SenseVoice HTTP display text has rich tags removed;
+request as well as at startup. For English speech, check that `/v1/models`
+lists `paraformer-en` before selecting it. SenseVoice HTTP display text has rich tags removed;
 it is not a dedicated emotion/event output API. Nano and MLT-Nano language coverage
 and timestamp paths must be selected through the [model guide](model_selection.md),
 not inferred from the HTTP interface. For a custom packaged-server model, use

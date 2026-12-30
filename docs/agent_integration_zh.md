@@ -54,7 +54,7 @@ Swagger UI 位于 `/docs`。这个服务的 `/docs` 不是 FunASR 官网文档�
 
 打包的 `funasr-server` 与[示例 HTTP 服务](../examples/openai_api/README_zh.md#api-contract)
 具有不同的默认值、别名和响应结构。启动和请求时都应显式指定 `model`。
-`paraformer-en` 是示例服务的注册别名，不是打包服务内置别名。
+转写英语时，先确认 `/v1/models` 列出了 `paraformer-en`，再选择该模型。
 SenseVoice 的 HTTP 展示文本已清除富标签，不是专用的情感或事件输出 API。
 Nano 与 MLT-Nano 的语种和时间戳能力应按[模型选择指南](model_selection_zh.md)
 及实际运行路径区分，不能从 HTTP 接口名称推断。打包服务的自定义模型应通过
