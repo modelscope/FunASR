@@ -310,7 +310,12 @@ for (const prefix of ['', '/en']) {
       await expect(page).toHaveURL(new RegExp(`${route}$`));
       await expect(page.locator('[data-source-link]')).toHaveAttribute('href',
         new RegExp(`/docs/agent_integration${prefix ? '' : '_zh'}.md$`));
-      await expect(page.locator('.docs-article h2')).toHaveCount(11);
+      await expect(page.locator('.docs-article h2')).toHaveCount(12);
+      await page.locator('.docs-article a[href="#autogpt"]').click();
+      await expect(page.locator('.docs-article h2#autogpt')).toBeInViewport();
+      for (const name of ['autogpt.yaml', 'autogpt-frontend.yaml', 'funasr-stt.yaml']) {
+        await expect(page.locator(`.docs-article a[download="${name}"]`).first()).toBeVisible();
+      }
       await page.locator('.docs-article a[href="#hermes-agent"]').click();
       await expect(page.locator('.docs-article h2#hermes-agent')).toBeInViewport();
       const hermes = page.locator('.docs-article pre').filter({ hasText: 'command: funasr --device cpu {input_path}' });
