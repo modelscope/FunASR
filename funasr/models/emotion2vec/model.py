@@ -12,8 +12,6 @@ import numpy as np
 from functools import partial
 from omegaconf import OmegaConf
 import torch.nn.functional as F
-from contextlib import contextmanager
-from distutils.version import LooseVersion
 
 from funasr.register import tables
 from funasr.models.emotion2vec.modules import AltBlock
@@ -22,18 +20,6 @@ from funasr.utils.load_utils import load_audio_text_image_video
 
 
 logger = logging.getLogger(__name__)
-if LooseVersion(torch.__version__) >= LooseVersion("1.6.0"):
-    from funasr.utils.amp import autocast
-else:
-    # Nothing to do if torch<1.6.0
-    @contextmanager
-    def autocast(enabled=True):
-        """Autocast.
-        
-            Args:
-                enabled: TODO.
-            """
-        yield
 
 
 @tables.register("model_classes", "Emotion2vec")

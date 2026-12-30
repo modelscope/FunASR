@@ -1,5 +1,3 @@
-from contextlib import contextmanager
-from distutils.version import LooseVersion
 from typing import Dict, List, Tuple, Optional
 
 import numpy as np
@@ -18,19 +16,6 @@ from funasr.models.eend.utils.losses import (
 from funasr.models.eend.utils.power import create_powerlabel
 from funasr.models.eend.utils.power import generate_mapping_dict
 from funasr.train_utils.device_funcs import force_gatherable
-
-if LooseVersion(torch.__version__) >= LooseVersion("1.6.0"):
-    pass
-else:
-    # Nothing to do if torch<1.6.0
-    @contextmanager
-    def autocast(enabled=True):
-        """Autocast.
-        
-            Args:
-                enabled: TODO.
-            """
-        yield
 
 
 def pad_attractor(att, max_n_speakers):

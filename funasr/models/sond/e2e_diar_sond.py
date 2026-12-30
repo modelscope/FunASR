@@ -3,8 +3,6 @@
 #  MIT License  (https://opensource.org/licenses/MIT)
 import logging
 import random
-from contextlib import contextmanager
-from distutils.version import LooseVersion
 from itertools import permutations
 from typing import Dict
 from typing import Optional
@@ -28,18 +26,7 @@ from funasr.losses.label_smoothing_loss import LabelSmoothingLoss, SequenceBinar
 from funasr.utils.misc import int2vec
 from funasr.utils.hinter import hint_once
 
-if LooseVersion(torch.__version__) >= LooseVersion("1.6.0"):
-    from funasr.utils.amp import autocast
-else:
-    # Nothing to do if torch<1.6.0
-    @contextmanager
-    def autocast(enabled=True):
-        """Autocast.
-        
-            Args:
-                enabled: TODO.
-            """
-        yield
+from funasr.utils.amp import autocast
 
 
 class DiarSondModel(FunASRModel):

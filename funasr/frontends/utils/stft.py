@@ -1,4 +1,3 @@
-from distutils.version import LooseVersion
 from typing import Optional
 from typing import Tuple
 from typing import Union
@@ -10,15 +9,17 @@ try:
 except:
     print("Please install torch_complex firstly")
 from funasr.models.transformer.utils.nets_utils import make_pad_mask
-from funasr.frontends.utils.complex_utils import is_complex, is_torch_complex_tensor
+from funasr.frontends.utils.complex_utils import (
+    _torch_version,
+    is_complex,
+    is_torch_1_9_plus,
+    is_torch_complex_tensor,
+)
 
 import librosa
 import numpy as np
 
-is_torch_1_9_plus = LooseVersion(torch.__version__) >= LooseVersion("1.9.0")
-
-
-is_torch_1_7_plus = LooseVersion(torch.__version__) >= LooseVersion("1.7")
+is_torch_1_7_plus = _torch_version >= (1, 7)
 
 
 class Stft(torch.nn.Module):
@@ -191,7 +192,7 @@ class Stft(torch.nn.Module):
             wavs: (batch, samples)
             ilens: (batch,)
         """
-        if LooseVersion(torch.__version__) >= LooseVersion("1.6.0"):
+        if _torch_version >= (1, 6):
             istft = torch.functional.istft
         else:
             try:

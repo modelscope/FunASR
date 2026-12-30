@@ -1,5 +1,3 @@
-from contextlib import contextmanager
-from distutils.version import LooseVersion
 from typing import Dict
 from typing import List
 from typing import Optional
@@ -24,18 +22,7 @@ from funasr.layers.abs_normalize import AbsNormalize
 from funasr.train_utils.device_funcs import force_gatherable
 from funasr.models.base_model import FunASRModel
 
-if LooseVersion(torch.__version__) >= LooseVersion("1.6.0"):
-    from funasr.utils.amp import autocast
-else:
-    # Nothing to do if torch<1.6.0
-    @contextmanager
-    def autocast(enabled=True):
-        """Autocast.
-        
-            Args:
-                enabled: TODO.
-            """
-        yield
+from funasr.utils.amp import autocast
 
 
 import pdb
