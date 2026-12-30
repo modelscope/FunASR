@@ -142,7 +142,7 @@ Expect the first and third phrases on L and the middle phrase on R. This prints 
 
 ## What does an audio decision return?
 
-[Deploy Jev-Tiny on CPU](https://www.funasr.com/en/deploy/qwen-audio-jev.html) and follow the [local AutoModel example](../examples/qwen_audio_jev/README.md#application-contract). Set `device="cpu"` and point `jev_checkpoint` at the local Tiny directory. Pass a request dictionary to `generate`. If you request an unavailable CUDA device, Jev raises an error.
+[Deploy Jev-Tiny on CPU](https://www.funasr.com/en/deploy/qwen-audio-jev.html) and follow the [four-second AutoModel example](../examples/qwen_audio_jev/README.md#jev-cpu). Set `device="cpu"` and point `jev_checkpoint` at the local Tiny directory. Pass a request dictionary to `generate`. If you request an unavailable CUDA device, Jev raises an error.
 
 The CLI returns `answers` directly. In FunASR, `rows[0]["key"]` identifies the request and `rows[0]["decision"]["answers"]["instrument_family"]["choice"]` gives the instrument. For repeated batches, see the [single-GPU vLLM guide](../examples/qwen_audio_jev/README.md#jev-vllm).
 
