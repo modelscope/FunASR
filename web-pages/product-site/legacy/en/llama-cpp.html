@@ -66,7 +66,7 @@ footer a{color:#94a3b8}
 <div class="hero"><h1>Run FunASR on CPU — the llama.cpp / GGUF Runtime</h1>
 <p class="tags">Single binary · No Python · No GPU · Quantized weights · whisper.cpp-style on-device ASR, strong on Chinese</p></div>
 
-<p>Choose a model, download the package for your computer and transcribe the same six-second Mandarin recording. The examples run locally with curl and a prebuilt executable.</p>
+<p><a href="/en/deploy/llama-cpp.html#cpu-starter">Try the Linux and Mac starter</a> to transcribe a six-second recording with SenseVoiceSmall and save SRT offline. You can also choose a model and install it manually below. Use a fresh subtitle filename each time.</p>
 <h2>Choose a model and download the runtime</h2>
 <p>Check the <a href="/en/deploy/llama-cpp.html">platform downloads and SHA-256 checksums</a>. Extract the <a href="https://github.com/modelscope/FunASR/releases/tag/runtime-llamacpp-v0.2.6">FunASR runtime</a> into an empty directory. On Linux or macOS, open a terminal alongside the executables and run one example below. Each download includes the voice activity detector and recording.</p>
 <div class="dl-grid">
@@ -83,8 +83,10 @@ curl -fL https://raw.githubusercontent.com/QwenAudio/SenseVoice/253be9f4d23d33b5
 <p>Expected transcript <strong>我想问我在滨海新区有房。</strong></p>
 <p>For a microphone or WebSocket client, <a href="https://github.com/QwenAudio/SenseVoice/tree/main/runtime/llama.cpp/sensevoice-server#try-live-captions-on-cpu">build the SenseVoice realtime server from source</a>. The guide includes a browser demo and a file test.</p>
 <h3>Save subtitles</h3>
-<pre id="sensevoice-srt">./llama-funasr-sensevoice -m sensevoice-small-q8.gguf --vad fsmn-vad.gguf -a sample.wav --srt &gt; sensevoice.srt
-cat sensevoice.srt</pre>
+<pre id="sensevoice-srt">(tmp=$(mktemp ./.srt.XXXXXXXX) || exit 1
+trap 'rm -f "$tmp"' EXIT
+./llama-funasr-sensevoice -m sensevoice-small-q8.gguf --vad fsmn-vad.gguf -a sample.wav --srt &gt; "$tmp" &amp;&amp;
+test -s "$tmp" &amp;&amp; ln "$tmp" sensevoice.srt &amp;&amp; cat sensevoice.srt)</pre>
 <h2 id="paraformer-cpu">Paraformer Q8</h2>
 <p>The Q8 file includes the encoder, predictor and decoder. <a href="https://huggingface.co/FunAudioLLM/Paraformer-GGUF">Model files</a> · <a href="https://github.com/modelscope/FunASR">GitHub</a></p>
 <pre id="paraformer-example">curl -fL https://huggingface.co/FunAudioLLM/Paraformer-GGUF/resolve/1a5063b305a2b4e418ccffaf7be2c02a3cac6c89/paraformer-q8.gguf -o paraformer-q8.gguf
@@ -93,8 +95,10 @@ curl -fL https://raw.githubusercontent.com/QwenAudio/SenseVoice/253be9f4d23d33b5
 ./llama-funasr-paraformer -m paraformer-q8.gguf --vad fsmn-vad.gguf -a sample.wav</pre>
 <p>Expected transcript <strong>我想问我在滨海新区有房</strong></p>
 <h3>Save subtitles</h3>
-<pre id="paraformer-srt">./llama-funasr-paraformer -m paraformer-q8.gguf --vad fsmn-vad.gguf -a sample.wav --srt &gt; paraformer.srt
-cat paraformer.srt</pre>
+<pre id="paraformer-srt">(tmp=$(mktemp ./.srt.XXXXXXXX) || exit 1
+trap 'rm -f "$tmp"' EXIT
+./llama-funasr-paraformer -m paraformer-q8.gguf --vad fsmn-vad.gguf -a sample.wav --srt &gt; "$tmp" &amp;&amp;
+test -s "$tmp" &amp;&amp; ln "$tmp" paraformer.srt &amp;&amp; cat paraformer.srt)</pre>
 <h2 id="nano-cpu">Fun-ASR-Nano Q4</h2>
 <p>Use the encoder with <code>--enc</code> and one decoder with <code>-m</code>. The <a href="https://huggingface.co/FunAudioLLM/Fun-ASR-Nano-2512-GGUF">single-file audio.cpp package</a> uses a different program. For 31 languages, see the separate MLT-Nano checkpoint. <a href="https://huggingface.co/FunAudioLLM/Fun-ASR-Nano-GGUF">Model files</a> · <a href="https://github.com/QwenAudio/Fun-ASR">GitHub</a></p>
 <pre id="nano-example">curl -fL https://huggingface.co/FunAudioLLM/Fun-ASR-Nano-GGUF/resolve/46e849502a867080d66d351b8dfb1018b607e509/funasr-encoder-f16.gguf -o funasr-encoder-f16.gguf
@@ -104,8 +108,10 @@ curl -fL https://raw.githubusercontent.com/QwenAudio/SenseVoice/253be9f4d23d33b5
 ./llama-funasr-cli --enc funasr-encoder-f16.gguf -m qwen3-0.6b-q4km.gguf --vad fsmn-vad.gguf -a sample.wav</pre>
 <p>Expected transcript <strong>我想问我在滨海新区有房。</strong></p>
 <h3>Save subtitles</h3>
-<pre id="nano-srt">./llama-funasr-cli --enc funasr-encoder-f16.gguf -m qwen3-0.6b-q4km.gguf --vad fsmn-vad.gguf -a sample.wav --srt &gt; nano.srt
-cat nano.srt</pre>
+<pre id="nano-srt">(tmp=$(mktemp ./.srt.XXXXXXXX) || exit 1
+trap 'rm -f "$tmp"' EXIT
+./llama-funasr-cli --enc funasr-encoder-f16.gguf -m qwen3-0.6b-q4km.gguf --vad fsmn-vad.gguf -a sample.wav --srt &gt; "$tmp" &amp;&amp;
+test -s "$tmp" &amp;&amp; ln "$tmp" nano.srt &amp;&amp; cat nano.srt)</pre>
 <p>On Apple silicon with v0.2.6, all three examples produced a single cue from 00:00:00,770 to 00:00:05,980. To transcribe your own WAV, replace <code>sample.wav</code> after <code>-a</code>. Choose a new output filename to preserve previous subtitles.</p>
 
 <h2>Chinese speech recognition benchmark</h2>
@@ -137,7 +143,7 @@ cat nano.srt</pre>
 
 <h2>What's included</h2>
 <ul>
-<li>6 binaries: <code>llama-funasr-{cli,encoder,embd,sensevoice,paraformer,vad}</code>, static, no .so dependencies.</li>
+<li>6 binaries: <code>llama-funasr-{cli,encoder,embd,sensevoice,paraformer,vad}</code>. On Linux, install libgomp, glibc 2.38+ and libstdc++ with GLIBCXX_3.4.29.</li>
 <li>Built-in FSMN-VAD (<code>--vad</code>), in-binary detokenization (prints text), kaldi-compatible fbank front end.</li>
 <li>GGUF models on Hugging Face: <a href="https://huggingface.co/FunAudioLLM" target="_blank">FunAudioLLM</a> / <a href="https://huggingface.co/funasr" target="_blank">funasr</a> (f16 / f32 / <strong>q8</strong> with embedded vocab; <strong>q8 is ~half the size of f16 with the same accuracy</strong>).</li>
 <li>Source &amp; docs: <a href="https://github.com/modelscope/FunASR/tree/main/runtime/llama.cpp" target="_blank">runtime/llama.cpp/</a> (README / DESIGN / BENCHMARKS).</li>

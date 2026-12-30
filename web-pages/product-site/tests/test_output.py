@@ -1,10 +1,13 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import shlex
 import shutil
+import subprocess
 import sys
 import xml.etree.ElementTree as ET
+import zipfile
 from pathlib import Path
 
 import pytest
@@ -456,6 +459,48 @@ def test_sensevoice_cpu_example_uses_the_files_it_downloads(built_site, prefix):
         assert command.startswith('(cd funasr-llamacpp && ') and command.endswith(')')
         assert 'sample.wav' in command
     assert 'grep -F' in deploy.select_one('#llama-cpp-smoke-1').get_text()
+
+
+@pytest.mark.parametrize('prefix', ('', 'en/'))
+def test_cpu_starter_download(built_site, prefix):
+    page = read_soup(built_site / prefix / 'deploy/llama-cpp.html')
+    quickstart = read_soup(built_site / prefix / 'llama-cpp.html')
+    assert quickstart.select_one(f'a[href="/{prefix}deploy/llama-cpp.html#cpu-starter"]')
+    section = page.select_one('#cpu-starter')
+    assert page.select_one('a[href="#cpu-starter"]')
+    assert '我想问我在滨海新区有房。' in section.get_text()
+    assert section.select_one('#cpu-sample').get_text() == (
+        'bash transcribe.sh' if prefix else 'bash transcribe.sh --hub modelscope'
+    )
+    assert section.select_one('#cpu-srt').get_text() == 'bash transcribe.sh --offline --srt sample.srt'
+    audio = built_site / section.select_one('audio')['src'].lstrip('/')
+    download = built_site / section.select_one('a[download]')['href'].lstrip('/')
+    assert hashlib.sha256(download.read_bytes()).hexdigest() in section.get_text()
+    runtime = SITE_ROOT.parents[1] / 'runtime/llama.cpp'
+    with zipfile.ZipFile(download) as archive:
+        assert len(archive.namelist()) == 4
+        for name, source in (
+            ('sample.wav', audio), ('transcribe.sh', runtime / 'transcribe.sh'),
+            ('README.md', runtime / 'cpu-starter.md'), ('LICENSE', SITE_ROOT.parents[1] / 'LICENSE'),
+        ):
+            assert archive.read('funasr-cpu/' + name) == source.read_bytes()
+    assert audio.read_bytes() == (runtime / 'tests/sample.wav').read_bytes()
+
+
+@pytest.mark.skipif(not shutil.which('bash'), reason='Requires Bash')
+def test_cpu_starter_preserves_existing_subtitles(built_site, tmp_path):
+    with zipfile.ZipFile(built_site / 'assets/downloads/funasr-cpu.zip') as archive:
+        archive.extractall(tmp_path)
+    folder = tmp_path / 'funasr-cpu'
+    output = folder / 'my captions.srt'
+    output.write_text('original')
+    result = subprocess.run(
+        ['bash', 'transcribe.sh', '--offline', '--srt', output.name],
+        cwd=folder, text=True, capture_output=True, timeout=10,
+    )
+    assert result.returncode and 'Refusing to overwrite' in result.stderr
+    assert output.read_text() == 'original'
+    assert not (folder / 'funasr-cache').exists()
 
 
 def test_old_llama_routes_point_to_product_pages(built_site):
@@ -1051,7 +1096,10 @@ def test_gguf_quickstarts_are_self_contained(built_site, prefix):
             '--vad fsmn-vad.gguf -a sample.wav'
         )
         assert page.select_one(f'#{key}-srt').get_text().splitlines() == [
-            f'{run} --srt > {key}.srt', f'cat {key}.srt'
+            '(tmp=$(mktemp ./.srt.XXXXXXXX) || exit 1',
+            """trap 'rm -f "$tmp"' EXIT""",
+            f'{run} --srt > "$tmp" &&',
+            f'test -s "$tmp" && ln "$tmp" {key}.srt && cat {key}.srt)',
         ]
 
 

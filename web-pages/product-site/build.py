@@ -106,6 +106,25 @@ _PLUGINS = {
 }
 
 
+def _write_cpu_starter(stage: Path) -> Path:
+    repo = SITE_ROOT.parents[1]
+    runtime = repo / 'runtime/llama.cpp'
+    destination = stage / 'assets/downloads/funasr-cpu.zip'
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(destination, 'w') as archive:
+        for name, source in (
+            ('transcribe.sh', runtime / 'transcribe.sh'),
+            ('README.md', runtime / 'cpu-starter.md'),
+            ('sample.wav', runtime / 'tests/sample.wav'),
+            ('LICENSE', repo / 'LICENSE'),
+        ):
+            entry = zipfile.ZipInfo(f'funasr-cpu/{name}')
+            entry.create_system = 3
+            entry.external_attr = 0o100644 << 16
+            archive.writestr(entry, source.read_bytes())
+    return destination
+
+
 def _write_plugin_zip(stage: Path, package: str) -> Path:
     """Publish the two plugin sources without local timestamps or build artifacts."""
     folder, module = _PLUGINS[package]
@@ -131,6 +150,7 @@ def _copy_hashed_assets(stage: Path) -> tuple[dict[str, str], dict[str, str]]:
     for source, key in GUIDE_DOWNLOADS.items():
         sources[Path(key)] = SITE_ROOT.parents[1] / source
     # The root favicon is a PNG. Keep its fallback URL and publish a cacheable PNG alias.
+    sources[Path('audio/gguf-sample.wav')] = SITE_ROOT.parents[1] / 'runtime/llama.cpp/tests/sample.wav'
     sources[Path('favicon.png')] = SITE_ROOT / 'legacy/favicon.ico'
     for relative, source in sorted(sources.items()):
         digest = sha256(source)
@@ -261,6 +281,9 @@ def build(output_dir: Path) -> dict[str, Any]:
         for package in _PLUGINS:
             plugin = _write_plugin_zip(stage, package)
             asset_hashes['/' + plugin.relative_to(stage).as_posix()] = sha256(plugin)
+        cpu_starter = _write_cpu_starter(stage)
+        cpu_sha256 = sha256(cpu_starter)
+        asset_hashes['/' + cpu_starter.relative_to(stage).as_posix()] = cpu_sha256
         environment = Environment(
             loader=FileSystemLoader(SITE_ROOT / 'templates'),
             autoescape=select_autoescape(('html', 'xml')),
@@ -362,7 +385,7 @@ def build(output_dir: Path) -> dict[str, Any]:
                     navigation=navigation,
                     assets=assets,
                 )
-                context.update({'entry': entry, 'verified': registry['verified']})
+                context.update({'entry': entry, 'verified': registry['verified'], 'cpu_sha256': cpu_sha256})
                 _render_page(
                     environment,
                     'deploy-detail.html',

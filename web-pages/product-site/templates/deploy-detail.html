@@ -3,21 +3,28 @@
 {% set copy = entry.translations[language] %}
 {% set jev = entry.id == 'qwen-audio-jev' %}
 {%- set realtime = entry.id == 'realtime' %}
+{%- set gguf = entry.id == 'llama-cpp' %}
 {%- set private_api = entry.id == 'openai-api' %}
 {% set zh = language == 'zh' %}
 {% set guide = '/docs/qwen-audio-jev.html' if zh else '/en/docs/qwen-audio-jev.html' %}
 <section class="detail-hero">
   <div class="detail-heading">
-    <p class="eyebrow">{% if jev or private_api %}{{ '部署指南' if zh else 'Deployment guide' }}{% else %}{{ '部署合同' if language == 'zh' else 'Deployment contract' }}{% endif %}</p>
+    <p class="eyebrow">{% if jev or private_api or gguf %}{{ '部署指南' if zh else 'Deployment guide' }}{% else %}{{ '部署合同' if language == 'zh' else 'Deployment contract' }}{% endif %}</p>
     <h1>{{ copy.name }}</h1>
     <p>{{ copy.summary }}</p>
     <div class="detail-actions">
+      {% if gguf %}
+      <a class="button button-primary" href="#cpu-starter">{{ 'Linux 和 Mac 本机转写' if zh else 'Transcribe on Linux and Mac' }}</a>
+      <a class="button button-secondary" href="#windows-subtitles">Windows</a>
+      <a class="text-link" href="#commands">{{ '手动安装' if zh else 'Manual setup' }}</a>
+      {% else %}
       <a class="button button-primary" href="#commands">{{ '开始部署' if language == 'zh' else 'Start deployment' }}</a>
       {% if jev %}
       <a class="button button-secondary" href="{{ guide }}#jev-vllm">{{ '单卡 vLLM 批处理' if zh else 'Batch with vLLM on one GPU' }}</a>
       <a class="text-link" href="https://github.com/QwenAudio/Qwen-Audio-Jev">{{ '在 GitHub 查看 Jev' if zh else 'Jev on GitHub' }} &nearr;</a>
       {% else %}
       <a class="button button-secondary" href="{{ '/benchmarks.html' if language == 'zh' else '/en/benchmarks.html' }}">{{ '查看基准口径' if language == 'zh' else 'Review benchmark method' }}</a>
+      {% endif %}
       {% endif %}
       {% if entry.get('source_url') %}<a class="text-link" href="{{ entry.source_url }}">{{ '查看实时源码' if language == 'zh' else 'View realtime source' }} <img src="{{ assets['lucide/arrow-right.svg'] }}" alt=""></a>{% endif %}
     </div>
@@ -34,6 +41,34 @@
 </section>
 
 {% if entry.id == 'llama-cpp' %}
+<section class="section content-section" id="cpu-starter">
+  <div class="section-heading compact-heading">
+    <h2>{{ 'Linux 和 Mac 本机转写' if zh else 'Local transcription on Linux and Mac' }}</h2>
+    <p>{{ '用六秒普通话样音试跑 SenseVoiceSmall Q8，再给自己的录音生成 SRT 字幕。无需 Python 或 GPU，音频留在本机。' if zh else 'Try SenseVoiceSmall Q8 on a six-second Mandarin clip, then caption your recording. Audio stays on your computer. No Python or GPU required.' }}</p>
+  </div>
+  <div class="detail-actions">
+    <a class="button button-primary" href="/assets/downloads/funasr-cpu.zip" download>{{ '下载脚本和样音' if zh else 'Download script and sample' }} · ZIP</a>
+    <a class="text-link" href="https://github.com/modelscope/FunASR/blob/main/runtime/llama.cpp/transcribe.sh">{{ '在 GitHub 查看脚本' if zh else 'Review the script on GitHub' }} &nearr;</a>
+    <a class="text-link" href="https://www.funasr.com/tools/sensevoice/{{ '?lang=zh' if zh else '' }}">{{ '在浏览器试用' if zh else 'Try in the browser' }} &nearr;</a>
+  </div>
+  <p>SHA-256 <code style="overflow-wrap:anywhere">{{ cpu_sha256 }}</code></p>
+  <p>{{ 'Linux x64 或 arm64 需 glibc 2.38 及以上、libstdc++（GLIBCXX_3.4.29）和 libgomp。Apple 芯片版面向 macOS 26 及以上。旧系统可' if zh else 'Linux x64 and arm64 require glibc 2.38+, libstdc++ (GLIBCXX_3.4.29) and libgomp. Apple silicon builds target macOS 26+. On older systems, ' }}<a class="text-link" href="https://github.com/modelscope/FunASR/tree/main/runtime/llama.cpp">{{ '从源码构建' if zh else 'build from source' }}</a>{{ '。' if zh else '.' }}</p>
+  <p>{{ '需要 Bash、curl、tar 和 sha256sum 或 shasum。核对压缩包后，完整解压到允许执行和硬链接的可写本地目录。在解压后的 funasr-cpu 文件夹打开终端。首次从 GitHub 和 ModelScope 下载约 264 MB，逐个校验文件。去掉 --hub modelscope 可改从 Hugging Face 下载模型。' if zh else 'You need Bash, curl, tar and sha256sum or shasum. Verify the ZIP and extract it to a writable local drive that allows execution and hard links. Open a terminal in the extracted funasr-cpu folder. The first run downloads and verifies about 264 MB from GitHub and Hugging Face. Add --hub modelscope to get the models from ModelScope.' }}</p>
+  {% for key, command in [('sample', 'bash transcribe.sh --hub modelscope' if zh else 'bash transcribe.sh'), ('srt', 'bash transcribe.sh --offline --srt sample.srt')] %}
+  <div class="command-block">
+    <button class="icon-button command-copy" type="button" data-copy-target="#cpu-{{ key }}" title="{{ '复制命令' if zh else 'Copy command' }}"><img src="{{ assets['lucide/copy.svg'] }}" alt=""></button>
+    <pre><code id="cpu-{{ key }}">{{ command }}</code></pre>
+  </div>
+  {% if key == 'sample' %}
+  <div class="audio-proof">
+    <audio controls preload="none" src="{{ assets['audio/gguf-sample.wav'] }}" aria-label="{{ '普通话样音' if zh else 'Mandarin sample' }}"></audio>
+    <p>{{ '预期转写' if zh else 'Expected transcript' }} <strong lang="zh">我想问我在滨海新区有房。</strong></p>
+  </div>
+  <p>{{ '现在可断网生成字幕。' if zh else 'Now save the subtitles offline.' }}</p>
+  {% endif %}
+  {% endfor %}
+  <p>{{ '换成自己的录音时，把 sample.srt 改为新文件名，在命令末尾加上带引号的音频路径，例如' if zh else 'For your own recording, replace sample.srt with a new file name and append the quoted audio path, for example' }} <code>"my meeting.wav"</code>{{ '。已有文件不会被覆盖。WAV、MP3、FLAC 可直接处理，M4A、WebM 和 MP4 需要 FFmpeg。' if zh else '. Existing files are preserved. Use WAV, MP3 or FLAC directly. M4A, WebM and MP4 need FFmpeg.' }}</p>
+</section>
 {% include "windows-subtitles.html" %}
 {% endif %}
 
