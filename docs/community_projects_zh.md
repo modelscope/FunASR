@@ -2,7 +2,7 @@
 
 # FunASR 社区集成
 
-可以[用 WhisperLiveKit 生成实时字幕](#whisperlivekit)、[用 AutoClip 校对视频字幕](#autoclip)、将[录音转为 Markdown](#markitdown)、[接入 RAGFlow](#ragflow)、使用 [SpeechRecognition 插件](#speechrecognition)、[用 Voxtype 转写 WAV](#voxtype)，也可以查看[已在上游集成的项目](#speech-to-speech)。上游条目均已对照项目默认分支核验，有合并记录时附上对应链接。各项目自行决定发布节奏、硬件支持和 API 兼容性。
+可以[用 WhisperLiveKit 生成实时字幕](#whisperlivekit)、[用 AutoClip 校对视频字幕](#autoclip)、将[录音转为 Markdown](#markitdown)、[接入 RAGFlow](#ragflow)、[在 OpenMAIC 课堂中使用语音](#openmaic)、使用 [SpeechRecognition 插件](#speechrecognition)、[用 Voxtype 转写 WAV](#voxtype)，也可以查看[已在上游集成的项目](#speech-to-speech)。上游条目均已对照项目默认分支核验，有合并记录时附上对应链接。各项目自行决定发布节奏、硬件支持和 API 兼容性。
 
 ## MarkItDown
 
@@ -38,6 +38,30 @@ curl -fsS http://127.0.0.1:8000/v1/audio/transcriptions -F model=sensevoice -F f
 3. 如果[模型目录](https://github.com/infiniflow/ragflow/blob/v1.1.0/conf/models/funasr.json) 发送 `SenseVoiceSmall` 后收到 HTTP 400，请手动填写 `sensevoice`。FunASR 主分支的服务已兼容这两个名称。如果客户端只能从目录选模型，可在最新 FunASR 源码根目录运行 `python -m pip install .` 后重启服务。
 
 **Docker 部署时**，容器内的 `127.0.0.1` 指向容器自身。请填写 RAGFlow 执行任务的容器能访问的地址。例如，名为 `funasr` 的服务在同一私有网络内监听时，可使用 `http://funasr:8000/v1`。服务默认没有鉴权，请勿将端口暴露在公网。
+
+## OpenMAIC
+
+**在[自部署的 OpenMAIC 课堂](https://github.com/THU-MAIC/OpenMAIC/releases/tag/v1.7.1)中用麦克风提问。** 在运行 OpenMAIC 的同一台电脑上启动 SenseVoiceSmall。语音识别无需 API 密钥，课堂使用的语言模型需另行配置。
+
+```bash
+python -m pip install funasr fastapi uvicorn python-multipart
+funasr-server --host 127.0.0.1 --port 8000 --model sensevoice --device cpu
+```
+
+使用 OpenMAIC v1.7.1 时，将以下配置合并到启动目录的 [openmaic.yml](https://github.com/THU-MAIC/OpenMAIC/blob/v1.7.1/packages/docs/content/docs/configuration.mdx)，保留已有的服务和模型设置。仅设置 `ASR_FUNASR_BASE_URL` 已无法启用语音输入。
+
+```yaml
+providers:
+  localasr:
+    preset: funasr-asr
+    baseUrl: http://127.0.0.1:8000/v1
+slots:
+  asr: localasr:sensevoice
+```
+
+重启 OpenMAIC，打开**模型设置 → 语音识别**，选中 FunASR，点击**测试 ASR**。通过 localhost 或 HTTPS 访问页面并允许使用麦克风。点击「开始录音」，说一句话，再点「停止录音」，确认页面显示转写文字。
+
+请在服务端配置本机地址。工作区的提供商表单会拒绝回环地址。如果 OpenMAIC 在单独的容器里运行，请将 `127.0.0.1` 换成该容器能访问的私网服务地址。
 
 ## SpeechRecognition
 
@@ -212,7 +236,7 @@ voxtype --model "$model" --gguf-backend cpu transcribe --plain speech-sample.wav
 |---|---|---|
 | [Xinference](https://github.com/xorbitsai/inference) | 通过 Xinference 统一推理 API 提供 SenseVoiceSmall、Fun-ASR-Nano-2512 和 Fun-ASR-MLT-Nano-2512 内置音频模型规格。 | [音频模型规格](https://github.com/xorbitsai/inference/blob/main/xinference/model/audio/model_spec.json) 和已合并 [#5140](https://github.com/xorbitsai/inference/pull/5140) 中的 FunASR 1.3 兼容性更新。 |
 | [MLX Audio](https://github.com/Blaizzy/mlx-audio) | 面向 Apple Silicon 的原生 MLX Fun-ASR-Nano 转换与转写路径，覆盖 Python、CLI 和 OpenAI 兼容的 `POST /v1/audio/transcriptions`，支持语种提示与 hotwords/context。当前公开 checkpoint 路径仅转写、无时间戳；VAD 与说话人分离需要在外部完成。 | [Fun-ASR-Nano 模型指南](https://github.com/Blaizzy/mlx-audio/blob/main/docs/models/stt/fun-asr-nano.md)、[服务端指南](https://github.com/Blaizzy/mlx-audio/blob/main/docs/guides/web-ui-api-server.md) 和 hotword 支持已合并 [#885](https://github.com/Blaizzy/mlx-audio/pull/885)。 |
-| [OpenMAIC](https://github.com/THU-MAIC/OpenMAIC) | 多智能体互动课堂，已内置本地 FunASR provider。它把 WAV 音频发送到 OpenAI 兼容转写端点，无需 API Key，并可在模型选择器中使用 SenseVoiceSmall、Paraformer 和 Fun-ASR-Nano。 | [FunASR 本地 ASR 配置](https://github.com/THU-MAIC/OpenMAIC#funasr-local-asr)，设置 `ASR_FUNASR_BASE_URL`，并参见已合并 provider [#1044](https://github.com/THU-MAIC/OpenMAIC/pull/1044)。 |
+| [OpenMAIC](https://github.com/THU-MAIC/OpenMAIC) | 在自部署的互动课堂中使用本地语音识别。 | [语音配置和录音测试](#openmaic) · [#1044](https://github.com/THU-MAIC/OpenMAIC/pull/1044) |
 | [Optimum Intel](https://github.com/huggingface/optimum-intel) | 通过 Hugging Face Optimum Intel 支持 Fun-ASR 模型的 OpenVINO 导出与推理，包括 FunASR 专用 modeling 代码以及 ASR、export、quantization 覆盖。 | [FunASR OpenVINO modeling](https://github.com/huggingface/optimum-intel/blob/main/optimum/intel/openvino/modeling_funasr.py)、[模型目录](https://github.com/huggingface/optimum-intel/blob/main/docs/source/openvino/models.mdx) 和已合并 [#1801](https://github.com/huggingface/optimum-intel/pull/1801)。 |
 | [OpenVINO Notebooks](https://github.com/openvinotoolkit/openvino_notebooks) | OpenVINO 官方 FunASR-Nano 教程资料，包含 helper 代码和 NPU device 修复，方便用户在 Intel 加速路径上运行 notebook。 | [FunASR-Nano notebook](https://github.com/openvinotoolkit/openvino_notebooks/tree/latest/notebooks/funasr-nano)、[OpenVINO FunASR helper](https://github.com/openvinotoolkit/openvino_notebooks/blob/latest/notebooks/funasr-nano/ov_funasr_helper.py)、已合并 [#3497](https://github.com/openvinotoolkit/openvino_notebooks/pull/3497) 和 NPU 修复 [#3517](https://github.com/openvinotoolkit/openvino_notebooks/pull/3517)。 |
 | [SGLang Omni](https://github.com/sgl-project/sglang-omni) | 面向 omni models 的 multi-stage pipeline runtime，已内置 Fun-ASR 与 MOSS-Transcribe-Diarize 支持、OpenAI 兼容服务、cookbook 文档、benchmark 任务和格式化输出测试。 | [Fun-ASR cookbook](https://github.com/sgl-project/sglang-omni/blob/main/docs/cookbook/fun_asr.md)、[Fun-ASR 模型 runtime](https://github.com/sgl-project/sglang-omni/tree/main/sglang_omni/models/fun_asr)、已合并 Fun-ASR [#1078](https://github.com/sgl-project/sglang-omni/pull/1078) 和 [#1079](https://github.com/sgl-project/sglang-omni/pull/1079)，以及已合并的原生 MOSS pipeline 与 H100 验证 [#914](https://github.com/sgl-project/sglang-omni/pull/914)。 |

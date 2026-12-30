@@ -121,6 +121,24 @@ def test_openclaw_growth_record_keeps_history_and_current_disposition_separate()
     assert "not a merged integration or adoption result" in section
 
 
+def test_openmaic_connects_the_asr_slot_to_a_local_provider():
+    for suffix in ("", "_zh"):
+        text = (ROOT / f"docs/community_projects{suffix}.md").read_text()
+        guide = text.split("## OpenMAIC", 1)[1].split("\n## ", 1)[0]
+        assert "(#openmaic)" in text
+        assert "funasr-server --host 127.0.0.1 --port 8000 --model sensevoice --device cpu" in guide
+        assert """```yaml
+providers:
+  localasr:
+    preset: funasr-asr
+    baseUrl: http://127.0.0.1:8000/v1
+slots:
+  asr: localasr:sensevoice
+```""" in guide
+        assert "openmaic.yml" in guide
+        assert "OpenMAIC#funasr-local-asr" not in text
+
+
 def test_ragflow_guide_uses_server_ids_and_the_go_provider():
     for suffix in ("", "_zh"):
         text = (ROOT / f"docs/community_projects{suffix}.md").read_text()

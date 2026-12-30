@@ -2,7 +2,7 @@
 
 # FunASR Community Integrations
 
-[Show live captions with WhisperLiveKit](#whisperlivekit), [edit video captions with AutoClip](#autoclip), convert [recordings to Markdown](#markitdown), [connect RAGFlow](#ragflow), use [SpeechRecognition](#speechrecognition), [transcribe a WAV with Voxtype](#voxtype) or browse [projects with upstream integrations](#speech-to-speech). We check upstream entries against each project's default branch and link merged changes where available. Each project controls its releases, hardware support and API stability.
+[Show live captions with WhisperLiveKit](#whisperlivekit), [edit video captions with AutoClip](#autoclip), convert [recordings to Markdown](#markitdown), [connect RAGFlow](#ragflow), [talk to an OpenMAIC classroom](#openmaic), use [SpeechRecognition](#speechrecognition), [transcribe a WAV with Voxtype](#voxtype) or browse [projects with upstream integrations](#speech-to-speech). We check upstream entries against each project's default branch and link merged changes where available. Each project controls its releases, hardware support and API stability.
 
 ## MarkItDown
 
@@ -38,6 +38,30 @@ curl -fsS http://127.0.0.1:8000/v1/audio/transcriptions -F model=sensevoice -F f
 3. If the [catalog](https://github.com/infiniflow/ragflow/blob/v1.1.0/conf/models/funasr.json) sends `SenseVoiceSmall` and you get HTTP 400, enter `sensevoice` manually. The server on FunASR main accepts both names. If your client only offers the catalog entry, install the server from a current FunASR source checkout with `python -m pip install .` and restart it.
 
 **Docker:** Inside a container, `127.0.0.1` points to that container. Use a server address reachable from the RAGFlow worker, such as `http://funasr:8000/v1` for a service named `funasr` listening on the same private network. Keep its unauthenticated port off the public internet.
+
+## OpenMAIC
+
+**Use your microphone in a self-hosted [OpenMAIC classroom](https://github.com/THU-MAIC/OpenMAIC/releases/tag/v1.7.1).** Run SenseVoiceSmall on the same computer as OpenMAIC. Speech recognition needs no API key. Configure the classroom language model separately.
+
+```bash
+python -m pip install funasr fastapi uvicorn python-multipart
+funasr-server --host 127.0.0.1 --port 8000 --model sensevoice --device cpu
+```
+
+In OpenMAIC v1.7.1, merge these entries into [openmaic.yml](https://github.com/THU-MAIC/OpenMAIC/blob/v1.7.1/packages/docs/content/docs/configuration.mdx) in the directory where you start OpenMAIC. Keep your other providers and slots. Setting `ASR_FUNASR_BASE_URL` alone no longer enables speech input.
+
+```yaml
+providers:
+  localasr:
+    preset: funasr-asr
+    baseUrl: http://127.0.0.1:8000/v1
+slots:
+  asr: localasr:sensevoice
+```
+
+Restart OpenMAIC. Open **Model Settings → Speech Recognition**, choose FunASR and select **Test ASR**. Allow microphone access on localhost or HTTPS. Start recording, say a sentence and stop. You should see the transcript.
+
+Set the local address in the server configuration. The workspace provider form rejects loopback addresses. If OpenMAIC runs in a separate container, replace `127.0.0.1` with an address the container can reach on a private network.
 
 ## SpeechRecognition
 
@@ -212,7 +236,7 @@ On Windows 10 or later (x64), use this independently maintained app to make subt
 |---|---|---|
 | [Xinference](https://github.com/xorbitsai/inference) | Built-in audio model specifications for SenseVoiceSmall, Fun-ASR-Nano-2512, and Fun-ASR-MLT-Nano-2512 through Xinference's unified inference API. | [Audio model specifications](https://github.com/xorbitsai/inference/tree/main/xinference/model/audio/models) and the FunASR 1.3 compatibility update in merged [#5140](https://github.com/xorbitsai/inference/pull/5140). |
 | [MLX Audio](https://github.com/Blaizzy/mlx-audio) | Apple Silicon-native Fun-ASR-Nano conversion and transcription through Python, CLI, and the OpenAI-compatible `POST /v1/audio/transcriptions` endpoint, including language hints and hotwords/context. The current public checkpoint path is transcription-only: it emits no timestamps, and VAD or diarization must run separately. | [Fun-ASR-Nano model guide](https://github.com/Blaizzy/mlx-audio/blob/main/docs/models/stt/fun-asr-nano.md), [server guide](https://github.com/Blaizzy/mlx-audio/blob/main/docs/guides/web-ui-api-server.md), and merged hotword support [#885](https://github.com/Blaizzy/mlx-audio/pull/885). |
-| [OpenMAIC](https://github.com/THU-MAIC/OpenMAIC) | A multi-agent interactive classroom with a built-in local FunASR provider. It sends WAV audio to the OpenAI-compatible transcription endpoint, requires no API key, and exposes SenseVoiceSmall, Paraformer, and Fun-ASR-Nano through its model selector. | [FunASR local ASR setup](https://github.com/THU-MAIC/OpenMAIC#funasr-local-asr), configure `ASR_FUNASR_BASE_URL`, and see merged provider [#1044](https://github.com/THU-MAIC/OpenMAIC/pull/1044). |
+| [OpenMAIC](https://github.com/THU-MAIC/OpenMAIC) | Local speech recognition for a self-hosted classroom. | [Voice setup and microphone test](#openmaic) · [#1044](https://github.com/THU-MAIC/OpenMAIC/pull/1044) |
 | [Optimum Intel](https://github.com/huggingface/optimum-intel) | OpenVINO export and inference support for Fun-ASR models through Hugging Face Optimum Intel, including FunASR-specific modeling and ASR/export/quantization coverage. | [FunASR OpenVINO modeling](https://github.com/huggingface/optimum-intel/blob/main/optimum/intel/openvino/modeling_funasr.py), [provider catalog](https://github.com/huggingface/optimum-intel/blob/main/docs/source/openvino/models.mdx), and merged [#1801](https://github.com/huggingface/optimum-intel/pull/1801). |
 | [OpenVINO Notebooks](https://github.com/openvinotoolkit/openvino_notebooks) | Official OpenVINO tutorial material for FunASR-Nano, including helper code and NPU device fixes for running the notebook on Intel acceleration paths. | [FunASR-Nano notebook](https://github.com/openvinotoolkit/openvino_notebooks/tree/latest/notebooks/funasr-nano), [OpenVINO FunASR helper](https://github.com/openvinotoolkit/openvino_notebooks/blob/latest/notebooks/funasr-nano/ov_funasr_helper.py), merged [#3497](https://github.com/openvinotoolkit/openvino_notebooks/pull/3497), and NPU fix [#3517](https://github.com/openvinotoolkit/openvino_notebooks/pull/3517). |
 | [SGLang Omni](https://github.com/sgl-project/sglang-omni) | A multi-stage pipeline runtime for omni models with built-in Fun-ASR and MOSS-Transcribe-Diarize support, OpenAI-compatible serving, cookbook docs, benchmark tasks, and formatted output tests. | [Fun-ASR cookbook](https://github.com/sgl-project/sglang-omni/blob/main/docs/cookbook/fun_asr.md), [Fun-ASR model runtime](https://github.com/sgl-project/sglang-omni/tree/main/sglang_omni/models/fun_asr), merged Fun-ASR [#1078](https://github.com/sgl-project/sglang-omni/pull/1078) and [#1079](https://github.com/sgl-project/sglang-omni/pull/1079), plus merged native MOSS pipeline and H100 validation [#914](https://github.com/sgl-project/sglang-omni/pull/914). |
