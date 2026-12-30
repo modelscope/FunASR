@@ -290,6 +290,52 @@ segments. If you add a nonempty `speaker_db.json` next to the server script,
 the first offline segment after the database refresh loads CAM++ for speaker
 matching. Use `--speaker_db_reload_sec` to set the refresh interval.
 
+### Use an enrolled speaker list
+
+On a read-only installation, keep the reference file outside the checkout.
+The server matches one enrolled label per offline segment. It cannot
+separate overlapping voices or assign new labels to unknown speakers.
+
+For a local CPU example, run the following in a private directory with a
+consented reference recording named `guest.wav` (mono, 16 kHz). Use the
+same CAM++ model for enrollment and serving. Set `SV_MODEL` to its local
+directory for offline use. Otherwise the model ID below can download weights.
+
+```sh
+umask 077
+export SV_MODEL="iic/speech_campplus_sv_zh-cn_16k-common"
+python - <<'PYTHON'
+import json
+import os
+from funasr import AutoModel
+
+model = AutoModel(model=os.environ["SV_MODEL"], device="cpu", ngpu=0)
+embedding = model.generate(input="guest.wav")[0]["spk_embedding"][0]
+with open("voices.json", "x", encoding="utf-8") as out:
+    json.dump({"guest": embedding.tolist()}, out)
+PYTHON
+```
+
+Start the server from the same directory using the path to your checkout.
+
+```sh
+python /path/to/FunASR/runtime/python/websocket/funasr_wss_server.py \
+  --host 127.0.0.1 --port 10095 --ngpu 0 --device cpu --certfile "" \
+  --speaker_db "$PWD/voices.json" --sv_model "$SV_MODEL"
+```
+
+Check `spk_name` and `spk_score` in the offline response. With a matching
+voice, expect `"spk_name": "guest"`. Keep the file private and outside
+version control. All clients of this server share the same speaker list.
+Use separate servers for unrelated groups. A match is unsuitable for authentication.
+
+**中文说明**　用已获授权的 16 kHz 单声道录音生成参考文件。
+只读部署可用 `--speaker_db` 指定代码目录外的私有文件，用 `--sv_model`
+指定登记时使用的同一份本地 CAM++ 模型。离线结果的 `spk_name` 是匹配到的
+标签，未匹配时为 `unknown`。每段最多匹配一人，无法拆分重叠语音或自动给
+陌生人编号。同一服务的所有连接共享这份名单，不同用户组请分开部署。
+参考文件请勿提交到仓库，匹配结果不能用于身份认证。
+
 Run the following commands from `runtime/python/websocket` inside your checkout.
 
 ### Server arguments

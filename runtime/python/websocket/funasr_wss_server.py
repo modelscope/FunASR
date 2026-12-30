@@ -120,6 +120,16 @@ parser.add_argument("--concurrent_asr_offline", type=int, default=2, help="Max c
 parser.add_argument("--concurrent_punc", type=int, default=1, help="Max concurrent punctuation generate() calls.")
 parser.add_argument("--concurrent_sv", type=int, default=1, help="Max concurrent speaker verification generate() calls.")
 parser.add_argument(
+    "--speaker_db",
+    default=os.path.join(os.path.dirname(__file__), "speaker_db.json"),
+    help="Local JSON file mapping speaker labels to reference embeddings.",
+)
+parser.add_argument(
+    "--sv_model",
+    default="iic/speech_campplus_sv_zh-cn_16k-common",
+    help="Speaker verification model ID or local directory matching the reference embeddings.",
+)
+parser.add_argument(
     "--speaker_db_reload_sec",
     type=int,
     default=5,
@@ -129,7 +139,7 @@ parser.add_argument(
 args = parser.parse_args()
 
 websocket_users = set()
-SPEAKER_DB_PATH = os.path.join(os.path.dirname(__file__), "speaker_db.json")
+SPEAKER_DB_PATH = args.speaker_db
 
 
 def _ensure_dir(p: str):
@@ -341,7 +351,7 @@ def _get_speaker_model():
     with _sv_lock:
         if model_sv is None:
             model_sv = AutoModel(
-                model="iic/speech_campplus_sv_zh-cn_16k-common",
+                model=args.sv_model,
                 ngpu=args.ngpu,
                 device=args.device,
                 disable_pbar=True,
@@ -837,7 +847,6 @@ def _sv_and_match_sync(
             continue
         arr = np.array(ref_embedding, dtype=np.float32)
         similarity = 1.0 - cosine(embedding, arr)
-        print("sv similarity with {}: {}".format(name, similarity))
         if similarity > best_score and similarity > 0.2:
             best_score = similarity
             spk_name = name
