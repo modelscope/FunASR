@@ -43,7 +43,10 @@ def compute_eer(trials_path, scores_path):
     with open(trials_path, "r") as trials_file:
         for line in trials_file:
             utt1, utt2, target = line.rstrip().split()
-            trials[utt1 + " " + utt2] = target
+            trial = utt1 + " " + utt2
+            if trial in trials and trials[trial] != target:
+                raise ValueError(f"Conflicting labels for trial {trial} in {trials_path}")
+            trials[trial] = target
 
     labels = []
     scores = []
