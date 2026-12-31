@@ -84,33 +84,50 @@ def average_checkpoints(output_dir: str, last_n: int = 5, **kwargs):
     """
     checkpoint_paths = _get_checkpoint_paths(output_dir, last_n, **kwargs)
     print(f"average_checkpoints: {checkpoint_paths}")
-    state_dicts = []
-
-    # Load state_dicts from checkpoints
+    avg_state_dict = OrderedDict()
+    output_dtypes = {}
+    sum_keys = set()
+    count = 0
     for path in checkpoint_paths:
-        if os.path.isfile(path):
-            state_dicts.append(torch.load(path, map_location="cpu")["state_dict"])
-        else:
+        if not os.path.isfile(path):
             print(f"Checkpoint file {path} not found.")
+            continue
 
-    # Check if we have any state_dicts to average
-    if len(state_dicts) < 1:
+        state = torch.load(path, map_location="cpu")["state_dict"]
+        if count == 0:
+            for key in state:
+                dtype = state[key].dtype
+                output_dtypes[key] = dtype
+                # The first selected checkpoint determines which entries are counters.
+                if str(dtype).startswith("torch.int"):
+                    sum_keys.add(key)
+                # Keep the running sum in FP32 for low-precision weights.
+                if dtype in (torch.float16, torch.bfloat16):
+                    avg_state_dict[key] = state[key].float()
+                else:
+                    avg_state_dict[key] = state[key]
+        else:
+            for key in avg_state_dict:
+                if avg_state_dict[key].shape != state[key].shape:
+                    raise RuntimeError(f"Mismatched checkpoint shapes for {key} in {path}")
+                output_dtypes[key] = torch.promote_types(output_dtypes[key], state[key].dtype)
+                # Tied weights may share storage in the first checkpoint.
+                avg_state_dict[key] = avg_state_dict[key] + state[key]
+        count += 1
+        del state
+
+    if not count:
         print("No checkpoints found for averaging.")
         return
 
-    # Average or sum weights
-    avg_state_dict = OrderedDict()
-    for key in state_dicts[0].keys():
-        tensors = [state_dict[key].cpu() for state_dict in state_dicts]
-        # Check the type of the tensor
-        if str(tensors[0].dtype).startswith("torch.int"):
-            # Perform sum for integer tensors
-            summed_tensor = sum(tensors)
-            avg_state_dict[key] = summed_tensor
-        else:
-            # Perform average for other types of tensors
-            stacked_tensors = torch.stack(tensors)
-            avg_state_dict[key] = torch.mean(stacked_tensors, dim=0)
+    for key, total in avg_state_dict.items():
+        dtype = output_dtypes[key]
+        if key in sum_keys:
+            continue
+        if not (dtype.is_floating_point or dtype.is_complex):
+            raise RuntimeError(f"Cannot average {key} with dtype {dtype}")
+        avg_state_dict[key] = (total / count).to(dtype)
+
     checkpoint_outpath = os.path.join(output_dir, f"model.pt.avg{last_n}")
     torch.save({"state_dict": avg_state_dict}, checkpoint_outpath)
     return checkpoint_outpath
