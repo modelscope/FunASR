@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>FunASR on llama.cpp — a whisper.cpp Alternative for Chinese ASR (CPU, no Python) | FunASR Blog</title>
-<meta name="description" content="FunASR's llama.cpp/GGUF on-device runtime: a single self-contained binary, no Python, built-in VAD, any audio format — download and transcribe Chinese. ~2.7x more accurate than whisper.cpp on CPU. Verified 3-step quickstart.">
+<meta name="description" content="Transcribe a Mandarin sample on CPU with SenseVoiceSmall Q8 and export SRT subtitles offline. Includes a script for Linux and Apple silicon Macs, a Windows tool and a comparison with whisper.cpp.">
 <meta name="keywords" content="whisper.cpp alternative, llama.cpp speech recognition, FunASR, chinese asr cpu, on-device asr, offline speech recognition, gguf, SenseVoice, Paraformer, asr without gpu">
 <link rel="icon" href="/logo.png">
 <meta property="og:title" content="FunASR on llama.cpp — a whisper.cpp Alternative for Chinese ASR (CPU, no Python) | FunASR Blog">
-<meta property="og:description" content="FunASR's llama.cpp/GGUF on-device runtime: a single self-contained binary, no Python, built-in VAD, any audio format — download and transcribe Chinese. ~2.7x more accurate than whisper.cpp on CPU. Verified 3-step quickstart.">
+<meta property="og:description" content="Transcribe a Mandarin sample on CPU with SenseVoiceSmall Q8 and export SRT subtitles offline. Includes a script for Linux and Apple silicon Macs, a Windows tool and a comparison with whisper.cpp.">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://www.funasr.com/en/blog/funasr-llama-cpp-whisper-cpp-alternative.html">
 <meta property="og:image" content="https://www.funasr.com/logo.png">
@@ -18,7 +18,7 @@
 <link rel="alternate" hreflang="x-default" href="https://www.funasr.com/en/blog/funasr-llama-cpp-whisper-cpp-alternative.html">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"BlogPosting","headline":"FunASR on llama.cpp — a whisper.cpp Alternative for Chinese ASR (CPU, no Python) | FunASR Blog","description":"FunASR's llama.cpp/GGUF on-device runtime: a single self-contained binary, no Python, built-in VAD, any audio format — download and transcribe Chinese. ~2.7x more accurate than whisper.cpp on CPU. Verified 3-step quickstart.","datePublished":"2026-06-20","dateModified":"2026-08-15","author":{"@type":"Organization","name":"FunASR / Tongyi Lab"},"publisher":{"@type":"Organization","name":"FunASR","logo":{"@type":"ImageObject","url":"https://www.funasr.com/logo.png"}},"mainEntityOfPage":{"@type":"WebPage","@id":"https://www.funasr.com/en/blog/funasr-llama-cpp-whisper-cpp-alternative.html"},"image":"https://www.funasr.com/logo.png"}
+{"@context":"https://schema.org","@type":"BlogPosting","headline":"FunASR on llama.cpp — a whisper.cpp Alternative for Chinese ASR (CPU, no Python) | FunASR Blog","description":"Transcribe a Mandarin sample on CPU with SenseVoiceSmall Q8 and export SRT subtitles offline. Includes a script for Linux and Apple silicon Macs, a Windows tool and a comparison with whisper.cpp.","datePublished":"2026-06-20","dateModified":"2027-01-01","author":{"@type":"Organization","name":"FunASR / Tongyi Lab"},"publisher":{"@type":"Organization","name":"FunASR","logo":{"@type":"ImageObject","url":"https://www.funasr.com/logo.png"}},"mainEntityOfPage":{"@type":"WebPage","@id":"https://www.funasr.com/en/blog/funasr-llama-cpp-whisper-cpp-alternative.html"},"image":"https://www.funasr.com/logo.png"}
 </script>
 <style>:root{--primary:#2563eb;--primary-dark:#1d4ed8;--bg:#fff;--surface:#f8fafc;--border:#e2e8f0;--text:#0f172a;--text-soft:#475569;--text-muted:#94a3b8;--radius:12px}
 *{margin:0;padding:0;box-sizing:border-box}
@@ -68,27 +68,24 @@ article{padding-top:96px}
 <nav class="nav"><div class="container"><a href="/en/" class="nav-logo">Fun<span>ASR</span></a><div class="nav-links"><a href="/en/#capabilities">Capabilities</a><a href="/en/#usage">How to Use</a><a href="/en/#benchmark">Benchmark</a><a href="/en/#demo">Demo</a><a href="https://modelscope.github.io/FunASR/" target="_blank">Docs</a><a href="/en/quickstart.html">Quickstart</a><a href="/en/models.html">Models</a><a href="/en/ecosystem.html">Ecosystem</a><a href="/en/blog/">Blog</a><a href="/en/vs-whisper.html">vs Whisper</a><a href="/en/donors.html">Thanks</a></div><a href="https://www.funasr.com/blog/funasr-llama-cpp-whisper-cpp-alternative.html" style="font-size:0.83rem;font-weight:500;color:var(--text-soft)">中文</a><a href="https://github.com/modelscope/FunASR" target="_blank" class="nav-btn">GitHub ★</a></div></nav>
 <article><div class="container">
 <h1>FunASR on llama.cpp — a whisper.cpp Alternative for Chinese ASR (CPU, no Python)</h1>
-<p class="post-meta">2026-06-20 · Updated 2026-08-15 · FunASR Team</p>
+<p class="post-meta">2026-06-20 · Updated 2027-01-01 · FunASR Team</p>
 
-<p><a href="https://github.com/ggml-org/whisper.cpp" target="_blank">whisper.cpp</a> is the de-facto on-device ASR runtime — a single self-contained binary, runs on CPU, zero dependencies. But Whisper is comparatively weak on <strong>Chinese</strong>. Now <strong>FunASR has a llama.cpp / GGUF runtime</strong>: the same download-and-run experience — <strong>one static binary, no Python, built-in VAD, any audio format</strong> — and it is about <strong>2.7× more accurate than whisper.cpp on Chinese CPU</strong>.</p>
+<p>Looking for an alternative to <a href="https://github.com/ggml-org/whisper.cpp">whisper.cpp</a> for Mandarin? Try <a href="https://github.com/QwenAudio/SenseVoice">SenseVoiceSmall</a> Q8 with the FunASR llama.cpp runtime. You can transcribe a sample on CPU and export subtitles offline. Audio stays on your computer. No Python required.</p>
 
-<p style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px 16px"><strong>👉 Just want the download?</strong> v0.2.0 ships nine Linux, macOS, and Windows archives with SHA-256 values. Use the <a href="/en/deploy/llama-cpp.html">llama.cpp / GGUF deployment page</a> for the download matrix, quickstart, and known limitations.</p>
-<h2>Run it in 3 steps (all verified)</h2>
-<pre># 1. Download a prebuilt binary (linux-x64 / linux-arm64 / macos-arm64 / windows-x64)
-wget https://github.com/modelscope/FunASR/releases/download/runtime-llamacpp-v0.2.0/funasr-llamacpp-linux-x64-vulkan.tar.gz
-tar xzf funasr-llamacpp-linux-x64-vulkan.tar.gz
-# Windows Vulkan asset: funasr-llamacpp-windows-x64-vulkan.zip (run with --backend vulkan)
+<div class="cta">
+<a class="btn" href="/assets/downloads/funasr-cpu.zip" download>Download script and sample · ZIP</a>
+<p>Linux x64 and arm64 require glibc 2.38+. Apple silicon Macs require macOS 26+. <a href="/en/deploy/llama-cpp.html#cpu-starter">Check requirements and SHA-256</a> · <a href="https://github.com/modelscope/FunASR/blob/main/runtime/llama.cpp/transcribe.sh">Review the script</a></p>
+<a href="/en/deploy/llama-cpp.html#windows-subtitles">Windows 10/11 x64 subtitle tool</a> · <a href="/en/deploy/llama-cpp.html#runtime-downloads">Vulkan, CUDA and other builds</a>
+</div>
+<h2>Caption a six-second sample</h2>
+<p>Extract the entire ZIP and open a terminal in the <code>funasr-cpu</code> folder. The first run downloads and verifies about 264 MB of runtime and model files from GitHub and Hugging Face. Add <code>--hub modelscope</code> to get the models from ModelScope.</p>
+<pre><code>bash transcribe.sh</code></pre>
+<p>Expect “<strong lang="zh">我想问我在滨海新区有房。</strong>” You can now go offline and save subtitles for the same sample to <code>sample.srt</code>.</p>
+<pre><code>bash transcribe.sh --offline --srt sample.srt</code></pre>
+<p>For your own recording, replace <code>sample.srt</code> with a new output name and append the audio path in quotes, for example <code>"my meeting.wav"</code>. M4A, WebM and MP4 require FFmpeg. See the <a href="/en/deploy/llama-cpp.html">deployment guide</a> for more options.</p>
 
-# 2. Download a model with one command (no torch / funasr env)
-bash download-funasr-model.sh sensevoice
-
-# 3. Transcribe — prints text directly
-./llama-funasr-sensevoice -m funasr-gguf/sensevoice-small-f16.gguf \
-    --vad funasr-gguf/fsmn-vad.gguf -a audio.wav
-# -> 开放时间早上九点至下午五点</pre>
-<p>No Python, no build, no dependency hell — download the binary, download the model, run, get text. Exactly the whisper.cpp feel.</p>
-
-<h2>What you get</h2>
+<h2>Models and historical benchmarks</h2>
+<p>The speed and error rates below come from earlier tests. Those tests used the 449 MB SenseVoice model. The sample above uses the smaller Q8 model.</p>
 <table>
 <tr><th>Model</th><th>Strength</th><th>Speed (CPU)</th></tr>
 <tr><td><strong>SenseVoice</strong></td><td>multilingual + language / emotion / event tags</td><td>~20× real-time</td></tr>
@@ -97,7 +94,7 @@ bash download-funasr-model.sh sensevoice
 </table>
 <ul>
 <li><strong>Built-in FSMN-VAD</strong>: automatic long-audio segmentation (`--vad fsmn-vad.gguf`); the bare binary reaches reference accuracy with no Python front end.</li>
-<li><strong>Any audio</strong>: wav / mp3 / flac, any sample rate / channels — resampled inside the binary.</li>
+<li><strong>Native audio formats</strong>: wav / mp3 / flac, any sample rate / channels — resampled inside the binary.</li>
 <li><strong>Multi-platform prebuilts</strong>: v0.2.0 ships nine Linux x64/arm64, macOS arm64, and Windows x64 archives, including Linux/Windows Vulkan and Windows CUDA packages (<a href="https://github.com/modelscope/FunASR/releases/tag/runtime-llamacpp-v0.2.0" target="_blank">Release</a>); use one CMake command to build for other targets.</li>
 <li><strong>Direct subtitle output</strong>: the Fun-ASR-Nano, SenseVoiceSmall, and Paraformer CLIs can emit timestamped SRT subtitles with <code>--srt</code>.</li>
 </ul>
@@ -119,7 +116,7 @@ bash download-funasr-model.sh sensevoice
 <p>(1) <strong>Training data</strong> — SenseVoice / Paraformer / Fun-ASR-Nano are trained primarily on large-scale Mandarin; Whisper is a general multilingual model where Chinese is a small slice. (2) <strong>Architecture</strong> — Paraformer is non-autoregressive (CIF, one forward pass) and SenseVoice is encoder + CTC (one forward pass), faster than Whisper's autoregressive per-token decoding.</p>
 
 <h2>Model GGUFs</h2>
-<p>Pre-converted GGUF on Hugging Face: <a href="https://huggingface.co/FunAudioLLM/SenseVoiceSmall-GGUF" target="_blank">SenseVoiceSmall-GGUF</a> · <a href="https://huggingface.co/FunAudioLLM/Paraformer-GGUF" target="_blank">Paraformer-GGUF</a> · <a href="https://huggingface.co/FunAudioLLM/Fun-ASR-Nano-GGUF" target="_blank">Fun-ASR-Nano-GGUF</a> · <a href="https://huggingface.co/FunAudioLLM/fsmn-vad-GGUF" target="_blank">fsmn-vad-GGUF</a>. `download-funasr-model.sh` fetches them automatically.</p>
+<p>Pre-converted GGUF on Hugging Face: <a href="https://huggingface.co/FunAudioLLM/SenseVoiceSmall-GGUF" target="_blank">SenseVoiceSmall-GGUF</a> · <a href="https://huggingface.co/FunAudioLLM/Paraformer-GGUF" target="_blank">Paraformer-GGUF</a> · <a href="https://huggingface.co/FunAudioLLM/Fun-ASR-Nano-GGUF" target="_blank">Fun-ASR-Nano-GGUF</a> · <a href="https://huggingface.co/FunAudioLLM/fsmn-vad-GGUF" target="_blank">fsmn-vad-GGUF</a>. For manual installation and precision options, see the <a href="https://github.com/modelscope/FunASR/tree/main/runtime/llama.cpp">runtime README</a>.</p>
 
 <div class="cta"><p><strong>The whole FunASR stack is open-source</strong> — ASR / VAD / punctuation / speaker / emotion &amp; events / LLM-ASR, now with an on-device llama.cpp runtime. A GitHub Star really helps 👇</p><p><a class="btn" href="https://github.com/modelscope/FunASR" target="_blank">⭐ Star FunASR</a></p><p style="margin-top:10px;font-size:0.85rem">Also star:<a href="https://github.com/QwenAudio/SenseVoice" target="_blank">SenseVoice</a> · <a href="https://github.com/QwenAudio/Fun-ASR" target="_blank">Fun-ASR</a> · <a href="https://github.com/modelscope/FunClip" target="_blank">FunClip</a></p></div>
 <!--related-posts-->
