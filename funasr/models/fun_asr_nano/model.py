@@ -26,6 +26,7 @@ from .ctc import CTC
 from .checkpoint_utils import disable_incomplete_ctc, normalize_checkpoint_state
 from .device_utils import resolve_autocast_device_type
 from .llm_forward_opts import configure_llm_forward
+from .prompt import build_transcription_prompt
 from .tools.utils import anchor_punctuation_timestamps, forced_align
 
 dtype_map = {"bf16": torch.bfloat16, "fp16": torch.float16, "fp32": torch.float32}
@@ -750,26 +751,8 @@ class FunASRNano(nn.Module):
         return inputs_embeds, contents, batch, source_ids, meta_data
 
     def get_prompt(self, hotwords: list[str], language: str = None, itn: bool = True):
-        """Get prompt.
-        
-            Args:
-                hotwords: TODO.
-                language: Language identifier.
-                itn: TODO.
-            """
-        if len(hotwords) > 0:
-            hotwords = ", ".join(hotwords)
-            prompt = f"请结合上下文信息，更加准确地完成语音转写任务。如果没有相关信息，我们会留空。\n\n\n**上下文信息：**\n\n\n"
-            prompt += f"热词列表：[{hotwords}]\n"
-        else:
-            prompt = ""
-        if language is None:
-            prompt += "语音转写"
-        else:
-            prompt += f"语音转写成{language}"
-        if not itn:
-            prompt += "，不进行文本规整"
-        return prompt + "："
+        """Build the transcription instruction without loading model weights."""
+        return build_transcription_prompt(hotwords, language, itn)
 
     def generate_chatml(self, prompt: str, data: Union[str, np.ndarray, torch.Tensor]):
         """Generate chatml.

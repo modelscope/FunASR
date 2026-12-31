@@ -26,6 +26,7 @@ import torch
 import torch.nn as nn
 
 from funasr.models.fun_asr_nano.device_utils import configure_vllm_multiprocess_method
+from funasr.models.fun_asr_nano.prompt import build_transcription_prompt
 
 logger = logging.getLogger(__name__)
 dtype_map = {"bf16": torch.bfloat16, "fp16": torch.float16, "fp32": torch.float32}
@@ -168,15 +169,8 @@ class FunASRNanoStreamingVLLM:
         return adp_out, adp_lens
 
     def _build_prompt_text(self, hotwords=None, language=None, itn=True):
-        hotwords = hotwords or []
-        if hotwords:
-            prompt = "请结合上下文信息，更加准确地完成语音转写任务。如果没有相关信息，我们会留空。\n\n\n**上下文信息：**\n\n\n"
-            prompt += f"热词列表：[{', '.join(hotwords)}]\n"
-        else:
-            prompt = ""
-        prompt += f"语音转写成{language}" if language else "语音转写"
-        if not itn: prompt += "，不进行文本规整"
-        return prompt + "："
+        """Build the transcription instruction without loading model weights."""
+        return build_transcription_prompt(hotwords, language, itn)
 
     @torch.no_grad()
     def _build_embeds(self, audio_embeds, audio_embed_lens, prev_text="", hotwords=None, language=None, itn=True):

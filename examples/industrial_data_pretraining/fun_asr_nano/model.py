@@ -22,6 +22,7 @@ from funasr.models.fun_asr_nano.checkpoint_utils import (
 )
 from funasr.models.fun_asr_nano.device_utils import resolve_autocast_device_type
 from funasr.models.fun_asr_nano.llm_forward_opts import configure_llm_forward
+from funasr.models.fun_asr_nano.model import FunASRNano as BuiltinFunASRNano
 
 
 from ctc import CTC
@@ -577,20 +578,7 @@ class FunASRNano(nn.Module):
                     speech_idx += 1
         return inputs_embeds, contents, batch, source_ids, meta_data
 
-    def get_prompt(self, hotwords: list[str], language: str = None, itn: bool = True):
-        if len(hotwords) > 0:
-            hotwords = ", ".join(hotwords)
-            prompt = f"请结合上下文信息，更加准确地完成语音转写任务。如果没有相关信息，我们会留空。\n\n\n**上下文信息：**\n\n\n"
-            prompt += f"热词列表：[{hotwords}]\n"
-        else:
-            prompt = ""
-        if language is None:
-            prompt += "语音转写"
-        else:
-            prompt += f"语音转写成{language}"
-        if not itn:
-            prompt += "，不进行文本规整"
-        return prompt + "："
+    get_prompt = BuiltinFunASRNano.get_prompt
 
     def generate_chatml(self, prompt: str, data: Union[str, np.ndarray, torch.Tensor]):
         if isinstance(data, str):
