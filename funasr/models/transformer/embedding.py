@@ -477,9 +477,8 @@ class StreamSinusoidalPositionEncoder(torch.nn.Module):
         if cache is not None:
             start_idx = cache["start_idx"]
             cache["start_idx"] += timesteps
-        positions = torch.arange(1, timesteps + start_idx + 1)[None, :]
-        position_encoding = self.encode(positions, input_dim, x.dtype).to(x.device)
-        return x + position_encoding[:, start_idx : start_idx + timesteps]
+        positions = torch.arange(start_idx + 1, start_idx + timesteps + 1)[None, :]
+        return x + self.encode(positions, input_dim, x.dtype).to(x.device)
 
 
 class StreamingRelPositionalEncoding(torch.nn.Module):

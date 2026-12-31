@@ -301,6 +301,17 @@ class KwsStreamingContinuityTest(unittest.TestCase):
                             atol=1e-5,
                         )
 
+    def test_position_encoding_covers_only_the_new_frames(self):
+        encoder = StreamSinusoidalPositionEncoder()
+        expected = encoder(torch.zeros(1, 1010, 4))[:, -10:]
+        cache = {"start_idx": 1000}
+        with patch.object(encoder, "encode", wraps=encoder.encode) as encode:
+            actual = encoder(torch.zeros(1, 10, 4), cache)
+
+        torch.testing.assert_close(actual, expected)
+        self.assertEqual(cache["start_idx"], 1010)
+        self.assertEqual(encode.call_args.args[0].tolist(), [list(range(1001, 1011))])
+
     def test_real_position_encoding_covers_prefix_and_never_reembeds_overlap(self):
         for pieces in ([100000], [1, 959, 3001, 7000]):
             with self.subTest(pieces=pieces):
