@@ -143,8 +143,8 @@ SEARCH_STARTS = {
         'srt api', 'vtt api', 'webvtt api', 'subtitle api', 'response_format', '字幕接口', '字幕下载',
     ],
     '/docs/command-line.html': [
-        'mp4 to srt', 'mp4 subtitles', 'yt-dlp', 'yt-dlp subtitles',
-        'mp4 转 srt', 'mp4转字幕', '视频转字幕', 'yt-dlp 字幕',
+        'mp4 to srt', 'mp4 subtitles',
+        'mp4 转 srt', 'mp4转字幕', '视频转字幕',
         'webvtt', 'vtt', 'webvtt subtitles', 'browser subtitles', '网页字幕', '浏览器字幕',
         'speaker subtitles', 'interview subtitles', 'speaker labels', '--speakers',
         'stereo subtitles', 'call subtitles', '--split-channels', 'left and right channels',
