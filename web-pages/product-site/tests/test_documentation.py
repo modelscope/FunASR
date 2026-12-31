@@ -735,6 +735,44 @@ def test_model_search_opens_the_matching_cpu_example(output, prefix, language):
             assert entry['sections'][query] == section
 
 
+def test_quickstart_examples_use_one_cpu_recording_in_both_languages(output):
+    sample = next((output / 'assets/audio').glob('speech-sample.*.wav'))
+    url = '/' + sample.relative_to(output).as_posix()
+    examples = []
+    for prefix in ('', 'en/'):
+        page = BeautifulSoup((output / prefix / 'quickstart.html').read_text(), 'html.parser')
+        for anchor in ('install', 'file-transcription', 'streaming', 'api-server', 'mcp', 'next'):
+            assert page.find(id=anchor)
+        assert page.select_one('audio')['src'] == url
+        assert page.select_one('a[download="funasr-sample.wav"]')['href'] == url
+        blocks = {
+            node['id']: node.get_text().strip()
+            for node in page.select('article pre[id]')
+        }
+        assert len(blocks) == len(page.select('article pre'))
+        for text in blocks.values():
+            assert '\xa0' not in text and not re.search(r'^\s*\$ ', text, re.MULTILINE)
+        for name in ('file', 'batch', 'nano', 'stream', 'sdk'):
+            ast.parse(blocks[name])
+            assert 'funasr-sample.wav' in blocks[name]
+        assert 'device="cpu"' in blocks['file'] and 'SenseVoiceSmall' in blocks['file']
+        assert 'is_final=' in blocks['stream'] and 'cache=cache' in blocks['stream']
+        assert blocks['sample'] == f'curl -fsSL https://www.funasr.com{url} -o funasr-sample.wav'
+        serve = shlex.split(blocks['launch'])
+        for flag, value in (('--device', 'cpu'), ('--model', 'sensevoice'),
+                            ('--host', '127.0.0.1'), ('--port', '8000')):
+            assert serve[serve.index(flag) + 1] == value
+        base = 'http://127.0.0.1:8000'
+        assert base + '/health' in blocks['health']
+        assert base + '/v1/audio/transcriptions' in blocks['curl']
+        assert 'file=@funasr-sample.wav' in blocks['curl'] and 'model=sensevoice' in blocks['curl']
+        assert base + '/v1' in blocks['sdk'] and 'model="sensevoice"' in blocks['sdk']
+        assert 'examples/mcp_server/funasr_mcp.py' in blocks['stdio']
+        assert '--enable-mcp' not in page.get_text()
+        examples.append(blocks)
+    assert examples[0] == examples[1]
+
+
 def test_section_based_quickstarts_are_searchable(output):
     for language, route in (('zh', '/quickstart.html'), ('en', '/en/quickstart.html')):
         rows = json.loads((output / f'search-{language}.json').read_text())

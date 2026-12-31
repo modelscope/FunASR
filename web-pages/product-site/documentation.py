@@ -213,6 +213,9 @@ SEARCH_STARTS = {
 # Exact integration queries open the relevant recipe on longer pages.
 # Use the rendered heading IDs for each language when they differ.
 SEARCH_SECTIONS = {
+    '/quickstart.html': {
+        'learnharness': ['learnharness', 'learnharness dictation', 'learnharness 听写'],
+    },
     '/models.html': {
         'fun-asr-mlt-nano': ['fun-asr-mlt-nano', 'fun-asr-mlt-nano-2512', 'mlt-nano', 'mlt nano'],
     },

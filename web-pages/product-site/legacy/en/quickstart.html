@@ -3,59 +3,66 @@
 <head><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>FunASR Quickstart Guide | Speech Recognition in Python — Get Started in 3 Minutes</title>
-<meta name="description" content="Get started with FunASR in 3 minutes. File transcription, real-time streaming ASR, and OpenAI-compatible API server deployment with copy-paste Python code. Free, open-source speech recognition.">
+<title>FunASR Quickstart Guide | Transcribe your first recording on CPU</title>
+<meta name="description" content="Use one Mandarin WAV to try SenseVoice transcription, Paraformer streaming and a local OpenAI-compatible API on CPU.">
 <meta name="keywords" content="speech recognition python, ASR API, automatic speech recognition, speech to text, FunASR tutorial, real-time ASR, OpenAI Whisper alternative, voice recognition API">
 <link rel="icon" href="../logo.png">
-<meta property="og:title" content="FunASR Quickstart Guide — Speech Recognition in 3 Minutes">
-<meta property="og:description" content="File transcription, real-time streaming, OpenAI-compatible API — complete runnable code, ready to copy and use.">
+<meta property="og:title" content="FunASR Quickstart Guide | Transcribe your first recording on CPU">
+<meta property="og:description" content="Use one Mandarin WAV to try SenseVoice transcription, Paraformer streaming and a local OpenAI-compatible API on CPU.">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://www.funasr.com/en/quickstart.html">
 <meta property="og:image" content="https://www.funasr.com/logo.png">
 <link rel="canonical" href="https://www.funasr.com/en/quickstart.html">
 <link rel="alternate" hreflang="en" href="https://www.funasr.com/en/quickstart.html">
 <link rel="alternate" hreflang="zh" href="https://www.funasr.com/quickstart.html">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@type": "HowTo",
-  "name": "FunASR Quickstart Guide",
-  "description": "Learn how to use FunASR for speech recognition in 3 minutes: file transcription, real-time streaming ASR, and OpenAI-compatible API server deployment.",
+  "name": "FunASR Quickstart Guide | Transcribe your first recording on CPU",
+  "description": "Use one Mandarin WAV to try SenseVoice transcription, Paraformer streaming and a local OpenAI-compatible API on CPU.",
   "image": "https://www.funasr.com/logo.png",
-  "totalTime": "PT3M",
   "tool": [
-    {"@type": "HowToTool", "name": "Python 3.8+"},
-    {"@type": "HowToTool", "name": "pip"},
-    {"@type": "HowToTool", "name": "GPU (8GB+ VRAM, optional)"}
+    {
+      "@type": "HowToTool",
+      "name": "Python"
+    },
+    {
+      "@type": "HowToTool",
+      "name": "pip"
+    },
+    {
+      "@type": "HowToTool",
+      "name": "curl"
+    }
   ],
   "step": [
     {
       "@type": "HowToStep",
       "position": 1,
       "name": "Install FunASR",
-      "text": "Install FunASR and its dependencies using pip: pip install funasr",
+      "text": "Install PyTorch, TorchAudio and FunASR in a virtual environment.",
       "url": "https://www.funasr.com/en/quickstart.html#install"
     },
     {
       "@type": "HowToStep",
       "position": 2,
-      "name": "Transcribe Audio Files",
-      "text": "Use AutoModel to load the SenseVoice model and call the generate method to transcribe audio files. SenseVoiceSmall supports Mandarin, Cantonese, English, Japanese, and Korean with emotion detection.",
+      "name": "Transcribe a recording",
+      "text": "Download the sample and check the SenseVoiceSmall transcript.",
       "url": "https://www.funasr.com/en/quickstart.html#file-transcription"
     },
     {
       "@type": "HowToStep",
       "position": 3,
-      "name": "Real-time Streaming ASR",
-      "text": "Use the Paraformer streaming model for real-time speech recognition with microphone input and WebSocket support.",
+      "name": "Stream Mandarin audio",
+      "text": "Send 600 ms chunks to the streaming Paraformer model.",
       "url": "https://www.funasr.com/en/quickstart.html#streaming"
     },
     {
       "@type": "HowToStep",
       "position": 4,
-      "name": "Deploy OpenAI-compatible API",
-      "text": "Start an OpenAI-compatible speech recognition API server with a single command. Works with curl, Python SDK, and AI frameworks out of the box.",
+      "name": "Start a local transcription server",
+      "text": "Upload the same WAV to the local SenseVoice server with curl or the Python SDK.",
       "url": "https://www.funasr.com/en/quickstart.html#api-server"
     }
   ]
@@ -101,12 +108,31 @@ section.dark{background:#0f172a;color:white}
 .guide-section h2{display:flex;align-items:center;font-size:1.5rem;font-weight:800;margin-bottom:8px}
 .guide-section .subtitle{color:var(--text-soft);font-size:0.95rem;margin-bottom:24px;padding-left:48px}
 
-.code-block{background:#1e293b;border-radius:12px;padding:24px;color:#e2e8f0;font-family:'SF Mono',Monaco,Consolas,monospace;font-size:0.82rem;line-height:1.9;overflow-x:auto;margin-bottom:16px;position:relative}
-.code-block .c{color:#64748b}
-.code-block .p{color:#22c55e}
-.code-block .s{color:#86efac}
-.code-block .n{color:#fbbf24}
-.code-block .k{color:#7dd3fc}
+
+.legacy-page .guide-section{padding:0;margin:0 auto;overflow-wrap:anywhere;min-width:0}
+.legacy-page .guide-section h2{margin-top:0;border:0;line-height:1.3}
+.guide-section .step-number{flex-shrink:0}
+.guide-section h3{margin:28px 0 8px;line-height:1.35}
+.guide-section p{margin:8px 0 14px}
+.guide-section pre{position:relative;max-width:100%;overflow:auto;padding:18px 56px 18px 20px;line-height:1.65;margin:10px 0 20px}
+.guide-section pre .command-copy{position:absolute;top:8px;right:8px}
+.guide-section .sample-player{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin:16px 0}
+.sample-player audio{width:min(100%,320px);min-width:0}
+.sample-player a{font-weight:600;text-decoration:underline}
+.guide-section details{margin-top:18px;border-top:1px solid var(--border);padding-top:16px}
+.guide-section summary{font-weight:600;cursor:pointer;color:var(--primary-dark)}
+.page-hero .prereq a{padding:7px 14px;color:#f8fafc;border:1px solid #64748b;border-radius:8px;font-size:.9rem}
+.page-hero .prereq a:focus-visible{outline:3px solid white;outline-offset:3px}
+.page-hero{padding:54px 20px}
+.page-hero p{color:#cbd5e1}
+section[id]{padding:48px 0}
+@media(max-width:640px){
+  .guide-section pre{padding:46px 14px 15px;font-size:12px}
+  .guide-section .subtitle{padding-left:0}
+  .page-hero h1{font-size:2rem}
+  .page-hero .prereq{gap:8px}
+  section[id]{padding:32px 0}
+}
 
 .output-block{background:#f0fdf4;border:1px solid #bbf7d0;border-radius:12px;padding:20px;font-size:0.85rem;color:#166534;line-height:1.7;margin-bottom:20px}
 .output-block strong{display:block;font-size:0.75rem;color:#15803d;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px}
@@ -145,181 +171,126 @@ footer{background:#0f172a;color:#94a3b8;padding:48px 0 32px}
 </div></nav>
 
 <!-- Hero -->
+<main>
 <section class="page-hero">
-<h1><span>Quickstart</span> Guide</h1>
-<p>Master the three core workflows of FunASR in under 3 minutes: file transcription, real-time streaming, and API server deployment. Every code snippet is ready to copy and run.</p>
+<h1>Transcribe your first recording on CPU</h1>
+<p>Check the output on a 5.5-second Mandarin recording, then try your own audio. Streaming and the local API are optional. Use either after the file example.</p>
 <div class="prereq">
-<span>Python 3.8+</span>
-<span>GPU 8GB+ (optional, CPU works too)</span>
-<span>Linux / macOS / Windows</span>
+<a href="#install">Install</a>
+<a href="#file-transcription">Sample WAV</a>
+<a href="#streaming">Streaming</a>
+<a href="#api-server">Local API</a>
+<a href="#mcp">MCP</a>
 </div>
 </section>
 
-<!-- Install -->
-<section id="install"><div class="container">
-<div class="guide-section">
-<h2><div class="step-number">0</div>Installation</h2>
-<p class="subtitle">One command to install everything. GPU users should add vllm for a 16x speed boost.</p>
-<div class="code-block">
-<span class="c"># Basic install (works on both CPU and GPU)</span><br>
-<span class="p">$</span> pip install funasr<br>
-<br>
-<span class="c"># Full install (API server + vLLM acceleration, recommended for GPU)</span><br>
-<span class="p">$</span> pip install funasr vllm fastapi uvicorn python-multipart
-</div>
-<div class="tip-block">
-<strong>Tip</strong>
-If you just need a one-off transcription, <code>pip install funasr</code> is enough. For deploying an API server or maximum throughput, go with the full install.
-</div>
-</div>
-</div></section>
+<section id="install"><div class="container"><article class="guide-section">
+<h2><span class="step-number">0</span>Install FunASR</h2>
+<p>Open a terminal in an empty folder. Follow the <a href="/en/docs/installation.html">installation guide</a> to create and activate a Python virtual environment. If you have matching PyTorch and TorchAudio builds, skip to the FunASR command.</p>
+<h3>Choose one command for your platform</h3>
+<p>Linux / Windows CPU</p>
+<pre id="linux">python -m pip install --index-url https://download.pytorch.org/whl/cpu torch torchaudio</pre>
+<p>macOS</p>
+<pre id="mac">python -m pip install torch torchaudio</pre>
+<h3>Install FunASR and check dependencies</h3>
+<pre id="install_asr">python -m pip install funasr soundfile
+python -m pip check</pre>
+<p>Each model downloads its weights on first use. The file example processes audio on your computer without an API key.</p>
+</article></div></section>
 
-<!-- Section 1: File Transcription -->
-<section class="alt" id="file-transcription"><div class="container">
-<div class="guide-section">
-<h2><div class="step-number">1</div>File Transcription</h2>
-<p class="subtitle">Pass in an audio file, get back the full transcript. SenseVoiceSmall supports Mandarin, Cantonese, English, Japanese, and Korean with built-in emotion and audio event detection.</p>
+<section class="alt" id="file-transcription"><div class="container"><article class="guide-section">
+<h2><span class="step-number">1</span>Transcribe a recording</h2>
+<p>Listen to this 16 kHz mono WAV and save it in your working folder as <code>funasr-sample.wav</code>. You can also use the terminal command below.</p>
+<div class="sample-player">
+<audio controls preload="none" src="/assets/audio/speech-sample.wav" aria-label="Mandarin sample"></audio>
+<a href="/assets/audio/speech-sample.wav" download="funasr-sample.wav">Download sample · WAV</a>
+</div>
+<pre id="sample" data-model-sample>curl -fsSL https://www.funasr.com/assets/audio/speech-sample.wav -o funasr-sample.wav</pre>
+<h3>Transcribe with SenseVoiceSmall</h3>
+<p>Save the Python code as <code>transcribe.py</code> next to the WAV. In the same terminal run <code>python transcribe.py</code>.</p>
+<pre id="file">from funasr import AutoModel
+from funasr.utils.postprocess_utils import rich_transcription_postprocess
 
-<div class="code-block">
-<span class="k">from</span> funasr <span class="k">import</span> AutoModel<br>
-<br>
-<span class="c"># Fun-ASR-Nano: flagship LLM-ASR for zh/en/ja + Chinese dialects/accents (GPU)</span><br>
-model = AutoModel(model=<span class="s">"FunAudioLLM/Fun-ASR-Nano-2512"</span>, device=<span class="s">"cuda"</span>)<br>
-result = model.generate(input=<span class="s">"meeting.wav"</span>)<br>
-print(result[<span class="n">0</span>][<span class="s">"text"</span>])<br>
-<br>
-<span class="c"># For 31 languages use the separate checkpoint: FunAudioLLM/Fun-ASR-MLT-Nano-2512</span><br>
-<span class="c"># On CPU, use SenseVoice: AutoModel(model="iic/SenseVoiceSmall", vad_model="fsmn-vad")</span>
-</div>
+model = AutoModel(model="iic/SenseVoiceSmall", device="cpu", disable_update=True)
+result = model.generate(input="funasr-sample.wav", language="auto", use_itn=True)
+for item in result:
+    print(rich_transcription_postprocess(item["text"]))</pre>
+<div class="output-block"><strong>Expected transcript</strong><span lang="zh">欢迎大家来体验达摩院推出的语音识别模型。</span></div>
+<p>Replace <code>input</code> with the path to your own recording. If the file is missing, check your working folder and the saved name. See the <a href="/go/sensevoice">SenseVoice repository</a> for language, emotion and audio event tags.</p>
+<details><summary>Transcribe a list of files</summary>
+<p>Append this code to transcribe.py to reuse the loaded model. The same WAV appears twice so you can check both results before substituting other paths.</p>
+<pre id="batch">files = ["funasr-sample.wav", "funasr-sample.wav"]
+results = model.generate(input=files, batch_size=1)
+for i, item in enumerate(results, start=1):
+    print(i, rich_transcription_postprocess(item["text"]))</pre>
+</details>
+<details><summary>Compare Fun-ASR-Nano on the same WAV</summary>
+<p>Save as nano.py and run python nano.py. This downloads a separate checkpoint on first use. See the <a href="/go/fun-asr">Fun-ASR repository</a>.</p>
+<pre id="nano">from funasr import AutoModel
 
-<div class="output-block">
-<strong>Output</strong>
-Let's discuss the three topics today. Sounds good. First one is the Q3 plan. Go ahead, we have 30 minutes.
-</div>
+model = AutoModel(model="FunAudioLLM/Fun-ASR-Nano-2512", device="cpu", disable_update=True)
+result = model.generate(input="funasr-sample.wav")
+print(result[0]["text"])</pre>
+</details>
+</article></div></section>
 
-<div class="code-block">
-<span class="c"># Batch-process multiple files at once</span><br>
-results = model.generate(input=[<span class="s">"file1.wav"</span>, <span class="s">"file2.mp3"</span>, <span class="s">"file3.flac"</span>])<br>
-<span class="k">for</span> r <span class="k">in</span> results:<br>
-&nbsp;&nbsp;&nbsp;&nbsp;print(r[<span class="s">"text"</span>])
-</div>
+<section id="streaming"><div class="container"><article class="guide-section">
+<h2><span class="step-number">2</span>Stream Mandarin audio</h2>
+<p>Save as stream.py and run python stream.py. This simulates live input by passing 600 ms chunks to streaming Paraformer. The chunk duration does not predict when text appears. Some chunks may return no text.</p>
+<pre id="stream">import soundfile as sf
+from funasr import AutoModel
 
-<div class="tip-block">
-<strong>Supported Formats</strong>
-WAV, MP3, FLAC, AAC, OGG, MP4 video -- virtually every common audio and video format works out of the box, no manual conversion needed.
-</div>
-</div>
-</div></section>
+speech, sr = sf.read("funasr-sample.wav", dtype="float32")
+if sr != 16000 or speech.ndim != 1:
+    raise ValueError("Expected 16 kHz mono audio")
+model = AutoModel(model="paraformer-zh-streaming", device="cpu", disable_update=True, disable_pbar=True)
+chunk_size = [0, 10, 5]
+stride = chunk_size[1] * 960
+cache = {}
+for start in range(0, len(speech), stride):
+    result = model.generate(
+        input=speech[start:start + stride], cache=cache,
+        is_final=start + stride &gt;= len(speech), chunk_size=chunk_size,
+        encoder_chunk_look_back=4, decoder_chunk_look_back=1,
+    )
+    for item in result or []:
+        print(item.get("text", ""), end="", flush=True)
+print()</pre>
+<p>Keep the cache for one recording, set is_final=True on its last chunk, and start a fresh cache for each new recording. The stream may omit the final punctuation. For a microphone or browser, see <a href="/en/deploy/realtime.html">real-time deployment</a>.</p>
+</article></div></section>
 
-<!-- Section 2: Real-time Streaming -->
-<section id="streaming"><div class="container">
-<div class="guide-section">
-<h2><div class="step-number">2</div>Real-time Streaming ASR</h2>
-<p class="subtitle">Feed audio from a microphone or stream and get results as you speak. Perfect for live captions, broadcast transcription, and voice assistants.</p>
+<section class="alt" id="api-server"><div class="container"><article class="guide-section">
+<h2><span class="step-number">3</span>Start a local transcription server</h2>
+<p>This service returns text after receiving a complete recording. It listens on this computer only. Install the server and Python client dependencies in the active environment.</p>
+<pre id="install_api">python -m pip install fastapi uvicorn python-multipart openai
+python -m pip check</pre>
+<h3>Terminal A · Leave the server running</h3>
+<pre id="launch">funasr-server --host 127.0.0.1 --device cpu --model sensevoice --port 8000</pre>
+<h3>Terminal B · Check the model and upload the WAV</h3>
+<p>Open a second terminal in the same folder and activate the same environment. The first launch also downloads the voice activity detector. Wait for startup and check that <code>models_loaded</code> includes <code>sensevoice</code>.</p>
+<pre id="health">curl -fsS http://127.0.0.1:8000/health</pre>
+<p>Send the sample. In Windows PowerShell use curl.exe for the curl commands on this page.</p>
+<pre id="curl">curl -fsS http://127.0.0.1:8000/v1/audio/transcriptions -F file=@funasr-sample.wav -F model=sensevoice</pre>
+<h3>Optional · Send the same request with the OpenAI Python SDK</h3>
+<p>Save as client.py and run python client.py. The SDK requires a placeholder key. The base URL points to your local server. Both requests should return the same text.</p>
+<pre id="sdk">from openai import OpenAI
 
-<div class="tip-block">
-<strong>Which model</strong>
-The flagship <strong>Fun-ASR-Nano</strong> (LLM-ASR) is an <strong>offline</strong> model and the default for file transcription and the OpenAI-compatible API (sections 1 &amp; 3). For true <strong>low-latency, speak-as-you-go streaming</strong>, FunASR ships a dedicated streaming model, <code>paraformer-zh-streaming</code> — shown below. One industrial-grade FunASR stack; pick the model per use case.
-</div>
+client = OpenAI(base_url="http://127.0.0.1:8000/v1", api_key="local-development")
+with open("funasr-sample.wav", "rb") as audio:
+    result = client.audio.transcriptions.create(model="sensevoice", file=audio)
+print(result.text)</pre>
+<h3 id="learnharness">Dictate in LearnHarness</h3>
+<p>With the LearnHarness backend on the same machine, open Settings → Providers → Dictation. Set Engine to Custom transcription server. Expand Transcription server, set Base URL to <code>http://127.0.0.1:8000/v1</code>, Model to <code>sensevoice</code>, leave the API key blank and choose Save. Set Language hint to Automatic. Choose Dictate to start recording and Stop dictation to get the text.</p>
+<p>For a 404, check the /v1 suffix. When finished, press Ctrl+C in terminal A to stop the server. See the <a href="/en/deploy/openai-api.html">local API guide</a>.</p>
+</article></div></section>
 
-<div class="code-block">
-<span class="k">from</span> funasr <span class="k">import</span> AutoModel<br>
-<br>
-<span class="c"># Paraformer streaming model</span><br>
-model = AutoModel(model=<span class="s">"paraformer-zh-streaming"</span>, vad_model=<span class="s">"fsmn-vad"</span>)<br>
-<br>
-<span class="c"># Streaming inference: chunk_size = [5, 10, 5] means 600ms lookahead</span><br>
-chunk_size = [<span class="n">5</span>, <span class="n">10</span>, <span class="n">5</span>]<br>
-cache = {}<br>
-<br>
-<span class="c"># Simulate streaming input (replace with mic capture in production)</span><br>
-<span class="k">import</span> soundfile <span class="k">as</span> sf<br>
-speech, sr = sf.read(<span class="s">"meeting.wav"</span>)<br>
-chunk_stride = chunk_size[<span class="n">1</span>] * <span class="n">960</span>  <span class="c"># samples per chunk</span><br>
-<br>
-<span class="k">for</span> i <span class="k">in</span> range(<span class="n">0</span>, len(speech), chunk_stride):<br>
-&nbsp;&nbsp;&nbsp;&nbsp;chunk = speech[i:i+chunk_stride]<br>
-&nbsp;&nbsp;&nbsp;&nbsp;is_final = (i + chunk_stride >= len(speech))<br>
-&nbsp;&nbsp;&nbsp;&nbsp;result = model.generate(<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;input=chunk, cache=cache,<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;is_final=is_final, chunk_size=chunk_size<br>
-&nbsp;&nbsp;&nbsp;&nbsp;)<br>
-&nbsp;&nbsp;&nbsp;&nbsp;print(result[<span class="n">0</span>][<span class="s">"text"</span>], end=<span class="s">""</span>, flush=<span class="k">True</span>)
-</div>
-
-<div class="output-block">
-<strong>Live output (updates progressively)</strong>
-Let's discuss the...three topics today. Sounds good. First one is...the Q3 plan.
-</div>
-
-<div class="tip-block">
-<strong>WebSocket Real-time Service</strong>
-Need browser-based live transcription? FunASR ships with a complete WebSocket server solution. Check the <a href="/go/github" target="_blank">GitHub repository</a> under <code>examples/</code> for the WebSocket server and browser client code.
-</div>
-</div>
-</div></section>
-
-<!-- Section 3: API Server -->
-<section class="alt" id="api-server"><div class="container">
-<div class="guide-section">
-<h2><div class="step-number">3</div>OpenAI-compatible API Server</h2>
-<p class="subtitle">Deploy an OpenAI-compatible speech recognition API with a single command. Drop-in replacement for any app already using the Whisper API.</p>
-
-<div class="code-block">
-<span class="c"># Install and start the server</span><br>
-<span class="p">$</span> pip install funasr vllm fastapi uvicorn python-multipart<br>
-<span class="p">$</span> funasr-server --device cuda<br>
-<br>
-<span class="c"># Server starts on port 8899 by default</span>
-</div>
-
-<div class="code-block">
-<span class="c"># Option 1: curl</span><br>
-<span class="p">$</span> curl -X POST http://localhost:<span class="n">8899</span>/v1/audio/transcriptions \<br>
-&nbsp;&nbsp;&nbsp;&nbsp;-F <span class="s">"file=@audio.wav"</span> \<br>
-&nbsp;&nbsp;&nbsp;&nbsp;-F <span class="s">"model=iic/SenseVoiceSmall"</span>
-</div>
-
-<div class="code-block">
-<span class="c"># Option 2: OpenAI Python SDK (identical to Whisper API)</span><br>
-<span class="k">from</span> openai <span class="k">import</span> OpenAI<br>
-<br>
-client = OpenAI(base_url=<span class="s">"http://localhost:8899/v1"</span>, api_key=<span class="s">"x"</span>)<br>
-result = client.audio.transcriptions.create(<br>
-&nbsp;&nbsp;&nbsp;&nbsp;model=<span class="s">"fun-asr-nano"</span>,<br>
-&nbsp;&nbsp;&nbsp;&nbsp;file=open(<span class="s">"audio.wav"</span>, <span class="s">"rb"</span>),<br>
-&nbsp;&nbsp;&nbsp;&nbsp;response_format=<span class="s">"verbose_json"</span><br>
-)<br>
-print(result.text)
-</div>
-
-<div class="output-block">
-<strong>JSON Response</strong>
-{"text": "Let's discuss the three topics today.", "segments": [{"start": 1.7, "end": 5.5, "text": "Let's discuss the three topics today."}], "duration": 12.1}
-</div>
-</div>
-</div></section>
-
-<!-- MCP Server -->
-<section id="mcp"><div class="container">
-<div class="guide-section">
-<h2><div class="step-number">+</div>MCP Server: AI Assistant Integration</h2>
-<p class="subtitle">With MCP enabled, AI assistants like Claude, Cursor, and Windsurf can call FunASR directly for speech recognition.</p>
-
-<div class="code-block">
-<span class="c"># Start the server with MCP support</span><br>
-<span class="p">$</span> funasr-server --device cuda --enable-mcp<br>
-<br>
-<span class="c"># AI assistants can now invoke speech recognition via MCP protocol</span><br>
-<span class="c"># Works with Claude Desktop, Cursor, Windsurf, and more</span>
-</div>
-
-<div class="tip-block">
-<strong>What is MCP?</strong>
-MCP (Model Context Protocol) is a standard protocol for AI assistants to invoke external tools. Once enabled, your AI coding assistant can directly "listen to" audio files, unlocking voice-driven development workflows.
-</div>
-</div>
-</div></section>
+<section id="mcp"><div class="container"><article class="guide-section">
+<h2><span class="step-number">+</span>Connect an MCP client</h2>
+<p>For tool calls, download or clone the <a href="/go/github">FunASR source</a>. From the repository root, use the environment above to start a separate server over standard input and output.</p>
+<pre id="stdio">python examples/mcp_server/funasr_mcp.py</pre>
+<p>The process waits for client messages. Configure your client with absolute paths to Python and the script, then call <code>transcribe_audio</code> with the path to a local recording. See the <a href="https://github.com/modelscope/FunASR/tree/main/examples/mcp_server">MCP setup example</a>.</p>
+</article></div></section>
+</main>
 
 <!-- Next Steps -->
 <section class="alt" id="next"><div class="container">

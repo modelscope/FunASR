@@ -519,6 +519,9 @@ def build(output_dir: Path) -> dict[str, Any]:
                 )
                 soup.head.append(fragment.style.extract())
                 soup.select_one('#try-online').insert_before(fragment)
+            for tag, attr in (('audio', 'src'), ('a', 'href')):
+                for node in soup.select(f'{tag}[{attr}="/assets/audio/speech-sample.wav"]'):
+                    node[attr] = assets['audio/speech-sample.wav']
             for example in soup.select('pre[data-model-sample]'):
                 example.string = example.get_text().replace(
                     '/assets/audio/speech-sample.wav', assets['audio/speech-sample.wav']
