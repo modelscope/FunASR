@@ -466,6 +466,7 @@ class Trainer:
                         + stats["acc"].detach().cpu().item()
                     ) / (batch_idx + kwargs.get("start_step", 0) + 1)
 
+            update_parameters = should_step
             if should_step:
                 use_scaler = self.use_fp16 and scaler is not None
                 # Perform gradient clipping if it is set
@@ -485,9 +486,12 @@ class Trainer:
                         if use_scaler:
                             # Lower the loss scale after an overflow.
                             scaler.update()
-                        optim.zero_grad()  # Reset gradients
-                        continue
+                        optim.zero_grad()
+                        # The window is complete even when the update is skipped.
+                        # Keep validation and checkpointing on their batch schedule.
+                        update_parameters = False
 
+            if update_parameters:
                 # Execute an optimization step (update model parameters)
                 if self.use_ddp or self.use_fsdp:
                     dist.barrier()

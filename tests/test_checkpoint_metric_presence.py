@@ -345,6 +345,42 @@ def test_resume_between_accumulation_windows(tmp_path, kind, interval, expected_
     assert set(saved["val_loss_step_or_epoch"]) == checkpoints
 
 
+@pytest.mark.parametrize("kind", ["torch", "ds_torch"])
+def test_checkpoint_due_when_accumulation_overflows(tmp_path, kind):
+    case = Run(tmp_path, kind, ranking="loss")
+    model = IndexModel()
+    optim = torch.optim.SGD(model.parameters(), lr=0.1)
+    scheduler = torch.optim.lr_scheduler.StepLR(optim, step_size=1, gamma=0.5)
+    trainer = case.trainer
+    trainer.accum_grad = 3
+    trainer.grad_clip = 10.0
+    trainer.validate_interval = trainer.save_checkpoint_interval = 4
+
+    # Only the gradient overflows. The forward loss and previous weights are finite.
+    def overflow_on_sixth_batch(grad):
+        return torch.full_like(grad, float("inf")) if len(model.seen) == 6 else grad
+
+    model.marker.register_hook(overflow_on_sixth_batch)
+    try:
+        trainer.train_epoch(
+            model=model,
+            optim=optim,
+            scheduler=scheduler,
+            dataloader_train=InterruptedLoader(0, 6, {}),
+            dataloader_val=InterruptedLoader(0, 1, {}),
+            epoch=0,
+        )
+        assert scheduler.last_epoch == 1
+        assert model.marker.item() == pytest.approx(-0.1)
+        assert model.marker.grad is None
+        assert set(trainer.val_loss_step_or_epoch) == {"model.pt.ep0.6"}
+        saved = case.checkpoint("model.pt.ep0.6")
+        assert saved["step_in_epoch"] == 6
+        assert saved["state_dict"]["marker"].item() == model.marker.item()
+    finally:
+        case.close()
+
+
 @pytest.mark.parametrize("ranking,values", [("acc", [0.3, 0.9, 0.5]), ("loss", [3.0, 1.0, 2.0])])
 def test_persisted_ranking_matches_best_and_pruned_files(run, ranking, values):
     run.trainer.avg_keep_nbest_models_type = ranking
