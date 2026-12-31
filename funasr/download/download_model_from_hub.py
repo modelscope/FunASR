@@ -41,6 +41,33 @@ def download_model(**kwargs):
     return kwargs
 
 
+def _load_manifest_config(model_dir, manifest, cfg):
+    """Resolve the YAML and reject missing inference weights before model construction."""
+    config = OmegaConf.load(cfg["config"])
+    kwargs = OmegaConf.merge(config, cfg)
+    kwargs["model"] = config["model"]
+
+    # add_file_root_path drops missing files, including a declared checkpoint.
+    # Only the top-level init_param is a model weight. Other assets can be optional.
+    metas = manifest.get("file_path_metas")
+    name = metas.get("init_param") if isinstance(metas, dict) else None
+    if not isinstance(name, str) or not name or cfg.get("is_training"):
+        return kwargs
+    # Preserve explicit initialization without weights, but not a YAML null default.
+    if "init_param" in cfg and cfg["init_param"] is None:
+        return kwargs
+    if cfg.get("init_param") == "":
+        raise ValueError("Empty init_param. Omit it to use the model weights or pass a checkpoint.")
+    checkpoint = kwargs.get("init_param")
+    if kwargs.get("oss_bucket") is None and (not checkpoint or not os.path.isfile(checkpoint)):
+        path = checkpoint or os.path.join(model_dir, name)
+        raise FileNotFoundError(
+            f"Missing model weights: {path}. Download the complete model "
+            "or pass init_param pointing to a local checkpoint."
+        )
+    return kwargs
+
+
 def download_from_ms(**kwargs):
     """Download from ms.
     
@@ -99,9 +126,7 @@ def download_from_ms(**kwargs):
             # cfg.update(kwargs)
             cfg = OmegaConf.merge(cfg, kwargs)
             if "config" in cfg:
-                config = OmegaConf.load(cfg["config"])
-                kwargs = OmegaConf.merge(config, cfg)
-                kwargs["model"] = config["model"]
+                kwargs = _load_manifest_config(model_or_path, conf_json, cfg)
     elif os.path.exists(os.path.join(model_or_path, "config.yaml")):
         config = OmegaConf.load(os.path.join(model_or_path, "config.yaml"))
         kwargs = OmegaConf.merge(config, kwargs)
@@ -179,9 +204,7 @@ def download_from_hf(**kwargs):
                 add_file_root_path(model_or_path, conf_json["file_path_metas"], cfg)
             cfg.update(kwargs)
             if "config" in cfg:
-                config = OmegaConf.load(cfg["config"])
-                kwargs = OmegaConf.merge(config, cfg)
-                kwargs["model"] = config["model"]
+                kwargs = _load_manifest_config(model_or_path, conf_json, cfg)
     elif os.path.exists(os.path.join(model_or_path, "config.yaml")) and os.path.exists(
         os.path.join(model_or_path, "model.pt")
     ):
