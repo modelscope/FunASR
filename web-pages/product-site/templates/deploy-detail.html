@@ -68,8 +68,8 @@
   {% endif %}
   {% endfor %}
   <p>{{ '换成自己的录音时，把 sample.srt 改为新文件名，在命令末尾加上带引号的音频路径，例如' if zh else 'For your own recording, replace sample.srt with a new file name and append the quoted audio path, for example' }} <code>"my meeting.wav"</code>{{ '。已有文件不会被覆盖。WAV、MP3、FLAC 可直接处理，M4A、WebM 和 MP4 需要 FFmpeg。' if zh else '. Existing files are preserved. Use WAV, MP3 or FLAC directly. M4A, WebM and MP4 need FFmpeg.' }}</p>
-  <h3 id="cpu-server">{{ '接入本机会议录音' if zh else 'Transcribe meeting audio from a desktop app' }}</h3>
-  <p>{{ '样音转写成功后，可复用本机模型。此步骤需要 Python 3.10 及以上版本，无需额外安装软件包。' if zh else 'After the sample works, reuse the same model for a local server. This optional step needs Python 3.10+ and no additional packages.' }}</p>
+  <h3 id="cpu-server">{{ '用 OpenWhispr 转写会议录音' if zh else 'Transcribe meetings with OpenWhispr' }}</h3>
+  <p>{{ '首次使用请先' if zh else 'First, ' }}<a class="text-link" href="#cpu-starter">{{ '下载脚本并试跑样音' if zh else 'download the script and run the sample' }}</a>{{ '。在同一目录启动服务，复用已下载的模型。需要 Python 3.10 及以上版本，无需额外安装软件包。' if zh else '. From the same folder, start the server with the downloaded model. You need Python 3.10+ and no extra packages.' }}</p>
   <div class="command-block">
     <button class="icon-button command-copy" type="button" data-copy-target="#cpu-serve" title="{{ '复制命令' if zh else 'Copy command' }}"><img src="{{ assets['lucide/copy.svg'] }}" alt=""></button>
     <pre><code id="cpu-serve">bash transcribe.sh --offline --serve</code></pre>
@@ -278,10 +278,10 @@
   </p>
   <h3 id="new-api">{{ '通过 New API 中转实时字幕' if zh else 'Stream captions through New API' }}</h3>
   {% if zh %}
-  <p>如果应用已经使用 New API，可以保留原有的用户令牌和分组权限。启动终端 A 的服务，在同一台机器上添加 <code>funasr-2pass</code> 渠道，再通过 <code>/v1/realtime</code> 发送样音。按段号更新临时字幕，收到 <code>funasr.transcription.done</code> 后再断开连接。</p>
+  <p>此方案使用外部转接服务。先<a class="text-link" href="#commands">启动终端 A 的服务</a>，再在同一台机器上运行 <code>new_api_realtime.py</code>。在 New API 添加 OpenAI 渠道，地址填 <code>http://127.0.0.1:21095</code>，模型填 <code>funasr-2pass</code>。通过 <code>/v1/realtime</code> 发送样音。按段号更新临时字幕，收到 <code>funasr.transcription.done</code> 后再断开连接。</p>
   <p>请先用独立测试额度核对账单。我们在 v1.0.0-rc.53 上观察到余额扣减超过日志用量，同一条样音在<a href="https://github.com/QuantumNous/new-api/commit/06d1b71dee9c73b632ad6082d982b5d2cea1b4ab">测试过的后端版本</a>上两者一致。</p>
   {% else %}
-  <p>If your app uses New API, keep its user tokens and group permissions. Run the server in terminal A and add a local <code>funasr-2pass</code> channel on the same host. Send the sample through <code>/v1/realtime</code>, update each draft by segment ID and wait for <code>funasr.transcription.done</code> before disconnecting.</p>
+  <p>This setup uses an external adapter. <a class="text-link" href="#commands">Start the server in terminal A</a>, then run <code>new_api_realtime.py</code> on the same host. In New API, add an OpenAI channel with base URL <code>http://127.0.0.1:21095</code> and model <code>funasr-2pass</code>. Send the sample through <code>/v1/realtime</code>, update each draft by segment ID and wait for <code>funasr.transcription.done</code> before disconnecting.</p>
   <p>Verify usage with isolated test credit first. On v1.0.0-rc.53 the balance decreased by more than the logged usage. The two matched for the same recording on the <a href="https://github.com/QuantumNous/new-api/commit/06d1b71dee9c73b632ad6082d982b5d2cea1b4ab">tested backend revision</a>.</p>
   {% endif %}
   <p><a class="text-link" href="https://github.com/modelscope/FunASR/tree/main/runtime/python/websocket#relay-captions-through-new-api">{{ '配置本地渠道并验证样音' if zh else 'Set up the local channel and test a recording' }} &rarr;</a></p>

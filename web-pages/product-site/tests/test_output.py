@@ -280,6 +280,7 @@ def test_realtime_page_checks_both_ends_of_the_local_connection(built_site):
         protocol = f'{prefix}docs/websocket-protocol.html'
         gateway = soup.select_one('h3#new-api')
         assert gateway and 'New API' in gateway.get_text()
+        assert 'new_api_realtime.py' in gateway.find_next_sibling('p').get_text()
         for marker in ('funasr-2pass', '/v1/realtime', 'funasr.transcription.done', 'v1.0.0-rc.53'):
             assert marker in gateway.parent.get_text()
         assert gateway.parent.select_one('a[href$="/runtime/python/websocket#relay-captions-through-new-api"]')
@@ -622,6 +623,32 @@ def test_ecosystem_pages_use_attributed_funclip_route(built_site, relative):
 
     assert '/go/funclip' in hrefs
     assert 'https://github.com/modelscope/FunClip' not in hrefs
+
+
+@pytest.mark.parametrize(('prefix', 'language'), (('', 'zh'), ('en/', 'en')))
+def test_local_dictation_and_meeting_guides(built_site, prefix, language):
+    ecosystem = read_soup(built_site / prefix / 'ecosystem.html')
+    for project, target in (
+        ('OpenWhispr', 'deploy/llama-cpp.html#cpu-server'),
+        ('OpenClaw', 'docs/agent-integration.html#openclaw'),
+    ):
+        link = ecosystem.select_one(f'.card-desc a[href="/{prefix}{target}"]')
+        assert link and project in link.find_parent(class_='card').select_one('.card-title').get_text()
+        page, anchor = target.split('#')
+        assert read_soup(built_site / prefix / page).find(id=anchor)
+
+    desktop = read_soup(built_site / prefix / 'deploy/llama-cpp.html')
+    assert desktop.select_one('#cpu-server + p a[href="#cpu-starter"]')
+    entries = json.loads((built_site / f'search-{language}.json').read_text())
+    for query, page, section in (
+        ('openwhispr', 'deploy/llama-cpp.html', 'cpu-server'),
+        ('openclaw', 'docs/agent-integration.html', 'openclaw'),
+        ('new api', 'deploy/realtime.html', 'new-api'),
+        ('new-api', 'deploy/realtime.html', 'new-api'),
+    ):
+        matches = [row for row in entries if query in row.get('start_for', [])]
+        assert [row['url'] for row in matches] == [f'/{prefix}{page}']
+        assert matches[0]['sections'][query] == section
 
 
 @pytest.mark.parametrize('relative', ('ecosystem.html', 'en/ecosystem.html'))

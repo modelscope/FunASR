@@ -79,8 +79,9 @@ python -m pip install langflow lfx-bundles
 LANGFLOW_SSRF_ALLOWED_HOSTS=127.0.0.1 langflow run --host 127.0.0.1 --port 7860
 ```
 
-Save the [transcription flow JSON](https://github.com/modelscope/FunASR/blob/main/examples/langflow/funasr-langflow.json) with **Download raw file**, then import it in [local Langflow](http://127.0.0.1:7860).
-You can review the bundled [Langflow components](https://github.com/modelscope/FunASR/blob/main/examples/langflow/LICENSE) in the JSON before importing.
+[Download the Langflow transcription flow](../langflow/funasr-langflow.json) and import `funasr-langflow.json` into [local Langflow](http://127.0.0.1:7860).
+On GitHub, use **Download raw file**. Saving the web page produces HTML that Langflow cannot import.
+The JSON includes the Python code for three components and their [MIT license](https://github.com/modelscope/FunASR/blob/main/examples/langflow/LICENSE). [Review the source](https://github.com/modelscope/FunASR/blob/main/examples/langflow/funasr-langflow.json) before importing.
 
 1. In **FunASR Transcription → Audio File**, upload the sample. Keep **FunASR Base URL** at `http://127.0.0.1:8000/v1` and **Model** at `sensevoice`. Leave **API Key** blank for this local server.
 2. Run **Chat Output**. Expect “欢迎大家来体验达摩院推出的语音识别模型”. Replace the sample to transcribe your own recording.
@@ -89,6 +90,8 @@ You can review the bundled [Langflow components](https://github.com/modelscope/F
 To build the flow manually, connect **Transcript** to **Parser**, set the template to `{text}{error}` and connect the result to **Chat Output**.
 
 - Missing component? Run `python -m pip show lfx-bundles` in the environment that launches Langflow. Restart Langflow after installation.
+- HTTP 404? Check that **FunASR Base URL** ends in `/v1`. For HTTP 400 with `Unknown model`, enter `sensevoice` instead of `SenseVoiceSmall`.
+- If **Chat Output** says `missing a text transcript`, try the sample first. Silence can produce an empty transcript even when the connection works.
 - Only an `error` field? Run `curl -fsS http://127.0.0.1:8000/health` from the Langflow environment and check that `models_loaded` includes `sensevoice`. Loopback inside a container points to the container itself. On shared deployments, use a protected gateway and have the administrator add its specific host to the existing `LANGFLOW_SSRF_ALLOWED_HOSTS` list. Keep SSRF protection enabled.
 
 ## Server preflight

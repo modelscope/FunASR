@@ -209,6 +209,12 @@ SEARCH_STARTS = {
 # Exact integration queries open the relevant recipe on longer pages.
 # Use the rendered heading IDs for each language when they differ.
 SEARCH_SECTIONS = {
+    '/deploy/llama-cpp.html': {
+        'cpu-server': ['openwhispr', 'openwhispr self-hosted', 'openwhispr meetings', 'openwhispr 会议录音'],
+    },
+    '/deploy/realtime.html': {
+        'new-api': ['new api', 'new-api', 'new api realtime', 'new api 实时字幕'],
+    },
     '/docs/agent-integration.html': {
         'hermes-agent': ['hermes', 'hermes agent', 'hermes voice notes', 'hermes 语音消息'],
         'hermes-plugin': ['hermes plugin', 'hermes 插件', 'funasr-local', 'hermes funasr'],

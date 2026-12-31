@@ -60,7 +60,9 @@ def test_n8n_form_and_sample_download_without_checkout(output, tmp_path, product
             assert term in steps
         assert section
         assert section.find_next('ol').select_one(f'a[href="{setup}#{server}"]')
-        for source in (repo / 'examples/openai_api/n8n-transcribe.json', SITE_ROOT / 'assets/audio/speech-sample.wav'):
+        for source in (repo / 'examples/openai_api/n8n-transcribe.json',
+                       repo / 'examples/langflow/funasr-langflow.json',
+                       SITE_ROOT / 'assets/audio/speech-sample.wav'):
             link = article.select_one(f'a[download="{source.name}"]')
             href = link['href']
             asset = root / href.lstrip('/') if href.startswith('/') else root / folder / href
@@ -443,7 +445,16 @@ def test_langflow_starts_with_a_sample_and_a_local_endpoint(output, language, pr
     assert 'LANGFLOW_SSRF_ALLOWED_HOSTS=127.0.0.1 langflow run --host 127.0.0.1' in launch
     assert 'LANGFLOW_SSRF_PROTECTION_ENABLED=false' not in article.get_text()
     assert 'FunASR Transcription' in article.get_text()
+    link = article.select_one('a[download="funasr-langflow.json"]')
+    assert link and link.find_previous('h2') == section
+    assert link['href'].startswith('/assets/workflows/funasr-langflow.')
+    for message in ('Unknown model', 'missing a text transcript'):
+        assert message in article.get_text()
     assert article.select_one('a[href$="/examples/langflow/funasr-langflow.json"]')
+    assert article.select_one('a[href$="/examples/langflow/LICENSE"]')
+    graph = json.loads((output / link['href'].lstrip('/')).read_bytes())['data']
+    assert graph['license'] == (SITE_ROOT.parents[1] / 'examples/langflow/LICENSE').read_text()
+    assert len(graph['nodes']) == 3 and len(graph['edges']) == 2
     assert '{text}{error}' in article.get_text() and 'Chat Output' in article.get_text()
     search = json.loads((output / f'search-{language}.json').read_text())
     starts = next(row['start_for'] for row in search if row['url'] == route)
@@ -591,7 +602,7 @@ def test_search_uses_canonical_content_even_when_an_alias_sorts_first(tmp_path, 
         page.parent.mkdir(parents=True, exist_ok=True)
         page.write_text(
             f'<link rel="canonical" href="https://www.funasr.com{route}">'
-            f'<h1>{title}</h1><main>{title} download</main>'
+            f'<h1>{title}</h1><main><h3 id="cpu-server">{title} download</h3></main>'
         )
 
     write_search_indexes(tmp_path)
@@ -602,7 +613,12 @@ def test_search_uses_canonical_content_even_when_an_alias_sorts_first(tmp_path, 
             'sensevoice cpu', 'sensevoice gguf', 'windows subtitles', 'windows srt',
             'linux subtitles', 'macos subtitles', 'linux srt', 'mac srt', 'linux 字幕', 'mac 字幕',
             'windows 字幕', 'windows字幕', 'windows 离线字幕',
+            'openwhispr', 'openwhispr self-hosted', 'openwhispr meetings', 'openwhispr 会议录音',
         ],
+        'sections': {
+            'openwhispr': 'cpu-server', 'openwhispr self-hosted': 'cpu-server',
+            'openwhispr meetings': 'cpu-server', 'openwhispr 会议录音': 'cpu-server',
+        },
     }]
 
 
