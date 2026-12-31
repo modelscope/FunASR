@@ -66,16 +66,21 @@ footer a{color:#94a3b8}
 <div class="hero"><h1>在 CPU 上运行 FunASR —— llama.cpp / GGUF 运行时</h1>
 <p class="tags">单个二进制 · 无需 Python · 无需 GPU · 量化权重 · whisper.cpp 式的端侧语音识别,中文更强</p></div>
 
-<p><a href="/deploy/llama-cpp.html#cpu-starter">下载 Linux 和 Mac 转写脚本及样音</a>，用 SenseVoiceSmall 识别六秒普通话录音，离线保存 SRT 字幕。也可以在下方选择模型，按步骤手动安装。每次保存字幕请使用新的文件名。</p>
-<h2>选择模型并下载运行包</h2>
-<p>在<a href="/deploy/llama-cpp.html">分平台下载页</a>选择系统和处理器，核对 SHA-256 后将 <a href="https://github.com/modelscope/FunASR/releases/tag/runtime-llamacpp-v0.2.6">FunASR 运行包</a>解压到空目录。在 Linux 或 macOS 上进入可执行文件所在目录，任选一组命令运行。每组都包含语音端点检测模型和录音。</p>
+<ul>
+<li><a href="/deploy/llama-cpp.html#cpu-starter">Linux 或 Mac 转写脚本</a> · 首次运行下载约 264 MB。需 Linux x64/arm64（glibc 2.38+）或 Apple 芯片 Mac（macOS 26+）。</li>
+<li><a href="/deploy/llama-cpp.html#windows-subtitles">Windows 10/11 x64 字幕工具</a> · 246 MiB，内含模型，需 .NET Framework 4.8。</li>
+<li><a href="https://www.funasr.com/tools/sensevoice/?lang=zh">用浏览器在本机转写</a> · SenseVoice ONNX，首次转写下载约 256 MB。文件最长 5 分钟、最大 32 MB。</li>
+</ul>
+<h2>手动安装并选择模型</h2>
+<p>在<a href="/deploy/llama-cpp.html#runtime-downloads">分平台下载表</a>核对 SHA-256，把 <a href="https://github.com/modelscope/FunASR/releases/tag/runtime-llamacpp-v0.2.6">FunASR 运行包</a>解压到空目录。以下 Linux 和 macOS 命令另行下载模型、语音端点检测模型和样音。每次导出字幕请使用新文件名。</p>
 <div class="dl-grid">
 <a class="dl-card" href="#sensevoice-cpu"><b>SenseVoice Q8</b><br>语音识别和情感标签 · 256 MB</a>
 <a class="dl-card" href="#paraformer-cpu"><b>Paraformer Q8</b><br>普通话转写 · 239 MB</a>
 <a class="dl-card" href="#nano-cpu"><b>Fun-ASR-Nano Q4</b><br>中英日语音识别 · 955 MB</a>
 </div>
 <h2 id="sensevoice-cpu">SenseVoice Q8</h2>
-<p>在最后一条命令末尾添加 <code>--keep-tags</code>，可保留语种、情感和声音事件标签。 <a href="https://modelscope.cn/models/FunAudioLLM/SenseVoiceSmall-GGUF">模型文件</a> · <a href="https://github.com/QwenAudio/SenseVoice">GitHub</a></p>
+<p>先<a href="/deploy/llama-cpp.html#runtime-downloads">下载并解压运行包</a>，在可执行文件所在目录打开终端。</p>
+<p>在最后一条命令末尾添加 <code>--keep-tags</code>，可保留语种、情感和声音事件标签。 <a href="https://modelscope.cn/models/FunAudioLLM/SenseVoiceSmall-GGUF">模型文件</a> · <a href="https://github.com/QwenAudio/SenseVoice">SenseVoice 源码</a></p>
 <pre id="sensevoice-example">curl -fL https://modelscope.cn/models/FunAudioLLM/SenseVoiceSmall-GGUF/resolve/6f13884973ec2d74b57d2ffdb65f67c95614786f/sensevoice-small-q8.gguf -o sensevoice-small-q8.gguf
 curl -fL https://modelscope.cn/models/FunAudioLLM/fsmn-vad-GGUF/resolve/f04fc3013641c8d59c156e2cbf171c1ad596f74d/fsmn-vad.gguf -o fsmn-vad.gguf
 curl -fL https://raw.githubusercontent.com/QwenAudio/SenseVoice/253be9f4d23d33b515931baf7b6ea57540577c55/runtime/llama.cpp/tests/sample.wav -o sample.wav
@@ -88,7 +93,8 @@ trap 'rm -f "$tmp"' EXIT
 ./llama-funasr-sensevoice -m sensevoice-small-q8.gguf --vad fsmn-vad.gguf -a sample.wav --srt &gt; "$tmp" &amp;&amp;
 test -s "$tmp" &amp;&amp; ln "$tmp" sensevoice.srt &amp;&amp; cat sensevoice.srt)</pre>
 <h2 id="paraformer-cpu">Paraformer Q8</h2>
-<p>一个 Q8 文件包含编码器、预测器和解码器。 <a href="https://modelscope.cn/models/FunAudioLLM/Paraformer-GGUF">模型文件</a> · <a href="https://github.com/modelscope/FunASR">GitHub</a></p>
+<p>先<a href="/deploy/llama-cpp.html#runtime-downloads">下载并解压运行包</a>，在可执行文件所在目录打开终端。</p>
+<p>一个 Q8 文件包含编码器、预测器和解码器。 <a href="https://modelscope.cn/models/FunAudioLLM/Paraformer-GGUF">模型文件</a> · <a href="https://github.com/modelscope/FunASR">FunASR 源码</a></p>
 <pre id="paraformer-example">curl -fL https://modelscope.cn/models/FunAudioLLM/Paraformer-GGUF/resolve/6231c426de8033aa6e5aeceaea63b4645afce449/paraformer-q8.gguf -o paraformer-q8.gguf
 curl -fL https://modelscope.cn/models/FunAudioLLM/fsmn-vad-GGUF/resolve/f04fc3013641c8d59c156e2cbf171c1ad596f74d/fsmn-vad.gguf -o fsmn-vad.gguf
 curl -fL https://raw.githubusercontent.com/QwenAudio/SenseVoice/253be9f4d23d33b515931baf7b6ea57540577c55/runtime/llama.cpp/tests/sample.wav -o sample.wav
@@ -100,7 +106,8 @@ trap 'rm -f "$tmp"' EXIT
 ./llama-funasr-paraformer -m paraformer-q8.gguf --vad fsmn-vad.gguf -a sample.wav --srt &gt; "$tmp" &amp;&amp;
 test -s "$tmp" &amp;&amp; ln "$tmp" paraformer.srt &amp;&amp; cat paraformer.srt)</pre>
 <h2 id="nano-cpu">Fun-ASR-Nano Q4</h2>
-<p>用 <code>--enc</code> 指定编码器，用 <code>-m</code> 指定一个解码器。<a href="https://huggingface.co/FunAudioLLM/Fun-ASR-Nano-2512-GGUF">单文件 audio.cpp 版本</a>使用另一套程序。31 语种支持来自独立的 MLT-Nano 模型。 <a href="https://modelscope.cn/models/FunAudioLLM/Fun-ASR-Nano-GGUF">模型文件</a> · <a href="https://github.com/QwenAudio/Fun-ASR">GitHub</a></p>
+<p>先<a href="/deploy/llama-cpp.html#runtime-downloads">下载并解压运行包</a>，在可执行文件所在目录打开终端。</p>
+<p>用 <code>--enc</code> 指定编码器，用 <code>-m</code> 指定一个解码器。<a href="https://huggingface.co/FunAudioLLM/Fun-ASR-Nano-2512-GGUF">单文件 audio.cpp 版本</a>使用另一套程序。31 语种支持来自独立的 MLT-Nano 模型。 <a href="https://modelscope.cn/models/FunAudioLLM/Fun-ASR-Nano-GGUF">模型文件</a> · <a href="https://github.com/QwenAudio/Fun-ASR">Fun-ASR 源码</a></p>
 <pre id="nano-example">curl -fL https://modelscope.cn/models/FunAudioLLM/Fun-ASR-Nano-GGUF/resolve/51dcf4922439c10e0c2e59bc99be8a343d2fe71f/funasr-encoder-f16.gguf -o funasr-encoder-f16.gguf
 curl -fL https://modelscope.cn/models/FunAudioLLM/Fun-ASR-Nano-GGUF/resolve/51dcf4922439c10e0c2e59bc99be8a343d2fe71f/qwen3-0.6b-q4km.gguf -o qwen3-0.6b-q4km.gguf
 curl -fL https://modelscope.cn/models/FunAudioLLM/fsmn-vad-GGUF/resolve/f04fc3013641c8d59c156e2cbf171c1ad596f74d/fsmn-vad.gguf -o fsmn-vad.gguf

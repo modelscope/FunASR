@@ -66,16 +66,21 @@ footer a{color:#94a3b8}
 <div class="hero"><h1>Run FunASR on CPU — the llama.cpp / GGUF Runtime</h1>
 <p class="tags">Single binary · No Python · No GPU · Quantized weights · whisper.cpp-style on-device ASR, strong on Chinese</p></div>
 
-<p><a href="/en/deploy/llama-cpp.html#cpu-starter">Try the Linux and Mac starter</a> to transcribe a six-second recording with SenseVoiceSmall and save SRT offline. You can also choose a model and install it manually below. Use a fresh subtitle filename each time.</p>
-<h2>Choose a model and download the runtime</h2>
-<p>Check the <a href="/en/deploy/llama-cpp.html">platform downloads and SHA-256 checksums</a>. Extract the <a href="https://github.com/modelscope/FunASR/releases/tag/runtime-llamacpp-v0.2.6">FunASR runtime</a> into an empty directory. On Linux or macOS, open a terminal alongside the executables and run one example below. Each download includes the voice activity detector and recording.</p>
+<ul>
+<li><a href="/en/deploy/llama-cpp.html#cpu-starter">Linux or Mac script</a> · About 264 MB on first run. Requires Linux x64/arm64 with glibc 2.38+ or Apple silicon with macOS 26+.</li>
+<li><a href="/en/deploy/llama-cpp.html#windows-subtitles">Windows 10/11 x64 subtitle app</a> · 246 MiB including the model. Requires .NET Framework 4.8.</li>
+<li><a href="https://www.funasr.com/tools/sensevoice/">Transcribe locally in your browser</a> · SenseVoice ONNX downloads about 256 MB on first use. Files up to 5 minutes and 32 MB.</li>
+</ul>
+<h2>Manual setup and model selection</h2>
+<p>Check the SHA-256 in the <a href="/en/deploy/llama-cpp.html#runtime-downloads">platform downloads table</a> and extract the <a href="https://github.com/modelscope/FunASR/releases/tag/runtime-llamacpp-v0.2.6">FunASR runtime</a> into an empty folder. The Linux and macOS commands below download the model, voice activity detector and sample separately. Use a new filename for each subtitle export.</p>
 <div class="dl-grid">
 <a class="dl-card" href="#sensevoice-cpu"><b>SenseVoice Q8</b><br>Speech and emotion tags · 256 MB</a>
 <a class="dl-card" href="#paraformer-cpu"><b>Paraformer Q8</b><br>Mandarin transcription · 239 MB</a>
 <a class="dl-card" href="#nano-cpu"><b>Fun-ASR-Nano Q4</b><br>Chinese, English and Japanese · 955 MB</a>
 </div>
 <h2 id="sensevoice-cpu">SenseVoice Q8</h2>
-<p>For language, emotion and sound event tags, add <code>--keep-tags</code> to the last command. <a href="https://huggingface.co/FunAudioLLM/SenseVoiceSmall-GGUF">Model files</a> · <a href="https://github.com/QwenAudio/SenseVoice">GitHub</a></p>
+<p><a href="/en/deploy/llama-cpp.html#runtime-downloads">Download and extract the runtime</a>, then open a terminal in the folder containing the executables.</p>
+<p>For language, emotion and sound event tags, add <code>--keep-tags</code> to the last command. <a href="https://huggingface.co/FunAudioLLM/SenseVoiceSmall-GGUF">Model files</a> · <a href="https://github.com/QwenAudio/SenseVoice">SenseVoice on GitHub</a></p>
 <pre id="sensevoice-example">curl -fL https://huggingface.co/FunAudioLLM/SenseVoiceSmall-GGUF/resolve/90c1c61912018b70ada0fcc024ea24aca62f2e63/sensevoice-small-q8.gguf -o sensevoice-small-q8.gguf
 curl -fL https://huggingface.co/FunAudioLLM/fsmn-vad-GGUF/resolve/6840bae4c5c92ee8c04faaf4db23dd0105098d7f/fsmn-vad.gguf -o fsmn-vad.gguf
 curl -fL https://raw.githubusercontent.com/QwenAudio/SenseVoice/253be9f4d23d33b515931baf7b6ea57540577c55/runtime/llama.cpp/tests/sample.wav -o sample.wav
@@ -88,7 +93,8 @@ trap 'rm -f "$tmp"' EXIT
 ./llama-funasr-sensevoice -m sensevoice-small-q8.gguf --vad fsmn-vad.gguf -a sample.wav --srt &gt; "$tmp" &amp;&amp;
 test -s "$tmp" &amp;&amp; ln "$tmp" sensevoice.srt &amp;&amp; cat sensevoice.srt)</pre>
 <h2 id="paraformer-cpu">Paraformer Q8</h2>
-<p>The Q8 file includes the encoder, predictor and decoder. <a href="https://huggingface.co/FunAudioLLM/Paraformer-GGUF">Model files</a> · <a href="https://github.com/modelscope/FunASR">GitHub</a></p>
+<p><a href="/en/deploy/llama-cpp.html#runtime-downloads">Download and extract the runtime</a>, then open a terminal in the folder containing the executables.</p>
+<p>The Q8 file includes the encoder, predictor and decoder. <a href="https://huggingface.co/FunAudioLLM/Paraformer-GGUF">Model files</a> · <a href="https://github.com/modelscope/FunASR">FunASR on GitHub</a></p>
 <pre id="paraformer-example">curl -fL https://huggingface.co/FunAudioLLM/Paraformer-GGUF/resolve/1a5063b305a2b4e418ccffaf7be2c02a3cac6c89/paraformer-q8.gguf -o paraformer-q8.gguf
 curl -fL https://huggingface.co/FunAudioLLM/fsmn-vad-GGUF/resolve/8b7009d408d9cf3b31c1dec25d995b5437660ec9/fsmn-vad.gguf -o fsmn-vad.gguf
 curl -fL https://raw.githubusercontent.com/QwenAudio/SenseVoice/253be9f4d23d33b515931baf7b6ea57540577c55/runtime/llama.cpp/tests/sample.wav -o sample.wav
@@ -100,7 +106,8 @@ trap 'rm -f "$tmp"' EXIT
 ./llama-funasr-paraformer -m paraformer-q8.gguf --vad fsmn-vad.gguf -a sample.wav --srt &gt; "$tmp" &amp;&amp;
 test -s "$tmp" &amp;&amp; ln "$tmp" paraformer.srt &amp;&amp; cat paraformer.srt)</pre>
 <h2 id="nano-cpu">Fun-ASR-Nano Q4</h2>
-<p>Use the encoder with <code>--enc</code> and one decoder with <code>-m</code>. The <a href="https://huggingface.co/FunAudioLLM/Fun-ASR-Nano-2512-GGUF">single-file audio.cpp package</a> uses a different program. For 31 languages, see the separate MLT-Nano checkpoint. <a href="https://huggingface.co/FunAudioLLM/Fun-ASR-Nano-GGUF">Model files</a> · <a href="https://github.com/QwenAudio/Fun-ASR">GitHub</a></p>
+<p><a href="/en/deploy/llama-cpp.html#runtime-downloads">Download and extract the runtime</a>, then open a terminal in the folder containing the executables.</p>
+<p>Use the encoder with <code>--enc</code> and one decoder with <code>-m</code>. The <a href="https://huggingface.co/FunAudioLLM/Fun-ASR-Nano-2512-GGUF">single-file audio.cpp package</a> uses a different program. For 31 languages, see the separate MLT-Nano checkpoint. <a href="https://huggingface.co/FunAudioLLM/Fun-ASR-Nano-GGUF">Model files</a> · <a href="https://github.com/QwenAudio/Fun-ASR">Fun-ASR on GitHub</a></p>
 <pre id="nano-example">curl -fL https://huggingface.co/FunAudioLLM/Fun-ASR-Nano-GGUF/resolve/46e849502a867080d66d351b8dfb1018b607e509/funasr-encoder-f16.gguf -o funasr-encoder-f16.gguf
 curl -fL https://huggingface.co/FunAudioLLM/Fun-ASR-Nano-GGUF/resolve/46e849502a867080d66d351b8dfb1018b607e509/qwen3-0.6b-q4km.gguf -o qwen3-0.6b-q4km.gguf
 curl -fL https://huggingface.co/FunAudioLLM/fsmn-vad-GGUF/resolve/8b7009d408d9cf3b31c1dec25d995b5437660ec9/fsmn-vad.gguf -o fsmn-vad.gguf
