@@ -13,6 +13,10 @@ on:
       - 'funasr/version.txt'
       - 'MANIFEST.in'
       - 'setup.py'
+      - '_funasr_console.py'
+      - 'funasr/cli.py'
+      - 'funasr/bin/server.py'
+      - 'tests/test_console_startup.py'
       - 'pyproject.toml'
       - 'tests/test_pypi_description.py'
       - 'tests/test_release_version_contract.py'
@@ -42,6 +46,8 @@ jobs:
           python-version: '3.12'
       - name: Install build and description-test dependencies
         run: python -m pip install build setuptools wheel numpy pytest-runner pytest 'readme-renderer[md]==46.0'
+      - name: Check CLI help and version without loading the SDK
+        run: python -m pytest -v tests/test_console_startup.py
       - name: Verify the release links and rendered distribution metadata
         run: python -m pytest -v tests/test_release_version_contract.py tests/test_pypi_description.py
       - name: Verify non-destructive package and runtime asset handling

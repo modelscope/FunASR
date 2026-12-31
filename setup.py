@@ -163,7 +163,7 @@ setup(
     long_description_content_type="text/markdown",
     license="The MIT License",
     packages=find_packages(include=["funasr*"]),
-    py_modules=["funasr_jev_vllm_plugin"],
+    py_modules=["funasr_jev_vllm_plugin", "_funasr_console"],
     package_data={
         "funasr": [
             "version.txt",
@@ -203,9 +203,9 @@ setup(
             "funasr_jev = funasr_jev_vllm_plugin:register_jev_vllm_text",
         ],
         "console_scripts": [
-            "funasr = funasr.cli:main",
+            "funasr = _funasr_console:main",
             "funasr-hydra = funasr.bin.inference:main_hydra",
-            "funasr-server = funasr.bin.server:main",
+            "funasr-server = _funasr_console:server",
             "funasr-realtime-server = funasr.bin.realtime_ws:cli_main",
             "funasr-train = funasr.bin.train:main_hydra",
             "funasr-train-ds = funasr.bin.train_ds:main_hydra",
