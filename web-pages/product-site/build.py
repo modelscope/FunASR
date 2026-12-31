@@ -464,6 +464,10 @@ def build(output_dir: Path) -> dict[str, Any]:
 
         catalogue = load_catalogue()
         downloads = {source: assets[key] for source, key in GUIDE_DOWNLOADS.items()}
+        # The standalone Jev README points to the same NSynth recording as the page player.
+        downloads['https://raw.githubusercontent.com/QwenAudio/Qwen-Audio-Jev/main/examples/audios/choice.wav'] = (
+            assets['audio/jev-instrument.wav']
+        )
         for language in ('zh', 'en'):
             prefix = '/en' if language == 'en' else ''
             peer_prefix = '' if language == 'en' else '/en'

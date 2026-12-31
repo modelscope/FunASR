@@ -247,7 +247,8 @@ def test_jev_automodel_links_reach_the_cpu_example(output, prefix):
     page = BeautifulSoup((output / guide[1:]).read_text(), 'html.parser')
     heading = page.find(id='jev-cpu').find_next('h2')
     assert 'CPU' in heading.get_text()
-    sample = heading.find_next('a', href=re.compile(r'/choice\.wav$'))
+    sample = heading.find_next('a', download='choice.wav')
+    assert sample['href'] == page.select_one('.docs-article audio')['src']
     assert sample.find_previous('h2') == heading
     code = sample.find_next('pre')
     assert code.find_previous('h2') == heading
@@ -310,7 +311,7 @@ def test_jev_instrument_guide_serves_the_demo_recording_locally(output, prefix):
     digest = '3663e6f8e84efd2f1d2feb0bc5d18cfa2646f0c0feaec2c00833a6eaf71df995'
     assert player['src'] == f'/assets/audio/jev-instrument.{digest[:12]}.wav'
     assert hashlib.sha256((output / player['src'][1:]).read_bytes()).hexdigest() == digest
-    assert article.select_one('a[download]')['href'] == player['src']
+    assert article.select_one('.audio-proof a[download="choice.wav"]')['href'] == player['src']
     assert article.select_one('a[href="https://magenta.tensorflow.org/datasets/nsynth"]')
     assert article.select_one('a[href="https://creativecommons.org/licenses/by/4.0/"]')
     assert article.select_one('a[href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/examples/choice.json"]')
@@ -719,6 +720,19 @@ def test_source_fragment_links_keep_unicode_and_punctuation_boundaries(output):
             ids = {node['id'] for node in soup.select('[id]')}
             for link in soup.select('.docs-article a[href^="#"]'):
                 assert unquote(link['href'][1:]) in ids, (path, link['href'])
+
+
+@pytest.mark.parametrize(('prefix', 'language'), [('', 'zh'), ('en/', 'en')])
+def test_model_search_opens_the_matching_cpu_example(output, prefix, language):
+    rows = json.loads((output / f'search-{language}.json').read_text())
+    for path, section, queries in (
+        ('models.html', 'fun-asr-mlt-nano', ('fun-asr-mlt-nano', 'mlt-nano')),
+        ('docs/qwen-audio-jev.html', 'jev-cpu', ('jev cpu', 'qwen-audio-jev cpu')),
+    ):
+        for query in queries:
+            entry, = [row for row in rows if query in row.get('start_for', ())]
+            assert entry['url'] == f'/{prefix}{path}'
+            assert entry['sections'][query] == section
 
 
 def test_section_based_quickstarts_are_searchable(output):
@@ -1484,6 +1498,12 @@ def test_model_page_examples_use_a_real_sample_and_server_alias(output, prefix):
     ast.parse(nano)
     assert 'device="cpu"' in nano and 'backend=' not in nano
     assert 'input="funasr-sample.wav"' in nano
+    mlt = page.select_one('#fun-asr-mlt-nano')
+    assert mlt.select_one('a[href="#sample-setup"]') and page.select_one('#sample-setup')
+    code = mlt.find('pre').get_text()
+    ast.parse(code)
+    assert 'FunAudioLLM/Fun-ASR-MLT-Nano-2512' in code and 'device="cpu"' in code
+    assert 'input="funasr-sample.wav"' in code and 'print(result[0]["text"])' in code
     assert page.select_one(f'a[href="/{prefix}docs/model-selection.html#vllm-checkpoint-paths"]')
 
     setup, request = [node.get_text() for node in page.select('pre[data-model-sample]')]
