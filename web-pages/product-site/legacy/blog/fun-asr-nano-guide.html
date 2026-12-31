@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Fun-ASR-Nano 使用指南：800M 端到端语音识别大模型，支持中英日与中文方言/口音 | FunASR 博客</title>
-<meta name="description" content="Fun-ASR-Nano 完整使用教程：800M 端到端语音识别大模型，支持中文、英文、日语、7 大中文方言与 26 种地域口音、热词和实时流式服务；演示外部 VAD/CAM++ 说话人分离，并说明原生时间戳限制。">
+<title>用 Fun-ASR-Nano 在 CPU 上生成字幕和查看时间戳 | FunASR 博客</title>
+<meta name="description" content="用 5.55 秒普通话样音生成 SRT，再用 Python 读取前五个字的时间戳。对照试听，区分语音片段和逐字对齐。">
 <meta name="keywords" content="Fun-ASR-Nano, Fun-ASR-Nano 部署, 端到端语音识别, 语音识别大模型, 中文方言识别, 地域口音, 热词, 流式语音识别, FunASR, 说话人分离">
 <link rel="icon" href="/logo.png">
-<meta property="og:title" content="Fun-ASR-Nano 使用指南：800M 端到端语音识别大模型，支持中英日与中文方言/口音 | FunASR 博客"><meta property="og:description" content="Fun-ASR-Nano 完整使用教程：800M 端到端语音识别大模型，支持中文、英文、日语、7 大中文方言与 26 种地域口音、热词和实时流式服务；演示外部 VAD/CAM++ 说话人分离，并说明原生时间戳限制。">
+<meta property="og:title" content="用 Fun-ASR-Nano 在 CPU 上生成字幕和查看时间戳 | FunASR 博客"><meta property="og:description" content="用 5.55 秒普通话样音生成 SRT，再用 Python 读取前五个字的时间戳。对照试听，区分语音片段和逐字对齐。">
 <meta property="og:type" content="article"><meta property="og:url" content="https://www.funasr.com/blog/fun-asr-nano-guide.html">
 <meta property="og:image" content="https://www.funasr.com/logo.png">
 <link rel="canonical" href="https://www.funasr.com/blog/fun-asr-nano-guide.html">
@@ -15,7 +15,7 @@
 <link rel="alternate" hreflang="x-default" href="https://www.funasr.com/en/blog/fun-asr-nano-guide.html">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"BlogPosting","headline":"Fun-ASR-Nano 使用指南：800M 端到端语音识别大模型，支持中英日与中文方言/口音 | FunASR 博客","description":"Fun-ASR-Nano 完整使用教程：800M 端到端语音识别大模型，支持中文、英文、日语、7 大中文方言与 26 种地域口音、热词和实时流式服务；演示外部 VAD/CAM++ 说话人分离，并说明原生时间戳限制。","datePublished":"2026-06-16","dateModified":"2026-07-15","author":{"@type":"Organization","name":"FunASR / Tongyi Lab"},"publisher":{"@type":"Organization","name":"FunASR","logo":{"@type":"ImageObject","url":"https://www.funasr.com/logo.png"}},"mainEntityOfPage":{"@type":"WebPage","@id":"https://www.funasr.com/blog/fun-asr-nano-guide.html"},"image":"https://www.funasr.com/logo.png"}
+{"@context":"https://schema.org","@type":"BlogPosting","headline":"用 Fun-ASR-Nano 在 CPU 上生成字幕和查看时间戳 | FunASR 博客","description":"用 5.55 秒普通话样音生成 SRT，再用 Python 读取前五个字的时间戳。对照试听，区分语音片段和逐字对齐。","datePublished":"2026-06-16","dateModified":"2027-01-01","author":{"@type":"Organization","name":"FunASR / Tongyi Lab"},"publisher":{"@type":"Organization","name":"FunASR","logo":{"@type":"ImageObject","url":"https://www.funasr.com/logo.png"}},"mainEntityOfPage":{"@type":"WebPage","@id":"https://www.funasr.com/blog/fun-asr-nano-guide.html"},"image":"https://www.funasr.com/logo.png"}
 </script>
 <style>:root{--primary:#2563eb;--primary-dark:#1d4ed8;--bg:#fff;--surface:#f8fafc;--border:#e2e8f0;--text:#0f172a;--text-soft:#475569;--text-muted:#94a3b8;--radius:12px}
 *{margin:0;padding:0;box-sizing:border-box}
@@ -53,89 +53,72 @@ p code,li code{background:var(--surface);padding:2px 6px;border-radius:5px;font-
 footer{background:#0f172a;color:#94a3b8;padding:28px 0;text-align:center;font-size:0.8rem}
 footer a{color:#94a3b8}
 @media(max-width:900px){.nav-links{display:none}.nav .container{gap:16px}.nav-logo{margin-right:auto}h1{font-size:1.75rem}p code,li code{overflow-wrap:anywhere;word-break:break-word}}
+article p a,article li a{color:#006c60;text-decoration:underline;text-underline-offset:.18em}
+.nano-sample{background:#f5f8f7;border:1px solid #dae5e1;border-radius:12px;margin:20px 0;padding:16px}
+.nano-sample audio{display:block;width:100%;max-width:32rem}
+.nano-sample p:last-child{margin-bottom:0}
+.nano-sample a[download]{display:inline-block;padding:7px 15px;border-radius:8px;background:#006456;color:white;text-decoration:none;font-weight:600;margin-right:8px}
+.nano-sample a[download]:hover{background:#004d42}
 </style>
 </head>
 <body>
 <nav class="nav"><div class="container"><a href="/" class="nav-logo">Fun<span>ASR</span></a><div class="nav-links"><a href="/#capabilities">核心能力</a><a href="/#usage">如何使用</a><a href="/#benchmark">性能</a><a href="/#demo">演示</a><a href="https://modelscope.github.io/FunASR/zh/" target="_blank">文档</a><a href="/quickstart.html">快速上手</a><a href="/models.html">模型</a><a href="/ecosystem.html">生态</a><a href="/blog/">技术博客</a><a href="/vs-whisper.html">对比 Whisper</a><a href="/donors.html">功德榜</a></div><a href="https://www.funasr.com/en/blog/fun-asr-nano-guide.html" style="font-size:0.83rem;font-weight:500;color:var(--text-soft)">EN</a><a href="https://github.com/modelscope/FunASR" target="_blank" class="nav-btn">GitHub ★</a></div></nav>
 <article><div class="container">
-<h1>Fun-ASR-Nano 使用指南：800M 端到端语音识别大模型，支持中英日与中文方言/口音</h1>
-<p class="post-meta">FunASR 技术博客 · 2026-07-15 更新 · 主力模型</p>
-<p><strong>Fun-ASR-Nano</strong> 是 FunAudioLLM 团队推出的端到端语音识别<strong>大模型</strong>，基于「Audio Encoder + Adaptor + LLM(Qwen)」架构，参数量约 800M，在数千万小时真实语音上训练而成。它是我们当前<strong>重点推荐</strong>的旗舰 ASR 模型。</p>
-<p>核心亮点：</p>
-<ul>
-<li>支持<strong>中文、英文和日语</strong>；中文覆盖 <strong>7 大方言</strong>（吴、粤、闽、客、赣、湘、晋）与 26 种地域口音</li>
-<li>支持<strong>热词</strong>和<strong>低延迟流式服务</strong></li>
-<li>FunASR pipeline 可组合独立的 <strong>VAD + cam++ + 标点</strong>模型实现说话人分离（并非 Nano checkpoint 原生输出）</li>
-<li>甚至支持<strong>歌词识别、Rap 语音识别</strong></li>
-</ul>
-<p><strong>时间戳边界：</strong>发布的 <code>model.pt</code> checkpoint 不含已训练的 CTC 对齐权重，因此不提供可靠的原生字级时间戳。离线服务可通过 VAD 返回可靠的片段级起止时间；需要准确字级时间戳时请使用 Paraformer。详情见 <a href="https://github.com/QwenAudio/Fun-ASR/issues/106" target="_blank" rel="noopener">issue #106</a>。</p>
-<p>需要覆盖 31 种语言时，请使用独立的 <a href="https://huggingface.co/FunAudioLLM/Fun-ASR-MLT-Nano-2512" target="_blank" rel="noopener">Fun-ASR-MLT-Nano-2512</a> checkpoint；不要把 MLT-Nano 的语言范围套用到本页的旗舰 Nano。</p>
-
-<h2>1. 安装</h2>
-<pre>pip install -U funasr torch torchaudio</pre>
-
-<h2>2. 基础推理（含热词）</h2>
-<p>下面是已实测可运行的最小示例（自动下载模型）：</p>
-<pre>from funasr import AutoModel
-
-model = AutoModel(
-    model="FunAudioLLM/Fun-ASR-Nano-2512",
-    trust_remote_code=True,
-    remote_code="./model.py",
-    device="cuda:0",
-    hub="hf",          # 国内可用 hub="ms" 走 ModelScope
-)
-wav = f"{model.model_path}/example/zh.mp3"   # 模型自带示例音频
-res = model.generate(
-    input=[wav], cache={}, batch_size=1,
-    hotwords=["开放时间"],   # 热词，提升专有名词召回
-    language="中文",
-    itn=True,               # 逆文本归一化（数字/日期规整）
-)
-print(res[0]["text"])</pre>
-<p>实测输出：<code>开放时间早上九点至下午五点。</code>——热词「开放时间」被准确识别。</p>
-
-<h2>3. 长音频：加 VAD 分段</h2>
-<pre>model = AutoModel(
-    model="FunAudioLLM/Fun-ASR-Nano-2512",
-    trust_remote_code=True, remote_code="./model.py",
-    vad_model="fsmn-vad",
-    vad_kwargs={"max_single_segment_time": 30000},
-    device="cuda:0", hub="hf",
-)
-res = model.generate(input=[wav], cache={}, batch_size=1, language="中文")</pre>
-
-<h2>4. 说话人分离（谁在什么时候说了什么）</h2>
-<p>说话人分离并非 Nano checkpoint 原生输出；下面由 FunASR pipeline 组合 VAD + 声纹（cam++）+ 标点，得到带说话人标签的逐句结果：</p>
-<pre>model = AutoModel(
-    model="FunAudioLLM/Fun-ASR-Nano-2512",
-    trust_remote_code=True, remote_code="./model.py",
-    vad_model="fsmn-vad", vad_kwargs={"max_single_segment_time": 30000},
-    spk_model="cam++", punc_model="ct-punc",
-    device="cuda:0", hub="hf",
-)
-res = model.generate(input=[wav], cache={}, batch_size=1, language="中文")
-for sent in res[0]["sentence_info"]:
-    print(sent["spk"], sent["text"])</pre>
-<p>说话人分离需要从源码安装 FunASR：<code>pip install git+https://github.com/modelscope/FunASR.git</code>。</p>
-
-<h2>5. 高吞吐 / 流式部署</h2>
-<table>
-<thead><tr><th>场景</th><th>推荐方式</th></tr></thead>
-<tbody>
-<tr><td>大规模离线批量转写</td><td><code>AutoModelVLLM</code>（vLLM 后端，高吞吐）</td></tr>
-<tr><td>实时低延迟流式</td><td><code>FunASRNanoStreamingVLLM</code>（chunk 流式）</td></tr>
-<tr><td>单机 / 快速试用</td><td>上面的 <code>AutoModel</code> 即可</td></tr>
-</tbody>
-</table>
-<p>vLLM 路径对版本较敏感，建议 vLLM 0.12.0 + torch 2.9.0；完整示例见 <a href="https://github.com/QwenAudio/Fun-ASR" target="_blank">Fun-ASR 仓库</a>。</p>
-
-<div class="cta">
-<h3>开始使用 Fun-ASR-Nano</h3>
-<p>主力旗舰模型，支持中英日 + 中文方言/口音。需要 31 语种请选 MLT-Nano。觉得有用就到 GitHub 点个 Star ⭐</p>
-<a href="https://github.com/QwenAudio/Fun-ASR" class="btn">Fun-ASR GitHub ★</a>
+<h1>用 Fun-ASR-Nano 在 CPU 上生成字幕和查看时间戳</h1>
+<p class="post-meta">FunASR · 更新于 <time datetime="2027-01-01">2027-01-01</time></p>
+<p>先听一遍录音，再用同一段声音生成字幕。最后用 Python 看“欢迎大家来”这五个字分别从哪里开始。</p>
+<div class="nano-sample">
+<audio controls preload="none" aria-label="普通话样音" src="/assets/audio/speech-sample.wav"></audio>
+<p><strong>录音原文</strong>　<span lang="zh">欢迎大家来体验达摩院推出的语音识别模型。</span></p>
+<p><a href="/assets/audio/speech-sample.wav" download="funasr-sample.wav">下载样音</a> WAV · 5.55 s</p>
 </div>
-<p>延伸阅读：<a href="/blog/sensevoice-deployment-guide.html">SenseVoice 部署指南</a> · <a href="/vs-whisper.html">对比 Whisper</a> · <a href="/quickstart.html">快速上手</a></p>
+<p>在一个空目录里把样音保存为 <code>funasr-sample.wav</code>。下面的命令都在这个目录运行。</p>
+<h2 id="subtitles">先在 CPU 上生成一条字幕</h2>
+<p>已有能配合使用的 PyTorch 和 torchaudio，可以继续用。新环境请先按<a href="/docs/installation.html">安装指南</a>准备这两个包，再安装 FunASR。</p>
+<pre data-example="install">python -m pip install -U funasr</pre>
+<p>首次运行会从 Hugging Face 下载 Nano 和语音活动检测模型（VAD）。如果使用 ModelScope，将命令中的 <code>--hub hf</code> 换成 <code>--hub ms</code>。下载完成后，识别在本机进行。</p>
+<pre data-example="nano-srt">funasr funasr-sample.wav --model fun-asr-nano --hub hf --device cpu --language 中文 -f srt -o subs</pre>
+<p>用文本编辑器打开 <code>subs/funasr-sample.srt</code>。这次 CPU 实测得到一条字幕。</p>
+<pre data-example="subtitle">1
+00:00:01,030 --&gt; 00:00:05,470
+欢迎大家来体验达摩院推出的语音识别模型。</pre>
+<p>将播放器拖到第 1 秒，听开头的“欢”。本次导出的字幕从 1.030 秒开始显示，到 5.470 秒结束。换成自己的普通话录音时，替换命令中的 WAV 文件名，字幕会使用相同的文件名和 <code>.srt</code> 后缀。</p>
+<h2 id="tokens">每个字从哪里开始</h2>
+<p>字幕显示的是整句话的时间范围。要单独定位一个字，可以用包含训练过的 CTC 对齐权重的 <a href="https://huggingface.co/FunAudioLLM/Fun-ASR-Nano-2512">Fun-ASR-Nano-2512</a>。把这段代码存成 <code>nano_times.py</code>，运行 <code>python nano_times.py</code>。</p>
+<pre data-example="nano-python">from funasr import AutoModel
+
+model = AutoModel(model="FunAudioLLM/Fun-ASR-Nano-2512", hub="hf",
+                  device="cpu", disable_update=True)
+res = model.generate(input="funasr-sample.wav", language="中文",
+                     llm_kwargs={"do_sample": False})[0]
+print(res["text"])
+for item in res.get("timestamps", [])[:5]:
+    print(item["token"], item["start_time"], item["end_time"], item["score"])</pre>
+<p><code>timestamps</code> 中的 <code>start_time</code> 和 <code>end_time</code> 以秒为单位。下面是本次运行的前五个时间区间。代码还会打印对齐分数 <code>score</code>。</p>
+<table id="alignment">
+<thead><tr><th scope="col">字</th><th scope="col">开始（秒）</th><th scope="col">结束（秒）</th></tr></thead>
+<tbody>
+<tr><td>欢</td><td>1.02</td><td>1.08</td></tr>
+<tr><td>迎</td><td>1.20</td><td>1.32</td></tr>
+<tr><td>大</td><td>1.44</td><td>1.50</td></tr>
+<tr><td>家</td><td>1.56</td><td>1.68</td></tr>
+<tr><td>来</td><td>1.80</td><td>1.86</td></tr>
+</tbody></table>
+<p>“欢”的估计起点为 1.02 秒，和上面的字幕起点相差 0.01 秒。这个例子的 SRT 用 VAD 划分语音片段，Python 则用 CTC 对齐文字。模型和分段设置会影响结果，剪辑前请回听切点。英文单词可能对应多个 token。</p>
+<p><strong>时间戳要和对应的文字一起读。</strong>本次运行中，<code>text</code> 写的是“达摩院”，对应的 <code>timestamps</code> 共 20 项。原始 <code>ctc_text</code> 却把它听成了“达博院”，也少了句号，<code>ctc_timestamps</code> 只有 19 项。给最终文字加时间时，请使用第一组，避免按索引混用。</p>
+<h2 id="troubleshooting">有文字却没有时间戳</h2>
+<ul>
+<li>先检查模型名称。<a href="/blog/fun-asr-nano-transformers.html">原生 Transformers 版</a>的名称以 <code>-hf</code> 结尾，适合文字转写。上面的 <code>hub="hf"</code> 只指定下载平台。</li>
+<li>老版 <code>model.pt</code> 可能没有训练过的 CTC 权重。请对照<a href="https://huggingface.co/FunAudioLLM/Fun-ASR-Nano-2512/blob/main/README.md">模型说明</a>确认权重版本，保留原目录，用新缓存再跑同一段样音。缺少时间戳时不要按字数均分音频。</li>
+<li>如果停顿后漏掉一句，先<a href="/blog/generate-subtitles-srt-vtt-from-audio-video.html#nano-pauses">核对转写和分段</a>，再调整字幕时间。</li>
+</ul>
+<h2 id="next">换成自己的录音</h2>
+<ul>
+<li><a href="/blog/hotwords-package-boundaries.html">人名和术语</a>可以用热词提示。在上面的 <code>model.generate</code> 中加入 <code>hotwords=["达摩院"]</code>，与不加热词的结果对照。</li>
+<li><a href="/blog/funasr-transcribe-long-audio.html">长录音</a>可以给 <code>AutoModel</code> 加上 <code>vad_model="fsmn-vad"</code>。<a href="/blog/funasr-speaker-diarization.html">区分说话人</a>还需要声纹等独立模型。</li>
+<li>Nano 支持中文、英文和日语，也覆盖多种中文方言和口音。需要 31 种语言时可选 <a href="https://huggingface.co/FunAudioLLM/Fun-ASR-MLT-Nano-2512">MLT-Nano</a>。批量部署请看 <a href="/deploy/vllm.html">vLLM 部署指南</a>。</li>
+</ul>
+<p>需要导出 WebVTT 时，可以从 <a href="https://github.com/QwenAudio/Fun-ASR/blob/main/examples/README.md#local-subtitles">Fun-ASR 的本地字幕示例</a>继续。命令行参数和输出格式见 <a href="/docs/command-line.html">FunASR 命令行指南</a>。</p>
 <!--related-posts-->
 <h2>相关文章</h2>
 <ul class="post-list">
