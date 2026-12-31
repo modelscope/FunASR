@@ -36,3 +36,16 @@ def test_mixed_batch_only_counts_supervised_tokens():
 
     assert metrics.th_accuracy(logits, labels, -1) == 0.5
     assert metrics.compute_accuracy(predictions, labels, -1).item() == 0.5
+
+
+@pytest.mark.skipif(not hasattr(torch, "vmap"), reason="requires torch.vmap")
+def test_per_utterance_accuracy_with_different_padding():
+    metrics = _load_metrics()
+    labels = torch.tensor([[1, -1, -1], [2, 1, 0], [-1, -1, -1]])
+    predictions = torch.tensor([[1, -1, -1], [2, 0, 0], [-1, -1, -1]])
+
+    def score(pred, target):
+        return metrics.compute_accuracy(pred.unsqueeze(0), target.unsqueeze(0), -1)
+
+    scores = torch.vmap(score)(predictions, labels)
+    torch.testing.assert_close(scores, torch.tensor([1.0, 2 / 3, 0.0]))
