@@ -20,6 +20,9 @@ class PlainTextResponseStub:
 
 
 def load_server_app(monkeypatch):
+    # Package discovery imports _server_app. Do it before installing the FastAPI stubs.
+    import funasr  # noqa: F401
+
     class DummyFastAPI:
         def __init__(self, *args, **kwargs):
             self.state = types.SimpleNamespace()

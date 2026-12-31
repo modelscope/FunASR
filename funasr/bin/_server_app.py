@@ -30,10 +30,12 @@ try:
     from fastapi import FastAPI, UploadFile, File, Form, HTTPException
     from fastapi.middleware.cors import CORSMiddleware
     from fastapi.responses import JSONResponse, PlainTextResponse
-except ImportError:
+except ModuleNotFoundError as exc:
+    if exc.name != "fastapi":
+        raise
     raise ImportError(
-        "funasr-server requires additional packages. Install with: pip install vllm fastapi uvicorn python-multipart"
-    )
+        'funasr-server requires FastAPI. Install with: python -m pip install "funasr[server]"'
+    ) from exc
 
 logger = logging.getLogger("funasr.server")
 
@@ -685,16 +687,6 @@ def create_app(
             )
         return response
 
-    # Pre-load
-    if app.state.model_path:
-        # When custom model_path is provided, use it as the model name for loading
-        logger.info(f"Loading custom model: {app.state.model_path} (hub: {app.state.hub})")
-        _load_fallback("custom")
-    elif preload_model == "fun-asr-nano":
-        _load_vllm_engine()
-    else:
-        _load_fallback(preload_model)
-
     def _available_models():
         all_models = ["fun-asr-nano"] + list(FALLBACK_CONFIGS.keys())
         if app.state.model_path:
@@ -810,6 +802,16 @@ def create_app(
         result["processing_time"] = round(elapsed, 3)
         result["rtf"] = round(elapsed / result["duration"], 4) if result.get("duration", 0) > 0 else 0
         return JSONResponse(result)
+
+    # Register upload routes first so FastAPI checks python-multipart before loading weights.
+    if app.state.model_path:
+        # When custom model_path is provided, use it as the model name for loading
+        logger.info(f"Loading custom model: {app.state.model_path} (hub: {app.state.hub})")
+        _load_fallback("custom")
+    elif preload_model == "fun-asr-nano":
+        _load_vllm_engine()
+    else:
+        _load_fallback(preload_model)
 
     # Model IDs here are local serving aliases. Use their registration time,
     # not a checkpoint date or a new timestamp on each discovery request.

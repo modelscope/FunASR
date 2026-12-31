@@ -22,7 +22,7 @@ cd FunASR-subtitles
 python3.11 -m venv .venv
 . .venv/bin/activate
 python -m pip install torch torchaudio
-python -m pip install -e . fastapi uvicorn python-multipart
+python -m pip install -e ".[server]"
 funasr-server --host 127.0.0.1 --model sensevoice --device cpu --port 8000
 ```
 
