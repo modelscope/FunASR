@@ -294,7 +294,8 @@ def build(output_dir: Path) -> dict[str, Any]:
             'AUDIO.md': SITE_ROOT / 'assets/audio/README.md',
             'LICENSE': repo / 'LICENSE',
         })
-        asset_hashes['/' + comparison.relative_to(stage).as_posix()] = sha256(comparison)
+        comparison_url = '/' + comparison.relative_to(stage).as_posix()
+        asset_hashes[comparison_url] = sha256(comparison)
         cpu_starter = _write_cpu_starter(stage)
         cpu_sha256 = sha256(cpu_starter)
         asset_hashes['/' + cpu_starter.relative_to(stage).as_posix()] = cpu_sha256
@@ -464,6 +465,7 @@ def build(output_dir: Path) -> dict[str, Any]:
 
         catalogue = load_catalogue()
         downloads = {source: assets[key] for source, key in GUIDE_DOWNLOADS.items()}
+        downloads['https://www.funasr.com' + comparison_url] = comparison_url
         # The standalone Jev README points to the same NSynth recording as the page player.
         downloads['https://raw.githubusercontent.com/QwenAudio/Qwen-Audio-Jev/main/examples/audios/choice.wav'] = (
             assets['audio/jev-instrument.wav']

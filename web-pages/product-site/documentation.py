@@ -71,10 +71,11 @@ def render_source(
         for node in soup.select(f'{element}[{attr}]'):
             value = str(node[attr])
             parsed = urlsplit(value)
-            # Canonical deployment links must also work in an offline preview of the site.
+            # Canonical deployment and model links must also work in an offline preview of the site.
             if (
                 element == 'a' and parsed.scheme == 'https' and parsed.netloc == 'www.funasr.com'
-                and parsed.path.startswith(('/deploy/', '/en/deploy/'))
+                and (parsed.path.startswith(('/deploy/', '/en/deploy/'))
+                     or parsed.path in ('/models.html', '/en/models.html'))
             ):
                 node[attr] = urlunsplit(('', '', parsed.path, parsed.query, parsed.fragment))
                 continue

@@ -1,14 +1,33 @@
 # FunASR Model Selection Guide
 
+## Fast default path
+
+**Listen before installing.** [Compare three transcripts of the same 5.55 seconds of Mandarin](https://www.funasr.com/en/models.html#compare-asr) without downloading a model. To try your own short recording, [run SenseVoice in your browser](https://www.funasr.com/tools/sensevoice/). The first transcription downloads about 256 MB of model and runtime files. Your audio stays on your device.
+
+**Run one model on CPU.** [Download the code and the same recording](https://www.funasr.com/assets/downloads/compare-asr.zip). Extract the ZIP and open a terminal in the `compare-asr` folder containing `compare_asr.py` and `sample.wav`.
+
+Activate a fresh Python environment. On Linux or Windows, install the CPU builds of PyTorch and TorchAudio together. Skip this step if you already have matching builds. On macOS, use `python -m pip install torch torchaudio` instead.
+
+```bash
+python -m pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+```
+
+Install FunASR and transcribe the sample. This first run downloads only SenseVoiceSmall.
+
+```bash
+python -m pip install funasr
+python compare_asr.py --model sensevoice
+```
+
+Look for the Chinese language tag `<|zh|>` and “语音识别模型” in the `text` field. For Mandarin character timestamps, replace `sensevoice` with `paraformer` and check `timestamp_ms`. To compare the final punctuated text, use `nano`. Each new model downloads its own weights on first use.
+
 ## Transformers-first Nano evaluation
 
 For Chinese, English and Japanese transcription through Hugging Face APIs, start with [native Transformers 5.17.0 or later](./transformers_native.md), the official `FunAudioLLM/Fun-ASR-Nano-2512-hf` checkpoint and the CPU example. The toolkit and service paths below remain separate; the native export does not add timestamps, speakers or an HTTP endpoint.
 
-Use this guide when you are choosing a first model, comparing FunASR with Whisper or a cloud ASR provider, or deciding which model alias to expose through the OpenAI-compatible API.
+## Evaluate your own recording
 
-## Fast default path
-
-For GPU evaluation of Chinese, English, Japanese, or Chinese dialects and regional accents, start with the flagship **Fun-ASR-Nano** (SenseVoice encoder + Qwen3 decoder). Compare it on your own audio before choosing a production model:
+Save your recording as `meeting.wav` or replace the path in the examples below. To evaluate Chinese, English, Japanese or Chinese dialects and regional accents on a GPU, try **Fun-ASR-Nano** (SenseVoice encoder + Qwen3 decoder) with a CUDA build of PyTorch.
 
 ```python
 from funasr import AutoModel
@@ -18,7 +37,7 @@ result = model.generate(input="meeting.wav")
 print(result[0]["text"])
 ```
 
-For non-autoregressive multilingual ASR with emotion/event tags, or a CPU evaluation path, start with **SenseVoice-Small**. The example below adds separate VAD and speaker-processing stages for meeting transcripts; speaker diarization is not a SenseVoice output from the same recognition pass:
+For speaker labels on meeting segments, run **SenseVoice-Small** on CPU with separate voice activity detection and speaker models.
 
 ```python
 from funasr import AutoModel
@@ -27,9 +46,11 @@ model = AutoModel(
     model="iic/SenseVoiceSmall",
     vad_model="fsmn-vad",
     spk_model="cam++",
-    device="cuda",  # use "cpu" for a portable smoke test
+    spk_mode="vad_segment",
+    device="cpu",
 )
 result = model.generate(input="meeting.wav")
+print(result[0].get("sentence_info", []))
 ```
 
 SenseVoice produces transcription and rich tags. `fsmn-vad` locates speech;
