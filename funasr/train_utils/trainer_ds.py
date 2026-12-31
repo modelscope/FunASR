@@ -14,7 +14,11 @@ from torch.distributed.fsdp import FullyShardedDataParallel as FSDP
 from funasr.train_utils.device_funcs import accelerator_device, to_device
 from funasr.train_utils.recursive_op import recursive_average
 from funasr.train_utils.average_nbest_models import average_checkpoints
-from funasr.train_utils.gradient_accumulation import accumulation_batches, distributed_loss
+from funasr.train_utils.gradient_accumulation import (
+    accumulation_batches,
+    distributed_loss,
+    interval_due,
+)
 from funasr.train_utils.checkpoint_metrics import (
     ValidationMetrics, check_resume_ranking, perplexity, record_validation_metrics,
 )
@@ -701,7 +705,7 @@ class Trainer:
 
             self.log(loss_dict, tag="train")
 
-            if self.step_in_epoch % self.validate_interval == 0:
+            if interval_due(self.step_in_epoch, self.validate_interval, window_size, should_step):
                 self.validate_epoch(
                     model=model,
                     dataloader_val=dataloader_val,
@@ -711,7 +715,9 @@ class Trainer:
                     step_in_epoch=self.step_in_epoch,
                 )
 
-            if self.step_in_epoch % self.save_checkpoint_interval == 0:
+            if interval_due(
+                self.step_in_epoch, self.save_checkpoint_interval, window_size, should_step
+            ):
                 self.save_checkpoint(
                     epoch,
                     model=model,

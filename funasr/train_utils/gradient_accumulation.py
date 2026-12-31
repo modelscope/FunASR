@@ -26,6 +26,13 @@ def accumulation_batches(dataloader, accum_grad):
             yield batch, size, not window
 
 
+def interval_due(step, interval, window_size, should_step):
+    """Run periodic validation or saving once at the end of the window."""
+    # Checkpoints don't store pending gradients. The last scheduled step
+    # belongs to this window if it falls in (step - window_size, step].
+    return should_step and step % abs(interval) < window_size
+
+
 def distributed_loss(loss, weight, world_size):
     """Scale the local contribution to the weighted mean across workers."""
     # all_reduce writes in place. Backward may still need the original weight

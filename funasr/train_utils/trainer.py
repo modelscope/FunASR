@@ -15,6 +15,7 @@ from funasr.train_utils.average_nbest_models import average_checkpoints
 from funasr.train_utils.gradient_accumulation import (
     accumulation_batches,
     distributed_loss as _distributed_loss,
+    interval_due,
 )
 from funasr.train_utils.checkpoint_metrics import (
     ValidationMetrics, check_resume_ranking, perplexity, record_validation_metrics,
@@ -465,6 +466,7 @@ class Trainer:
                         + stats["acc"].detach().cpu().item()
                     ) / (batch_idx + kwargs.get("start_step", 0) + 1)
 
+            update_parameters = should_step
             if should_step:
                 use_scaler = self.use_fp16 and scaler is not None
                 # Perform gradient clipping if it is set
@@ -484,9 +486,12 @@ class Trainer:
                         if use_scaler:
                             # Lower the loss scale after an overflow.
                             scaler.update()
-                        optim.zero_grad()  # Reset gradients
-                        continue
+                        optim.zero_grad()
+                        # The window is complete even when the update is skipped.
+                        # Keep validation and checkpointing on their batch schedule.
+                        update_parameters = False
 
+            if update_parameters:
                 # Execute an optimization step (update model parameters)
                 if self.use_ddp or self.use_fsdp:
                     dist.barrier()
@@ -540,7 +545,7 @@ class Trainer:
                     data_split_num=kwargs.get("data_split_num", 1),
                 )
 
-            if self.step_in_epoch % self.validate_interval == 0:
+            if interval_due(self.step_in_epoch, self.validate_interval, window_size, should_step):
                 self.validate_epoch(
                     model=model,
                     dataloader_val=dataloader_val,
@@ -550,7 +555,9 @@ class Trainer:
                     step_in_epoch=self.step_in_epoch,
                 )
 
-            if self.step_in_epoch % self.save_checkpoint_interval == 0:
+            if interval_due(
+                self.step_in_epoch, self.save_checkpoint_interval, window_size, should_step
+            ):
                 self.save_checkpoint(
                     epoch,
                     model=model,
