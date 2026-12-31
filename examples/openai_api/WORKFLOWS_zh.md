@@ -79,7 +79,9 @@ python -m pip install langflow lfx-bundles
 LANGFLOW_SSRF_ALLOWED_HOSTS=127.0.0.1 langflow run --host 127.0.0.1 --port 7860
 ```
 
-下载[转写流程 JSON](https://github.com/modelscope/FunASR/blob/main/examples/langflow/funasr-langflow.json)（选择 **Download raw file**），再打开[本机 Langflow](http://127.0.0.1:7860) 导入。流程使用[官方组件](https://github.com/modelscope/FunASR/blob/main/examples/langflow/LICENSE)，导入前可以在 GitHub 查看其代码。
+[下载 Langflow 转写流程](../langflow/funasr-langflow.json)，在[本机 Langflow](http://127.0.0.1:7860) 中导入 `funasr-langflow.json`。
+如果在 GitHub 打开，请选择 **Download raw file**。不要把网页另存为 JSON。
+文件内含三个组件的 Python 代码和 [MIT 许可证](https://github.com/modelscope/FunASR/blob/main/examples/langflow/LICENSE)，导入前可[查看源码](https://github.com/modelscope/FunASR/blob/main/examples/langflow/funasr-langflow.json)。
 
 1. 在 **FunASR Transcription → Audio File** 上传样音。**FunASR Base URL** 保持 `http://127.0.0.1:8000/v1`，**Model** 保持 `sensevoice`，本机服务的 **API Key** 留空。
 2. 运行 **Chat Output**，应看到“欢迎大家来体验达摩院推出的语音识别模型”。换成自己的录音即可再次运行。
@@ -87,6 +89,8 @@ LANGFLOW_SSRF_ALLOWED_HOSTS=127.0.0.1 langflow run --host 127.0.0.1 --port 7860
 **Parser** 将 `text` 字段或 `error` 提示交给 **Chat Output**，流程默认关闭聊天消息存储。手动搭建时，将 **Transcript** 连到 **Parser**，模板设为 `{text}{error}`，再连接 **Chat Output**。
 
 - 找不到组件时，在启动 Langflow 的环境中执行 `python -m pip show lfx-bundles`，安装后重启 Langflow。
+- 遇到 HTTP 404 时，检查 **FunASR Base URL** 末尾是否有 `/v1`。若 HTTP 400 提示 `Unknown model`，将 **Model** 从 `SenseVoiceSmall` 改为 `sensevoice`。
+- 若 **Chat Output** 提示 `missing a text transcript`，先用样音重试。即使连接正常，纯静音也可能返回空文本。
 - 输出里只有 `error` 时，在运行 Langflow 的环境执行 `curl -fsS http://127.0.0.1:8000/health`，确认返回的 `models_loaded` 包含 `sensevoice`。容器里的回环地址指向容器自身。共享环境请使用受保护的网关，由管理员将指定主机加入现有的 `LANGFLOW_SSRF_ALLOWED_HOSTS`，保留 SSRF 防护。
 
 ## 服务预检

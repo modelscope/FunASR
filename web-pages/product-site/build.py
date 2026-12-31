@@ -94,6 +94,7 @@ GUIDE_DOWNLOADS = {
     'examples/openai_api/funasr-stt.yaml': 'workflows/funasr-stt.yaml',
     'examples/openai_api/autogpt-frontend.yaml': 'workflows/autogpt-frontend.yaml',
     'examples/openai_api/autogpt.yaml': 'workflows/autogpt.yaml',
+    'examples/langflow/funasr-langflow.json': 'workflows/funasr-langflow.json',
     'examples/openai_api/n8n-transcribe.json': 'workflows/n8n-transcribe.json',
     'web-pages/product-site/assets/workflows/n8n-turn.json': 'workflows/n8n-turn.json',
     'web-pages/product-site/assets/audio/speech-sample.wav': 'audio/speech-sample.wav',
