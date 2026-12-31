@@ -26118,7 +26118,7 @@ Then run Python (api_key is a placeholder, not authentication):
             if model_or_path in name_maps_openai:
                 model_or_path = name_maps_openai[model_or_path]
 </code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/download/download_model_from_hub.py#L9" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e528" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>download_from_ms(**kwargs)</code></h2><div class="dmod">funasr.download.download_model_from_hub · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/download/download_model_from_hub.py#L44" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Download from ms.</p>
+<div class="api-detail" id="e528" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>download_from_ms(**kwargs)</code></h2><div class="dmod">funasr.download.download_model_from_hub · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/download/download_model_from_hub.py#L71" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Download from ms.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>**kwargs</code> — Additional keyword arguments.</li>
@@ -26153,8 +26153,8 @@ Then run Python (api_key is a placeholder, not authentication):
                     "with FUNASR_MODELSCOPE_LOCAL_ONLY=1, or pass its local directory."
                 ) from e
             print(f"Download: {model_or_path} failed!: {e}")
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/download/download_model_from_hub.py#L44" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e529" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>download_from_hf(**kwargs)</code></h2><div class="dmod">funasr.download.download_model_from_hub · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/download/download_model_from_hub.py#L147" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Download from hf.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/download/download_model_from_hub.py#L71" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
+<div class="api-detail" id="e529" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>download_from_hf(**kwargs)</code></h2><div class="dmod">funasr.download.download_model_from_hub · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/download/download_model_from_hub.py#L172" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Download from hf.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>**kwargs</code> — Additional keyword arguments.</li>
@@ -26189,8 +26189,8 @@ Then run Python (api_key is a placeholder, not authentication):
         with open(os.path.join(model_or_path, "configuration.json"), "r", encoding="utf-8") as f:
             conf_json = json.load(f)
 
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/download/download_model_from_hub.py#L147" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e530" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>add_file_root_path(model_or_path: str, file_path_metas: dict, cfg={})</code></h2><div class="dmod">funasr.download.download_model_from_hub · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/download/download_model_from_hub.py#L219" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Add file root path.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/download/download_model_from_hub.py#L172" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
+<div class="api-detail" id="e530" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>add_file_root_path(model_or_path: str, file_path_metas: dict, cfg={})</code></h2><div class="dmod">funasr.download.download_model_from_hub · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/download/download_model_from_hub.py#L242" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Add file root path.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>model_or_path</code> — TODO.</li>
@@ -26227,8 +26227,8 @@ Then run Python (api_key is a placeholder, not authentication):
                         cfg[k] = {}
                     add_file_root_path(model_or_path, v, cfg[k])
                 # elif isinstance(cfg, list):
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/download/download_model_from_hub.py#L219" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e531" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>get_or_download_model_dir(model, model_revision=None, is_training=False, check_latest=True, local_files_only=False)</code></h2><div class="dmod">funasr.download.download_model_from_hub · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/download/download_model_from_hub.py#L269" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Get local model directory or download model if necessary.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/download/download_model_from_hub.py#L242" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
+<div class="api-detail" id="e531" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>get_or_download_model_dir(model, model_revision=None, is_training=False, check_latest=True, local_files_only=False)</code></h2><div class="dmod">funasr.download.download_model_from_hub · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/download/download_model_from_hub.py#L292" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Get local model directory or download model if necessary.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>model (str)</code> — model id or path to local model directory.</li>
@@ -26267,8 +26267,8 @@ Then run Python (api_key is a placeholder, not authentication):
             model,
             revision=model_revision,
             user_agent={Invoke.KEY: key, ThirdParty.KEY: "funasr"},
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/download/download_model_from_hub.py#L269" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e532" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>get_or_download_model_dir_hf(model, model_revision=None, is_training=False, check_latest=True)</code></h2><div class="dmod">funasr.download.download_model_from_hub · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/download/download_model_from_hub.py#L317" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Get local model directory or download model if necessary.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/download/download_model_from_hub.py#L292" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
+<div class="api-detail" id="e532" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>get_or_download_model_dir_hf(model, model_revision=None, is_training=False, check_latest=True)</code></h2><div class="dmod">funasr.download.download_model_from_hub · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/download/download_model_from_hub.py#L340" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Get local model directory or download model if necessary.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>model (str)</code> — model id or path to local model directory.</li>
