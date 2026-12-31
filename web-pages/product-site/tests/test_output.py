@@ -278,6 +278,7 @@ def test_realtime_page_checks_both_ends_of_the_local_connection(built_site):
         assert soup.select_one('.detail-actions a[href="/go/github"]')
         prefix, anchor = ('en/', 'real-time-speech-recognition') if relative.startswith('en/') else ('', '实时语音识别')
         protocol = f'{prefix}docs/websocket-protocol.html'
+        assert soup.select_one(f'#commands a[href="/{prefix}docs/community.html#whisperlivekit"]')
         gateway = soup.select_one('h3#new-api')
         assert gateway and 'New API' in gateway.get_text()
         assert 'new_api_realtime.py' in gateway.find_next_sibling('p').get_text()
@@ -715,6 +716,8 @@ def test_ecosystem_surfaces_merged_whisperlivekit_sensevoice_backend(
     assert card
     links = {link.get('href') for link in card.select('a[href]')}
     assert 'https://github.com/QuentinFuxa/WhisperLiveKit/pull/385' in links
+    prefix = 'en/' if relative.startswith('en/') else ''
+    assert f'/{prefix}docs/community.html#whisperlivekit' in links
     text = card.get_text(' ', strip=True)
     for marker in ('SenseVoiceSmall', 'LocalAgreement', 'VAC/VAD', 'timestamp'):
         assert marker in text

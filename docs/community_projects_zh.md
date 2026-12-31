@@ -2,7 +2,7 @@
 
 # FunASR 社区集成
 
-可以[用 WhisperLiveKit 生成实时字幕](#whisperlivekit)、[用 AutoClip 校对视频字幕](#autoclip)、将[录音转为 Markdown](#markitdown)、[接入 RAGFlow](#ragflow)、[在 OpenMAIC 课堂中使用语音](#openmaic)、使用 [SpeechRecognition 插件](#speechrecognition)、[用 Voxtype 转写 WAV](#voxtype)，也可以查看[已在上游集成的项目](#speech-to-speech)。上游条目均已对照项目默认分支核验，有合并记录时附上对应链接。各项目自行决定发布节奏、硬件支持和 API 兼容性。
+可以[用 WhisperLiveKit 生成 SRT 和实时字幕](#whisperlivekit)、[用 AutoClip 校对视频字幕](#autoclip)、将[录音转为 Markdown](#markitdown)、[接入 RAGFlow](#ragflow)、[在 OpenMAIC 课堂中使用语音](#openmaic)、使用 [SpeechRecognition 插件](#speechrecognition)、[用 Voxtype 转写 WAV](#voxtype)，也可以查看[已在上游集成的项目](#speech-to-speech)。上游条目均已对照项目默认分支核验，有合并记录时附上对应链接。各项目自行决定发布节奏、硬件支持和 API 兼容性。
 
 ## MarkItDown
 
@@ -125,23 +125,30 @@ python transcribe.py speech-sample.wav --language zh
 
 ## WhisperLiveKit
 
-**用 SenseVoiceSmall 实时生成字幕。** 新建 Python 3.11–3.13 环境，确保终端能运行 FFmpeg。[WhisperLiveKit 0.2.30](https://pypi.org/project/whisperlivekit/0.2.30/) 的 `funasr` 可选依赖会安装 FunASR 1.4 系列，首次运行会下载模型。
+**用 SenseVoiceSmall 从录音生成 SRT。** 下载[示例录音](../web-pages/product-site/assets/audio/speech-sample.wav)，保存为 `speech-sample.wav`，在文件所在目录打开终端。无需麦克风或启动服务。
 
-Linux 或 Windows 用户先用第一条命令一起安装 CPU 版 PyTorch 和 TorchAudio。macOS 用户从第二条命令开始。
+新建并激活 Python 3.11–3.13 环境，确保终端能运行 FFmpeg。[WhisperLiveKit 0.2.30](https://pypi.org/project/whisperlivekit/0.2.30/) 的 `funasr` 可选依赖会安装 FunASR 1.4 系列。以下示例在 Linux CPU 上验证。Linux 或 Windows 可先安装配套的 CPU 版 PyTorch 和 TorchAudio。macOS 请跳过这个 CPU 专用源。
 
 ```bash
 python -m pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+```
+
+安装 WhisperLiveKit 并转写录音。首次运行会下载模型。
+
+```bash
 python -m pip install "whisperlivekit[funasr]>=0.2.30"
+wlk transcribe --backend funasr --language auto --format srt speech-sample.wav -o sample.srt
+```
+
+打开 `sample.srt`，应能看到时间码和“语音识别模型”。发布前请核对专有名词。换用自己的录音时，把 `speech-sample.wav` 替换为文件路径，另选输出文件名。
+
+**用麦克风看实时字幕（可选）。** 在同一环境运行以下命令。
+
+```bash
 wlk --backend funasr --language auto --host 127.0.0.1
 ```
 
-打开 `http://127.0.0.1:8000`，点击录音按钮并允许使用麦克风。说一句话，停顿片刻，查看逐步更新的字幕。[SenseVoice 后端](https://github.com/QuentinFuxa/WhisperLiveKit/pull/385) 可自动识别普通话、粤语、英语、日语和韩语。
-
-**没有麦克风也能试。** 保存[示例录音](../web-pages/product-site/assets/audio/speech-sample.wav)，按 Ctrl+C 停止服务，在同一环境运行下方命令。打开 `sample.srt`，查看时间码和“语音识别模型”这几个字。发布前请校对专有名词。
-
-```bash
-wlk transcribe --backend funasr --language auto --format srt speech-sample.wav -o sample.srt
-```
+打开 `http://127.0.0.1:8000`，点击录音按钮并允许使用麦克风。说一句话，停顿片刻，查看字幕。按 Ctrl+C 停止服务。[SenseVoice 后端](https://github.com/QuentinFuxa/WhisperLiveKit/pull/385) 可自动识别普通话、粤语、英语、日语和韩语。在 0.2.30 中，部分英语录音可能导致实时连接断开（1011）。遇到这种情况，可先保存录音，再用上方文件命令转写。
 
 ## AutoClip
 

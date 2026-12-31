@@ -1432,13 +1432,16 @@ def test_whisperlivekit_live_captions_and_file_check(output, prefix):
     sample = heading.find_next('a', download='speech-sample.wav')
     assert sample and sample.find_previous('h2') == heading
     assert (output / sample['href'].lstrip('/')).is_file()
-    command = sample.find_next('pre')
-    assert command.find_previous('h2') == heading
-    live = heading.find_next('pre').get_text()
-    assert 'torch torchaudio --index-url https://download.pytorch.org/whl/cpu' in live
-    assert 'whisperlivekit[funasr]' in live and '--host 127.0.0.1' in live
-    assert '--backend funasr' in live and '--backend funasr' in command.get_text()
-    assert f"--format srt {sample['download']} -o sample.srt" in command.get_text()
+    cpu = sample.find_next('pre')
+    file_example = cpu.find_next('pre')
+    live = file_example.find_next('pre')
+    assert live.find_previous('h2') == heading
+    assert 'torch torchaudio --index-url https://download.pytorch.org/whl/cpu' in cpu.get_text()
+    assert 'whisperlivekit[funasr]' in file_example.get_text()
+    assert file_example.get_text().splitlines()[-1] == (
+        f"wlk transcribe --backend funasr --language auto --format srt {sample['download']} -o sample.srt"
+    )
+    assert live.get_text(strip=True) == 'wlk --backend funasr --language auto --host 127.0.0.1'
 
 
 @pytest.mark.parametrize('language,prefix', [('en', 'en/'), ('zh', '')])

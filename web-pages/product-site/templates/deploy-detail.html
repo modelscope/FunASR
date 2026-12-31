@@ -173,6 +173,7 @@ bash transcribe.sh --binary ./build/bin/llama-funasr-sensevoice{{ ' --hub models
   {% if private_api %}
   <p>{{ '在同一台机器上打开两个 Bash 终端，准备好 Python、venv 和 curl。终端 A 从空目录开始，无需克隆仓库。已有配套的 PyTorch 和 TorchAudio 时，激活该环境并直接运行第二段安装命令。' if zh else 'Open two Bash terminals on one machine with Python, venv and curl. Start in an empty directory in A. No repository checkout is needed. If you already have matching PyTorch and TorchAudio builds, activate that environment and skip to the second install block.' }}</p>
   {% elif realtime %}
+  <p>{{ '只需生成字幕？' if zh else 'Just need captions?' }} <a class="text-link" href="{{ '' if zh else '/en' }}/docs/community.html#whisperlivekit">{{ '用 WhisperLiveKit 导出 SRT 或在本机查看实时字幕' if zh else 'Export an SRT file or try live captions locally with WhisperLiveKit' }}</a></p>
   <p>{{ '在同一台机器打开两个 Bash 终端，进入同一空目录并激活同一个 Python 环境。已有匹配的 PyTorch 和 TorchAudio 时可以继续使用。若已有名为 FunASR 的完整仓库目录，跳过克隆命令。' if zh else 'Open two Bash terminals on one machine. Start in the same empty directory and activate the same Python environment in both. Keep your matching PyTorch and TorchAudio builds. Skip the clone if you already have a complete checkout named FunASR here.' }}</p>
   <p>{{ '本例只在本机 CPU 上运行。首次启动会下载离线和流式识别、语音检测、标点及说话人模型。请为模型缓存预留数 GB 空间。文件测试无需麦克风或 PyAudio。' if zh else 'This CPU demo runs on loopback. Allow several GB for the first download of offline and streaming ASR, VAD, punctuation and speaker models. The WAV test needs neither a microphone nor PyAudio.' }}</p>
   {% elif jev %}
