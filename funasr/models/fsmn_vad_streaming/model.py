@@ -999,16 +999,17 @@ class FsmnVADStreaming(nn.Module):
         is_streaming_input = cfg["is_streaming_input"]
         time2 = time.perf_counter()
         meta_data["load_data"] = f"{time2 - time1:0.3f}"
-        if len(audio_sample_list) == 0 or (hasattr(audio_sample_list[0], '__len__') and len(audio_sample_list[0]) == 0):
+        if len(audio_sample_list) == 0 or (not _is_final and len(audio_sample_list[0]) == 0):
             return [{"key": key[0] if key else "", "value": []}], meta_data
         assert len(audio_sample_list) == 1, "batch_size must be set 1"
 
         audio_sample = torch.cat((cache["prev_samples"], audio_sample_list[0]))
 
-        n = len(audio_sample) // chunk_stride_samples
-        if _is_final and len(audio_sample) % chunk_stride_samples:
+        n, remainder = divmod(len(audio_sample), chunk_stride_samples)
+        # An empty final packet can still flush frames held for right context.
+        if _is_final and (remainder or (n == 0 and cache["frontend"])):
             n += 1
-        m = int(len(audio_sample) % chunk_stride_samples * (1 - int(_is_final)))
+        m = 0 if _is_final else remainder
         segments = []
         # Keep explicit fixed-threshold requests from being overwritten by the dynamic schedule.
         dynamic_silence = kwargs.get(
@@ -1071,6 +1072,10 @@ class FsmnVADStreaming(nn.Module):
 
         cache["prev_samples"] = audio_sample[-m:] if m > 0 else torch.empty(0)
         if _is_final:
+            # With no lookahead the last frame may already have been scored.
+            # Close an outstanding start without scoring that frame twice.
+            if is_streaming_input and not cache["stats"].next_seg:
+                segments.append([-1, cache["stats"].frm_cnt * self.vad_opts.frame_in_ms])
             self.init_cache(cache)
 
         ibest_writer = None
@@ -1080,7 +1085,7 @@ class FsmnVADStreaming(nn.Module):
             ibest_writer = self.writer[f"{1}best_recog"]
 
         results = []
-        result_i = {"key": key[0], "value": segments}
+        result_i = {"key": key[0] if key else "", "value": segments}
         # if "MODELSCOPE_ENVIRONMENT" in os.environ and os.environ["MODELSCOPE_ENVIRONMENT"] == "eas":
         # 	result_i = json.dumps(result_i)
 
