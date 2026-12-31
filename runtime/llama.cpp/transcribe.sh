@@ -4,8 +4,9 @@ set -euo pipefail
 umask 077
 
 usage() {
-    echo 'Usage: bash transcribe.sh [--hub hf|modelscope] [--offline] [--srt FILE] [--] [AUDIO]'
-    echo '       bash transcribe.sh [--hub hf|modelscope] [--offline] --serve [--port PORT]'
+    echo 'Usage: bash transcribe.sh [--binary PATH] [--hub hf|modelscope] [--offline] [--srt FILE] [--] [AUDIO]'
+    echo '       bash transcribe.sh [--binary PATH] [--hub hf|modelscope] [--offline] --serve [--port PORT]'
+    echo 'Use --binary PATH for a trusted local llama-funasr-sensevoice build instead of the release.'
     echo 'Serve on 127.0.0.1:8000 with Python 3.10+ and no extra packages. Press Ctrl+C to stop.'
 }
 die() { printf 'FunASR: %s\n' "$*" >&2; exit 1; }
@@ -16,10 +17,16 @@ offline=0
 serve=0
 port=
 output=
+bin=
 while (( $# )); do
     case "$1" in
         -h|--help) usage; exit 0 ;;
         --hub) (( $# > 1 )) || die 'Specify hf or modelscope.'; hub=$2; shift 2 ;;
+        --binary)
+            (( $# > 1 )) && [[ -n "$2" ]] || die 'Supply a path to llama-funasr-sensevoice.'
+            bin=$2
+            [[ "$bin" = /* ]] || bin="$PWD/$bin"
+            shift 2 ;;
         --offline) offline=1; shift ;;
         --serve) serve=1; shift ;;
         --port)
@@ -46,7 +53,11 @@ if (( serve )); then
 else
     [[ -z "$port" ]] || die '--port requires --serve.'
     audio="$here/sample.wav"
-    if (( $# )); then audio=$1; fi
+    if (( $# )); then
+        audio=$1
+    elif [[ ! -f "$audio" && -f "$here/tests/sample.wav" ]]; then
+        audio="$here/tests/sample.wav"
+    fi
     [[ -f "$audio" && -r "$audio" && -s "$audio" ]] || die "Missing or empty audio: $audio"
     [[ "$audio" = /* ]] || audio="$PWD/$audio"
 fi
@@ -56,28 +67,33 @@ if [[ -n "$output" ]]; then
     [[ -d "$(dirname "$output")" ]] || die "Output folder does not exist."
 fi
 
-case "$(uname -s)/$(uname -m)" in
-    Linux/x86_64)
-        platform=linux-x64
-        asset=536126537
-        digest=779967de1c528c2be966bcc47f246e7d3e6fcdb748d9491263062f4120f35e52 ;;
-    Linux/aarch64|Linux/arm64)
-        platform=linux-arm64
-        asset=536126534
-        digest=7bca29cfa3c9a08e235a62212ca9e00f6656e59a8f07078966a2bfda1e5aa1f9 ;;
-    Darwin/arm64)
-        platform=macos-arm64
-        asset=536126538
-        digest=bda59474202b887190f59d25b7b42c714469efae71276072c12fa0a38de68792
-        version=$(sw_vers -productVersion)
-        [[ ${version%%.*} -ge 26 ]] || die 'This prebuilt runtime targets macOS 26+. See runtime/llama.cpp for source builds.' ;;
-    *) die 'Use Linux x86_64/arm64 or Apple silicon. Windows users can download FunASR.exe from the deployment page.' ;;
-esac
-if [[ "$platform" = linux-* ]]; then
-    version=$(getconf GNU_LIBC_VERSION 2>/dev/null || true)
-    if [[ "$version" =~ ^glibc[[:space:]]+([0-9]+)\.([0-9]+) ]]; then
-        (( BASH_REMATCH[1] > 2 || (BASH_REMATCH[1] == 2 && BASH_REMATCH[2] >= 38) )) ||
-            die "Found $version. The release needs glibc 2.38+. Build from source or try https://www.funasr.com/tools/sensevoice/"
+# Only the downloaded binaries have release-specific platform requirements.
+if [[ -n "$bin" ]]; then
+    [[ -f "$bin" && -x "$bin" ]] || die "Cannot execute local binary: $bin"
+else
+    case "$(uname -s)/$(uname -m)" in
+        Linux/x86_64)
+            platform=linux-x64
+            asset=536126537
+            digest=779967de1c528c2be966bcc47f246e7d3e6fcdb748d9491263062f4120f35e52 ;;
+        Linux/aarch64|Linux/arm64)
+            platform=linux-arm64
+            asset=536126534
+            digest=7bca29cfa3c9a08e235a62212ca9e00f6656e59a8f07078966a2bfda1e5aa1f9 ;;
+        Darwin/arm64)
+            platform=macos-arm64
+            asset=536126538
+            digest=bda59474202b887190f59d25b7b42c714469efae71276072c12fa0a38de68792
+            version=$(sw_vers -productVersion)
+            [[ ${version%%.*} -ge 26 ]] || die 'This prebuilt runtime targets macOS 26+. Use --binary with a local build.' ;;
+        *) die 'Use Linux x86_64/arm64 or Apple silicon. Windows users can download FunASR.exe from the deployment page.' ;;
+    esac
+    if [[ "$platform" = linux-* ]]; then
+        version=$(getconf GNU_LIBC_VERSION 2>/dev/null || true)
+        if [[ "$version" =~ ^glibc[[:space:]]+([0-9]+)\.([0-9]+) ]]; then
+            (( BASH_REMATCH[1] > 2 || (BASH_REMATCH[1] == 2 && BASH_REMATCH[2] >= 38) )) ||
+                die "Found $version. The release needs glibc 2.38+. Use --binary with a local build or try https://www.funasr.com/tools/sensevoice/"
+        fi
     fi
 fi
 if command -v sha256sum >/dev/null; then
@@ -103,9 +119,15 @@ trap 'exit 1' HUP INT TERM
 # Use a local file argument, never a user-supplied URL. The runtime decodes
 # WAV/MP3/FLAC directly. Other common recorder formats need local FFmpeg.
 case "$audio" in
-    *.[mM]4[aA]|*.[mM][pP]4|*.[aA][aA][cC]|*.[oO][gG][gG]|*.[oO][pP][uU][sS]|*.[wW][eE][bB][mM])
+    *.[mM]4[aA]|*.[mM][pP]4|*.[aA][aA][cC]|*.[oO][gG][gG]|*.[oO][pP][uU][sS]|*.[wW][eE][bB][mM]|*.[mM][oO][vV]|*.[mM][kK][vV])
         command -v ffmpeg >/dev/null || die 'Install FFmpeg for this format or supply WAV, MP3 or FLAC.'
-        ffmpeg -nostdin -v error -n -protocol_whitelist file -i "$audio" -vn -ac 1 -ar 16000 -c:a pcm_s16le "$tmp/input.wav"
+        # Some demuxers log a premature end but still exit successfully.
+        if ! ffmpeg -nostdin -v error -xerror -n -protocol_whitelist file -i "$audio" \
+                -vn -ac 1 -ar 16000 -c:a pcm_s16le "$tmp/input.wav" 2>"$tmp/decode.log" ||
+                [[ -s "$tmp/decode.log" ]]; then
+            cat "$tmp/decode.log" >&2
+            die 'Audio decoding failed. Check that the recording is complete.'
+        fi
         audio="$tmp/input.wav" ;;
 esac
 
@@ -134,17 +156,19 @@ fetch() {
     ln "$tmp/$name" "$target" || die "Could not cache $name. Check the folder and retry."
 }
 
-archive="funasr-llamacpp-$platform.tar.gz"
-fetch "$archive" "$digest" \
-    "https://github.com/modelscope/FunASR/releases/download/runtime-llamacpp-v0.2.6/$archive" \
-    "https://api.github.com/repos/modelscope/FunASR/releases/assets/$asset"
-tar --no-same-owner -xzf "$cache/$archive" -C "$tmp" ./llama-funasr-sensevoice
-bin="$tmp/llama-funasr-sensevoice"
+if [[ -z "$bin" ]]; then
+    archive="funasr-llamacpp-$platform.tar.gz"
+    fetch "$archive" "$digest" \
+        "https://github.com/modelscope/FunASR/releases/download/runtime-llamacpp-v0.2.6/$archive" \
+        "https://api.github.com/repos/modelscope/FunASR/releases/assets/$asset"
+    tar --no-same-owner -xzf "$cache/$archive" -C "$tmp" ./llama-funasr-sensevoice
+    bin="$tmp/llama-funasr-sensevoice"
+fi
 # v0.2.6 prints usage and exits 1 on --help. Check the loader before fetching weights.
 rc=0
 probe=$("$bin" --help 2>&1) || rc=$?
 [[ $rc == 1 && "$probe" == usage:*sensevoice.gguf* ]] ||
-    die "Cannot start the CPU runtime. Check system libraries and execute permissions. $probe"
+    die "Cannot start llama-funasr-sensevoice. Check the binary, libraries and execute permissions. $probe"
 
 if [[ "$hub" == hf ]]; then
     base=https://huggingface.co/FunAudioLLM

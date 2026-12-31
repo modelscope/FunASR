@@ -463,6 +463,38 @@ def test_sensevoice_cpu_example_uses_the_files_it_downloads(built_site, prefix):
 
 
 @pytest.mark.parametrize('prefix', ('', 'en/'))
+def test_cpu_platform_choices_before_download(built_site, prefix):
+    path = f'/{prefix}deploy/llama-cpp.html'
+    browser = 'https://www.funasr.com/tools/sensevoice/' + ('' if prefix else '?lang=zh')
+    guide = read_soup(built_site / prefix / 'deploy/llama-cpp.html')
+    examples = read_soup(built_site / prefix / 'llama-cpp.html')
+    for page, target in ((examples, path), (guide, '')):
+        for anchor in ('cpu-starter', 'windows-subtitles', 'runtime-downloads'):
+            assert page.select_one(f'a[href="{target}#{anchor}"]')
+            assert guide.select_one(f'#{anchor}')
+        trial = page.select_one(f'a[href="{browser}"]')
+        assert 'ONNX' in trial.parent.get_text() and '256 MB' in trial.parent.get_text()
+        for term in ('Windows 10/11 x64', '246 MiB', 'glibc 2.38', 'macOS 26', '264 MB'):
+            assert term in page.get_text()
+    download = guide.select_one('#cpu-starter a[download]')
+    before = ' '.join(download.find_all_previous(string=True))
+    for term in ('macOS 26', 'glibc 2.38', '264 MB', 'ONNX'):
+        assert term in before
+    assert guide.select_one('#runtime-downloads [data-download-asset]')
+    assert guide.select_one('#cpu-starter a[href="#cpu-source"]')
+    assert guide.select_one('#cpu-source')
+    build = guide.select_one('#cpu-build').get_text()
+    assert 'cmake --build build --target llama-funasr-sensevoice' in build
+    assert build.splitlines()[-1] == (
+        'bash transcribe.sh --binary ./build/bin/llama-funasr-sensevoice'
+        + ('' if prefix else ' --hub modelscope')
+    )
+    assert build in (SITE_ROOT.parents[1] / 'runtime/llama.cpp/cpu-starter.md').read_text()
+    for key in ('sensevoice', 'paraformer', 'nano'):
+        assert examples.select_one(f'#{key}-cpu + p a[href="{path}#runtime-downloads"]')
+
+
+@pytest.mark.parametrize('prefix', ('', 'en/'))
 def test_cpu_starter_download(built_site, prefix):
     page = read_soup(built_site / prefix / 'deploy/llama-cpp.html')
     quickstart = read_soup(built_site / prefix / 'llama-cpp.html')

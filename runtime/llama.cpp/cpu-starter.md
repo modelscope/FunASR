@@ -17,7 +17,22 @@ bash transcribe.sh --offline --srt sample.srt
 bash transcribe.sh --offline --srt meeting.srt "my meeting.wav"
 ```
 
-Replace the recording name and use a new output name each time. Omit `--srt FILE` for plain text. WAV, MP3 and FLAC work directly. M4A, AAC, Ogg, Opus, WebM and MP4 require local FFmpeg. Silence and decoding errors produce no subtitle file. The offline option refuses network downloads. To remove this installation, first save your recordings and subtitles elsewhere, then remove the extracted folder.
+Replace the recording name and use a new output name each time. Omit `--srt FILE` for plain text. WAV, MP3 and FLAC work directly. M4A, AAC, Ogg, Opus, WebM, MP4, MOV and MKV require FFmpeg. For these formats FFmpeg selects one audio stream. If it reports an error, the script stops before saving a partial transcript. Check the original file or finish copying it and retry. The offline option refuses network downloads. To remove this installation, first save your recordings and subtitles elsewhere, then remove the extracted folder.
+
+### Build the runtime locally
+
+If the release does not support your system, start in an empty directory with Git, CMake and a C++17 compiler. The build fetches llama.cpp. The last line runs the sample in the source tree.
+
+```bash
+git clone --depth 1 --filter=blob:none --sparse https://github.com/modelscope/FunASR.git &&
+git -C FunASR sparse-checkout set runtime/llama.cpp &&
+cd FunASR/runtime/llama.cpp &&
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release &&
+cmake --build build --target llama-funasr-sensevoice -j 2 &&
+bash transcribe.sh --binary ./build/bin/llama-funasr-sensevoice
+```
+
+Pass `--binary ./build/bin/llama-funasr-sensevoice` on each call, including `--offline` and `--serve`. Only use an executable you trust. This skips the prebuilt runtime download and its platform checks. Both model files still go through SHA-256 verification.
 
 ### Use a desktop app on the same computer
 
@@ -59,7 +74,22 @@ the server and change the port in your app and the checks above. Press
 
 在解压后的文件夹打开终端，查看脚本后运行 `bash transcribe.sh --hub modelscope`。首次从 GitHub 下载 CPU 运行包，从 ModelScope 下载两份模型文件，共约 264 MB。省略 `--hub modelscope` 时从 Hugging Face 下载模型。每次运行均核对 SHA-256。遇到校验失败，将提示的文件移出 `funasr-cache` 后联网重试。音频始终在本机处理。
 
-样音预期输出为“我想问我在滨海新区有房。” 成功后可断网运行 `bash transcribe.sh --offline --srt sample.srt`。换自己的录音时，在末尾加上音频文件路径，并为字幕指定新文件名。已有文件不会被覆盖。WAV、MP3、FLAC 可直接使用。M4A、AAC、Ogg、Opus、WebM 和 MP4 需本机安装 FFmpeg。静音或解码失败时不会生成空字幕。
+样音预期输出为“我想问我在滨海新区有房。” 成功后可断网运行 `bash transcribe.sh --offline --srt sample.srt`。换自己的录音时，在末尾加上音频文件路径，并为字幕指定新文件名。已有文件不会被覆盖。WAV、MP3、FLAC 可直接使用。M4A、AAC、Ogg、Opus、WebM、MP4、MOV 和 MKV 需要 FFmpeg。以上转码格式只处理 FFmpeg 自动选择的一条音轨。若 FFmpeg 报错，脚本会停止并提示检查录音。请先确认文件已传输完整，再重试。
+
+### 在本机构建运行时
+
+如果预编译版不支持当前系统，请先备好 Git、CMake 和支持 C++17 的编译器。在空目录运行以下命令。构建时会下载 llama.cpp，最后一步运行源码中的样音。
+
+```bash
+git clone --depth 1 --filter=blob:none --sparse https://github.com/modelscope/FunASR.git &&
+git -C FunASR sparse-checkout set runtime/llama.cpp &&
+cd FunASR/runtime/llama.cpp &&
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release &&
+cmake --build build --target llama-funasr-sensevoice -j 2 &&
+bash transcribe.sh --binary ./build/bin/llama-funasr-sensevoice --hub modelscope
+```
+
+后续每次转写、离线使用或启动服务都要带上 `--binary ./build/bin/llama-funasr-sensevoice`。仅使用可信的程序。指定本机程序后会跳过预编译包下载及其系统版本检查，两个模型文件仍会校验 SHA-256。
 
 ### 接入本机会议录音
 

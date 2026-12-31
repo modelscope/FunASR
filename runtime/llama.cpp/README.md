@@ -9,9 +9,9 @@ paths used for GPU serving.
 
 **Linux and Apple silicon** · [Download script and sample](https://www.funasr.com/en/deploy/llama-cpp.html#cpu-starter) · [Setup and requirements](cpu-starter.md) · [中文说明](https://www.funasr.com/deploy/llama-cpp.html#cpu-starter)
 
-With a source checkout, open this directory on a supported system and run
-`bash transcribe.sh tests/sample.wav`. The first run verifies about 264 MB
-of downloads. Then use `bash transcribe.sh --offline --srt meeting.srt "my meeting.wav"`
+With a source checkout, open this directory and run `bash transcribe.sh`.
+To [build on an older system](cpu-starter.md#build-the-runtime-locally), use
+`bash transcribe.sh --binary ./build/bin/llama-funasr-sensevoice` after compiling the target. The prebuilt path downloads and verifies about 264 MB on first use. Then use `bash transcribe.sh --offline --srt meeting.srt "my meeting.wav"`
 to save new subtitles on your CPU.
 
 **Offline subtitles on Windows 10/11 x64** · [Download ZIP, 246 MiB](https://github.com/modelscope/FunASR/releases/download/windows-subtitles-v1.0.0/FunASR-windows-x64.zip) · [SHA-256](https://github.com/modelscope/FunASR/releases/download/windows-subtitles-v1.0.0/SHA256SUMS) · [Setup and requirements](windows/)
