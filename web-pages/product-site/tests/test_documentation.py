@@ -960,6 +960,13 @@ def test_agent_guide_has_shared_sources_discovery_and_twelve_sections(output, la
     for field in ('OpenAI Compatible', 'http://127.0.0.1:8000/v1/', 'local-development',
                   'sensevoice', 'Speech recognition'):
         assert field in settings, (language, field)
+    assert ('Confidence Threshold' if language == 'en' else '置信度阈值') in article.get_text()
+    screenpipe = article.select_one('h3#screenpipe').find_next_sibling('ol')
+    assert [code.get_text() for code in screenpipe.select('code')][:3] == [
+        'http://127.0.0.1:8000', '/v1', 'sensevoice',
+    ]
+    for label in ('Test and enable', 'MP3', 'Timeline', 'Audio'):
+        assert label in screenpipe.get_text()
     assert article.select_one('a[href="#videocaptioner"]')
     captioner = article.select_one('h3#videocaptioner')
     assert captioner.find_next_sibling('p').select_one(f'a[href="#{server}"]')
@@ -1622,3 +1629,27 @@ def test_self_hosted_sensevoice_is_limited_to_the_mounted_routes(output):
         assert _local_route(root + suffix, '/') is not None
     page = BeautifulSoup((output / 'voice/index.html').read_text(), 'html.parser')
     assert page.find('a', href=root + '?lang=zh')
+
+
+@pytest.mark.parametrize('prefix', ['', 'en/'])
+def test_yt_dlp_plugin_download(output, prefix):
+    page = BeautifulSoup((output / prefix / 'docs/command-line.html').read_text(), 'html.parser')
+    section = page.select_one('.docs-article #yt-dlp')
+    url = 'https://www.funasr.com/assets/downloads/funasr-yt-dlp.zip'
+    assert section and section.find_next('a', href=url)
+    install = section.find_next('pre')
+    assert '--create-dirs -o plugins/funasr-yt-dlp.zip ' + url in install.get_text()
+    command = shlex.split(install.find_next('pre').get_text())
+    assert command[command.index('--plugin-dirs') + 1] == 'plugins'
+    assert command[command.index('--use-postprocessor') + 1] == 'FunASR:when=after_move'
+    assert command[command.index('-o') + 1] == 'lesson.%(ext)s'
+    module = 'yt_dlp_plugins/postprocessor/funasr.py'
+    root = SITE_ROOT.parents[1]
+    with zipfile.ZipFile(output / urlsplit(url).path.lstrip('/')) as archive:
+        assert set(archive.namelist()) == {module, 'LICENSE'}
+        assert archive.read(module) == (root / 'integrations/yt-dlp' / module).read_bytes()
+        assert archive.read('LICENSE') == (root / 'LICENSE').read_bytes()
+    language = 'en' if prefix else 'zh'
+    rows = json.loads((output / f'search-{language}.json').read_text())
+    row = next(x for x in rows if x['url'] == f'/{prefix}docs/command-line.html')
+    assert row['sections']['yt-dlp'] == row['sections']['yt-dlp 字幕'] == 'yt-dlp'

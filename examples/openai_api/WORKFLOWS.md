@@ -36,7 +36,7 @@ Choose **OpenAI Compatible** for transcription. Both clients need the same model
 | Screenpipe | `http://127.0.0.1:8000` | `sensevoice` |
 
 - **AnythingLLM** — In transcription settings, set **Base URL** and **Transcription Model**. Replace the `whisper-small` placeholder. Upload the [sample WAV](../../web-pages/product-site/assets/audio/speech-sample.wav) as a document. Check the extracted text for “欢迎大家来体验达摩院推出的语音识别模型”. This covers audio imports. Meeting Assistant uses a separate path.
-- **Screenpipe** — In recording settings, select **Send raw WAV audio (instead of MP3)** and **Test and enable**. Record a short phrase with consent and check the transcript. The client adds `/v1/audio/transcriptions` to the server address.
+- **Screenpipe** keeps MP3 as the default. Select **Test and enable**. The test sends one second of silence, so an empty transcript is expected. Record a short phrase with consent and check the **Audio** panel on the timeline. Leave `/v1` out of the address because the client adds `/v1/audio/transcriptions`. Use **Send raw WAV audio (instead of MP3)** only if you want WAV.
 
 Leave the key blank for this loopback test. If the collector runs in a container, its loopback points inside the container. Use a [protected endpoint](SECURITY.md) reachable from the collector. Your embedding or chat provider may still receive the transcript.
 

@@ -15,6 +15,8 @@ Already using Ollama? [Dictate a message in Open WebUI](#open-webui).
 
 [Dictate in Mandarin or Cantonese on Linux with Whispering](#whispering).
 
+[Read a recording transcript in the Screenpipe timeline](#screenpipe).
+
 Building a voice agent in Python? [Run Pipecat locally](#pipecat) without starting the HTTP server. [Decide when a LiveKit agent should reply](#livekit-agents).
 
 [Search a recording with LangChain](#langchain)
@@ -695,11 +697,23 @@ funasr-server --host 127.0.0.1 --port 8000 --device cpu --model sensevoice \
 4. Type `sensevoice` in the provider's model field. In the transcription playground, allow microphone access, record a short sentence and stop to see the transcript.
 5. In **Hearing → Speech recognition**, enable Hearing and select the same provider. Check that the model is still `sensevoice`.
 
-An empty model list is expected in this [AIRI provider](https://github.com/moeru-ai/airi/blob/66f1b2d17534b5a0c11ebf55aad139e7b8bb249a/packages/provider-inference/src/providers/cloud/openai-audio/index.ts).
+An empty model list is expected in this [AIRI provider](https://github.com/moeru-ai/airi/blob/3b5e996bbdd7aee6e2ad424dbcf976d024e70829/packages/provider-inference/src/providers/cloud/openai-audio/index.ts).
 If the model resets to `whisper-1`, set it in the provider settings and reopen
-[Speech recognition](https://github.com/moeru-ai/airi/blob/66f1b2d17534b5a0c11ebf55aad139e7b8bb249a/packages/stage-pages/src/pages/settings/modules/hearing/transcriber.vue).
+[Speech recognition](https://github.com/moeru-ai/airi/blob/3b5e996bbdd7aee6e2ad424dbcf976d024e70829/packages/stage-pages/src/pages/settings/modules/hearing/transcriber.vue).
 If curl works but the browser fails, compare the page origin with `--cors-origin`.
 `localhost` and `127.0.0.1` count as different hosts.
+
+If the playground shows text but Hearing stays blank, drag **Confidence Threshold** all the way left to **Disabled**.
+SenseVoice returns segments without Whisper confidence scores, so [AIRI's filter](https://github.com/moeru-ai/airi/blob/3b5e996bbdd7aee6e2ad424dbcf976d024e70829/packages/stage-ui/src/stores/modules/hearing.ts#L100-L121) can drop the entire sentence.
+
+### Screenpipe
+
+Start the [SenseVoice HTTP server](#http-server) on the same computer. Grant Screenpipe recording permission and enable audio capture.
+
+1. In **Settings → Recording → Transcription engine**, select **OpenAI Compatible**.
+2. Set **API Endpoint** to `http://127.0.0.1:8000`. Screenpipe appends the request path, so adding `/v1` here causes a 404. Leave **API Key** blank and enter `sensevoice` as the model.
+3. Leave **Send raw WAV audio (instead of MP3)** unchecked to use the default MP3 format. Click [**Test and enable**](https://github.com/screenpipe/screenpipe/blob/25bfae6094f6c44d6f859b341b311b1193eaf610/apps/screenpipe-app-tauri/components/settings/recording-settings.tsx#L2949-L3098) and wait for **OpenAI Compatible enabled**. The test sends one second of silence, so an empty transcript is expected.
+4. Record a sentence and wait for background transcription. In [Timeline](https://github.com/screenpipe/screenpipe/blob/25bfae6094f6c44d6f859b341b311b1193eaf610/apps/screenpipe-app-tauri/components/rewind/timeline.tsx#L1557-L1569), go to the recording time and click the subtitle bar below the top navigation to see the transcript in the **Audio** panel.
 
 ### Hermes Agent with local SenseVoice
 

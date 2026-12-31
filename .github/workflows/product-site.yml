@@ -13,6 +13,8 @@ on:
       - 'tests/test_readme_task_entrypoints.py'
       - 'tests/test_community_projects_entries.py'
       - 'integrations/openclaw/README.md'
+      - 'integrations/yt-dlp/**'
+      - 'tests/test_yt_dlp_plugin.py'
       - 'model_zoo/**/*.md'
       - 'runtime/**/*.md'
       - 'examples/openai_api/**/*.md'
@@ -47,6 +49,8 @@ on:
       - 'tests/test_readme_task_entrypoints.py'
       - 'tests/test_community_projects_entries.py'
       - 'integrations/openclaw/README.md'
+      - 'integrations/yt-dlp/**'
+      - 'tests/test_yt_dlp_plugin.py'
       - 'model_zoo/**/*.md'
       - 'runtime/**/*.md'
       - 'examples/openai_api/**/*.md'
@@ -137,6 +141,10 @@ jobs:
           python web-pages/product-site/build.py --output /tmp/funasr-site-b
           python web-pages/product-site/validate.py /tmp/funasr-site-b
           diff -qr /tmp/funasr-site-a /tmp/funasr-site-b
+      - name: Check the yt-dlp subtitle postprocessor without model weights
+        run: |
+          python -m pip install yt-dlp
+          python -m pytest tests/test_yt_dlp_plugin.py -q
       - name: Verify the downloadable SpeechRecognition plugin without model weights
         run: |
           python -m pip install 'SpeechRecognition>=3.19.0' numpy

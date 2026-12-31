@@ -14,6 +14,8 @@
 
 [在 Linux 上用 Whispering 听写普通话或粤语](#whispering)。
 
+[在 Screenpipe 时间线上查看录音转写](#screenpipe)。
+
 在 Python 里开发语音助手时，可以[直接用 Pipecat 做本地转写](#pipecat)，无需启动 HTTP 服务。 [用 LiveKit Agents 判断何时接话](#livekit-agents)。
 
 [用 LangChain 搜索录音并定位原文](#langchain)
@@ -598,11 +600,23 @@ funasr-server --host 127.0.0.1 --port 8000 --device cpu --model sensevoice \
 2. 在 **Advanced** 中把 **Base URL** 设为 `http://127.0.0.1:8000/v1/`，保留末尾斜杠。
 3. 在 **API Key** 中填入 `local-development`。这只是本地服务的占位值，请勿填写云端密钥。
 4. 在服务配置的模型栏手动填入 `sensevoice`，在转写测试区允许使用麦克风，录一句话后停止录音，查看转写结果。
-5. 打开 **Hearing → Speech recognition**，启用听写并选择同一服务，确认模型仍是 `sensevoice`。
+5. 打开 **Hearing → Speech recognition**（听觉 → 语音识别），启用听觉并选择同一服务，确认模型仍是 `sensevoice`。
 
-这个版本的 [AIRI 转写入口](https://github.com/moeru-ai/airi/blob/66f1b2d17534b5a0c11ebf55aad139e7b8bb249a/packages/provider-inference/src/providers/cloud/openai-audio/index.ts)默认返回空模型列表。
-如果模型变回 `whisper-1`，请在服务配置里填写模型名，然后重新打开[语音识别页](https://github.com/moeru-ai/airi/blob/66f1b2d17534b5a0c11ebf55aad139e7b8bb249a/packages/stage-pages/src/pages/settings/modules/hearing/transcriber.vue)。
+这个版本的 [AIRI 转写入口](https://github.com/moeru-ai/airi/blob/3b5e996bbdd7aee6e2ad424dbcf976d024e70829/packages/provider-inference/src/providers/cloud/openai-audio/index.ts)默认返回空模型列表。
+如果模型变回 `whisper-1`，请在服务配置里填写模型名，然后重新打开[语音识别页](https://github.com/moeru-ai/airi/blob/3b5e996bbdd7aee6e2ad424dbcf976d024e70829/packages/stage-pages/src/pages/settings/modules/hearing/transcriber.vue)。
 如果 curl 成功而浏览器失败，核对页面来源是否与 `--cors-origin` 一致。`localhost` 和 `127.0.0.1` 是两个不同的主机名。
+
+如果测试区能显示文字，但听觉里没有结果，请把**置信度阈值**拖到最左侧的**禁用**。
+SenseVoice 返回的片段没有 Whisper 置信度分数，[AIRI 的筛选器](https://github.com/moeru-ai/airi/blob/3b5e996bbdd7aee6e2ad424dbcf976d024e70829/packages/stage-ui/src/stores/modules/hearing.ts#L100-L121)会把整句话过滤掉。
+
+### Screenpipe
+
+在同一台电脑上启动 [SenseVoice HTTP 服务](#http-服务)。在 Screenpipe 中允许录音并启用音频采集。
+
+1. 在 **Settings → Recording → Transcription engine** 中选择 **OpenAI Compatible**。
+2. 将 **API Endpoint** 设为 `http://127.0.0.1:8000`。Screenpipe 会补全请求路径，地址末尾加 `/v1` 会返回 404。**API Key** 留空，模型填 `sensevoice`。
+3. 保持 **Send raw WAV audio (instead of MP3)** 未勾选，使用默认的 MP3。点击 [**Test and enable**](https://github.com/screenpipe/screenpipe/blob/25bfae6094f6c44d6f859b341b311b1193eaf610/apps/screenpipe-app-tauri/components/settings/recording-settings.tsx#L2949-L3098)，等待显示 **OpenAI Compatible enabled**。测试只发送一秒静音，返回空文本是正常的。
+4. 录一句话，等待后台转写完成。在 [Timeline](https://github.com/screenpipe/screenpipe/blob/25bfae6094f6c44d6f859b341b311b1193eaf610/apps/screenpipe-app-tauri/components/rewind/timeline.tsx#L1557-L1569) 中定位到录音时间，点击顶部导航下方的字幕条，展开 **Audio** 面板查看文字。
 
 ### Hermes Agent 使用本地 SenseVoice
 
