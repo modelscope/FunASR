@@ -133,61 +133,47 @@ class Paraformer:
         param_dict = kwargs.get("param_dict", dict())
         is_final = param_dict.get("is_final", False)
         cache = param_dict.get("cache", dict())
-        asr_res = []
-
-        feats, feats_len = self.extract_feat(waveforms, is_final, cache)
-        if feats.size == 0 and is_final and "feats" in cache:
+        feats, _ = self.extract_feat(waveforms, is_final, cache)
+        if feats.size == 0:
+            if not is_final or "feats" not in cache:
+                return []
             # No new frame: decode the lookahead frames held back from the last chunk.
             cache["last_chunk"] = True
             feats = cache["feats"]
-            feats_len = np.array([feats.shape[1]]).astype(np.int32)
-            asr_res = self.infer(feats, feats_len, cache)
-            return asr_res
+            return self.infer(feats, np.array([feats.shape[1]], dtype=np.int32), cache)
 
-        if feats.size != 0:
-            feats *= self.encoder_output_size**0.5
-            cache = self.prepare_cache(cache)
-            cache["is_final"] = is_final
+        feats *= self.encoder_output_size**0.5
+        cache = self.prepare_cache(cache)
+        feats = self.pe.forward(feats, cache["start_idx"])
+        cache["start_idx"] += feats.shape[1]
 
-            # fbank -> position encoding -> overlap chunk
-            feats = self.pe.forward(feats, cache["start_idx"])
-            cache["start_idx"] += feats.shape[1]
-            if is_final:
-                if feats.shape[1] + self.chunk_size[2] <= self.chunk_size[1]:
-                    cache["last_chunk"] = True
-                    feats = self.add_overlap_chunk(feats, cache)
-                else:
-                    # first chunk
-                    feats_chunk1 = self.add_overlap_chunk(feats[:, : self.chunk_size[1], :], cache)
-                    feats_len = np.array([feats_chunk1.shape[1]]).astype(np.int32)
-                    asr_res_chunk1 = self.infer(feats_chunk1, feats_len, cache)
+        # CIF scores at most one center window per call. Advance the overlap
+        # and decoder caches for every window, even within a single packet.
+        _, center, right = self.chunk_size
+        results = []
+        for start in range(0, feats.shape[1], center):
+            chunk = feats[:, start : start + center, :]
+            cache["is_final"] = is_final and start + center >= feats.shape[1]
+            if cache["is_final"]:
+                tail = chunk.shape[1] + right - center
+                if tail > 0:
+                    results.append(self._infer_chunk(chunk, cache))
+                    chunk = chunk[:, -tail:, :]
+                cache["last_chunk"] = True
+            results.append(self._infer_chunk(chunk, cache))
 
-                    # last chunk
-                    cache["last_chunk"] = True
-                    feats_chunk2 = self.add_overlap_chunk(
-                        feats[:, -(feats.shape[1] + self.chunk_size[2] - self.chunk_size[1]) :, :],
-                        cache,
-                    )
-                    feats_len = np.array([feats_chunk2.shape[1]]).astype(np.int32)
-                    asr_res_chunk2 = self.infer(feats_chunk2, feats_len, cache)
+        if len(results) == 1:
+            return results[0]
+        preds = [item["preds"] for result in results for item in result]
+        if not preds:
+            return []
+        text = "".join(part for part, _ in preds)
+        tokens = [token for _, words in preds for token in words]
+        return [{"preds": [text, tokens]}]
 
-                    asr_res_chunk = asr_res_chunk1 + asr_res_chunk2
-                    res = {}
-                    for pred in asr_res_chunk:
-                        for key, value in pred.items():
-                            if key in res:
-                                res[key][0] += value[0]
-                                res[key][1].extend(value[1])
-                            else:
-                                res[key] = [value[0], value[1]]
-                    return [res] if res else []
-            else:
-                feats = self.add_overlap_chunk(feats, cache)
-
-            feats_len = np.array([feats.shape[1]]).astype(np.int32)
-            asr_res = self.infer(feats, feats_len, cache)
-
-        return asr_res
+    def _infer_chunk(self, feats, cache):
+        feats = self.add_overlap_chunk(feats, cache)
+        return self.infer(feats, np.array([feats.shape[1]], dtype=np.int32), cache)
 
     def infer(self, feats: np.ndarray, feats_len: np.ndarray, cache):
         # encoder forward

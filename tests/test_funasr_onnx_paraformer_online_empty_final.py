@@ -88,6 +88,43 @@ class ParaformerOnlineShortChunkTest(unittest.TestCase):
         model.infer = Mock(return_value=[{"preds": ("hello", ["hello"])}])
         return model
 
+    def test_large_packets_match_one_stride_per_call(self):
+        def decode(audio, packet):
+            model = self.make_model()
+            cache = {}
+            windows, text, tokens = [], [], []
+
+            def infer(feats, lengths, cache):
+                self.assertEqual(lengths.tolist(), [feats.shape[1]])
+                windows.append((feats, cache["is_final"], cache["last_chunk"]))
+                marker = str(len(windows))
+                return [{"preds": (marker, [marker])}]
+
+            model.infer = infer
+            for start in range(0, len(audio), packet):
+                params = {"cache": cache, "is_final": start + packet >= len(audio)}
+                result = model(audio[start : start + packet], param_dict=params)
+                self.assertEqual(len(result), 1)
+                text.append(result[0]["preds"][0])
+                tokens.extend(result[0]["preds"][1])
+            return windows, "".join(text), tokens
+
+        stride = 9600
+        audio = (0.1 * np.sin(np.arange(4 * stride) * 0.2)).astype(np.float32)
+        for samples, packet in (
+            (3 * stride, 2 * stride),
+            (4 * stride, 4 * stride),
+            (3 * stride + 2400, 2 * stride),
+        ):
+            with self.subTest(samples=samples, packet=packet):
+                expected, text, tokens = decode(audio[:samples], stride)
+                actual, merged_text, merged_tokens = decode(audio[:samples], packet)
+                self.assertEqual((merged_text, merged_tokens), (text, tokens))
+                self.assertEqual(len(actual), len(expected))
+                for got, want in zip(actual, expected):
+                    self.assertEqual(got[1:], want[1:])
+                    np.testing.assert_allclose(got[0], want[0], rtol=1e-4)
+
     def test_short_final_chunk_keeps_every_frame(self):
         audio = (0.1 * np.sin(np.arange(10559) * 2 * np.pi * 440 / 16000)).astype(np.float32)
         for samples, split in (
