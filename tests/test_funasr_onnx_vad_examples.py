@@ -17,6 +17,8 @@ if importlib.util.find_spec("funasr_onnx") is None:
 
 import soundfile as sf
 
+import funasr_onnx
+
 DEMOS = Path(__file__).resolve().parents[1] / "runtime" / "python" / "onnxruntime"
 
 
@@ -41,7 +43,7 @@ class VadExamplesTest(unittest.TestCase):
     def test_download_and_offline_output(self):
         hub = Mock()
         hub.snapshot_download.return_value = str(self.folder)
-        with patch.dict(sys.modules, huggingface_hub=hub), patch("funasr_onnx.Fsmn_vad") as vad:
+        with patch.dict(sys.modules, huggingface_hub=hub), patch.object(funasr_onnx, "Fsmn_vad") as vad:
             vad.return_value.side_effect = [[[]], [[[10, 80]]]]
             self.assertEqual(self.run_demo("offline"), "[[[10, 80]]]\n")
             hub.snapshot_download.assert_called_once_with(
@@ -57,14 +59,14 @@ class VadExamplesTest(unittest.TestCase):
 
     def test_invalid_silence_detection_stops_before_processing_the_recording(self):
         for failure in (ValueError("math domain error"), [[[0, 1980]]]):
-            with self.subTest(failure=failure), patch("funasr_onnx.Fsmn_vad") as vad:
+            with self.subTest(failure=failure), patch.object(funasr_onnx, "Fsmn_vad") as vad:
                 vad.return_value.side_effect = [failure]
                 with self.assertRaisesRegex(RuntimeError, "pip install -U onnxruntime"):
                     self.run_demo("offline", "--model-dir", self.folder)
                 self.assertEqual(vad.return_value.call_count, 1)
 
     def test_other_errors_propagate(self):
-        with patch("funasr_onnx.Fsmn_vad") as vad:
+        with patch.object(funasr_onnx, "Fsmn_vad") as vad:
             vad.return_value.side_effect = [[[]], ValueError("unexpected input shape")]
             with self.assertRaisesRegex(ValueError, "unexpected input shape"):
                 self.run_demo("offline", "--model-dir", self.folder)
@@ -77,7 +79,7 @@ class VadExamplesTest(unittest.TestCase):
             calls.append((len(audio_in), param_dict["is_final"], param_dict))
             return [[[10, -1]]] if len(calls) == 1 else [[[-1, 100]]]
 
-        with patch.dict(sys.modules, huggingface_hub=None), patch("funasr_onnx.Fsmn_vad_online") as vad:
+        with patch.dict(sys.modules, huggingface_hub=None), patch.object(funasr_onnx, "Fsmn_vad_online") as vad:
             vad.return_value.side_effect = infer
             out = self.run_demo("online", "--model-dir", self.folder, "--audio", wav)
             vad.assert_called_once_with(str(self.folder), quantize=True)
@@ -88,7 +90,7 @@ class VadExamplesTest(unittest.TestCase):
     def test_invalid_audio_never_starts_inference(self):
         for frames, rate in ((np.zeros(0), 16000), (np.zeros((400, 2)), 16000), (np.zeros(400), 8000)):
             sf.write(self.wav, frames, rate)
-            with self.subTest(shape=frames.shape, rate=rate), patch("funasr_onnx.Fsmn_vad") as vad:
+            with self.subTest(shape=frames.shape, rate=rate), patch.object(funasr_onnx, "Fsmn_vad") as vad:
                 with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
                     self.run_demo("offline", "--model-dir", self.folder)
                 vad.assert_not_called()
