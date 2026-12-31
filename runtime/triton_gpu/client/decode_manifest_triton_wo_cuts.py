@@ -189,18 +189,13 @@ def load_manifest(fp):
 
 
 def split_dps(dps, num_tasks):
-    dps_splited = []
-    # import pdb;pdb.set_trace()
     assert len(dps) > num_tasks
 
-    one_task_num = len(dps) // num_tasks
-    for i in range(0, len(dps), one_task_num):
-        if i + one_task_num >= len(dps):
-            for k, j in enumerate(range(i, len(dps))):
-                dps_splited[k].append(dps[j])
-        else:
-            dps_splited.append(dps[i : i + one_task_num])
-    return dps_splited
+    size = len(dps) // num_tasks
+    groups = [dps[i * size : (i + 1) * size] for i in range(num_tasks)]
+    for i, dp in enumerate(dps[num_tasks * size :]):
+        groups[i].append(dp)
+    return groups
 
 
 def load_audio(path):
