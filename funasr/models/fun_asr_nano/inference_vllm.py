@@ -35,17 +35,11 @@ import torch.nn as nn
 
 from .checkpoint_utils import disable_incomplete_ctc, normalize_checkpoint_state
 from .device_utils import configure_vllm_multiprocess_method
+from .prompt import build_transcription_prompt
 
 logger = logging.getLogger(__name__)
 
 dtype_map = {"bf16": torch.bfloat16, "fp16": torch.float16, "fp32": torch.float32}
-
-_LANGUAGE_PROMPT_ALIASES = {
-    "zh": "中文",
-    "en": "英文",
-    "ja": "日文",
-    "ko": "韩文",
-}
 
 
 def _download_modelscope_snapshot(model: str, revision: str) -> str:
@@ -479,26 +473,8 @@ class FunASRNanoVLLM:
         language: str = None,
         itn: bool = True,
     ) -> str:
-        """Build the ASR prompt string."""
-        if language:
-            language = _LANGUAGE_PROMPT_ALIASES.get(language.lower(), language)
-        hotwords = hotwords or []
-        if len(hotwords) > 0:
-            hotwords_str = ", ".join(hotwords)
-            prompt = (
-                "请结合上下文信息，更加准确地完成语音转写任务。"
-                "如果没有相关信息，我们会留空。\n\n\n**上下文信息：**\n\n\n"
-            )
-            prompt += f"热词列表：[{hotwords_str}]\n"
-        else:
-            prompt = ""
-        if language is None:
-            prompt += "语音转写"
-        else:
-            prompt += f"语音转写成{language}"
-        if not itn:
-            prompt += "，不进行文本规整"
-        return prompt + "："
+        """Build the transcription instruction without loading model weights."""
+        return build_transcription_prompt(hotwords, language, itn)
 
     @torch.no_grad()
     def _build_input_embeds(
