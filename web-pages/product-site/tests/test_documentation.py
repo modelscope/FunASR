@@ -1653,3 +1653,26 @@ def test_yt_dlp_plugin_download(output, prefix):
     rows = json.loads((output / f'search-{language}.json').read_text())
     row = next(x for x in rows if x['url'] == f'/{prefix}docs/command-line.html')
     assert row['sections']['yt-dlp'] == row['sections']['yt-dlp 字幕'] == 'yt-dlp'
+
+
+@pytest.mark.parametrize('prefix', ['', 'en/'])
+def test_streaming_vad_starter(output, prefix):
+    page = BeautifulSoup((output / prefix / 'docs/streaming-vad.html').read_text(), 'html.parser')
+    article = page.select_one('.docs-article')
+    url = '/assets/downloads/funasr-vad.zip'
+    link = article.find('a', href=url)
+    assert link and link.find_next('pre') == article.find('pre')
+    install, run = article.find('pre').get_text().strip().splitlines()
+    assert {'funasr-onnx', 'onnxruntime', 'huggingface_hub', 'soundfile'} <= set(shlex.split(install))
+    assert shlex.split(run) == ['python', 'demo_vad_online.py']
+    for event in ('[[610, -1]]', '[[-1, 5530]]'):
+        assert event in article.get_text()
+    root = SITE_ROOT.parents[1]
+    scripts = ('demo_vad_online.py', 'demo_vad_offline.py', '_vad_demo.py')
+    with zipfile.ZipFile(output / url.lstrip('/')) as archive:
+        assert sorted(archive.namelist()) == sorted('funasr-vad/' + n for n in (*scripts, 'LICENSE'))
+        for script in scripts:
+            source = 'runtime/python/onnxruntime/' + script
+            assert archive.read('funasr-vad/' + script) == (root / source).read_bytes()
+            assert article.find('a', href='https://github.com/modelscope/FunASR/blob/main/' + source)
+        assert archive.read('funasr-vad/LICENSE') == (root / 'LICENSE').read_bytes()

@@ -295,6 +295,15 @@ def build(output_dir: Path) -> dict[str, Any]:
             'LICENSE': repo / 'LICENSE',
         }, at_root=True)
         asset_hashes['/' + captions.relative_to(stage).as_posix()] = sha256(captions)
+        onnx_dir = repo / 'runtime/python/onnxruntime'
+        vad = _write_example_zip(stage, 'funasr-vad', {
+            'demo_vad_online.py': onnx_dir / 'demo_vad_online.py',
+            'demo_vad_offline.py': onnx_dir / 'demo_vad_offline.py',
+            '_vad_demo.py': onnx_dir / '_vad_demo.py',
+            'LICENSE': repo / 'LICENSE',
+        })
+        vad_url = '/' + vad.relative_to(stage).as_posix()
+        asset_hashes[vad_url] = sha256(vad)
         comparison = _write_example_zip(stage, 'compare-asr', {
             'compare_asr.py': repo / 'examples/compare_asr.py',
             'sample.wav': SITE_ROOT / 'assets/audio/speech-sample.wav',
@@ -473,6 +482,7 @@ def build(output_dir: Path) -> dict[str, Any]:
         catalogue = load_catalogue()
         downloads = {source: assets[key] for source, key in GUIDE_DOWNLOADS.items()}
         downloads['https://www.funasr.com' + comparison_url] = comparison_url
+        downloads['https://www.funasr.com' + vad_url] = vad_url
         # The standalone Jev README points to the same NSynth recording as the page player.
         downloads['https://raw.githubusercontent.com/QwenAudio/Qwen-Audio-Jev/main/examples/audios/choice.wav'] = (
             assets['audio/jev-instrument.wav']
