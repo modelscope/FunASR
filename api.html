@@ -23514,16 +23514,9 @@
     if not text or len(text) &lt; max_ngram_length * 2:
         return text, False
 
-    source_positions = []
-    cleaned_chars = []
-    for index, char in enumerate(text):
-        if regex.fullmatch(r'\p{P}', char):
-            continue
-        cleaned_chars.append(char)
-        source_positions.append(index)
-    # Only a loop at the end can justify discarding the rest of the decode.
-    # Punctuation is already stripped. Ignore trailing spaces for the end check.
-    cleaned = ''.join(cleaned_chars).rstrip()
+    # Match on the punctuation-free transcript. Most decodes need no
+    # truncation, so avoid retaining a source index for every character.
+    cleaned = regex.sub(r'\p{P}+', '', text).rstrip()
 
     def truncate_after_first(match):
         def ascii_quote_count(quote, end):
@@ -23539,6 +23532,13 @@
                     and text[index + 1].isalnum()
                 ):
                     continue
+                count += 1
+            return count
+
+        # Restore offsets only for removed runs before the retained text.
+        # A run at the boundary belongs to the quote handling below.
+        source_end = match.end(1)
+        for run in regex.finditer(r'\p{P}+', text):
 </code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/repetition.py#L4" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
 <div class="api-detail" id="e430" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>check_audio_list(audio: list)</code></h2><div class="dmod">funasr.utils.speaker_utils · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/utils/speaker_utils.py#L18" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Check audio list.</p>
 <h4>Args:</h4>
