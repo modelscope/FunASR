@@ -11,6 +11,7 @@ import sys
 import time
 import unicodedata
 from contextlib import ExitStack, redirect_stdout
+from pathlib import Path
 
 MODEL_CONFIGS = {
     "sensevoice": {"model": "iic/SenseVoiceSmall", "vad_model": "fsmn-vad", "vad_kwargs": {"max_single_segment_time": 30000}},
@@ -777,8 +778,10 @@ def _warn_about_speakers(audio_path, segments, requested):
 
 def _get_version():
     try:
-        from funasr import __version__
-        return __version__
+        if "funasr" in sys.modules:
+            from funasr import __version__
+            return __version__
+        return Path(__file__).with_name("version.txt").read_text(encoding="utf-8").strip()
     except Exception:
         return "unknown"
 
