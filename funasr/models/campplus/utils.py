@@ -141,6 +141,16 @@ def extract_feature(audio):
     return features_padded, feature_lengths, feature_times
 
 
+def forward_by_length(forward, features, lengths):
+    """Encode clips of equal length together, so that the encoder never sees padding."""
+    outputs = [None] * len(lengths)
+    for length in set(lengths):
+        indices = [i for i, n in enumerate(lengths) if n == length]
+        for i, output in zip(indices, forward(features[indices, :length])):
+            outputs[i] = output
+    return pad_list(outputs, pad_value=0)
+
+
 def postprocess(
     segments: list,
     vad_segments: list,

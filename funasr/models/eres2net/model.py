@@ -11,7 +11,7 @@ import torch
 import numpy as np
 
 from funasr.register import tables
-from funasr.models.campplus.utils import extract_feature
+from funasr.models.campplus.utils import extract_feature, forward_by_length
 from funasr.utils.load_utils import load_audio_text_image_video
 from funasr.models.eres2net.eres2netv2 import ERes2NetV2
 
@@ -133,5 +133,6 @@ class ERes2NetV2SV(torch.nn.Module):
         time3 = time.perf_counter()
         meta_data["extract_feat"] = f"{time3 - time2:0.3f}"
         meta_data["batch_data_time"] = np.array(speech_times).sum().item() / 16000.0
-        results = [{"spk_embedding": self.forward(speech.to(torch.float32))}]
+        embeddings = forward_by_length(self.forward, speech.to(torch.float32), speech_lengths)
+        results = [{"spk_embedding": embeddings}]
         return results, meta_data
