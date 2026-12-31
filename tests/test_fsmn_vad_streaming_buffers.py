@@ -523,6 +523,37 @@ def test_silence_scores_that_round_to_zero_or_one(loud, quiet):
     assert results == [{"key": "utt", "value": [[730, 2150]]}]
 
 
+@pytest.mark.parametrize("lfr_m", [1, 5])
+@pytest.mark.parametrize("samples, end_ms", [(16000, 980), (16912, 1040)])
+def test_empty_final_packet_flushes_speech_and_resets_stream(lfr_m, samples, end_ms):
+    with patch.dict(tables.encoder_classes, {"LoudnessEncoder": LoudnessEncoder}):
+        vad = vad_model.FsmnVADStreaming(
+            encoder="LoudnessEncoder", encoder_conf={"loud": 0.05, "quiet": 0.95}
+        )
+    frontend = WavFrontendOnline(lfr_m=lfr_m, dither=0.0)
+    cache = {}
+
+    def feed(audio, final):
+        results, _ = vad.inference(
+            [audio],
+            key=["utt"],
+            cache=cache,
+            frontend=frontend,
+            device="cpu",
+            chunk_size=100,
+            is_final=final,
+        )
+        return results[0]["value"]
+
+    audio = 0.3 * torch.sin(torch.arange(samples) * 0.2)
+    assert feed(audio, True) == [[0, -1], [-1, end_ms]]
+    assert feed(audio, False) == [[0, -1]]
+    assert feed(torch.empty(0), False) == []
+    assert feed(torch.empty(0), True) == [[-1, end_ms]]
+    assert feed(torch.zeros(16000), True) == []
+    assert feed(torch.empty(0), True) == []
+
+
 @pytest.mark.parametrize("final", [False, True])
 @pytest.mark.parametrize(("size", "other_size"), [(2, 5), (5, 2)])
 def test_interleaved_streams_consume_their_own_score_frames(final, size, other_size):
