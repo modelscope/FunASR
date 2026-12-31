@@ -142,7 +142,7 @@
 <div>
 <strong>Which instrument do you hear?</strong><br/>
 <a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/examples/choice.json">See the ten choices in Jev</a>
-          · <a download="" href="assets/audio/jev-instrument.3663e6f8e84e.wav">Download WAV</a><br/>
+          · <a download="choice.wav" href="assets/audio/jev-instrument.3663e6f8e84e.wav">Download WAV</a><br/>
 <a href="https://www.funasr.com/en/blog/jev-instrument-choice.html">See how the top two change when you remove the correct answer</a><br/>
 <small><a href="https://magenta.tensorflow.org/datasets/nsynth">NSynth</a> · <a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/935b4f8e332305b3cb7280d894b5e2407dc87bb8/examples/AUDIO_ATTRIBUTION.md#original-four-interface-clips">Google Magenta</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></small>
 </div>
@@ -173,7 +173,7 @@ python -m pip install --index-url https://download.pytorch.org/whl/cpu torch tor
 python -c 'import os; from huggingface_hub import snapshot_download; snapshot_download("FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny", revision="63057b786f90c0faf5a98ffaa285e05c9bb76a5d", local_dir=os.environ["JEV_CHECKPOINT"])'
 </code></pre>
 <h3 id="identify-an-instrument">Identify an instrument</h3>
-<p>Save the <a href="https://raw.githubusercontent.com/QwenAudio/Qwen-Audio-Jev/main/examples/audios/choice.wav">four-second sample</a> as <code>choice.wav</code> in the same directory. Run this block there. The model chooses from the ten supplied labels. On the sample, Tiny returned <code>bass</code>.</p>
+<p>Save the <a download="choice.wav" href="assets/audio/jev-instrument.3663e6f8e84e.wav">four-second sample</a> as <code>choice.wav</code> in the same directory. Run this block there. The model chooses from the ten supplied labels. On the sample, Tiny returned <code>bass</code>.</p>
 <pre id="code-3"><code class="language-bash">export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
 python - &lt;&lt;'PY'
 import os

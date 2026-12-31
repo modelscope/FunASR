@@ -142,7 +142,7 @@
 <div>
 <strong>听一听，这是什么乐器？</strong><br/>
 <a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/main/examples/choice.json">查看 Jev 的十个选项</a>
-          · <a download="" href="../assets/audio/jev-instrument.3663e6f8e84e.wav">下载 WAV</a><br/>
+          · <a download="choice.wav" href="../assets/audio/jev-instrument.3663e6f8e84e.wav">下载 WAV</a><br/>
 <a href="https://www.funasr.com/blog/jev-instrument-choice.html">去掉正确选项，看看前两名怎么变</a><br/>
 <small><a href="https://magenta.tensorflow.org/datasets/nsynth">NSynth</a> · <a href="https://github.com/QwenAudio/Qwen-Audio-Jev/blob/935b4f8e332305b3cb7280d894b5e2407dc87bb8/examples/AUDIO_ATTRIBUTION.md#original-four-interface-clips">Google Magenta</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></small>
 </div>
@@ -173,7 +173,7 @@ python -m pip install --index-url https://download.pytorch.org/whl/cpu torch tor
 python -c 'import os; from huggingface_hub import snapshot_download; snapshot_download("FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny", revision="63057b786f90c0faf5a98ffaa285e05c9bb76a5d", local_dir=os.environ["JEV_CHECKPOINT"])'
 </code></pre>
 <h3 id="识别乐器">识别乐器</h3>
-<p>把<a href="https://raw.githubusercontent.com/QwenAudio/Qwen-Audio-Jev/main/examples/audios/choice.wav">四秒示例</a>保存到当前目录，命名为 <code>choice.wav</code>，然后运行下面的命令。模型从十个候选标签中选一个。我们用 Tiny 测得的结果是 <code>bass</code>（贝斯）。</p>
+<p>把<a download="choice.wav" href="../assets/audio/jev-instrument.3663e6f8e84e.wav">四秒示例</a>保存到当前目录，命名为 <code>choice.wav</code>，然后运行下面的命令。模型从十个候选标签中选一个。我们用 Tiny 测得的结果是 <code>bass</code>（贝斯）。</p>
 <pre id="code-3"><code class="language-bash">export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
 python - &lt;&lt;'PY'
 import os
