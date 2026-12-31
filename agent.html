@@ -148,6 +148,7 @@ For direct in-process inference, use the <a href="https://www.funasr.com/en/docs
 <p><a href="#autogpt">Dictate in AutoGPT with local SenseVoice</a>.</p>
 <p>Already using Ollama? <a href="#open-webui">Dictate a message in Open WebUI</a>.</p>
 <p><a href="#whispering">Dictate in Mandarin or Cantonese on Linux with Whispering</a>.</p>
+<p><a href="#screenpipe">Read a recording transcript in the Screenpipe timeline</a>.</p>
 <p>Building a voice agent in Python? <a href="#pipecat">Run Pipecat locally</a> without starting the HTTP server. <a href="#livekit-agents">Decide when a LiveKit agent should reply</a>.</p>
 <p><a href="#langchain">Search a recording with LangChain</a></p>
 <p><a href="home-assistant.html">Use SenseVoice for Home Assistant Assist</a> with the Whisper app or a Linux CPU server.</p>
@@ -692,11 +693,21 @@ Replace <code>http://localhost:5173</code> with its scheme, host and port, witho
 <li>Type <code>sensevoice</code> in the provider's model field. In the transcription playground, allow microphone access, record a short sentence and stop to see the transcript.</li>
 <li>In <strong>Hearing → Speech recognition</strong>, enable Hearing and select the same provider. Check that the model is still <code>sensevoice</code>.</li>
 </ol>
-<p>An empty model list is expected in this <a href="https://github.com/moeru-ai/airi/blob/66f1b2d17534b5a0c11ebf55aad139e7b8bb249a/packages/provider-inference/src/providers/cloud/openai-audio/index.ts">AIRI provider</a>.
+<p>An empty model list is expected in this <a href="https://github.com/moeru-ai/airi/blob/3b5e996bbdd7aee6e2ad424dbcf976d024e70829/packages/provider-inference/src/providers/cloud/openai-audio/index.ts">AIRI provider</a>.
 If the model resets to <code>whisper-1</code>, set it in the provider settings and reopen
-<a href="https://github.com/moeru-ai/airi/blob/66f1b2d17534b5a0c11ebf55aad139e7b8bb249a/packages/stage-pages/src/pages/settings/modules/hearing/transcriber.vue">Speech recognition</a>.
+<a href="https://github.com/moeru-ai/airi/blob/3b5e996bbdd7aee6e2ad424dbcf976d024e70829/packages/stage-pages/src/pages/settings/modules/hearing/transcriber.vue">Speech recognition</a>.
 If curl works but the browser fails, compare the page origin with <code>--cors-origin</code>.
 <code>localhost</code> and <code>127.0.0.1</code> count as different hosts.</p>
+<p>If the playground shows text but Hearing stays blank, drag <strong>Confidence Threshold</strong> all the way left to <strong>Disabled</strong>.
+SenseVoice returns segments without Whisper confidence scores, so <a href="https://github.com/moeru-ai/airi/blob/3b5e996bbdd7aee6e2ad424dbcf976d024e70829/packages/stage-ui/src/stores/modules/hearing.ts#L100-L121">AIRI's filter</a> can drop the entire sentence.</p>
+<h3 id="screenpipe">Screenpipe</h3>
+<p>Start the <a href="#http-server">SenseVoice HTTP server</a> on the same computer. Grant Screenpipe recording permission and enable audio capture.</p>
+<ol>
+<li>In <strong>Settings → Recording → Transcription engine</strong>, select <strong>OpenAI Compatible</strong>.</li>
+<li>Set <strong>API Endpoint</strong> to <code>http://127.0.0.1:8000</code>. Screenpipe appends the request path, so adding <code>/v1</code> here causes a 404. Leave <strong>API Key</strong> blank and enter <code>sensevoice</code> as the model.</li>
+<li>Leave <strong>Send raw WAV audio (instead of MP3)</strong> unchecked to use the default MP3 format. Click <a href="https://github.com/screenpipe/screenpipe/blob/25bfae6094f6c44d6f859b341b311b1193eaf610/apps/screenpipe-app-tauri/components/settings/recording-settings.tsx#L2949-L3098"><strong>Test and enable</strong></a> and wait for <strong>OpenAI Compatible enabled</strong>. The test sends one second of silence, so an empty transcript is expected.</li>
+<li>Record a sentence and wait for background transcription. In <a href="https://github.com/screenpipe/screenpipe/blob/25bfae6094f6c44d6f859b341b311b1193eaf610/apps/screenpipe-app-tauri/components/rewind/timeline.tsx#L1557-L1569">Timeline</a>, go to the recording time and click the subtitle bar below the top navigation to see the transcript in the <strong>Audio</strong> panel.</li>
+</ol>
 <h3 id="hermes-agent-with-local-sensevoice">Hermes Agent with local SenseVoice</h3>
 <p>For recorded clips, run Hermes Agent and the CPU server above on the same machine.
 First check that the curl example returns text. Merge these fields into the active
@@ -816,6 +827,7 @@ videocaptioner transcribe clip.mp4 --asr whisper-api \
 <li><a href="#chatbox-1250">Chatbox 1.25.0</a></li>
 <li><a href="#whispering">Whispering</a></li>
 <li><a href="#airi-with-local-sensevoice">AIRI with local SenseVoice</a></li>
+<li><a href="#screenpipe">Screenpipe</a></li>
 <li><a href="#hermes-agent-with-local-sensevoice">Hermes Agent with local SenseVoice</a><ul>
 <li><a href="#gguf-voice-notes">GGUF voice notes</a></li>
 </ul>

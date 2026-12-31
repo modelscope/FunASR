@@ -180,7 +180,7 @@
 </table>
 <ul>
 <li><strong>AnythingLLM</strong> — In transcription settings, set <strong>Base URL</strong> and <strong>Transcription Model</strong>. Replace the <code>whisper-small</code> placeholder. Upload the <a download="speech-sample.wav" href="assets/audio/speech-sample.a1bd32dc7849.wav">sample WAV</a> as a document. Check the extracted text for “欢迎大家来体验达摩院推出的语音识别模型”. This covers audio imports. Meeting Assistant uses a separate path.</li>
-<li><strong>Screenpipe</strong> — In recording settings, select <strong>Send raw WAV audio (instead of MP3)</strong> and <strong>Test and enable</strong>. Record a short phrase with consent and check the transcript. The client adds <code>/v1/audio/transcriptions</code> to the server address.</li>
+<li><strong>Screenpipe</strong> keeps MP3 as the default. Select <strong>Test and enable</strong>. The test sends one second of silence, so an empty transcript is expected. Record a short phrase with consent and check the <strong>Audio</strong> panel on the timeline. Leave <code>/v1</code> out of the address because the client adds <code>/v1/audio/transcriptions</code>. Use <strong>Send raw WAV audio (instead of MP3)</strong> only if you want WAV.</li>
 </ul>
 <p>Leave the key blank for this loopback test. If the collector runs in a container, its loopback points inside the container. Use a <a href="https://www.funasr.com/en/docs/security.html">protected endpoint</a> reachable from the collector. Your embedding or chat provider may still receive the transcript.</p>
 <p>For a 404, check that the request path is exactly <code>/v1/audio/transcriptions</code>. For an unknown model, check <code>http://127.0.0.1:8000/v1/models</code> and copy a model ID.</p>

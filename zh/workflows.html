@@ -180,7 +180,7 @@
 </table>
 <ul>
 <li><strong>AnythingLLM</strong> 在转写设置中填写 <strong>Base URL</strong> 和 <strong>Transcription Model</strong>。模型栏里的 <code>whisper-small</code> 是占位提示，请填 <code>sensevoice</code>。将<a download="speech-sample.wav" href="../assets/audio/speech-sample.a1bd32dc7849.wav">示例录音</a>作为文档上传，检查提取的文本是否包含“欢迎大家来体验达摩院推出的语音识别模型”。这套设置用于音频文档导入，会议助手有单独的处理流程。</li>
-<li><strong>Screenpipe</strong> 在录制设置中勾选 <strong>Send raw WAV audio (instead of MP3)</strong>，点击 <strong>Test and enable</strong>。征得同意后录一句话，检查转写结果。客户端会自动补上 <code>/v1/audio/transcriptions</code>。</li>
+<li><strong>Screenpipe</strong> 保留默认 MP3，点击 <strong>Test and enable</strong>。这一步只发送一秒静音，结果为空是正常的。征得同意后录一句话，到时间轴的 <strong>Audio</strong> 面板核对文字。客户端会自动补上 <code>/v1/audio/transcriptions</code>，地址中请省略 <code>/v1</code>。需要 WAV 时再勾选 <strong>Send raw WAV audio (instead of MP3)</strong>。</li>
 </ul>
 <p>本机测试时密钥留空。如果导入程序运行在容器里，回环地址指向容器自身，请换成导入程序能访问的<a href="https://www.funasr.com/docs/security.html">受保护地址</a>。向量化或对话服务仍可能收到转写文本。</p>
 <p>遇到 404，检查最终请求路径是否恰好为 <code>/v1/audio/transcriptions</code>。遇到模型名错误，打开 <code>http://127.0.0.1:8000/v1/models</code>，复制其中的模型 ID。</p>

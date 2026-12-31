@@ -147,6 +147,7 @@
 <p><a href="#autogpt">用本地 SenseVoice 在 AutoGPT 里听写消息</a>。</p>
 <p>已经在用 Ollama？<a href="#open-webui">在 Open WebUI 里用语音写消息</a>。</p>
 <p><a href="#whispering">在 Linux 上用 Whispering 听写普通话或粤语</a>。</p>
+<p><a href="#screenpipe">在 Screenpipe 时间线上查看录音转写</a>。</p>
 <p>在 Python 里开发语音助手时，可以<a href="#pipecat">直接用 Pipecat 做本地转写</a>，无需启动 HTTP 服务。 <a href="#livekit-agents">用 LiveKit Agents 判断何时接话</a>。</p>
 <p><a href="#langchain">用 LangChain 搜索录音并定位原文</a></p>
 <p><a href="home-assistant.html">用 SenseVoice 给 Home Assistant Assist 做本地语音识别</a>，可选 Whisper 应用或 Linux CPU 服务。</p>
@@ -595,11 +596,21 @@ Whispering 内置的 Speaches 选项可直接连接 FunASR，无需另装 Speach
 <li>在 <strong>Advanced</strong> 中把 <strong>Base URL</strong> 设为 <code>http://127.0.0.1:8000/v1/</code>，保留末尾斜杠。</li>
 <li>在 <strong>API Key</strong> 中填入 <code>local-development</code>。这只是本地服务的占位值，请勿填写云端密钥。</li>
 <li>在服务配置的模型栏手动填入 <code>sensevoice</code>，在转写测试区允许使用麦克风，录一句话后停止录音，查看转写结果。</li>
-<li>打开 <strong>Hearing → Speech recognition</strong>，启用听写并选择同一服务，确认模型仍是 <code>sensevoice</code>。</li>
+<li>打开 <strong>Hearing → Speech recognition</strong>（听觉 → 语音识别），启用听觉并选择同一服务，确认模型仍是 <code>sensevoice</code>。</li>
 </ol>
-<p>这个版本的 <a href="https://github.com/moeru-ai/airi/blob/66f1b2d17534b5a0c11ebf55aad139e7b8bb249a/packages/provider-inference/src/providers/cloud/openai-audio/index.ts">AIRI 转写入口</a>默认返回空模型列表。
-如果模型变回 <code>whisper-1</code>，请在服务配置里填写模型名，然后重新打开<a href="https://github.com/moeru-ai/airi/blob/66f1b2d17534b5a0c11ebf55aad139e7b8bb249a/packages/stage-pages/src/pages/settings/modules/hearing/transcriber.vue">语音识别页</a>。
+<p>这个版本的 <a href="https://github.com/moeru-ai/airi/blob/3b5e996bbdd7aee6e2ad424dbcf976d024e70829/packages/provider-inference/src/providers/cloud/openai-audio/index.ts">AIRI 转写入口</a>默认返回空模型列表。
+如果模型变回 <code>whisper-1</code>，请在服务配置里填写模型名，然后重新打开<a href="https://github.com/moeru-ai/airi/blob/3b5e996bbdd7aee6e2ad424dbcf976d024e70829/packages/stage-pages/src/pages/settings/modules/hearing/transcriber.vue">语音识别页</a>。
 如果 curl 成功而浏览器失败，核对页面来源是否与 <code>--cors-origin</code> 一致。<code>localhost</code> 和 <code>127.0.0.1</code> 是两个不同的主机名。</p>
+<p>如果测试区能显示文字，但听觉里没有结果，请把<strong>置信度阈值</strong>拖到最左侧的<strong>禁用</strong>。
+SenseVoice 返回的片段没有 Whisper 置信度分数，<a href="https://github.com/moeru-ai/airi/blob/3b5e996bbdd7aee6e2ad424dbcf976d024e70829/packages/stage-ui/src/stores/modules/hearing.ts#L100-L121">AIRI 的筛选器</a>会把整句话过滤掉。</p>
+<h3 id="screenpipe">Screenpipe</h3>
+<p>在同一台电脑上启动 <a href="#http-服务">SenseVoice HTTP 服务</a>。在 Screenpipe 中允许录音并启用音频采集。</p>
+<ol>
+<li>在 <strong>Settings → Recording → Transcription engine</strong> 中选择 <strong>OpenAI Compatible</strong>。</li>
+<li>将 <strong>API Endpoint</strong> 设为 <code>http://127.0.0.1:8000</code>。Screenpipe 会补全请求路径，地址末尾加 <code>/v1</code> 会返回 404。<strong>API Key</strong> 留空，模型填 <code>sensevoice</code>。</li>
+<li>保持 <strong>Send raw WAV audio (instead of MP3)</strong> 未勾选，使用默认的 MP3。点击 <a href="https://github.com/screenpipe/screenpipe/blob/25bfae6094f6c44d6f859b341b311b1193eaf610/apps/screenpipe-app-tauri/components/settings/recording-settings.tsx#L2949-L3098"><strong>Test and enable</strong></a>，等待显示 <strong>OpenAI Compatible enabled</strong>。测试只发送一秒静音，返回空文本是正常的。</li>
+<li>录一句话，等待后台转写完成。在 <a href="https://github.com/screenpipe/screenpipe/blob/25bfae6094f6c44d6f859b341b311b1193eaf610/apps/screenpipe-app-tauri/components/rewind/timeline.tsx#L1557-L1569">Timeline</a> 中定位到录音时间，点击顶部导航下方的字幕条，展开 <strong>Audio</strong> 面板查看文字。</li>
+</ol>
 <h3 id="hermes-agent-使用本地-sensevoice">Hermes Agent 使用本地 SenseVoice</h3>
 <p>在同一台电脑上运行 Hermes Agent 和前面的 CPU 服务。先用上面的 curl 示例确认能返回文字，
 再将下面的字段合并到当前 Hermes 配置目录的 <code>config.yaml</code> 中，保留 <code>stt</code> 和 <code>voice</code> 下的其他设置。</p>
@@ -712,6 +723,7 @@ videocaptioner transcribe clip.mp4 --asr whisper-api \
 <li><a href="#chatbox-1250">Chatbox 1.25.0</a></li>
 <li><a href="#whispering">Whispering</a></li>
 <li><a href="#airi-接入本地-sensevoice">AIRI 接入本地 SenseVoice</a></li>
+<li><a href="#screenpipe">Screenpipe</a></li>
 <li><a href="#hermes-agent-使用本地-sensevoice">Hermes Agent 使用本地 SenseVoice</a><ul>
 <li><a href="#gguf-语音消息">GGUF 语音消息</a></li>
 </ul>
