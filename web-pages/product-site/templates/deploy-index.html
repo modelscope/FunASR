@@ -1,10 +1,17 @@
 {% extends "base.html" %}
 {% block content %}
+{% set zh = language == 'zh' %}
+{% set prefix = '' if zh else '/en' %}
 <section class="page-intro">
   <div>
-    <p class="eyebrow">{{ '部署中心' if language == 'zh' else 'Deployment center' }}</p>
-    <h1>{{ '按业务约束选择运行时' if language == 'zh' else 'Choose a runtime from product constraints' }}</h1>
-    <p>{{ '每条路径都列出适用场景、验证版本、启动命令、生产责任和已知限制。' if language == 'zh' else 'Every path records fit, verified versions, startup commands, production responsibilities, and known limitations.' }}</p>
+    <p class="eyebrow">{{ '部署中心' if zh else 'Deployment center' }}</p>
+    <h1>{{ '本机转写与服务部署' if zh else 'Transcribe locally or run a service' }}</h1>
+    <div class="detail-actions">
+      <a class="button button-primary" href="https://www.funasr.com/tools/sensevoice/{{ '?lang=zh' if zh else '' }}">{{ '在浏览器转写文件' if zh else 'Transcribe in your browser' }}</a>
+      <a class="button button-secondary" href="{{ prefix }}/deploy/openai-api.html#commands">{{ '启动本地 API' if zh else 'Run a local API' }}</a>
+      <a class="button button-secondary" href="{{ prefix }}/deploy/realtime.html#commands">{{ '试用实时转写' if zh else 'Try streaming ASR' }}</a>
+    </div>
+    <p>{{ '浏览器版 SenseVoice 首次转写需下载约 256 MB，音频不上传。每个文件最长 5 分钟、最大 32 MB。' if zh else 'In your browser, SenseVoice downloads about 256 MB on first use. Audio stays on your device. Each file can be up to 5 minutes and 32 MB.' }}</p>
   </div>
   <dl class="intro-metrics">
     <div><dt>{{ '部署路径' if language == 'zh' else 'Paths' }}</dt><dd>{{ deployments | length }}</dd></div>

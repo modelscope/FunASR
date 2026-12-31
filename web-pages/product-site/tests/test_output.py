@@ -1263,6 +1263,23 @@ def test_jev_edited_demo_uses_its_own_question_id(built_site, prefix):
     assert 'examples/audios/choice.wav' in deploy.get_text()
 
 
+@pytest.mark.parametrize('prefix', ('', 'en/'))
+def test_deployment_shortcuts_reach_runnable_examples(built_site, prefix):
+    overview = read_soup(built_site / prefix / 'deploy/index.html')
+    intro = overview.select_one('.page-intro')
+    browser = 'https://www.funasr.com/tools/sensevoice/' + ('' if prefix else '?lang=zh')
+    assert intro.select_one(f'a[href="{browser}"]')
+    for term in ('SenseVoice', '256 MB', '32 MB', '5 minutes' if prefix else '5 分钟'):
+        assert term in intro.get_text()
+    for runtime, sample in (('openai-api', '/v1/audio/transcriptions'), ('realtime', '--mode 2pass')):
+        route = f'{prefix}deploy/{runtime}.html'
+        assert intro.select_one(f'a[href="/{route}#commands"]')
+        guide = read_soup(built_site / route)
+        assert guide.select_one(f'#commands #{runtime}-install-1')
+        assert guide.select_one(f'#commands #{runtime}-launch-1')
+        assert sample in guide.select_one(f'#{runtime}-smoke-1').get_text()
+
+
 @pytest.mark.parametrize(('prefix', 'query'), [('', 'windows 字幕'), ('en/', 'windows subtitles')])
 def test_windows_subtitles_download(built_site, prefix, query):
     release = 'https://github.com/modelscope/FunASR/releases/download/windows-subtitles-v1.0.0/'
