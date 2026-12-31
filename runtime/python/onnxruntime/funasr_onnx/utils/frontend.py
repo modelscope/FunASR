@@ -422,10 +422,8 @@ class SinusoidalPositionEncoderOnline:
 
     def forward(self, x, start_idx=0):
         batch_size, timesteps, input_dim = x.shape
-        positions = np.arange(1, timesteps + 1 + start_idx)[None, :]
-        position_encoding = self.encode(positions, input_dim, x.dtype)
-
-        return x + position_encoding[:, start_idx : start_idx + timesteps]
+        positions = np.arange(start_idx + 1, start_idx + timesteps + 1)[None, :]
+        return x + self.encode(positions, input_dim, x.dtype)
 
 
 def test():

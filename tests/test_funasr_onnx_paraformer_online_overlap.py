@@ -2,6 +2,7 @@
 
 import importlib.util
 import unittest
+from unittest.mock import patch
 
 import numpy as np
 
@@ -9,6 +10,7 @@ if importlib.util.find_spec("funasr_onnx") is None:
     raise unittest.SkipTest("Install the standalone funasr-onnx distribution first.")
 
 from funasr_onnx.paraformer_online_bin import Paraformer
+from funasr_onnx.utils.frontend import SinusoidalPositionEncoderOnline
 
 
 def make_model(chunk_size):
@@ -24,6 +26,17 @@ def make_cache(chunk_size, is_final, last_chunk=False, dims=2):
 
 def frames(n, dims=2):
     return np.arange(n * dims, dtype=np.float32).reshape(1, n, dims)
+
+
+class PositionEncodingTest(unittest.TestCase):
+    def test_position_encoding_covers_only_the_new_frames(self):
+        encoder = SinusoidalPositionEncoderOnline()
+        expected = encoder.forward(np.zeros((1, 1010, 4), np.float32))[:, -10:]
+        with patch.object(encoder, "encode", wraps=encoder.encode) as encode:
+            actual = encoder.forward(np.zeros((1, 10, 4), np.float32), start_idx=1000)
+
+        np.testing.assert_allclose(actual, expected, rtol=1e-6)
+        self.assertEqual(encode.call_args.args[0].tolist(), [list(range(1001, 1011))])
 
 
 class AddOverlapChunkTest(unittest.TestCase):
