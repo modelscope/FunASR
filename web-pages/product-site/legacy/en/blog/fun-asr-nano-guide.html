@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Fun-ASR-Nano Guide: 800M ASR LLM for Chinese, English, Japanese and Chinese Dialects | FunASR Blog</title>
-<meta name="description" content="Complete Fun-ASR-Nano tutorial: an 800M end-to-end ASR LLM for Chinese, English, Japanese, 7 Chinese dialect groups and 26 regional accents, with hotwords, real-time streaming, external VAD/CAM++ diarization, and native timestamp limitations.">
+<title>Create subtitles and inspect timestamps with Fun-ASR-Nano on CPU | FunASR Blog</title>
+<meta name="description" content="Create an SRT file from a 5.55-second Mandarin recording, then use Python to inspect the timing of the first five characters. Compare speech segments with token alignment.">
 <meta name="keywords" content="Fun-ASR-Nano, Fun-ASR-Nano deployment, end-to-end speech recognition, speech recognition LLM, Chinese dialect recognition, regional accents, hotwords, streaming ASR, FunASR, speaker diarization">
 <link rel="icon" href="/logo.png">
-<meta property="og:title" content="Fun-ASR-Nano Guide: 800M ASR LLM for Chinese, English, Japanese and Chinese Dialects | FunASR Blog"><meta property="og:description" content="Complete Fun-ASR-Nano tutorial: an 800M end-to-end ASR LLM for Chinese, English, Japanese, 7 Chinese dialect groups and 26 regional accents, with hotwords, real-time streaming, external VAD/CAM++ diarization, and native timestamp limitations.">
+<meta property="og:title" content="Create subtitles and inspect timestamps with Fun-ASR-Nano on CPU | FunASR Blog"><meta property="og:description" content="Create an SRT file from a 5.55-second Mandarin recording, then use Python to inspect the timing of the first five characters. Compare speech segments with token alignment.">
 <meta property="og:type" content="article"><meta property="og:url" content="https://www.funasr.com/en/blog/fun-asr-nano-guide.html">
 <meta property="og:image" content="https://www.funasr.com/logo.png">
 <link rel="canonical" href="https://www.funasr.com/en/blog/fun-asr-nano-guide.html">
@@ -15,7 +15,7 @@
 <link rel="alternate" hreflang="x-default" href="https://www.funasr.com/en/blog/fun-asr-nano-guide.html">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"BlogPosting","headline":"Fun-ASR-Nano Guide: 800M ASR LLM for Chinese, English, Japanese and Chinese Dialects | FunASR Blog","description":"Complete Fun-ASR-Nano tutorial: an 800M end-to-end ASR LLM for Chinese, English, Japanese, 7 Chinese dialect groups and 26 regional accents, with hotwords, real-time streaming, external VAD/CAM++ diarization, and native timestamp limitations.","datePublished":"2026-06-16","dateModified":"2026-07-15","author":{"@type":"Organization","name":"FunASR / Tongyi Lab"},"publisher":{"@type":"Organization","name":"FunASR","logo":{"@type":"ImageObject","url":"https://www.funasr.com/logo.png"}},"mainEntityOfPage":{"@type":"WebPage","@id":"https://www.funasr.com/en/blog/fun-asr-nano-guide.html"},"image":"https://www.funasr.com/logo.png"}
+{"@context":"https://schema.org","@type":"BlogPosting","headline":"Create subtitles and inspect timestamps with Fun-ASR-Nano on CPU | FunASR Blog","description":"Create an SRT file from a 5.55-second Mandarin recording, then use Python to inspect the timing of the first five characters. Compare speech segments with token alignment.","datePublished":"2026-06-16","dateModified":"2027-01-01","author":{"@type":"Organization","name":"FunASR / Tongyi Lab"},"publisher":{"@type":"Organization","name":"FunASR","logo":{"@type":"ImageObject","url":"https://www.funasr.com/logo.png"}},"mainEntityOfPage":{"@type":"WebPage","@id":"https://www.funasr.com/en/blog/fun-asr-nano-guide.html"},"image":"https://www.funasr.com/logo.png"}
 </script>
 <style>:root{--primary:#2563eb;--primary-dark:#1d4ed8;--bg:#fff;--surface:#f8fafc;--border:#e2e8f0;--text:#0f172a;--text-soft:#475569;--text-muted:#94a3b8;--radius:12px}
 *{margin:0;padding:0;box-sizing:border-box}
@@ -53,89 +53,72 @@ p code,li code{background:var(--surface);padding:2px 6px;border-radius:5px;font-
 footer{background:#0f172a;color:#94a3b8;padding:28px 0;text-align:center;font-size:0.8rem}
 footer a{color:#94a3b8}
 @media(max-width:900px){.nav-links{display:none}.nav .container{gap:16px}.nav-logo{margin-right:auto}h1{font-size:1.75rem}p code,li code{overflow-wrap:anywhere;word-break:break-word}}
+article p a,article li a{color:#006c60;text-decoration:underline;text-underline-offset:.18em}
+.nano-sample{background:#f5f8f7;border:1px solid #dae5e1;border-radius:12px;margin:20px 0;padding:16px}
+.nano-sample audio{display:block;width:100%;max-width:32rem}
+.nano-sample p:last-child{margin-bottom:0}
+.nano-sample a[download]{display:inline-block;padding:7px 15px;border-radius:8px;background:#006456;color:white;text-decoration:none;font-weight:600;margin-right:8px}
+.nano-sample a[download]:hover{background:#004d42}
 </style>
 </head>
 <body>
 <nav class="nav"><div class="container"><a href="/en/" class="nav-logo">Fun<span>ASR</span></a><div class="nav-links"><a href="/en/#capabilities">Capabilities</a><a href="/en/#usage">How to Use</a><a href="/en/#benchmark">Benchmark</a><a href="/en/#demo">Demo</a><a href="https://modelscope.github.io/FunASR/" target="_blank">Docs</a><a href="/en/quickstart.html">Quickstart</a><a href="/en/models.html">Models</a><a href="/en/ecosystem.html">Ecosystem</a><a href="/en/blog/">Blog</a><a href="/en/vs-whisper.html">vs Whisper</a><a href="/en/donors.html">Donors</a></div><a href="https://www.funasr.com/blog/fun-asr-nano-guide.html" style="font-size:0.83rem;font-weight:500;color:var(--text-soft)">中文</a><a href="https://github.com/modelscope/FunASR" target="_blank" class="nav-btn">GitHub ★</a></div></nav>
 <article><div class="container">
-<h1>Fun-ASR-Nano Guide: An 800M ASR LLM for Chinese, English, Japanese and Chinese Dialects</h1>
-<p class="post-meta">FunASR Blog · Updated 2026-07-15 · Flagship model</p>
-<p><strong>Fun-ASR-Nano</strong> is an end-to-end speech recognition <strong>large model</strong> from the FunAudioLLM team, built on an "Audio Encoder + Adaptor + LLM (Qwen)" architecture with ~800M parameters, trained on tens of millions of hours of real speech. It is our current <strong>flagship recommended</strong> ASR model.</p>
-<p>Highlights:</p>
-<ul>
-<li>Supports <strong>Chinese, English, and Japanese</strong>; Chinese covers <strong>7 dialect groups</strong> (Wu, Cantonese, Min, Hakka, Gan, Xiang, Jin) and 26 regional accents</li>
-<li><strong>Hotwords</strong> and a <strong>low-latency streaming service</strong></li>
-<li>The FunASR pipeline can combine separate <strong>VAD + cam++ + punctuation</strong> models for speaker diarization (not a native Nano checkpoint output)</li>
-<li>Even <strong>lyric and rap speech recognition</strong></li>
-</ul>
-<p><strong>Timestamp boundary:</strong> The released <code>model.pt</code> checkpoint lacks trained CTC alignment weights, so it does not provide reliable checkpoint-native character timestamps. In the offline service, VAD returns reliable segment start and end times; use Paraformer when you need accurate character-level timestamps. See <a href="https://github.com/QwenAudio/Fun-ASR/issues/106" target="_blank" rel="noopener">issue #106</a>.</p>
-<p>For recognition across 31 languages, use the separate <a href="https://huggingface.co/FunAudioLLM/Fun-ASR-MLT-Nano-2512" target="_blank" rel="noopener">Fun-ASR-MLT-Nano-2512</a> checkpoint. Its language scope must not be attributed to flagship Nano.</p>
-
-<h2>1. Install</h2>
-<pre>pip install -U funasr torch torchaudio</pre>
-
-<h2>2. Basic inference (with hotwords)</h2>
-<p>A minimal, tested example (downloads the model automatically):</p>
-<pre>from funasr import AutoModel
-
-model = AutoModel(
-    model="FunAudioLLM/Fun-ASR-Nano-2512",
-    trust_remote_code=True,
-    remote_code="./model.py",
-    device="cuda:0",
-    hub="hf",          # use hub="ms" for ModelScope
-)
-wav = f"{model.model_path}/example/zh.mp3"   # bundled sample audio
-res = model.generate(
-    input=[wav], cache={}, batch_size=1,
-    hotwords=["开放时间"],   # boosts recall of domain terms
-    language="中文",
-    itn=True,
-)
-print(res[0]["text"])</pre>
-<p>Verified output: <code>开放时间早上九点至下午五点。</code> — the hotword was recognized correctly.</p>
-
-<h2>3. Long audio: add VAD</h2>
-<pre>model = AutoModel(
-    model="FunAudioLLM/Fun-ASR-Nano-2512",
-    trust_remote_code=True, remote_code="./model.py",
-    vad_model="fsmn-vad",
-    vad_kwargs={"max_single_segment_time": 30000},
-    device="cuda:0", hub="hf",
-)
-res = model.generate(input=[wav], cache={}, batch_size=1, language="中文")</pre>
-
-<h2>4. Speaker diarization</h2>
-<p>Speaker diarization is not a native Nano checkpoint output. The FunASR pipeline below combines VAD + speaker embedding (cam++) + punctuation for per-sentence speaker labels:</p>
-<pre>model = AutoModel(
-    model="FunAudioLLM/Fun-ASR-Nano-2512",
-    trust_remote_code=True, remote_code="./model.py",
-    vad_model="fsmn-vad", vad_kwargs={"max_single_segment_time": 30000},
-    spk_model="cam++", punc_model="ct-punc",
-    device="cuda:0", hub="hf",
-)
-res = model.generate(input=[wav], cache={}, batch_size=1, language="中文")
-for sent in res[0]["sentence_info"]:
-    print(sent["spk"], sent["text"])</pre>
-<p>Diarization needs FunASR from source: <code>pip install git+https://github.com/modelscope/FunASR.git</code>.</p>
-
-<h2>5. High-throughput / streaming</h2>
-<table>
-<thead><tr><th>Scenario</th><th>Recommended</th></tr></thead>
-<tbody>
-<tr><td>Large-scale offline batch</td><td><code>AutoModelVLLM</code> (vLLM backend)</td></tr>
-<tr><td>Real-time low latency</td><td><code>FunASRNanoStreamingVLLM</code> (chunk streaming)</td></tr>
-<tr><td>Single machine / quick try</td><td>The <code>AutoModel</code> path above</td></tr>
-</tbody>
-</table>
-<p>The vLLM path is version-sensitive; vLLM 0.12.0 + torch 2.9.0 is recommended. Full examples in the <a href="https://github.com/QwenAudio/Fun-ASR" target="_blank">Fun-ASR repo</a>.</p>
-
-<div class="cta">
-<h3>Get started with Fun-ASR-Nano</h3>
-<p>Our flagship model for zh/en/ja plus Chinese dialects and accents. Choose MLT-Nano for 31 languages. If it helps, please star it on GitHub ⭐</p>
-<a href="https://github.com/QwenAudio/Fun-ASR" class="btn">Fun-ASR GitHub ★</a>
+<h1>Create subtitles and inspect timestamps with Fun-ASR-Nano on CPU</h1>
+<p class="post-meta">FunASR · Updated <time datetime="2027-01-01">2027-01-01</time></p>
+<p>Listen to the clip, create a subtitle file, then use Python to see when the first five Mandarin characters begin.</p>
+<div class="nano-sample">
+<audio controls preload="none" aria-label="Mandarin sample" src="/assets/audio/speech-sample.wav"></audio>
+<p><strong>Mandarin transcript</strong>　<span lang="zh">欢迎大家来体验达摩院推出的语音识别模型。</span></p>
+<p><a href="/assets/audio/speech-sample.wav" download="funasr-sample.wav">Download sample</a> WAV · 5.55 s</p>
 </div>
-<p>Read more: <a href="/en/blog/sensevoice-deployment-guide.html">SenseVoice Deployment Guide</a> · <a href="/en/quickstart.html">Quickstart</a></p>
+<p>Save the clip as <code>funasr-sample.wav</code> in an empty folder. Run the examples from that folder.</p>
+<h2 id="subtitles">Create an SRT file on CPU</h2>
+<p>Keep your working PyTorch and torchaudio installation. In a fresh environment, follow the <a href="/en/docs/installation.html">installation guide</a> to install a compatible pair first. Then install FunASR.</p>
+<pre data-example="install">python -m pip install -U funasr</pre>
+<p>The first run downloads Nano and a voice activity detector (VAD) from Hugging Face. To use ModelScope, replace <code>--hub hf</code> with <code>--hub ms</code>. Recognition runs locally. Keep <code>中文</code> as the language for this Mandarin clip.</p>
+<pre data-example="nano-srt">funasr funasr-sample.wav --model fun-asr-nano --hub hf --device cpu --language 中文 -f srt -o subs</pre>
+<p>Open <code>subs/funasr-sample.srt</code> in a text editor. Our CPU run produced one cue.</p>
+<pre data-example="subtitle">1
+00:00:01,030 --&gt; 00:00:05,470
+欢迎大家来体验达摩院推出的语音识别模型。</pre>
+<p>Seek to one second and listen for the first syllable, “huān” (欢). The cue appeared at 1.030 seconds and ended at 5.470 seconds. To try another Mandarin recording, replace the WAV filename in the command. Look for the same filename with an <code>.srt</code> extension under <code>subs</code>.</p>
+<h2 id="tokens">Find the start of each character</h2>
+<p>For a closer look inside the cue, load <a href="https://huggingface.co/FunAudioLLM/Fun-ASR-Nano-2512">Fun-ASR-Nano-2512</a> with trained CTC alignment weights. Save this example as <code>nano_times.py</code> and run <code>python nano_times.py</code>.</p>
+<pre data-example="nano-python">from funasr import AutoModel
+
+model = AutoModel(model="FunAudioLLM/Fun-ASR-Nano-2512", hub="hf",
+                  device="cpu", disable_update=True)
+res = model.generate(input="funasr-sample.wav", language="中文",
+                     llm_kwargs={"do_sample": False})[0]
+print(res["text"])
+for item in res.get("timestamps", [])[:5]:
+    print(item["token"], item["start_time"], item["end_time"], item["score"])</pre>
+<p>Each entry in <code>timestamps</code> gives <code>start_time</code> and <code>end_time</code> in seconds. Here are the first five intervals from our run. The script also prints the alignment <code>score</code>.</p>
+<table id="alignment">
+<thead><tr><th scope="col">Token</th><th scope="col">Start (s)</th><th scope="col">End (s)</th></tr></thead>
+<tbody>
+<tr><td>欢</td><td>1.02</td><td>1.08</td></tr>
+<tr><td>迎</td><td>1.20</td><td>1.32</td></tr>
+<tr><td>大</td><td>1.44</td><td>1.50</td></tr>
+<tr><td>家</td><td>1.56</td><td>1.68</td></tr>
+<tr><td>来</td><td>1.80</td><td>1.86</td></tr>
+</tbody></table>
+<p>CTC placed the first character at 1.02 seconds, 0.01 seconds before the cue. In this run the CLI used VAD to find speech segments, while the Python example aligned individual tokens. Timing can vary with the model and segmentation settings. Listen at the cut before editing. An English word may span several tokens.</p>
+<p><strong>Keep the text and timing fields together.</strong> In this run, <code>text</code> spelled the name “达摩院” correctly and <code>timestamps</code> contained 20 entries. The raw <code>ctc_text</code> spelled it “达博院”, dropped the period and had only 19 <code>ctc_timestamps</code>. Use the first pair for the final transcript. Mixing the two by index can misalign the text.</p>
+<h2 id="troubleshooting">If you get text without timestamps</h2>
+<ul>
+<li>Check the model name. The <a href="/en/blog/fun-asr-nano-transformers.html">native Transformers checkpoint</a> ends in <code>-hf</code> and supports text transcription. The <code>hub="hf"</code> argument above only selects the download service.</li>
+<li>Older <code>model.pt</code> files can lack trained CTC weights. Compare your revision with the <a href="https://huggingface.co/FunAudioLLM/Fun-ASR-Nano-2512/blob/main/README.md">model card</a>. Keep the old files and retry the same clip with a fresh cache. Avoid estimating times by dividing the recording into equal parts.</li>
+<li>If a sentence disappears after a pause, <a href="/en/blog/generate-subtitles-srt-vtt-from-audio-video.html#nano-pauses">check the transcript and segmentation</a> before adjusting cue times.</li>
+</ul>
+<h2 id="next">Try your own recording</h2>
+<ul>
+<li>For names and specialist terms, try <a href="/en/blog/hotwords-package-boundaries.html">hotwords</a>. Add <code>hotwords=["达摩院"]</code> to <code>model.generate</code> and compare the transcript with the original run.</li>
+<li>For <a href="/en/blog/funasr-transcribe-long-audio.html">long recordings</a>, add <code>vad_model="fsmn-vad"</code> to <code>AutoModel</code>. <a href="/en/blog/funasr-speaker-diarization.html">Speaker labels</a> require a separate speaker model.</li>
+<li>Nano supports Mandarin, English, Japanese and regional Chinese speech. For 31 languages, see <a href="https://huggingface.co/FunAudioLLM/Fun-ASR-MLT-Nano-2512">MLT-Nano</a>. For batch deployment, see the <a href="/en/deploy/vllm.html">vLLM guide</a>.</li>
+</ul>
+<p>For WebVTT export, continue with the <a href="https://github.com/QwenAudio/Fun-ASR/blob/main/examples/README.md#local-subtitles">local subtitle examples in Fun-ASR</a>. See the <a href="/en/docs/command-line.html">FunASR CLI guide</a> for command options and output formats.</p>
 <!--related-posts-->
 <h2>Related posts</h2>
 <ul class="post-list">

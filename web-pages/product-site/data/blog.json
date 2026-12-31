@@ -116,14 +116,14 @@
     {
       "slug": "fun-asr-nano-guide",
       "category": "selection",
-      "reviewed": false,
+      "reviewed": true,
       "zh": {
-        "title": "Fun-ASR-Nano 使用笔记",
-        "summary": ""
+        "title": "用 Fun-ASR-Nano 在 CPU 上生成字幕和查看时间戳",
+        "summary": "用 5.55 秒普通话样音生成 SRT，再用 Python 读取前五个字的时间戳。对照试听，区分语音片段和逐字对齐。"
       },
       "en": {
-        "title": "Using Fun-ASR-Nano",
-        "summary": ""
+        "title": "Create subtitles and inspect timestamps with Fun-ASR-Nano on CPU",
+        "summary": "Create an SRT file from a 5.55-second Mandarin recording, then use Python to inspect the timing of the first five characters. Compare speech segments with token alignment."
       }
     },
     {
