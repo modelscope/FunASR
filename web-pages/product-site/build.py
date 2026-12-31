@@ -106,24 +106,28 @@ _PLUGINS = {
 }
 
 
-def _write_cpu_starter(stage: Path) -> Path:
-    repo = SITE_ROOT.parents[1]
-    runtime = repo / 'runtime/llama.cpp'
-    destination = stage / 'assets/downloads/funasr-cpu.zip'
+def _write_example_zip(stage: Path, package: str, files: dict[str, Path]) -> Path:
+    destination = stage / f'assets/downloads/{package}.zip'
     destination.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(destination, 'w') as archive:
-        for name, source in (
-            ('transcribe.sh', runtime / 'transcribe.sh'),
-            ('server/funasr_gguf_server.py', runtime / 'server/funasr_gguf_server.py'),
-            ('README.md', runtime / 'cpu-starter.md'),
-            ('sample.wav', runtime / 'tests/sample.wav'),
-            ('LICENSE', repo / 'LICENSE'),
-        ):
-            entry = zipfile.ZipInfo(f'funasr-cpu/{name}')
+        for name, source in files.items():
+            entry = zipfile.ZipInfo(f'{package}/{name}')
             entry.create_system = 3
             entry.external_attr = 0o100644 << 16
             archive.writestr(entry, source.read_bytes())
     return destination
+
+
+def _write_cpu_starter(stage: Path) -> Path:
+    repo = SITE_ROOT.parents[1]
+    runtime = repo / 'runtime/llama.cpp'
+    return _write_example_zip(stage, 'funasr-cpu', {
+        'transcribe.sh': runtime / 'transcribe.sh',
+        'server/funasr_gguf_server.py': runtime / 'server/funasr_gguf_server.py',
+        'README.md': runtime / 'cpu-starter.md',
+        'sample.wav': runtime / 'tests/sample.wav',
+        'LICENSE': repo / 'LICENSE',
+    })
 
 
 def _write_plugin_zip(stage: Path, package: str) -> Path:
@@ -282,6 +286,14 @@ def build(output_dir: Path) -> dict[str, Any]:
         for package in _PLUGINS:
             plugin = _write_plugin_zip(stage, package)
             asset_hashes['/' + plugin.relative_to(stage).as_posix()] = sha256(plugin)
+        repo = SITE_ROOT.parents[1]
+        comparison = _write_example_zip(stage, 'compare-asr', {
+            'compare_asr.py': repo / 'examples/compare_asr.py',
+            'sample.wav': SITE_ROOT / 'assets/audio/speech-sample.wav',
+            'AUDIO.md': SITE_ROOT / 'assets/audio/README.md',
+            'LICENSE': repo / 'LICENSE',
+        })
+        asset_hashes['/' + comparison.relative_to(stage).as_posix()] = sha256(comparison)
         cpu_starter = _write_cpu_starter(stage)
         cpu_sha256 = sha256(cpu_starter)
         asset_hashes['/' + cpu_starter.relative_to(stage).as_posix()] = cpu_sha256
@@ -496,6 +508,12 @@ def build(output_dir: Path) -> dict[str, Any]:
             soup.body['data-language'] = language
             soup.body['data-route'] = route
             soup.body['data-copy-icon'] = assets['lucide/copy.svg']
+            if relative.as_posix() in ('models.html', 'en/models.html'):
+                fragment = BeautifulSoup(
+                    environment.get_template('compare-asr.html').render(**context), 'html.parser'
+                )
+                soup.head.append(fragment.style.extract())
+                soup.select_one('#try-online').insert_before(fragment)
             for example in soup.select('pre[data-model-sample]'):
                 example.string = example.get_text().replace(
                     '/assets/audio/speech-sample.wav', assets['audio/speech-sample.wav']

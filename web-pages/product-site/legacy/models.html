@@ -132,10 +132,10 @@ footer a{color:#60a5fa}
 <tr><th>模型</th><th>运行方式</th><th>语种</th><th>参数量</th><th>适用场景</th></tr>
 </thead>
 <tbody>
-<tr><td><strong>Fun-ASR-Nano</strong> ⭐</td><td>vLLM；需按硬件实测</td><td>中/英/日 + 中文方言/口音</td><td>800M</td><td>旗舰 · LLM-ASR · 难例最强</td></tr>
+<tr><td><strong>Fun-ASR-Nano</strong> ⭐</td><td>CPU 或 GPU</td><td>中/英/日 + 中文方言/口音</td><td>800M</td><td>带标点的文本、上下文提示</td></tr>
 <tr><td><strong>Fun-ASR-MLT-Nano</strong></td><td>vLLM</td><td>31</td><td>800M</td><td>独立多语 checkpoint</td></tr>
 <tr><td><strong>SenseVoice Small</strong></td><td>非自回归；需按硬件实测</td><td>中、粤、英、日、韩</td><td>234M</td><td>五语种、情感检测</td></tr>
-<tr><td><strong>Paraformer-zh</strong></td><td>非自回归；需按硬件实测</td><td>中文、粤语</td><td>220M</td><td>中文最高精度</td></tr>
+<tr><td><strong>Paraformer-zh</strong></td><td>非自回归；需按硬件实测</td><td>中文、粤语</td><td>220M</td><td>中文转写和字级时间戳</td></tr>
 <tr><td><strong>MOSS-Transcribe-Diarize</strong></td><td>批处理；NVIDIA GPU</td><td>以官方模型卡为准</td><td>第三方</td><td>长音频转写 + 说话人标签</td></tr>
 <tr><td><a href="#qwen-audio-jev"><strong>Qwen-Audio-Jev-Tiny</strong></a></td><td>CPU 或单卡 GPU</td><td>—</td><td>约 160M + 0.8B</td><td>音频判断，可每 160 毫秒输出一次</td></tr>
 <tr><td><a href="#qwen-audio-jev"><strong>Qwen-Audio-Jev</strong></a></td><td>单卡 GPU</td><td>—</td><td>约 636M + 35B MoE</td><td>整段音频分类、判断与评分</td></tr>
@@ -157,9 +157,9 @@ footer a{color:#60a5fa}
 <span class="badge badge-orange">上下文提示</span>
 </div>
 <h3>适用场景</h3>
-<p>适合高吞吐批处理、实时字幕，以及 LLM 级别上下文理解可提升输出质量的场景（如专有名词、代码混合语音）；需要可靠字级时间戳时请使用 Paraformer。</p>
+<p>适合录音转写和批处理。下方示例一次处理完整文件。需要连续接收麦克风音频时，请看<a href="/deploy/realtime.html">实时字幕与流式识别</a>。</p>
 <p>用 FunASR 在 CPU 上转写示例音频。首次运行会下载模型。部署 GPU 服务时，请按权重选择<a href="/docs/model-selection.html#vllm-checkpoint-paths">对应的 vLLM 方案</a>。</p>
-<pre data-model-sample>python -m pip install torch torchaudio funasr
+<pre id="sample-setup" data-model-sample>python -m pip install torch torchaudio funasr
 curl -fsSL https://www.funasr.com/assets/audio/speech-sample.wav -o funasr-sample.wav</pre>
 <pre data-nano-cpu>from funasr import AutoModel
 
@@ -196,34 +196,33 @@ result = model.generate(input="audio.wav")</pre>
 <span class="badge badge-green">支持 CPU</span>
 </div>
 <h3>适用场景</h3>
-<p>多语种应用、实时流式识别、大规模音频批处理、需要情感或音频事件检测的场景。</p>
+<p>适合带情感和声音事件标签的整段转写。下方使用与 Nano 相同的示例文件。<a href="https://www.funasr.com/tools/sensevoice/?lang=zh">也可直接在浏览器中转写自己的文件</a>。</p>
+<p><a href="#sample-setup">安装依赖和下载示例音频</a></p>
 <pre>from funasr import AutoModel
-model = AutoModel(model="iic/SenseVoiceSmall")
-result = model.generate(input="audio.wav")
+model = AutoModel(model="iic/SenseVoiceSmall", device="cpu", disable_update=True)
+result = model.generate(input="funasr-sample.wav")
 print(result[0]["text"])</pre>
 </div>
 
 <div class="model-card">
 <div class="model-name">Paraformer-zh Large</div>
 <div class="model-meta">220M 参数 &middot; 非自回归 &middot; <a href="https://huggingface.co/funasr/paraformer-zh">HuggingFace</a></div>
-<div class="model-desc">中文语音识别最高精度模型。基于 CTC 引导注意力的非自回归架构，使用 60,000+ 小时普通话语音训练。内置标点恢复和时间戳预测。</div>
+<div class="model-desc">下面用 paraformer-zh 获取中文文本和字级时间戳。如需自动断句和标点，可另配 VAD 和标点模型。</div>
 <div class="model-features">
 <span class="badge badge-green">非自回归；需按硬件实测</span>
 <span class="badge badge-blue">中文 + 粤语</span>
-<span class="badge badge-green">最高精度</span>
+<span class="badge badge-green">支持 CPU</span>
 <span class="badge badge-blue">时间戳</span>
-<span class="badge badge-blue">标点恢复</span>
+<span class="badge badge-blue">可选标点模型</span>
 </div>
 <h3>适用场景</h3>
-<p>中文专用场景，精度优先 — 会议转写、字幕生成、语音输入、训练数据标注。</p>
+<p>需要按字定位录音、校对字幕或标注语音时，可用 timestamp 查看每个字的起止时间，单位为毫秒。</p>
+<p><a href="#sample-setup">安装依赖和下载示例音频</a></p>
 <pre>from funasr import AutoModel
-model = AutoModel(
-    model="iic/speech_paraformer-large-vad-punc_asr_nat-zh-cn-16k-common-vocab8404-pytorch",
-    vad_model="iic/speech_fsmn_vad_zh-cn-16k-common-pytorch",
-    punc_model="iic/punc_ct-transformer_cn-en-common-vocab471067-large",
-)
-result = model.generate(input="audio.wav")
-print(result[0]["text"])</pre>
+model = AutoModel(model="paraformer-zh", device="cpu", disable_update=True)
+result = model.generate(input="funasr-sample.wav")
+print(result[0]["text"])
+print(result[0]["timestamp"])</pre>
 </div>
 
 <div class="model-card">

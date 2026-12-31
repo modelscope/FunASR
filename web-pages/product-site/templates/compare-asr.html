@@ -1,0 +1,126 @@
+{% set zh = language == 'zh' %}
+<style>
+#compare-asr { scroll-margin-top: 88px; }
+#compare-asr h2 { margin: 0; padding: 0; border: 0; }
+#compare-asr .sample-bar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 24px; }
+#compare-asr .sample-bar audio { width:min(100%,340px); height:42px; }
+#compare-asr .sample-note { color:#506158; font-size:14px; margin:8px 0 16px; }
+#compare-asr dl { margin:0; }
+#compare-asr dl > div { display:grid; grid-template-columns:minmax(150px,22%) minmax(0,1fr); padding:15px 0; border-top:1px solid #d9e4de; gap:6px 12px; }
+#compare-asr dt a { font-weight:650; text-decoration:underline; text-underline-offset:3px; }
+#compare-asr dd { margin:0; overflow-wrap:anywhere; }
+#compare-asr small { display:block; color:#506158; font-size:14px; margin-top:4px; }
+#compare-asr .phrases { display:flex; flex-wrap:wrap; gap:5px; }
+#compare-asr button { cursor:pointer; font:inherit; color:#164939; background:#edf5ef; border:1px solid #d0e4da; border-radius:6px; padding:3px 10px; min-height:48px; }
+#compare-asr button span { display:block; font-size:12px; font-variant-numeric:tabular-nums; }
+#compare-asr button:is(:hover,[aria-current=true]) { color:white; background:#096149; border-color:#096149; }
+#compare-asr :focus-visible { outline:3px solid #315ac5; outline-offset:3px; }
+#compare-asr .actions { display:flex; gap:6px 20px; flex-wrap:wrap; align-items:center; }
+#compare-asr .actions a { display:inline-flex; min-height:44px; align-items:center; font-weight:600; text-decoration:underline; text-underline-offset:3px; }
+#compare-asr .actions a[download] { background:#066347; color:white; padding:7px 16px; border-radius:7px; text-decoration:none; }
+#compare-asr summary { cursor:pointer; font-weight:600; padding:10px 0; }
+@media(max-width:720px){ #compare-asr dl > div { grid-template-columns:100%; } }
+</style>
+<section id="compare-asr" aria-labelledby="compare-title">
+  <div class="sample-bar">
+    <h2 id="compare-title">{{ '听一段录音，看三种结果' if zh else 'One recording, three transcripts' }}</h2>
+    <audio controls preload="none" aria-label="{{ '普通话示例' if zh else 'Mandarin sample' }}" src="{{ assets['audio/speech-sample.wav'] }}"></audio>
+  </div>
+  <p class="sample-note">{{ '这段普通话长 5.55 秒。以下是用 FunASR 在 CPU 上预先生成的结果，试听无需下载模型。点击模型名查看 GitHub 源码。' if zh else 'A 5.55-second Mandarin clip, transcribed in advance on CPU with FunASR. Listening requires no model download. Each model name links to its code on GitHub.' }}</p>
+  <dl>
+    <div>
+      <dt><a href="/go/fun-asr">Fun-ASR-Nano</a></dt>
+      <dd><span lang="zh">欢迎大家来体验达摩院推出的语音识别模型。</span>
+        <small>{{ '读取 text 可获得带标点的最终文本。这次 ctc_text 把“达摩院”识别为“达博院”。' if zh else 'Use text for the final, punctuated transcript. Here the auxiliary ctc_text reads 达博院 where the final text reads 达摩院.' }}</small>
+      </dd>
+    </div>
+    <div>
+      <dt><a href="/go/sensevoice">SenseVoice Small</a></dt>
+      <dd><code>&lt;|zh|&gt;&lt;|NEUTRAL|&gt;&lt;|Speech|&gt;&lt;|woitn|&gt;</code><span lang="zh">欢迎大家来体验达摩院推出的语音识别模型</span>
+        <small>{{ '前三个标签表示中文、中性情感和人声。这里使用默认设置。' if zh else 'With default settings the first three tags indicate Chinese, neutral emotion and speech.' }}</small>
+      </dd>
+    </div>
+    <div>
+      <dt><a href="/go/github">Paraformer-zh</a></dt>
+      <dd>
+        <div class="phrases">
+        {% for phrase, start, stop in [('欢迎',870,1350), ('大家',1370,1770), ('来体验',1770,2410), ('达摩院',2490,3030), ('推出的',3030,3710), ('语音识别',3710,4610), ('模型',4610,5245)] %}
+          <button type="button" data-start="{{ start }}" data-stop="{{ stop }}" disabled><b lang="zh">{{ phrase }}</b><span>{{ '%.2f'|format(start / 1000) }} s</span></button>
+        {% endfor %}
+        </div>
+        <small>{{ '点击词组从该处播放。这里将 19 个字的毫秒时间戳按词组合并，原始输出没有标点。' if zh else 'Select a phrase to play from that point. We grouped the 19 character timestamps (milliseconds) into phrases. The raw text has no punctuation.' }}</small>
+        <small role="status"></small>
+      </dd>
+    </div>
+  </dl>
+  <div class="actions">
+    <a href="/assets/downloads/compare-asr.zip" download="compare-asr.zip">{{ '下载示例和录音' if zh else 'Download code and audio' }}</a>
+    <a href="https://www.funasr.com/tools/sensevoice/{% if zh %}?lang=zh{% endif %}">{{ '用自己的文件试 SenseVoice' if zh else 'Try SenseVoice on your file' }}</a>
+    <a href="https://github.com/modelscope/FunASR/blob/main/examples/compare_asr.py">{{ '查看 Python 源码' if zh else 'View Python source' }}</a>
+  </div>
+  <details>
+    <summary>{{ '如何在本机复现？' if zh else 'Run the comparison on your CPU' }}</summary>
+    <p>{{ '解压后在 compare-asr 目录打开终端。首次运行会依次下载三个模型，需预留数 GB 磁盘空间。只想用一个模型时，在下方第二条命令后加 --model sensevoice、--model nano 或 --model paraformer。' if zh else 'Extract the ZIP and open a terminal in compare-asr. The first run downloads all three models in sequence and needs several GB of disk space. To try just one, append --model sensevoice, --model nano or --model paraformer to the second command.' }}</p>
+    <pre>python -m pip install torch torchaudio funasr
+python compare_asr.py</pre>
+    <p>{{ '替换成自己的短 WAV 文件，例如' if zh else 'To use a short WAV of your own, run' }}</p>
+    <pre>python compare_asr.py "my recording.wav" --model sensevoice</pre>
+    <p>{{ '脚本输出最终文本和可用的时间戳。Paraformer 的 timestamp_ms 单位为毫秒，Nano 的 timestamps_s 单位为秒。单条样例无法衡量模型准确率。' if zh else 'The script prints final text and available timings. Paraformer timestamp_ms uses milliseconds and Nano timestamps_s uses seconds. One clip cannot establish accuracy.' }}</p>
+  </details>
+</section>
+<script>
+(() => {
+  const section = document.getElementById('compare-asr');
+  const audio = section.querySelector('audio');
+  const phrases = section.querySelectorAll('[data-start]');
+  const status = section.querySelector('[role=status]');
+  const update = () => {
+    const ms = audio.currentTime * 1000;
+    for (const item of phrases) {
+      if (ms >= Number(item.dataset.start) && ms < Number(item.dataset.stop)) {
+        item.setAttribute('aria-current', 'true');
+      } else {
+        item.removeAttribute('aria-current');
+      }
+    }
+  };
+  audio.addEventListener('timeupdate', update);
+  audio.addEventListener('seeked', update);
+  // Some static servers ignore Range requests. Load this small clip once on
+  // demand if the browser has no seekable audio yet.
+  let clip;
+  const source = audio.src;
+  async function ensureSeekable() {
+    if (audio.seekable.length) return;
+    if (!clip) {
+      clip = fetch(source, { mode: 'same-origin' }).then(response => {
+        if (!response.ok) throw new Error('Audio unavailable');
+        return response.blob();
+      }).then(blob => URL.createObjectURL(blob)).catch(error => {
+        clip = null;
+        throw error;
+      });
+    }
+    const url = await clip;
+    if (audio.src !== url) audio.src = url;
+  }
+  let latest = 0;
+  for (const item of phrases) {
+    item.disabled = false;
+    item.addEventListener('click', async () => {
+      const request = ++latest;
+      status.textContent = '';
+      try {
+        await ensureSeekable();
+        if (request !== latest) return;
+        audio.currentTime = Number(item.dataset.start) / 1000;
+        await audio.play();
+      } catch (error) {
+        if (request === latest && error.name !== 'AbortError') {
+          status.textContent = "{{ '请使用上方播放器，或下载示例录音。' if zh else 'Use the player above or download the sample.' }}";
+        }
+      }
+    });
+  }
+})();
+</script>

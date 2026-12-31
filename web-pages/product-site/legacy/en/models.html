@@ -132,10 +132,10 @@ footer a{color:#60a5fa}
 <tr><th>Model</th><th>Runtime</th><th>Languages</th><th>Params</th><th>Best For</th></tr>
 </thead>
 <tbody>
-<tr><td><strong>Fun-ASR-Nano</strong> ⭐</td><td>vLLM; benchmark your hardware</td><td>zh/en/ja + Chinese dialects/accents</td><td>800M</td><td>Flagship · LLM-ASR · hardest cases</td></tr>
+<tr><td><strong>Fun-ASR-Nano</strong> ⭐</td><td>CPU or GPU</td><td>zh/en/ja + Chinese dialects/accents</td><td>800M</td><td>Punctuated text and context hints</td></tr>
 <tr><td><strong>Fun-ASR-MLT-Nano</strong></td><td>vLLM</td><td>31</td><td>800M</td><td>Separate multilingual checkpoint</td></tr>
 <tr><td><strong>SenseVoice Small</strong></td><td>Non-autoregressive; benchmark your hardware</td><td>zh, yue, en, ja, ko</td><td>234M</td><td>Five-language ASR, emotion detection</td></tr>
-<tr><td><strong>Paraformer-zh</strong></td><td>Non-autoregressive; benchmark your hardware</td><td>zh, yue</td><td>220M</td><td>Best Chinese accuracy</td></tr>
+<tr><td><strong>Paraformer-zh</strong></td><td>Non-autoregressive; benchmark your hardware</td><td>zh, yue</td><td>220M</td><td>Chinese text and character timestamps</td></tr>
 <tr><td><strong>MOSS-Transcribe-Diarize</strong></td><td>Batch; NVIDIA GPU</td><td>See official model card</td><td>Third-party</td><td>Long-form transcription + speaker labels</td></tr>
 <tr><td><a href="#qwen-audio-jev"><strong>Qwen-Audio-Jev-Tiny</strong></a></td><td>CPU or one GPU</td><td>—</td><td>≈160M + 0.8B</td><td>Audio decisions, optionally every 160 ms</td></tr>
 <tr><td><a href="#qwen-audio-jev"><strong>Qwen-Audio-Jev</strong></a></td><td>One GPU</td><td>—</td><td>≈636M + 35B MoE</td><td>Classify, judge or score a whole clip</td></tr>
@@ -157,9 +157,9 @@ footer a{color:#60a5fa}
 <span class="badge badge-orange">Context hints</span>
 </div>
 <h3>When to use</h3>
-<p>Best for high-throughput batch processing, real-time subtitles, and scenarios where LLM-quality context understanding improves output (e.g., proper nouns and code-switching). For reliable character-level timestamps, use Paraformer.</p>
+<p>Use Nano for recordings and batches. The example below processes a complete file. For continuous microphone input, see <a href="/en/deploy/realtime.html">streaming and live captions</a>.</p>
 <p>Run Fun-ASR-Nano on CPU with the FunASR toolkit. The first run downloads the model. For GPU serving, follow the <a href="/en/docs/model-selection.html#vllm-checkpoint-paths">vLLM setup for your checkpoint</a>.</p>
-<pre data-model-sample>python -m pip install torch torchaudio funasr
+<pre id="sample-setup" data-model-sample>python -m pip install torch torchaudio funasr
 curl -fsSL https://www.funasr.com/assets/audio/speech-sample.wav -o funasr-sample.wav</pre>
 <pre data-nano-cpu>from funasr import AutoModel
 
@@ -196,34 +196,33 @@ result = model.generate(input="audio.wav")</pre>
 <span class="badge badge-green">CPU-viable</span>
 </div>
 <h3>When to use</h3>
-<p>Best for: multilingual applications, real-time streaming, batch processing large audio collections, applications needing emotion or audio event detection.</p>
+<p>Use it to tag emotion and sound events in a recording. The example uses the same file as Nano. You can also <a href="https://www.funasr.com/tools/sensevoice/">transcribe your own file in the browser</a>.</p>
+<p><a href="#sample-setup">Install dependencies and download the sample</a></p>
 <pre>from funasr import AutoModel
-model = AutoModel(model="iic/SenseVoiceSmall")
-result = model.generate(input="audio.wav")
+model = AutoModel(model="iic/SenseVoiceSmall", device="cpu", disable_update=True)
+result = model.generate(input="funasr-sample.wav")
 print(result[0]["text"])</pre>
 </div>
 
 <div class="model-card">
 <div class="model-name">Paraformer-zh Large</div>
 <div class="model-meta">220M params &middot; Non-autoregressive &middot; <a href="https://huggingface.co/funasr/paraformer-zh">HuggingFace</a></div>
-<div class="model-desc">Highest-accuracy Chinese speech recognition model. Non-autoregressive with CTC-guided attention, trained on 60,000+ hours of Mandarin speech. Includes built-in punctuation restoration and timestamp prediction.</div>
+<div class="model-desc">The paraformer-zh example returns Chinese text and character timestamps. Add separate VAD and punctuation models for speech segmentation and punctuation.</div>
 <div class="model-features">
 <span class="badge badge-green">Non-autoregressive; benchmark your hardware</span>
 <span class="badge badge-blue">Chinese + Cantonese</span>
-<span class="badge badge-green">Best accuracy</span>
+<span class="badge badge-green">CPU support</span>
 <span class="badge badge-blue">Timestamps</span>
-<span class="badge badge-blue">Punctuation</span>
+<span class="badge badge-blue">Optional punctuation model</span>
 </div>
 <h3>When to use</h3>
-<p>Best for: Chinese-only applications where accuracy is the top priority — meeting transcription, subtitle generation, voice input, training data annotation.</p>
+<p>Use timestamp to locate each character in milliseconds when checking subtitles or annotating speech.</p>
+<p><a href="#sample-setup">Install dependencies and download the sample</a></p>
 <pre>from funasr import AutoModel
-model = AutoModel(
-    model="iic/speech_paraformer-large-vad-punc_asr_nat-zh-cn-16k-common-vocab8404-pytorch",
-    vad_model="iic/speech_fsmn_vad_zh-cn-16k-common-pytorch",
-    punc_model="iic/punc_ct-transformer_cn-en-common-vocab471067-large",
-)
-result = model.generate(input="audio.wav")
-print(result[0]["text"])</pre>
+model = AutoModel(model="paraformer-zh", device="cpu", disable_update=True)
+result = model.generate(input="funasr-sample.wav")
+print(result[0]["text"])
+print(result[0]["timestamp"])</pre>
 </div>
 
 <div class="model-card">

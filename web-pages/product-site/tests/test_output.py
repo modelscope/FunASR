@@ -526,6 +526,46 @@ def test_cpu_starter_server_options(built_site, tmp_path):
     assert not (folder / 'demo.srt').exists()
 
 
+@pytest.mark.parametrize('prefix', ['', 'en/'])
+def test_compare_asr_sample_and_download(built_site, tmp_path, prefix):
+    page = read_soup(built_site / prefix / 'models.html')
+    section = page.select_one('#compare-asr')
+    player = section.select_one('audio[controls]')
+    assert player['preload'] == 'none'
+    sample = built_site / player['src'].lstrip('/')
+    # These three transcripts and phrase boundaries are specific to this recording.
+    assert hashlib.sha256(sample.read_bytes()).hexdigest() == (
+        'a1bd32dc78493c123f9625a66deee562aed2895f53fbc39f2cca3be7e6f4f20f'
+    )
+    assert [a['href'] for a in section.select('dt a')] == [
+        '/go/fun-asr', '/go/sensevoice', '/go/github',
+    ]
+    assert '<|zh|><|NEUTRAL|><|Speech|><|woitn|>' in section.get_text()
+    tokens = section.select('button[data-start]')
+    assert ''.join(item.b.get_text() for item in tokens) == '欢迎大家来体验达摩院推出的语音识别模型'
+    assert [(int(item['data-start']), int(item['data-stop'])) for item in tokens] == [
+        (870, 1350), (1370, 1770), (1770, 2410), (2490, 3030),
+        (3030, 3710), (3710, 4610), (4610, 5245),
+    ]
+    package = section.select_one('a[download]')['href']
+    assert package == '/assets/downloads/compare-asr.zip'
+    with zipfile.ZipFile(built_site / package.lstrip('/')) as archive:
+        assert archive.namelist() == [
+            'compare-asr/compare_asr.py', 'compare-asr/sample.wav',
+            'compare-asr/AUDIO.md', 'compare-asr/LICENSE',
+        ]
+        assert archive.read('compare-asr/sample.wav') == sample.read_bytes()
+        assert archive.read('compare-asr/compare_asr.py') == (
+            SITE_ROOT.parents[1] / 'examples/compare_asr.py'
+        ).read_bytes()
+        archive.extractall(tmp_path)
+    script = tmp_path / 'compare-asr/compare_asr.py'
+    for args in (['--model', 'unknown'], ['not-found.wav']):
+        result = subprocess.run([sys.executable, '-I', '-S', script, *args],
+                                cwd=tmp_path, capture_output=True, text=True)
+        assert result.returncode == 2 and 'error:' in result.stderr
+
+
 def test_old_llama_routes_point_to_product_pages(built_site):
     for relative, expected in (
         ('llama-cpp.html', '/deploy/llama-cpp.html'),
