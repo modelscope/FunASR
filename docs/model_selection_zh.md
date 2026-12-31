@@ -1,14 +1,33 @@
 # FunASR 模型选择指南
 
+## 默认快速路径
+
+**先听，再选。** [听 5.55 秒普通话，对比三个模型的输出](https://www.funasr.com/models.html#compare-asr)，无需下载模型。要试自己的短录音，可以[在浏览器本机转写](https://www.funasr.com/tools/sensevoice/?lang=zh)。首次识别需下载约 256 MB 的模型和运行库，录音留在本机。
+
+**在 CPU 上跑一个模型。** [下载代码和同一段录音](https://www.funasr.com/assets/downloads/compare-asr.zip)，解压后在包含 `compare_asr.py` 和 `sample.wav` 的 `compare-asr` 目录打开终端。
+
+激活独立的 Python 环境。Linux 或 Windows 用户可用下面的命令安装 CPU 版 PyTorch 和 TorchAudio。若已安装配套版本，跳过这一步。macOS 用户改用 `python -m pip install torch torchaudio`。
+
+```bash
+python -m pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+```
+
+安装 FunASR 并转写样音。以下命令首次只下载 SenseVoiceSmall。
+
+```bash
+python -m pip install funasr
+python compare_asr.py --model sensevoice
+```
+
+查看输出的 `text` 字段，示例中有中文标签 `<|zh|>` 和“语音识别模型”。想看中文逐字时间戳，把 `sensevoice` 换成 `paraformer`，查看 `timestamp_ms`。想比较带标点的最终文本，换成 `nano`。每次切换到未缓存的模型都需要下载权重。
+
 ## 先用 Transformers 体验 Nano
 
 通过 Hugging Face API 转写中、英、日语音，先用 [原生 Transformers 5.17.0 或更高版本](./transformers_native_zh.md)、官方 `FunAudioLLM/Fun-ASR-Nano-2512-hf` 权重和 CPU 示例。下文的工具库与服务路径仍独立；原生导出不自动提供时间戳、说话人或 HTTP 接口。
 
-当你第一次选择模型、评估是否从 Whisper 或云端 ASR 迁移，或者准备通过 OpenAI 兼容 API 暴露模型别名时，可以先看这份指南。
+## 用自己的录音评估
 
-## 默认快速路径
-
-如果有 GPU，需要评估中文、英文、日语或中文方言和地域口音，可以先试旗舰 **Fun-ASR-Nano**（SenseVoice 编码器 + Qwen3 解码器）。确定生产模型前，请用自己的音频做对比：
+把测试录音保存为 `meeting.wav`，或将以下示例中的文件名换成自己的路径。评估中文、英文、日语或中文方言和地域口音时，可以用 GPU 试 **Fun-ASR-Nano**（SenseVoice 编码器 + Qwen3 解码器）。需要支持 CUDA 的 PyTorch 环境。
 
 ```python
 from funasr import AutoModel
@@ -18,7 +37,7 @@ result = model.generate(input="meeting.wav")
 print(result[0]["text"])
 ```
 
-需要非自回归多语种 ASR、情感/事件标签，或先在 CPU 上评估时，可以从 **SenseVoice-Small** 开始。下面的会议转写示例另外组合了 VAD 和说话人处理阶段；说话人分离不是 SenseVoice 单次识别直接提供的能力：
+要给会议片段标注说话人，可在 CPU 上为 **SenseVoice-Small** 加载语音检测和说话人模型。
 
 ```python
 from funasr import AutoModel
@@ -27,9 +46,11 @@ model = AutoModel(
     model="iic/SenseVoiceSmall",
     vad_model="fsmn-vad",
     spk_model="cam++",
-    device="cuda",  # 便携 smoke test 可改为 "cpu"
+    spk_mode="vad_segment",
+    device="cpu",
 )
 result = model.generate(input="meeting.wav")
+print(result[0].get("sentence_info", []))
 ```
 
 SenseVoice 生成转写和富文本标签；`fsmn-vad` 定位语音，`cam++` 提取说话人向量，

@@ -90,7 +90,7 @@ LANGFLOW_SSRF_ALLOWED_HOSTS=127.0.0.1 langflow run --host 127.0.0.1 --port 7860
 
 - 找不到组件时，在启动 Langflow 的环境中执行 `python -m pip show lfx-bundles`，安装后重启 Langflow。
 - 遇到 HTTP 404 时，检查 **FunASR Base URL** 末尾是否有 `/v1`。若 HTTP 400 提示 `Unknown model`，将 **Model** 从 `SenseVoiceSmall` 改为 `sensevoice`。
-- 若 **Chat Output** 提示 `missing a text transcript`，先用样音重试。即使连接正常，纯静音也可能返回空文本。
+- FunASR 提供的流程内置了修改过的转写组件。静音时服务若返回 `{"text":""}`，**Chat Output** 会留空。旧流程或从组件面板手动添加的组件可能提示 `missing a text transcript`。请把新版文件导入为新流程，再用样音验证。
 - 输出里只有 `error` 时，在运行 Langflow 的环境执行 `curl -fsS http://127.0.0.1:8000/health`，确认返回的 `models_loaded` 包含 `sensevoice`。容器里的回环地址指向容器自身。共享环境请使用受保护的网关，由管理员将指定主机加入现有的 `LANGFLOW_SSRF_ALLOWED_HOSTS`，保留 SSRF 防护。
 
 ## 服务预检

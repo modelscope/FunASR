@@ -2,8 +2,11 @@
 
 import argparse
 import ast
+import hashlib
 import importlib.util
+import io
 import json
+import mimetypes
 import os
 from pathlib import Path
 import re
@@ -12,6 +15,7 @@ import subprocess
 import tempfile
 from types import SimpleNamespace
 import unittest
+from unittest.mock import Mock
 from urllib.parse import unquote, urlsplit
 
 
@@ -522,6 +526,42 @@ class WorkflowDocsContract(unittest.TestCase):
                 for token in ("FunASR Transcription", "http://127.0.0.1:8000/v1", "sensevoice",
                               "speech-sample.wav", "Transcript", "`text`", "http://127.0.0.1:8000/health"):
                     self.assertIn(token, section)
+
+    def test_langflow_download_keeps_silence_distinct_from_invalid_responses(self):
+        flow = ROOT / "examples/langflow/funasr-langflow.json"
+        graph = json.loads(flow.read_text(encoding="utf-8"))["data"]
+        node = next(n["data"]["node"] for n in graph["nodes"]
+                    if n["data"]["node"]["name"] == "FunASRTranscriptionComponent")
+        code = node["template"]["code"]["value"]
+        self.assertEqual(node["metadata"]["code_hash"], hashlib.sha256(code.encode()).hexdigest()[:12])
+
+        # Run the downloaded response handling without installing Langflow or opening a socket.
+        methods = [f for f in ast.walk(ast.parse(code))
+                   if isinstance(f, ast.FunctionDef) and f.name in ("transcribe", "_error")]
+        response = Mock()
+        namespace = {
+            "Data": SimpleNamespace, "Path": Path, "mimetypes": mimetypes,
+            "ssrf_safe_httpx_post": Mock(return_value=response),
+            "httpx": SimpleNamespace(HTTPStatusError=OSError, RequestError=ConnectionError),
+        }
+        exec(compile(ast.Module(body=methods, type_ignores=[]), str(flow), "exec"), namespace)
+        component = SimpleNamespace(
+            audio_file="sample.wav", model="sensevoice", language="", timeout=120, api_key="",
+            _transcription_url=lambda: "http://127.0.0.1:8000/v1/audio/transcriptions",
+            _secret_value=str, _open_audio_file=io.BytesIO,
+        )
+        component._error = lambda message: namespace["_error"](component, message)
+        for text in ("", " \n ", " 你好 "):
+            with self.subTest(text=text):
+                response.json.return_value = {"text": text}
+                result = namespace["transcribe"](component)
+                self.assertNotIn("error", result.data)
+                self.assertEqual(result.text, text.strip())
+                self.assertEqual(component.status, text.strip() or "FunASR returned an empty transcript.")
+        for payload in ({}, {"text": None}, {"text": 0}, {"text": "", "error": "failed"}):
+            with self.subTest(payload=payload):
+                response.json.return_value = payload
+                self.assertIn("error", namespace["transcribe"](component).data)
 
     def test_workflow_preflight_uses_prepared_loopback_server(self):
         options = {ast.literal_eval(arg) for node in ast.walk(tree(EXAMPLE / "server.py"))

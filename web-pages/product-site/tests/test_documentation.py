@@ -702,6 +702,29 @@ def test_documentation_links_are_mapped_to_local_pages_or_repository(output):
 
 
 @pytest.mark.parametrize('prefix', ['', 'en/'])
+def test_model_selection_starts_with_one_cpu_model_and_bundled_audio(output, prefix):
+    page = BeautifulSoup((output / prefix / 'docs/model-selection.html').read_text(), 'html.parser')
+    article = page.select_one('.docs-article')
+    download = article.select_one('a[download="compare-asr.zip"]')
+    assert download and download['href'] == '/assets/downloads/compare-asr.zip'
+    with zipfile.ZipFile(output / download['href'].lstrip('/')) as archive:
+        assert 'compare-asr/sample.wav' in archive.namelist()
+        assert 'compare-asr/compare_asr.py' in archive.namelist()
+    assert article.select_one(f'a[href="/{prefix}models.html#compare-asr"]')
+    language = '' if prefix else '?lang=zh'
+    assert article.select_one(f'a[href="https://www.funasr.com/tools/sensevoice/{language}"]')
+
+    first, run = article.select('pre')[:2]
+    assert download.find_next('pre') == first
+    assert 'torch torchaudio' in first.get_text() and 'whl/cpu' in first.get_text()
+    commands = [shlex.split(line) for line in run.get_text().strip().splitlines()]
+    assert commands == [
+        ['python', '-m', 'pip', 'install', 'funasr'],
+        ['python', 'compare_asr.py', '--model', 'sensevoice'],
+    ]
+
+
+@pytest.mark.parametrize('prefix', ['', 'en/'])
 def test_model_selection_renders_distinct_local_native_and_split_links(output, prefix):
     page = BeautifulSoup((output / prefix / 'docs/model-selection.html').read_text(), 'html.parser')
     article = page.select_one('.docs-article')
