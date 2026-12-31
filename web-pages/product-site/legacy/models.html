@@ -133,7 +133,7 @@ footer a{color:#60a5fa}
 </thead>
 <tbody>
 <tr><td><strong>Fun-ASR-Nano</strong> ⭐</td><td>CPU 或 GPU</td><td>中/英/日 + 中文方言/口音</td><td>800M</td><td>带标点的文本、上下文提示</td></tr>
-<tr><td><strong>Fun-ASR-MLT-Nano</strong></td><td>vLLM</td><td>31</td><td>800M</td><td>独立多语 checkpoint</td></tr>
+<tr><td><a href="#fun-asr-mlt-nano"><strong>Fun-ASR-MLT-Nano</strong></a></td><td>CPU 或 GPU</td><td>31</td><td>800M</td><td>独立多语 checkpoint</td></tr>
 <tr><td><strong>SenseVoice Small</strong></td><td>非自回归；需按硬件实测</td><td>中、粤、英、日、韩</td><td>234M</td><td>五语种、情感检测</td></tr>
 <tr><td><strong>Paraformer-zh</strong></td><td>非自回归；需按硬件实测</td><td>中文、粤语</td><td>220M</td><td>中文转写和字级时间戳</td></tr>
 <tr><td><strong>MOSS-Transcribe-Diarize</strong></td><td>批处理；NVIDIA GPU</td><td>以官方模型卡为准</td><td>第三方</td><td>长音频转写 + 说话人标签</td></tr>
@@ -168,7 +168,7 @@ result = model.generate(input="funasr-sample.wav")
 print(result[0]["text"])</pre>
 </div>
 
-<div class="model-card">
+<div class="model-card" id="fun-asr-mlt-nano">
 <div class="model-name">Fun-ASR-MLT-Nano <span class="badge badge-blue">31 语种</span></div>
 <div class="model-meta">800M 参数 &middot; 独立多语 checkpoint &middot; <a href="https://huggingface.co/FunAudioLLM/Fun-ASR-MLT-Nano-2512">HuggingFace</a> &middot; <a href="https://modelscope.cn/models/FunAudioLLM/Fun-ASR-MLT-Nano-2512">ModelScope</a></div>
 <div class="model-desc">面向广泛多语种识别的独立 checkpoint，覆盖 31 种语言。它与旗舰 Fun-ASR-Nano 的模型 ID 和语言范围不同。</div>
@@ -179,9 +179,12 @@ print(result[0]["text"])</pre>
 </div>
 <h3>适用场景</h3>
 <p>需要跨 31 种语言识别时选择 MLT-Nano；主要识别中英日及中文方言/口音时选择旗舰 Nano。</p>
+<p>先<a href="#sample-setup">安装依赖和下载样音</a>，再在同一目录运行下面的 CPU 示例。首次运行需下载约 2 GB 的权重。<a href="/docs/command-line.html#在-cpu-上转写多语种音频">生成多语种字幕</a></p>
 <pre>from funasr import AutoModel
-model = AutoModel(model="FunAudioLLM/Fun-ASR-MLT-Nano-2512", device="cuda")
-result = model.generate(input="audio.wav")</pre>
+
+model = AutoModel(model="FunAudioLLM/Fun-ASR-MLT-Nano-2512", device="cpu", disable_update=True)
+result = model.generate(input="funasr-sample.wav")
+print(result[0]["text"])</pre>
 </div>
 
 <div class="model-card">

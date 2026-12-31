@@ -133,7 +133,7 @@ footer a{color:#60a5fa}
 </thead>
 <tbody>
 <tr><td><strong>Fun-ASR-Nano</strong> ⭐</td><td>CPU or GPU</td><td>zh/en/ja + Chinese dialects/accents</td><td>800M</td><td>Punctuated text and context hints</td></tr>
-<tr><td><strong>Fun-ASR-MLT-Nano</strong></td><td>vLLM</td><td>31</td><td>800M</td><td>Separate multilingual checkpoint</td></tr>
+<tr><td><a href="#fun-asr-mlt-nano"><strong>Fun-ASR-MLT-Nano</strong></a></td><td>CPU or GPU</td><td>31</td><td>800M</td><td>Separate multilingual checkpoint</td></tr>
 <tr><td><strong>SenseVoice Small</strong></td><td>Non-autoregressive; benchmark your hardware</td><td>zh, yue, en, ja, ko</td><td>234M</td><td>Five-language ASR, emotion detection</td></tr>
 <tr><td><strong>Paraformer-zh</strong></td><td>Non-autoregressive; benchmark your hardware</td><td>zh, yue</td><td>220M</td><td>Chinese text and character timestamps</td></tr>
 <tr><td><strong>MOSS-Transcribe-Diarize</strong></td><td>Batch; NVIDIA GPU</td><td>See official model card</td><td>Third-party</td><td>Long-form transcription + speaker labels</td></tr>
@@ -168,7 +168,7 @@ result = model.generate(input="funasr-sample.wav")
 print(result[0]["text"])</pre>
 </div>
 
-<div class="model-card">
+<div class="model-card" id="fun-asr-mlt-nano">
 <div class="model-name">Fun-ASR-MLT-Nano <span class="badge badge-blue">31 languages</span></div>
 <div class="model-meta">800M params &middot; Separate multilingual checkpoint &middot; <a href="https://huggingface.co/FunAudioLLM/Fun-ASR-MLT-Nano-2512">HuggingFace</a> &middot; <a href="https://modelscope.cn/models/FunAudioLLM/Fun-ASR-MLT-Nano-2512">ModelScope</a></div>
 <div class="model-desc">A separate checkpoint for broad multilingual recognition across 31 languages. Its model ID and language scope differ from flagship Fun-ASR-Nano.</div>
@@ -179,9 +179,12 @@ print(result[0]["text"])</pre>
 </div>
 <h3>When to use</h3>
 <p>Choose MLT-Nano for recognition across 31 languages; choose flagship Nano for zh/en/ja and Chinese dialects/accents.</p>
+<p><a href="#sample-setup">Install the dependencies and download the sample</a>, then run this CPU example in the same folder. The first run downloads about 2 GB of weights. <a href="/en/docs/command-line.html#multilingual-transcription-on-cpu">Generate multilingual subtitles</a></p>
 <pre>from funasr import AutoModel
-model = AutoModel(model="FunAudioLLM/Fun-ASR-MLT-Nano-2512", device="cuda")
-result = model.generate(input="audio.wav")</pre>
+
+model = AutoModel(model="FunAudioLLM/Fun-ASR-MLT-Nano-2512", device="cpu", disable_update=True)
+result = model.generate(input="funasr-sample.wav")
+print(result[0]["text"])</pre>
 </div>
 
 <div class="model-card">

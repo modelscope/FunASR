@@ -78,6 +78,10 @@ def render_source(
             ):
                 node[attr] = urlunsplit(('', '', parsed.path, parsed.query, parsed.fragment))
                 continue
+            if element == 'a' and parsed.scheme == 'https' and downloads and value in downloads:
+                node[attr] = downloads[value]
+                node['download'] = posixpath.basename(parsed.path)
+                continue
             if parsed.scheme or parsed.netloc or not parsed.path or parsed.path.startswith('/'):
                 continue
             resolved = posixpath.normpath(posixpath.join(posixpath.dirname(relative), unquote(parsed.path)))
@@ -197,7 +201,7 @@ SEARCH_STARTS = {
     '/docs/qwen-audio-jev.html': [
         'jev batch', 'jev 批量推理', 'qwen-audio-jev batch', 'qwen-audio-jev 批量推理',
         'jev mapped_score', 'jev same_speaker', 'jev infer_batch',
-        'rate my speech', 'speech quality', 'jev cpu', '语音质量评分', '录音打分',
+        'rate my speech', 'speech quality', '语音质量评分', '录音打分',
     ],
     '/docs/qwen-audio-jev-finetuning.html': [
         'qwen-audio-jev finetune', 'qwen-audio-jev fine-tuning', 'qwen-audio-jev 微调',
@@ -209,6 +213,12 @@ SEARCH_STARTS = {
 # Exact integration queries open the relevant recipe on longer pages.
 # Use the rendered heading IDs for each language when they differ.
 SEARCH_SECTIONS = {
+    '/models.html': {
+        'fun-asr-mlt-nano': ['fun-asr-mlt-nano', 'fun-asr-mlt-nano-2512', 'mlt-nano', 'mlt nano'],
+    },
+    '/docs/qwen-audio-jev.html': {
+        'jev-cpu': ['jev cpu', 'qwen-audio-jev cpu', 'jev-tiny cpu'],
+    },
     '/deploy/llama-cpp.html': {
         'cpu-server': ['openwhispr', 'openwhispr self-hosted', 'openwhispr meetings', 'openwhispr 会议录音'],
     },
