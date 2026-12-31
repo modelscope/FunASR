@@ -139,27 +139,39 @@
 <nav aria-label="Breadcrumbs" class="breadcrumbs"><a href="https://www.funasr.com/en/">FunASR</a><span>/</span><a href="https://www.funasr.com/en/docs/">Docs</a><span>/</span><span>Choose your first model</span></nav>
 <header class="docs-title"><h1>Choose your first model</h1><a class="source-link" data-source-link="" href="https://github.com/modelscope/FunASR/blob/main/docs/model_selection.md">View / edit source ↗</a></header>
 <article class="docs-article"><div class="source-title-anchor" id="funasr-model-selection-guide"></div>
+<span data-legacy-doc-anchor="fast-default-path" id="default"></span><h2 id="fast-default-path">Fast default path</h2>
+<p><strong>Listen before installing.</strong> <a href="https://www.funasr.com/en/models.html#compare-asr">Compare three transcripts of the same 5.55 seconds of Mandarin</a> without downloading a model. To try your own short recording, <a href="https://www.funasr.com/tools/sensevoice/">run SenseVoice in your browser</a>. The first transcription downloads about 256 MB of model and runtime files. Your audio stays on your device.</p>
+<p><strong>Run one model on CPU.</strong> <a download="compare-asr.zip" href="assets/downloads/compare-asr.zip">Download the code and the same recording</a>. Extract the ZIP and open a terminal in the <code>compare-asr</code> folder containing <code>compare_asr.py</code> and <code>sample.wav</code>.</p>
+<p>Activate a fresh Python environment. On Linux or Windows, install the CPU builds of PyTorch and TorchAudio together. Skip this step if you already have matching builds. On macOS, use <code>python -m pip install torch torchaudio</code> instead.</p>
+<pre id="code-0"><code class="language-bash">python -m pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+</code></pre>
+<p>Install FunASR and transcribe the sample. This first run downloads only SenseVoiceSmall.</p>
+<pre id="code-1"><code class="language-bash">python -m pip install funasr
+python compare_asr.py --model sensevoice
+</code></pre>
+<p>Look for the Chinese language tag <code>&lt;|zh|&gt;</code> and “语音识别模型” in the <code>text</code> field. For Mandarin character timestamps, replace <code>sensevoice</code> with <code>paraformer</code> and check <code>timestamp_ms</code>. To compare the final punctuated text, use <code>nano</code>. Each new model downloads its own weights on first use.</p>
 <h2 id="transformers-first-nano-evaluation">Transformers-first Nano evaluation</h2>
 <p>For Chinese, English and Japanese transcription through Hugging Face APIs, start with <a href="native-transformers.html">native Transformers 5.17.0 or later</a>, the official <code>FunAudioLLM/Fun-ASR-Nano-2512-hf</code> checkpoint and the CPU example. The toolkit and service paths below remain separate; the native export does not add timestamps, speakers or an HTTP endpoint.</p>
-<p>Use this guide when you are choosing a first model, comparing FunASR with Whisper or a cloud ASR provider, or deciding which model alias to expose through the OpenAI-compatible API.</p>
-<span data-legacy-doc-anchor="fast-default-path" id="default"></span><h2 id="fast-default-path">Fast default path</h2>
-<p>For GPU evaluation of Chinese, English, Japanese, or Chinese dialects and regional accents, start with the flagship <strong>Fun-ASR-Nano</strong> (SenseVoice encoder + Qwen3 decoder). Compare it on your own audio before choosing a production model:</p>
-<pre id="code-0"><code class="language-python">from funasr import AutoModel
+<h2 id="evaluate-your-own-recording">Evaluate your own recording</h2>
+<p>Save your recording as <code>meeting.wav</code> or replace the path in the examples below. To evaluate Chinese, English, Japanese or Chinese dialects and regional accents on a GPU, try <strong>Fun-ASR-Nano</strong> (SenseVoice encoder + Qwen3 decoder) with a CUDA build of PyTorch.</p>
+<pre id="code-2"><code class="language-python">from funasr import AutoModel
 
 model = AutoModel(model="FunAudioLLM/Fun-ASR-Nano-2512", device="cuda")
 result = model.generate(input="meeting.wav")
 print(result[0]["text"])
 </code></pre>
-<p>For non-autoregressive multilingual ASR with emotion/event tags, or a CPU evaluation path, start with <strong>SenseVoice-Small</strong>. The example below adds separate VAD and speaker-processing stages for meeting transcripts; speaker diarization is not a SenseVoice output from the same recognition pass:</p>
-<pre id="code-1"><code class="language-python">from funasr import AutoModel
+<p>For speaker labels on meeting segments, run <strong>SenseVoice-Small</strong> on CPU with separate voice activity detection and speaker models.</p>
+<pre id="code-3"><code class="language-python">from funasr import AutoModel
 
 model = AutoModel(
     model="iic/SenseVoiceSmall",
     vad_model="fsmn-vad",
     spk_model="cam++",
-    device="cuda",  # use "cpu" for a portable smoke test
+    spk_mode="vad_segment",
+    device="cpu",
 )
 result = model.generate(input="meeting.wav")
+print(result[0].get("sentence_info", []))
 </code></pre>
 <p>SenseVoice produces transcription and rich tags. <code>fsmn-vad</code> locates speech;
 <code>cam++</code> produces speaker embeddings, which the pipeline clusters into anonymous
@@ -253,7 +265,7 @@ the original tags, use the Python SDK and preserve the returned <code>text</code
 display postprocessing. See the <a href="https://www.funasr.com/en/docs/speaker-emotion.html">raw-tag recipe</a>.</p>
 <p>For Ascend NPU deployments, treat <code>fun-asr-nano</code> separately from SenseVoice / Paraformer. Earlier 310P3 smoke runs of the PyTorch <code>AutoModel</code> path were much slower than CPU and <code>vllm_ascend 0.9.2rc1</code> hit Qwen3 rotary / <code>TransData</code> failures; a newer Ascend <code>910B4-1</code> + CANN <code>9.3.0-beta.1</code> + <code>torch_npu 2.10.0.post7</code> / <code>vllm_ascend</code> run verified both <code>AutoModel</code> (<code>fp32</code>/<code>bf16</code>) and <code>AutoModelVLLM</code> (<code>bf16</code>/<code>fp16</code>, with <code>spawn</code> default; <code>dtype="fp32"</code> fails in <code>aclnnScatterPaKvCache</code>). See <a href="https://github.com/modelscope/FunASR/blob/main/docs/ascend_npu.md">docs/ascend_npu.md</a> for the exact scope. Ascend NPU remains contributor-verified rather than an official blanket production runtime; use CUDA/vLLM, standard PyTorch CPU/GPU, or GGUF runtime unless you are validating your specific Ascend stack.</p>
 <p>Check the live service before wiring clients:</p>
-<pre id="code-2"><code class="language-bash">curl http://localhost:8000/v1/models
+<pre id="code-4"><code class="language-bash">curl http://localhost:8000/v1/models
 python examples/openai_api/smoke_test.py --base-url http://localhost:8000 --model sensevoice
 </code></pre>
 <p>For SDK, JavaScript, workflow, Postman, OpenAPI, Docker, and Kubernetes paths, start from the <a href="https://github.com/modelscope/FunASR/blob/main/examples/openai_api">OpenAI API example</a>.</p>
@@ -360,8 +372,9 @@ interface and environment together before testing your own workload.</p>
 <aside class="docs-toc"><strong>On this page</strong><div class="toc">
 <ul>
 <li><a href="#funasr-model-selection-guide">FunASR Model Selection Guide</a><ul>
-<li><a href="#transformers-first-nano-evaluation">Transformers-first Nano evaluation</a></li>
 <li><a href="#fast-default-path">Fast default path</a></li>
+<li><a href="#transformers-first-nano-evaluation">Transformers-first Nano evaluation</a></li>
+<li><a href="#evaluate-your-own-recording">Evaluate your own recording</a></li>
 <li><a href="#decision-table">Decision table</a></li>
 <li><a href="#openai-compatible-api-aliases">OpenAI-compatible API aliases</a></li>
 <li><a href="#runtime-choice-by-workload">Runtime choice by workload</a></li>

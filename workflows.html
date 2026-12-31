@@ -209,7 +209,7 @@ docker compose -f docker-compose.yml -f funasr-stt.yaml ps funasr-stt
 <pre id="code-3"><code class="language-bash">python -m pip install langflow lfx-bundles
 LANGFLOW_SSRF_ALLOWED_HOSTS=127.0.0.1 langflow run --host 127.0.0.1 --port 7860
 </code></pre>
-<p><a download="funasr-langflow.json" href="assets/workflows/funasr-langflow.b58aa276ee7c.json">Download the Langflow transcription flow</a> and import <code>funasr-langflow.json</code> into <a href="http://127.0.0.1:7860">local Langflow</a>.
+<p><a download="funasr-langflow.json" href="assets/workflows/funasr-langflow.dd116aa39341.json">Download the Langflow transcription flow</a> and import <code>funasr-langflow.json</code> into <a href="http://127.0.0.1:7860">local Langflow</a>.
 On GitHub, use <strong>Download raw file</strong>. Saving the web page produces HTML that Langflow cannot import.
 The JSON includes the Python code for three components and their <a href="https://github.com/modelscope/FunASR/blob/main/examples/langflow/LICENSE">MIT license</a>. <a href="https://github.com/modelscope/FunASR/blob/main/examples/langflow/funasr-langflow.json">Review the source</a> before importing.</p>
 <ol>
@@ -221,7 +221,7 @@ To build the flow manually, connect <strong>Transcript</strong> to <strong>Parse
 <ul>
 <li>Missing component? Run <code>python -m pip show lfx-bundles</code> in the environment that launches Langflow. Restart Langflow after installation.</li>
 <li>HTTP 404? Check that <strong>FunASR Base URL</strong> ends in <code>/v1</code>. For HTTP 400 with <code>Unknown model</code>, enter <code>sensevoice</code> instead of <code>SenseVoiceSmall</code>.</li>
-<li>If <strong>Chat Output</strong> says <code>missing a text transcript</code>, try the sample first. Silence can produce an empty transcript even when the connection works.</li>
+<li>The FunASR download includes an edited transcription component. If the server returns <code>{"text":""}</code> for silence, <strong>Chat Output</strong> stays blank. Older flows or a component added from the palette may show <code>missing a text transcript</code> instead. Import the updated file as a new flow and retry the sample.</li>
 <li>Only an <code>error</code> field? Run <code>curl -fsS http://127.0.0.1:8000/health</code> from the Langflow environment and check that <code>models_loaded</code> includes <code>sensevoice</code>. Loopback inside a container points to the container itself. On shared deployments, use a protected gateway and have the administrator add its specific host to the existing <code>LANGFLOW_SSRF_ALLOWED_HOSTS</code> list. Keep SSRF protection enabled.</li>
 </ul>
 <h2 id="server-preflight">Server preflight</h2>

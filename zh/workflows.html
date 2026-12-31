@@ -209,7 +209,7 @@ docker compose -f docker-compose.yml -f funasr-stt.yaml ps funasr-stt
 <pre id="code-3"><code class="language-bash">python -m pip install langflow lfx-bundles
 LANGFLOW_SSRF_ALLOWED_HOSTS=127.0.0.1 langflow run --host 127.0.0.1 --port 7860
 </code></pre>
-<p><a download="funasr-langflow.json" href="../assets/workflows/funasr-langflow.b58aa276ee7c.json">下载 Langflow 转写流程</a>，在<a href="http://127.0.0.1:7860">本机 Langflow</a> 中导入 <code>funasr-langflow.json</code>。
+<p><a download="funasr-langflow.json" href="../assets/workflows/funasr-langflow.dd116aa39341.json">下载 Langflow 转写流程</a>，在<a href="http://127.0.0.1:7860">本机 Langflow</a> 中导入 <code>funasr-langflow.json</code>。
 如果在 GitHub 打开，请选择 <strong>Download raw file</strong>。不要把网页另存为 JSON。
 文件内含三个组件的 Python 代码和 <a href="https://github.com/modelscope/FunASR/blob/main/examples/langflow/LICENSE">MIT 许可证</a>，导入前可<a href="https://github.com/modelscope/FunASR/blob/main/examples/langflow/funasr-langflow.json">查看源码</a>。</p>
 <ol>
@@ -220,7 +220,7 @@ LANGFLOW_SSRF_ALLOWED_HOSTS=127.0.0.1 langflow run --host 127.0.0.1 --port 7860
 <ul>
 <li>找不到组件时，在启动 Langflow 的环境中执行 <code>python -m pip show lfx-bundles</code>，安装后重启 Langflow。</li>
 <li>遇到 HTTP 404 时，检查 <strong>FunASR Base URL</strong> 末尾是否有 <code>/v1</code>。若 HTTP 400 提示 <code>Unknown model</code>，将 <strong>Model</strong> 从 <code>SenseVoiceSmall</code> 改为 <code>sensevoice</code>。</li>
-<li>若 <strong>Chat Output</strong> 提示 <code>missing a text transcript</code>，先用样音重试。即使连接正常，纯静音也可能返回空文本。</li>
+<li>FunASR 提供的流程内置了修改过的转写组件。静音时服务若返回 <code>{"text":""}</code>，<strong>Chat Output</strong> 会留空。旧流程或从组件面板手动添加的组件可能提示 <code>missing a text transcript</code>。请把新版文件导入为新流程，再用样音验证。</li>
 <li>输出里只有 <code>error</code> 时，在运行 Langflow 的环境执行 <code>curl -fsS http://127.0.0.1:8000/health</code>，确认返回的 <code>models_loaded</code> 包含 <code>sensevoice</code>。容器里的回环地址指向容器自身。共享环境请使用受保护的网关，由管理员将指定主机加入现有的 <code>LANGFLOW_SSRF_ALLOWED_HOSTS</code>，保留 SSRF 防护。</li>
 </ul>
 <h2 id="服务预检">服务预检</h2>
