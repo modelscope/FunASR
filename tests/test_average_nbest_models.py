@@ -55,6 +55,20 @@ def test_average_releases_checkpoints_and_preserves_weight_types(tmp_path, monke
     torch.testing.assert_close(state["steps"], torch.tensor(10))
 
 
+def test_average_keeps_counter_policy_when_dtypes_change(tmp_path):
+    # The latest checkpoint is selected first when there are no ranking metrics.
+    for epoch, state in (
+        (1, {"counter": torch.tensor(4.0), "weight": torch.tensor(4)}),
+        (2, {"counter": torch.tensor(8), "weight": torch.tensor(8.0)}),
+    ):
+        torch.save({"state_dict": state}, tmp_path / f"model.pt.ep{epoch}")
+
+    output = average_checkpoints(str(tmp_path), last_n=2)
+    state = torch.load(output, weights_only=True)["state_dict"]
+    torch.testing.assert_close(state["counter"], torch.tensor(12.0))
+    torch.testing.assert_close(state["weight"], torch.tensor(6.0))
+
+
 def test_average_rejects_broadcastable_shapes(tmp_path):
     for epoch, size in enumerate([1, 3], start=1):
         state = {"weight": torch.ones(size)}

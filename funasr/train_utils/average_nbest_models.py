@@ -86,6 +86,7 @@ def average_checkpoints(output_dir: str, last_n: int = 5, **kwargs):
     print(f"average_checkpoints: {checkpoint_paths}")
     avg_state_dict = OrderedDict()
     output_dtypes = {}
+    sum_keys = set()
     count = 0
     for path in checkpoint_paths:
         if not os.path.isfile(path):
@@ -97,6 +98,9 @@ def average_checkpoints(output_dir: str, last_n: int = 5, **kwargs):
             for key in state:
                 dtype = state[key].dtype
                 output_dtypes[key] = dtype
+                # The first selected checkpoint determines which entries are counters.
+                if str(dtype).startswith("torch.int"):
+                    sum_keys.add(key)
                 # Keep the running sum in FP32 for low-precision weights.
                 if dtype in (torch.float16, torch.bfloat16):
                     avg_state_dict[key] = state[key].float()
@@ -118,7 +122,7 @@ def average_checkpoints(output_dir: str, last_n: int = 5, **kwargs):
 
     for key, total in avg_state_dict.items():
         dtype = output_dtypes[key]
-        if str(dtype).startswith("torch.int"):
+        if key in sum_keys:
             continue
         if not (dtype.is_floating_point or dtype.is_complex):
             raise RuntimeError(f"Cannot average {key} with dtype {dtype}")
