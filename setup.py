@@ -52,6 +52,12 @@ requirements = {
     "knf": [
         "kaldi-native-fbank",
     ],
+    # The HTTP service also runs with CPU models. Install PyTorch for your device separately.
+    "server": [
+        "fastapi",
+        "uvicorn",
+        "python-multipart",
+    ],
     # train: The modules invoked when training only.
     "train": [
         "rapidfuzz>=3.0.0",

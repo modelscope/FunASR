@@ -93,9 +93,11 @@ def main():
     try:
         import uvicorn
         import fastapi
-    except ImportError:
-        print("Error: funasr-server requires additional packages.")
-        print("Install with: pip install vllm fastapi uvicorn python-multipart")
+    except ModuleNotFoundError as exc:
+        if exc.name not in {"uvicorn", "fastapi"}:
+            raise
+        print(f"Error: funasr-server requires {exc.name}.", file=sys.stderr)
+        print('Install with: python -m pip install "funasr[server]"', file=sys.stderr)
         sys.exit(1)
 
     # Import and configure the app

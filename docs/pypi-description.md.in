@@ -23,4 +23,19 @@ funasr --help
 
 The help command lists CLI options; it does not transcribe a clip. The Python package does not contain the model weights. Follow the chosen guide for device requirements, checkpoint downloads and permitted audio inputs. The Jev example script lives in the linked source tree, not in the wheel.
 
+## Local HTTP server
+
+After installing PyTorch and TorchAudio for your hardware, install the HTTP dependencies and start SenseVoice on CPU. The first run downloads the model. This example does not require vLLM.
+
+```bash
+python -m pip install -U "funasr[server]"
+funasr-server --host 127.0.0.1 --port 8000 --model sensevoice --device cpu
+```
+
+From another terminal, send a recording to the local server. Replace `sample.wav` with your audio file.
+
+```bash
+curl --fail http://127.0.0.1:8000/v1/audio/transcriptions -F "file=@sample.wav" -F "model=sensevoice"
+```
+
 [Compare models](@DOCS@/model_zoo/readme.md) · [中文入门](@DOCS@/README_zh.md) · [日本語](@DOCS@/README_ja.md) · [한국어](@DOCS@/README_ko.md) · [Release notes for this package](https://github.com/modelscope/FunASR/releases/tag/v@VERSION@)
