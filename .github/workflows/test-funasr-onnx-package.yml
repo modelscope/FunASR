@@ -13,6 +13,7 @@ on:
       - "tests/test_funasr_onnx_paraformer_online_empty_final.py"
       - "tests/test_funasr_onnx_vad_online_short_chunks.py"
       - "tests/test_funasr_onnx_vad_multiple_inputs.py"
+      - "tests/test_funasr_onnx_vad_examples.py"
       - "tests/test_funasr_onnx_punctuation_empty_input.py"
       - "tests/test_rich_transcription_postprocess.py"
       - "tests/test_rich_transcription_event_segments.py"
@@ -32,6 +33,7 @@ on:
       - "tests/test_funasr_onnx_paraformer_online_empty_final.py"
       - "tests/test_funasr_onnx_vad_online_short_chunks.py"
       - "tests/test_funasr_onnx_vad_multiple_inputs.py"
+      - "tests/test_funasr_onnx_vad_examples.py"
       - "tests/test_funasr_onnx_punctuation_empty_input.py"
       - "tests/test_rich_transcription_postprocess.py"
       - "tests/test_rich_transcription_event_segments.py"
@@ -122,6 +124,9 @@ jobs:
 
       - name: Verify offline VAD results per input
         run: python tests/test_funasr_onnx_vad_multiple_inputs.py
+
+      - name: Verify standalone CPU VAD examples
+        run: python tests/test_funasr_onnx_vad_examples.py
 
       - name: Verify empty punctuation streaming cache
         run: python tests/test_funasr_onnx_punctuation_empty_input.py

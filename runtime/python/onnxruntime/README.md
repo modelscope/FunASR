@@ -192,6 +192,28 @@ and audio reader in the same environment as the wrapper.
 python -m pip install funasr-onnx huggingface_hub soundfile
 ```
 
+Run either example from the repository root. Both use the published graph
+directly and print times in milliseconds.
+
+```bash
+python runtime/python/onnxruntime/demo_vad_offline.py
+python runtime/python/onnxruntime/demo_vad_online.py
+```
+
+For a local recording, add `--audio recording.wav` (mono, 16 kHz). To run
+without contacting the Hub, pass `--model-dir /path/to/fsmn-vad-onnx` as well.
+That directory needs `model_quant.onnx`, `config.yaml` and `am.mvn`. If you
+omit `--audio`, it also needs the sample `asr_example.wav`.
+
+The offline demo first checks two seconds of digital silence. These should
+return `[[]]`. On some x86-64 CPUs, older ONNX Runtime builds can return a
+speech interval on silence or raise `ValueError: math domain error` during
+quantized inference. In a CPU environment, run
+`python -m pip install -U onnxruntime` and retry the same recording.
+
+To embed the detector in a Python application, use the downloaded directory
+returned by the Hub client.
+
 ```python
 from pathlib import Path
 from huggingface_hub import snapshot_download
