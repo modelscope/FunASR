@@ -229,6 +229,9 @@ SEARCH_SECTIONS = {
     '/deploy/realtime.html': {
         'new-api': ['new api', 'new-api', 'new api realtime', 'new api 实时字幕'],
     },
+    '/docs/command-line.html': {
+        'yt-dlp': ['yt-dlp', 'yt-dlp subtitles', 'yt-dlp 字幕'],
+    },
     '/docs/agent-integration.html': {
         'hermes-agent': ['hermes', 'hermes agent', 'hermes voice notes', 'hermes 语音消息'],
         'hermes-plugin': ['hermes plugin', 'hermes 插件', 'funasr-local', 'hermes funasr'],

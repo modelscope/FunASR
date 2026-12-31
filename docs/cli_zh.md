@@ -65,6 +65,31 @@ ffmpeg -n -i subs/chapters.srt subs/chapters.vtt
 在仓库主线版本中，没有系统 FFmpeg 时，可以用 `python -m pip install imageio-ffmpeg` 给 FunASR 提供解码器。
 上面的格式转换命令仍需系统能找到 `ffmpeg`。
 
+### yt-dlp
+
+**下载视频时自动配字幕**。[FunASR 插件](https://www.funasr.com/assets/downloads/funasr-yt-dlp.zip)
+会在 yt-dlp 把视频移到目标目录后调用本地转写，即使原视频没有字幕轨也能使用。
+
+先确认 `funasr --help` 和 `ffmpeg -version` 能正常运行。在空目录安装 yt-dlp，
+把插件单独放进 `plugins` 目录，保留 ZIP，无需解压。请只加载可信的插件。
+[查看源码](../integrations/yt-dlp/yt_dlp_plugins/postprocessor/funasr.py)。
+
+```bash
+python -m pip install -U yt-dlp
+curl -fL --create-dirs -o plugins/funasr-yt-dlp.zip https://www.funasr.com/assets/downloads/funasr-yt-dlp.zip
+```
+
+运行下面的命令即可试用。也可以换成你有权下载的视频，保留插件目录，每次换视频时请改用新的文件名。
+
+```bash
+yt-dlp --ignore-config --no-playlist --no-overwrites --plugin-dirs plugins --use-postprocessor "FunASR:when=after_move" -f "best[ext=mp4]" -o "lesson.%(ext)s" "https://funaudiollm-sensevoice-web.static.hf.space/example/chapters.mp4"
+```
+
+打开 **`lesson.mp4`**，用同目录的 **`lesson.srt`** 播放字幕。
+插件默认用 CPU 运行 SenseVoice，首次使用时下载模型。已有的 SRT 会保留，
+没有检测到语音时不会创建字幕文件。若有合适的 GPU，可将引号内的选项改为
+`"FunASR:when=after_move;model=fun-asr-nano;device=cuda:0"`。
+
 <span id="multilingual-transcription-on-cpu"></span>
 
 ## 在 CPU 上转写多语种音频

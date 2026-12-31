@@ -69,6 +69,35 @@ With the repository's main branch, `python -m pip install imageio-ffmpeg`
 provides a decoder for FunASR when FFmpeg is missing from PATH.
 The conversion command above still needs `ffmpeg` on PATH.
 
+### yt-dlp
+
+**Download a video and generate local subtitles in one command.** The
+[FunASR plugin](https://www.funasr.com/assets/downloads/funasr-yt-dlp.zip)
+runs after yt-dlp moves the media to its final folder. It works even if the
+source has no caption track.
+
+First check that `funasr --help` and `ffmpeg -version` work. In an empty
+folder, install yt-dlp and save the plugin in its own directory. Leave the ZIP
+intact. Only load plugins you trust. [Read the source](../integrations/yt-dlp/yt_dlp_plugins/postprocessor/funasr.py).
+
+```bash
+python -m pip install -U yt-dlp
+curl -fL --create-dirs -o plugins/funasr-yt-dlp.zip https://www.funasr.com/assets/downloads/funasr-yt-dlp.zip
+```
+
+Run this for the sample or substitute a video you have permission to download.
+Keep the plugin directory and change the output name for each new video.
+
+```bash
+yt-dlp --ignore-config --no-playlist --no-overwrites --plugin-dirs plugins --use-postprocessor "FunASR:when=after_move" -f "best[ext=mp4]" -o "lesson.%(ext)s" "https://funaudiollm-sensevoice-web.static.hf.space/example/chapters.mp4"
+```
+
+Open **`lesson.mp4`** with **`lesson.srt`** in the same folder. SenseVoice
+runs on the CPU by default. The first run downloads model weights. Existing
+SRT files are preserved. If no speech is detected, no SRT is created.
+To use another model, replace the quoted option with
+`"FunASR:when=after_move;model=fun-asr-nano;device=cuda:0"` on a suitable GPU.
+
 ## Multilingual transcription on CPU
 
 Save a short Arabic recording as `clip.wav`. In the same directory, run the

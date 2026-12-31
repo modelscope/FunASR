@@ -107,12 +107,12 @@ _PLUGINS = {
 }
 
 
-def _write_example_zip(stage: Path, package: str, files: dict[str, Path]) -> Path:
+def _write_example_zip(stage: Path, package: str, files: dict[str, Path], *, at_root=False) -> Path:
     destination = stage / f'assets/downloads/{package}.zip'
     destination.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(destination, 'w') as archive:
         for name, source in files.items():
-            entry = zipfile.ZipInfo(f'{package}/{name}')
+            entry = zipfile.ZipInfo(name if at_root else f'{package}/{name}')
             entry.create_system = 3
             entry.external_attr = 0o100644 << 16
             archive.writestr(entry, source.read_bytes())
@@ -288,6 +288,13 @@ def build(output_dir: Path) -> dict[str, Any]:
             plugin = _write_plugin_zip(stage, package)
             asset_hashes['/' + plugin.relative_to(stage).as_posix()] = sha256(plugin)
         repo = SITE_ROOT.parents[1]
+        # yt-dlp discovers the namespace directly at the root of the ZIP.
+        module = 'yt_dlp_plugins/postprocessor/funasr.py'
+        captions = _write_example_zip(stage, 'funasr-yt-dlp', {
+            module: repo / 'integrations/yt-dlp' / module,
+            'LICENSE': repo / 'LICENSE',
+        }, at_root=True)
+        asset_hashes['/' + captions.relative_to(stage).as_posix()] = sha256(captions)
         comparison = _write_example_zip(stage, 'compare-asr', {
             'compare_asr.py': repo / 'examples/compare_asr.py',
             'sample.wav': SITE_ROOT / 'assets/audio/speech-sample.wav',

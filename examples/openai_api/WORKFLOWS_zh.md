@@ -36,7 +36,7 @@ funasr-server --host 127.0.0.1 --port 8000 --device cpu --model sensevoice
 | Screenpipe | `http://127.0.0.1:8000` | `sensevoice` |
 
 - **AnythingLLM** 在转写设置中填写 **Base URL** 和 **Transcription Model**。模型栏里的 `whisper-small` 是占位提示，请填 `sensevoice`。将[示例录音](../../web-pages/product-site/assets/audio/speech-sample.wav)作为文档上传，检查提取的文本是否包含“欢迎大家来体验达摩院推出的语音识别模型”。这套设置用于音频文档导入，会议助手有单独的处理流程。
-- **Screenpipe** 在录制设置中勾选 **Send raw WAV audio (instead of MP3)**，点击 **Test and enable**。征得同意后录一句话，检查转写结果。客户端会自动补上 `/v1/audio/transcriptions`。
+- **Screenpipe** 保留默认 MP3，点击 **Test and enable**。这一步只发送一秒静音，结果为空是正常的。征得同意后录一句话，到时间轴的 **Audio** 面板核对文字。客户端会自动补上 `/v1/audio/transcriptions`，地址中请省略 `/v1`。需要 WAV 时再勾选 **Send raw WAV audio (instead of MP3)**。
 
 本机测试时密钥留空。如果导入程序运行在容器里，回环地址指向容器自身，请换成导入程序能访问的[受保护地址](SECURITY_zh.md)。向量化或对话服务仍可能收到转写文本。
 
