@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>FunASR 跑进 llama.cpp:中文 ASR 的 whisper.cpp 替代品(CPU/零 Python/下载即用)| FunASR 博客</title>
-<meta name="description" content="FunASR 的 llama.cpp/GGUF 端侧运行时:单个自包含二进制、零 Python、内置 VAD、吃任意音频,下载即用转写中文。中文 CPU 上比 whisper.cpp 准约 2.7 倍。3 步实测跑通。">
+<meta name="description" content="用 SenseVoiceSmall Q8 在 CPU 上转写普通话样音，离线导出 SRT 字幕。提供 Linux 和 Apple 芯片 Mac 脚本、Windows 字幕工具及 whisper.cpp 对比。">
 <meta name="keywords" content="whisper.cpp 替代, llama.cpp 语音识别, FunASR, 中文语音识别 CPU, 端侧 ASR, 离线语音识别, GGUF, SenseVoice, Paraformer, 无需 GPU 语音识别">
 <link rel="icon" href="/logo.png">
 <meta property="og:title" content="FunASR 跑进 llama.cpp:中文 ASR 的 whisper.cpp 替代品(CPU/零 Python/下载即用)| FunASR 博客">
-<meta property="og:description" content="FunASR 的 llama.cpp/GGUF 端侧运行时:单个自包含二进制、零 Python、内置 VAD、吃任意音频,下载即用转写中文。中文 CPU 上比 whisper.cpp 准约 2.7 倍。3 步实测跑通。">
+<meta property="og:description" content="用 SenseVoiceSmall Q8 在 CPU 上转写普通话样音，离线导出 SRT 字幕。提供 Linux 和 Apple 芯片 Mac 脚本、Windows 字幕工具及 whisper.cpp 对比。">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://www.funasr.com/blog/funasr-llama-cpp-whisper-cpp-alternative.html">
 <meta property="og:image" content="https://www.funasr.com/logo.png">
@@ -18,7 +18,7 @@
 <link rel="alternate" hreflang="x-default" href="https://www.funasr.com/en/blog/funasr-llama-cpp-whisper-cpp-alternative.html">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"BlogPosting","headline":"FunASR 跑进 llama.cpp:中文 ASR 的 whisper.cpp 替代品(CPU/零 Python/下载即用)| FunASR 博客","description":"FunASR 的 llama.cpp/GGUF 端侧运行时:单个自包含二进制、零 Python、内置 VAD、吃任意音频,下载即用转写中文。中文 CPU 上比 whisper.cpp 准约 2.7 倍。3 步实测跑通。","datePublished":"2026-06-20","dateModified":"2026-08-15","author":{"@type":"Organization","name":"FunASR / Tongyi Lab"},"publisher":{"@type":"Organization","name":"FunASR","logo":{"@type":"ImageObject","url":"https://www.funasr.com/logo.png"}},"mainEntityOfPage":{"@type":"WebPage","@id":"https://www.funasr.com/blog/funasr-llama-cpp-whisper-cpp-alternative.html"},"image":"https://www.funasr.com/logo.png"}
+{"@context":"https://schema.org","@type":"BlogPosting","headline":"FunASR 跑进 llama.cpp:中文 ASR 的 whisper.cpp 替代品(CPU/零 Python/下载即用)| FunASR 博客","description":"用 SenseVoiceSmall Q8 在 CPU 上转写普通话样音，离线导出 SRT 字幕。提供 Linux 和 Apple 芯片 Mac 脚本、Windows 字幕工具及 whisper.cpp 对比。","datePublished":"2026-06-20","dateModified":"2027-01-01","author":{"@type":"Organization","name":"FunASR / Tongyi Lab"},"publisher":{"@type":"Organization","name":"FunASR","logo":{"@type":"ImageObject","url":"https://www.funasr.com/logo.png"}},"mainEntityOfPage":{"@type":"WebPage","@id":"https://www.funasr.com/blog/funasr-llama-cpp-whisper-cpp-alternative.html"},"image":"https://www.funasr.com/logo.png"}
 </script>
 <style>:root{--primary:#2563eb;--primary-dark:#1d4ed8;--bg:#fff;--surface:#f8fafc;--border:#e2e8f0;--text:#0f172a;--text-soft:#475569;--text-muted:#94a3b8;--radius:12px}
 *{margin:0;padding:0;box-sizing:border-box}
@@ -68,27 +68,24 @@ article{padding-top:96px}
 <nav class="nav"><div class="container"><a href="/" class="nav-logo">Fun<span>ASR</span></a><div class="nav-links"><a href="/#capabilities">核心能力</a><a href="/#usage">如何使用</a><a href="/#benchmark">性能</a><a href="/#demo">演示</a><a href="https://modelscope.github.io/FunASR/zh/" target="_blank">文档</a><a href="/quickstart.html">快速上手</a><a href="/models.html">模型</a><a href="/ecosystem.html">生态</a><a href="/blog/">技术博客</a><a href="/vs-whisper.html">对比 Whisper</a><a href="/donors.html">功德榜</a></div><a href="https://www.funasr.com/en/blog/funasr-llama-cpp-whisper-cpp-alternative.html" style="font-size:0.83rem;font-weight:500;color:var(--text-soft)">EN</a><a href="https://github.com/modelscope/FunASR" target="_blank" class="nav-btn">GitHub ★</a></div></nav>
 <article><div class="container">
 <h1>FunASR 跑进 llama.cpp:中文语音识别的 whisper.cpp 替代品(CPU、零 Python、下载即用)</h1>
-<p class="post-meta">2026-06-20 · 2026-08-15 更新 · FunASR 团队</p>
+<p class="post-meta">2026-06-20 · 2027-01-01 更新 · FunASR 团队</p>
 
-<p><a href="https://github.com/ggml-org/whisper.cpp" target="_blank">whisper.cpp</a> 是端侧语音识别的事实标准——单个自包含二进制、CPU 就能跑、零依赖。但 Whisper 在<strong>中文</strong>上偏弱。现在 <strong>FunASR 有了 llama.cpp / GGUF 运行时</strong>:一样的"下载即用"体验,<strong>单个静态二进制、零 Python、内置 VAD、吃任意音频</strong>,而且在中文 CPU 上比 whisper.cpp <strong>准约 2.7 倍</strong>。</p>
+<p>想在自己的电脑上试试 <a href="https://github.com/ggml-org/whisper.cpp">whisper.cpp</a> 以外的中文转写工具？用 FunASR 的 llama.cpp 运行时和 <a href="https://github.com/QwenAudio/SenseVoice">SenseVoiceSmall</a> Q8，在 CPU 上转写一段普通话，再离线导出字幕。无需安装 Python，音频留在本机。</p>
 
-<p style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px 16px"><strong>👉 想直接下载?</strong> v0.2.0 提供 9 个 Linux、macOS、Windows 预编译包及 SHA-256；下载矩阵、quickstart 与已知限制见 <a href="/deploy/llama-cpp.html">llama.cpp / GGUF 部署页</a>。</p>
-<h2>3 步跑通(全部实测)</h2>
-<pre># 1. 下预编译二进制(linux-x64 / linux-arm64 / macos-arm64 / windows-x64)
-wget https://github.com/modelscope/FunASR/releases/download/runtime-llamacpp-v0.2.0/funasr-llamacpp-linux-x64-vulkan.tar.gz
-tar xzf funasr-llamacpp-linux-x64-vulkan.tar.gz
-# Windows Vulkan 包: funasr-llamacpp-windows-x64-vulkan.zip（运行时加 --backend vulkan）
+<div class="cta">
+<a class="btn" href="/assets/downloads/funasr-cpu.zip" download>下载脚本和样音 · ZIP</a>
+<p>Linux x64 或 arm64 需 glibc 2.38+，Apple 芯片 Mac 需 macOS 26+。<a href="/deploy/llama-cpp.html#cpu-starter">核对环境要求与 SHA-256</a> · <a href="https://github.com/modelscope/FunASR/blob/main/runtime/llama.cpp/transcribe.sh">查看脚本源码</a></p>
+<a href="/deploy/llama-cpp.html#windows-subtitles">Windows 10/11 x64 字幕工具</a> · <a href="/deploy/llama-cpp.html#runtime-downloads">Vulkan、CUDA 和其他运行包</a>
+</div>
+<h2>用六秒样音生成字幕</h2>
+<p>完整解压，在 <code>funasr-cpu</code> 文件夹打开终端。首次运行从 GitHub 和 ModelScope 下载并校验运行包和模型，共约 264 MB。要从 Hugging Face 下载模型，去掉 <code>--hub modelscope</code>。</p>
+<pre><code>bash transcribe.sh --hub modelscope</code></pre>
+<p>预期转写为“<strong>我想问我在滨海新区有房。</strong>”现在可以断网，为同一段样音生成 <code>sample.srt</code>。</p>
+<pre><code>bash transcribe.sh --offline --srt sample.srt</code></pre>
+<p>换用自己的录音时，把 <code>sample.srt</code> 换成未使用的文件名，并在命令末尾加上录音路径，例如 <code>"我的会议.wav"</code>。M4A、WebM 和 MP4 需要 FFmpeg。更多选项见<a href="/deploy/llama-cpp.html">部署指南</a>。</p>
 
-# 2. 一条命令下模型(无需 torch / funasr 环境)
-bash download-funasr-model.sh sensevoice
-
-# 3. 转写 —— 直接打印文字
-./llama-funasr-sensevoice -m funasr-gguf/sensevoice-small-f16.gguf \
-    --vad funasr-gguf/fsmn-vad.gguf -a audio.wav
-# -> 开放时间早上九点至下午五点</pre>
-<p>没有 Python、没有编译、没有依赖地狱——下二进制、下模型、跑,出中文文字。和 whisper.cpp 一模一样的手感。</p>
-
-<h2>你能得到什么</h2>
+<h2>模型和历史测试结果</h2>
+<p>下表中的速度和后文的中文错误率来自早期测试。测试使用的 SenseVoice 模型为 449 MB，与上面的 Q8 版本不同。</p>
 <table>
 <tr><th>模型</th><th>特点</th><th>速度(CPU)</th></tr>
 <tr><td><strong>SenseVoice</strong></td><td>多语种 + 语种/情感/事件标签</td><td>~20× 实时</td></tr>
@@ -97,7 +94,7 @@ bash download-funasr-model.sh sensevoice
 </table>
 <ul>
 <li><strong>内置 FSMN-VAD</strong>:长音频自动分段(`--vad fsmn-vad.gguf`),裸二进制即达参考精度,无需 Python 前端</li>
-<li><strong>任意音频</strong>:wav / mp3 / flac、任意采样率/声道,二进制内部重采样</li>
+<li><strong>原生音频格式</strong>:wav / mp3 / flac、任意采样率/声道,二进制内部重采样</li>
 <li><strong>多平台预编译</strong>:v0.2.0 提供 9 个 Linux x64/arm64、macOS arm64、Windows x64 包,含 Linux/Windows Vulkan 与 Windows CUDA 加速包(<a href="https://github.com/modelscope/FunASR/releases/tag/runtime-llamacpp-v0.2.0" target="_blank">Release</a>);其它平台一条 CMake 命令自构建</li>
 <li><strong>直接输出字幕</strong>:Fun-ASR-Nano、SenseVoiceSmall 和 Paraformer CLI 均可通过 <code>--srt</code> 输出带时间戳的 SRT 字幕</li>
 </ul>
@@ -119,7 +116,7 @@ bash download-funasr-model.sh sensevoice
 <p>① <strong>训练数据</strong>:SenseVoice / Paraformer / Fun-ASR-Nano 主要在大规模中文上训练,Whisper 是通用多语种模型、中文只占一小片;② <strong>架构</strong>:Paraformer 非自回归(CIF 一次前向)、SenseVoice 编码器 + CTC(一次前向),比 Whisper 的自回归(逐 token)更快。</p>
 
 <h2>模型 GGUF</h2>
-<p>预转 GGUF 在 Hugging Face:<a href="https://huggingface.co/FunAudioLLM/SenseVoiceSmall-GGUF" target="_blank">SenseVoiceSmall-GGUF</a> · <a href="https://huggingface.co/FunAudioLLM/Paraformer-GGUF" target="_blank">Paraformer-GGUF</a> · <a href="https://huggingface.co/FunAudioLLM/Fun-ASR-Nano-GGUF" target="_blank">Fun-ASR-Nano-GGUF</a> · <a href="https://huggingface.co/FunAudioLLM/fsmn-vad-GGUF" target="_blank">fsmn-vad-GGUF</a>。`download-funasr-model.sh` 会自动拉。</p>
+<p>预转 GGUF 在 Hugging Face:<a href="https://huggingface.co/FunAudioLLM/SenseVoiceSmall-GGUF" target="_blank">SenseVoiceSmall-GGUF</a> · <a href="https://huggingface.co/FunAudioLLM/Paraformer-GGUF" target="_blank">Paraformer-GGUF</a> · <a href="https://huggingface.co/FunAudioLLM/Fun-ASR-Nano-GGUF" target="_blank">Fun-ASR-Nano-GGUF</a> · <a href="https://huggingface.co/FunAudioLLM/fsmn-vad-GGUF" target="_blank">fsmn-vad-GGUF</a>。手动下载和选择精度请看<a href="https://github.com/modelscope/FunASR/tree/main/runtime/llama.cpp">运行时说明</a>。</p>
 
 <div class="cta"><p><strong>FunASR 全家桶开源</strong>——ASR / VAD / 标点 / 说话人 / 情感事件 / LLM-ASR / 现在还有 llama.cpp 端侧运行时。觉得有用点个 Star 👇</p><p><a class="btn" href="https://github.com/modelscope/FunASR" target="_blank">⭐ Star FunASR</a></p><p style="margin-top:10px;font-size:0.85rem">也欢迎 Star:<a href="https://github.com/QwenAudio/SenseVoice" target="_blank">SenseVoice</a> · <a href="https://github.com/QwenAudio/Fun-ASR" target="_blank">Fun-ASR</a> · <a href="https://github.com/modelscope/FunClip" target="_blank">FunClip</a></p></div>
 <!--related-posts-->

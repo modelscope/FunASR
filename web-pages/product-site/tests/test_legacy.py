@@ -454,7 +454,7 @@ def test_v145_release_pages_are_bilingual_indexed_and_operational():
     assert f'https://www.funasr.com/en/blog/{slug}' in sitemap
 
 
-def test_llama_cpp_blog_points_directly_to_current_runtime_release():
+def test_llama_cpp_blog_uses_the_packaged_sample_and_keeps_release_history():
     pages = {
         'zh': LEGACY / 'blog' / 'funasr-llama-cpp-whisper-cpp-alternative.html',
         'en': LEGACY / 'en' / 'blog' / 'funasr-llama-cpp-whisper-cpp-alternative.html',
@@ -472,7 +472,19 @@ def test_llama_cpp_blog_points_directly_to_current_runtime_release():
         assert 'runtime-llamacpp-v0.2.0' in text
         assert 'runtime-llamacpp-v0.1.9' not in text
         assert expected_routes[language] in hrefs
-        assert '2026-08-15' in soup.select_one('script[type="application/ld+json"]').string
+        for section in ('cpu-starter', 'runtime-downloads', 'windows-subtitles'):
+            assert f'{expected_routes[language]}#{section}' in hrefs
+        assert soup.select_one('article a[download][href="/assets/downloads/funasr-cpu.zip"]')
+        assert 'https://github.com/modelscope/FunASR/blob/main/runtime/llama.cpp/transcribe.sh' in hrefs
+        commands = [block.get_text(strip=True) for block in soup.select('article pre')]
+        assert commands == [
+            'bash transcribe.sh --hub modelscope' if language == 'zh' else 'bash transcribe.sh',
+            'bash transcribe.sh --offline --srt sample.srt',
+        ]
+        assert '我想问我在滨海新区有房。' in soup.select_one('article').get_text()
+        metadata = json.loads(soup.select_one('script[type="application/ld+json"]').string)
+        assert metadata['datePublished'] == '2026-06-20'
+        assert metadata['dateModified'] >= '2027-01-01'
         assert '**' not in soup.select_one('article').get_text()
 
 
