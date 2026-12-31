@@ -1003,6 +1003,15 @@ def test_hallucination_repair_handles_repeated_phrases_with_punctuation():
     assert repaired == prefix + "好，拜拜。"
 
 
+def test_hallucination_repair_maps_multiple_punctuation_runs_back_to_source():
+    module = load_service_module()
+    prefix = "……会议结束？！我们确认了下一步的行动计划，接下来继续。"
+    phrase = "「好，，拜拜！」"
+    text = prefix + phrase * 10 + "  "
+
+    assert module.detect_and_fix_hallucination(text) == (prefix + phrase, True)
+
+
 def test_server_stop_under_one_chunk_keeps_partial_when_final_decode_fails():
     module = load_service_module()
     engine = ScriptedTextEngine(

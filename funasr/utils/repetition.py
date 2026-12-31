@@ -6,16 +6,9 @@ def detect_and_fix_hallucination(text, max_ngram_length=12, max_occurrences=3):
     if not text or len(text) < max_ngram_length * 2:
         return text, False
 
-    source_positions = []
-    cleaned_chars = []
-    for index, char in enumerate(text):
-        if regex.fullmatch(r'\p{P}', char):
-            continue
-        cleaned_chars.append(char)
-        source_positions.append(index)
-    # Only a loop at the end can justify discarding the rest of the decode.
-    # Punctuation is already stripped. Ignore trailing spaces for the end check.
-    cleaned = ''.join(cleaned_chars).rstrip()
+    # Match on the punctuation-free transcript. Most decodes need no
+    # truncation, so avoid retaining a source index for every character.
+    cleaned = regex.sub(r'\p{P}+', '', text).rstrip()
 
     def truncate_after_first(match):
         def ascii_quote_count(quote, end):
@@ -34,8 +27,13 @@ def detect_and_fix_hallucination(text, max_ngram_length=12, max_occurrences=3):
                 count += 1
             return count
 
-        cleaned_end = match.start(1) + len(match.group(1))
-        source_end = source_positions[cleaned_end - 1] + 1
+        # Restore offsets only for removed runs before the retained text.
+        # A run at the boundary belongs to the quote handling below.
+        source_end = match.end(1)
+        for run in regex.finditer(r'\p{P}+', text):
+            if run.start() >= source_end:
+                break
+            source_end += run.end() - run.start()
         while source_end < len(text) and regex.fullmatch(
             r'[\p{Pe}\p{Pf}\p{Po}\p{Pd}\p{Pc}]', text[source_end]
         ):
