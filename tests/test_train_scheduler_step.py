@@ -48,7 +48,7 @@ class _FixedDataloader:
         return _BatchLoader(self.train_batches), _BatchLoader(self.val_batches)
 
 
-def _run_train(tmp_path, *, scheduler, scheduler_conf, accum_grad=2, max_epoch=2, train_batches=4):
+def _run_train(tmp_path, *, accum_grad=2, max_epoch=2, train_batches=4, **scheduler_options):
     recorded_lrs = []
 
     class _RecordingAdam(torch.optim.Adam):
@@ -80,8 +80,6 @@ def _run_train(tmp_path, *, scheduler, scheduler_conf, accum_grad=2, max_epoch=2
             output_dir=str(tmp_path),
             optim="adam",
             optim_conf={"lr": 0.001},
-            scheduler=scheduler,
-            scheduler_conf=scheduler_conf,
             dataset_conf={"dataloader": "_FixedDataloader", "train_batches": train_batches},
             train_conf={
                 "max_epoch": max_epoch,
@@ -93,9 +91,17 @@ def _run_train(tmp_path, *, scheduler, scheduler_conf, accum_grad=2, max_epoch=2
                 "avg_nbest_model": 1,
                 "avg_keep_nbest_models_type": "loss",
             },
+            **scheduler_options,
         )
 
     return recorded_lrs
+
+
+@pytest.mark.parametrize("options", [{}, {"scheduler_conf": None}], ids=["missing", "null"])
+def test_train_uses_warmuplr_defaults_without_scheduler_conf(tmp_path, options):
+    recorded_lrs = _run_train(tmp_path, max_epoch=1, **options)
+
+    assert recorded_lrs == pytest.approx([0.001 / 25000, 0.002 / 25000])
 
 
 def test_train_warmuplr_steps_once_per_optimizer_update(tmp_path):

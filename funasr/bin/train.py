@@ -194,7 +194,10 @@ def main(**kwargs):
     scheduler = kwargs.get("scheduler", "warmuplr")
     assert scheduler in scheduler_classes
     scheduler_class = scheduler_classes.get(scheduler)
-    scheduler = scheduler_class(optim, **kwargs.get("scheduler_conf"))
+    scheduler_conf = kwargs.get("scheduler_conf")
+    if scheduler_conf is None:
+        scheduler_conf = {}
+    scheduler = scheduler_class(optim, **scheduler_conf)
 
     # dataset
     logging.info("Build dataloader")
