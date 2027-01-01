@@ -69,3 +69,33 @@ def test_other_invocations_reach_original_main(commands, monkeypatch, command, a
     monkeypatch.setattr(sys, "argv", [command, *args])
     module, name = commands[command].split(":")
     assert getattr(importlib.import_module(module), name)() == [command, *args]
+
+
+@pytest.mark.parametrize("broken_dependency", [False, True])
+def test_transcription_reports_only_missing_torch(commands, tmp_path, broken_dependency):
+    audio = tmp_path / "sample.wav"
+    audio.touch()
+    if broken_dependency:
+        (tmp_path / "torch.py").write_text("import missing_torch_dependency\n", encoding="utf-8")
+
+    probe = """
+import importlib, sys
+sys.path[:0] = [sys.argv[1], sys.argv[2]]
+module, name = sys.argv[3].split(":")
+sys.argv = sys.argv[4:]
+getattr(importlib.import_module(module), name)()
+"""
+    result = subprocess.run(
+        [sys.executable, "-IS", "-c", probe, str(tmp_path), str(ROOT), commands["funasr"],
+         "funasr", str(audio), "--device", "cpu", "-f", "srt"],
+        cwd=tmp_path, capture_output=True, text=True,
+    )
+    assert result.returncode == 1
+    assert not result.stdout
+    if broken_dependency:
+        assert "missing_torch_dependency" in result.stderr
+        assert "requires PyTorch" not in result.stderr
+    else:
+        assert "Traceback" not in result.stderr
+        assert "torch and torchaudio" in result.stderr
+        assert "https://pytorch.org/get-started/locally/" in result.stderr

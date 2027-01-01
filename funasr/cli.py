@@ -1045,7 +1045,17 @@ def _transcribe(args, output_stream):
     if args.verbose:
         print(f"Loading model: {args.model} ...", file=sys.stderr)
 
-    import torch
+    try:
+        import torch
+    except ModuleNotFoundError as exc:
+        if exc.name != "torch":
+            raise
+        sys.exit(
+            "Error: Transcription requires PyTorch. Install matching torch and torchaudio "
+            "builds in the Python environment running funasr. Choose the command for your "
+            "platform and device at https://pytorch.org/get-started/locally/"
+        )
+
     from funasr import AutoModel
 
     device = args.device or ("cuda:0" if torch.cuda.is_available() else "cpu")
