@@ -27,55 +27,54 @@ void GrpcEngine::DecodeThreadFunc() {
   LOG(INFO) << "Decoder init, start decoding loop with mode";
 
   while (true) {
-    if (audio_buffer_.length() > step || is_end_) {
-      if (audio_buffer_.length() <= step && is_end_) {
-        is_final = true;
-        step = audio_buffer_.length();
-      }
-
-      FUNASR_RESULT result = FunTpassInferBuffer(*asr_handler_,
-                                                 tpass_online_handler,
-                                                 audio_buffer_.c_str(),
-                                                 step,
-                                                 punc_cache,
-                                                 is_final,
-                                                 sampling_rate_,
-                                                 encoding_,
-                                                 mode_);
-      p_mutex_->lock();
-      audio_buffer_ = audio_buffer_.substr(step);
-      p_mutex_->unlock();
-
-      if (result) {
-        std::string online_message = FunASRGetResult(result, 0);
-        online_result += online_message;
-        if(online_message != ""){
-          Response response;
-          response.set_mode(DecodeMode::online);
-          response.set_text(online_message);
-          response.set_is_final(is_final);
-          stream_->Write(response);
-          LOG(INFO) << "send online results: " << online_message;
-        }
-        std::string tpass_message = FunASRGetTpassResult(result, 0);
-        tpass_result += tpass_message;
-        if(tpass_message != ""){
-          Response response;
-          response.set_mode(DecodeMode::two_pass);
-          response.set_text(tpass_message);
-          response.set_is_final(is_final);
-          stream_->Write(response);
-          LOG(INFO) << "send offline results: " << tpass_message;
-        }
-        FunASRFreeResult(result);
-      }
-
-      if (is_final) {
-        FunTpassOnlineUninit(tpass_online_handler);
-        break;
-      }
+    std::string block;
+    {
+      std::unique_lock<std::mutex> lock(mutex_);
+      buffer_ready_.wait(lock, [this, step] {
+        return audio_buffer_.length() > step || is_end_;
+      });
+      is_final = is_end_ && audio_buffer_.length() <= step;
+      block = audio_buffer_.substr(0, step);
+      audio_buffer_.erase(0, block.length());
     }
-    sleep(0.001);
+
+    FUNASR_RESULT result = FunTpassInferBuffer(*asr_handler_,
+                                               tpass_online_handler,
+                                               block.c_str(),
+                                               block.length(),
+                                               punc_cache,
+                                               is_final,
+                                               sampling_rate_,
+                                               encoding_,
+                                               mode_);
+    if (result) {
+      std::string online_message = FunASRGetResult(result, 0);
+      online_result += online_message;
+      if(online_message != ""){
+        Response response;
+        response.set_mode(DecodeMode::online);
+        response.set_text(online_message);
+        response.set_is_final(is_final);
+        stream_->Write(response);
+        LOG(INFO) << "send online results: " << online_message;
+      }
+      std::string tpass_message = FunASRGetTpassResult(result, 0);
+      tpass_result += tpass_message;
+      if(tpass_message != ""){
+        Response response;
+        response.set_mode(DecodeMode::two_pass);
+        response.set_text(tpass_message);
+        response.set_is_final(is_final);
+        stream_->Write(response);
+        LOG(INFO) << "send offline results: " << tpass_message;
+      }
+      FunASRFreeResult(result);
+    }
+
+    if (is_final) {
+      FunTpassOnlineUninit(tpass_online_handler);
+      break;
+    }
   }
 }
 
@@ -123,13 +122,19 @@ void GrpcEngine::OnSpeechStart() {
 }
 
 void GrpcEngine::OnSpeechData() {
-  p_mutex_->lock();
-  audio_buffer_ += request_->audio_data();
-  p_mutex_->unlock();
+  {
+    std::lock_guard<std::mutex> lock(mutex_);
+    audio_buffer_ += request_->audio_data();
+  }
+  buffer_ready_.notify_one();
 }
 
 void GrpcEngine::OnSpeechEnd() {
-  is_end_ = true;
+  {
+    std::lock_guard<std::mutex> lock(mutex_);
+    is_end_ = true;
+  }
+  buffer_ready_.notify_one();
   LOG(INFO) << "Read all pcm data, wait for decoding thread";
   if (decode_thread_ != nullptr) {
     decode_thread_->join();
@@ -195,7 +200,7 @@ grpc::Status GrpcService::Recognize(
     asr_handler_
   );
 
-  std::thread t(std::move(engine));
+  std::thread t(&GrpcEngine::operator(), &engine);
   t.join();
   return grpc::Status::OK;
 }
