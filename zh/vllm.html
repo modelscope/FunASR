@@ -1009,7 +1009,9 @@ ping/pong 的超时语义，因此增大它不能解决 keepalive timeout。只�
 {"sentences": [{"text": "你好", "start": 300, "end": 1200}, {"text": "世界", "start": 1500, "end": 2200}], "is_final": true}
 {"event": "stopped"}
 </code></pre>
-<p><strong>字段</strong>：<code>sentences[]</code> = 已锁定句子，<code>partial</code> = 当前正在说的临时文本（可能变化），<code>partial_start_ms</code> = 当前 <code>partial</code> 对应音频窗口的起点，<code>is_final</code> = STOP 后为 true。启用 <code>--enable-spk</code> 后，<code>sentences[]</code> 会包含 <code>spk</code>。</p>
+<p><strong>字段</strong>：<code>sentences[]</code> = 已锁定句子，<code>partial</code> = 当前正在说的临时文本（可能变化），<code>partial_start_ms</code> = 当前 <code>partial</code> 对应音频窗口的起点，<code>is_final</code> = 本次转写结束（<code>STOP</code>，或客户端分段模式的 <code>COMMIT</code>）。启用 <code>--enable-spk</code> 后，<code>sentences[]</code> 会包含 <code>spk</code>。</p>
+<p>若某段的终稿解码抛出异常，<code>is_final: true</code> 消息还会带上 <code>failed_segments</code>，例如 <code>[{"start_ms":400,"end_ms":1000,"used_partial":true}]</code>。两个时间都是自 <code>START</code> 起累计的音频毫秒数。服务端分段时，<code>STOP</code> 汇总本次会话的失败段。使用 <code>--endpoint-mode client</code> 时，每次 <code>COMMIT</code> 只报告本轮失败段，时间不归零。</p>
+<p><code>used_partial: true</code> 表示该段保留了覆盖整段的初稿，<code>false</code> 表示该段没有可用文字。若客户端保留了原录音，可按这段时间单独重试，用新结果替换对应区间，避免把初稿重复追加到终稿。正常静音不会产生失败记录。旧版服务不提供这个字段。</p>
 <p><strong>时序</strong>：</p>
 <pre id="code-27"><code>Client              Server
   │── START ───────→│
@@ -1054,6 +1056,8 @@ async def stream(audio_path):
         async for msg in ws:
             data = json.loads(msg)
             if data.get("is_final"):
+                for segment in data.get("failed_segments", []):
+                    print("需复核的片段（毫秒）", segment)
                 for s in data["sentences"]:
                     print(f"[{s['start']/1000:.1f}s] {s['text']}")
                 break

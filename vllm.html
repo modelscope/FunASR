@@ -1048,7 +1048,9 @@ the final disconnect log.</p>
 {"sentences": [{"text": "你好", "start": 300, "end": 1200}, {"text": "世界", "start": 1500, "end": 2200}], "is_final": true}
 {"event": "stopped"}
 </code></pre>
-<p><strong>Fields</strong>: <code>sentences[]</code> = locked segments, <code>partial</code> = text being spoken (may change), <code>partial_start_ms</code> = where the current provisional <code>partial</code> begins, <code>is_final</code> = true after STOP. When <code>--enable-spk</code> is enabled, <code>sentences[]</code> also includes <code>spk</code>.</p>
+<p><strong>Fields</strong>: <code>sentences[]</code> = locked segments, <code>partial</code> = text being spoken (may change), <code>partial_start_ms</code> = where the current provisional <code>partial</code> begins, <code>is_final</code> = the result closes a turn (<code>STOP</code> or a client-mode <code>COMMIT</code>). When <code>--enable-spk</code> is enabled, <code>sentences[]</code> also includes <code>spk</code>.</p>
+<p>If a completed segment raises a decoding exception, the <code>is_final: true</code> message also includes <code>failed_segments</code>, for example <code>[{"start_ms":400,"end_ms":1000,"used_partial":true}]</code>. Both offsets count milliseconds of audio since <code>START</code>. In server mode, <code>STOP</code> reports failures across the session. With <code>--endpoint-mode client</code>, each <code>COMMIT</code> reports only that turn's failures and keeps the same time origin.</p>
+<p><code>used_partial: true</code> means the server kept a preview covering the segment. With <code>false</code> the segment has no transcript. If you kept the original recording, retry that interval and replace any fallback text for the same range to avoid duplicating words. Normal silence produces no failure record. Older servers omit this field.</p>
 <p><strong>Sequence diagram</strong>:</p>
 <pre id="code-27"><code>Client              Server
   │── START ───────→│
@@ -1093,6 +1095,8 @@ async def stream(audio_path):
         async for msg in ws:
             data = json.loads(msg)
             if data.get("is_final"):
+                for segment in data.get("failed_segments", []):
+                    print("Check segment (ms)", segment)
                 for s in data["sentences"]:
                     print(f"[{s['start']/1000:.1f}s] {s['text']}")
                 break
