@@ -1,15 +1,18 @@
-#!/bin/bash
+#!/usr/bin/env bash
+set -euo pipefail
 
-mode=debug #[debug|release]
-onnxruntime_dir=`pwd`/../onnxruntime/onnxruntime-linux-x64-1.14.0
-ffmpeg_dir=`pwd`/../onnxruntime/ffmpeg-N-111383-g20b8688092-linux64-gpl-shared
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+build_dir="${BUILD_DIR:-$here/build}"
+if [[ -z "${ONNXRUNTIME_DIR:-}" ]]; then
+  candidates=("$here"/../onnxruntime/onnxruntime-linux-*/include/onnxruntime_cxx_api.h)
+  if [[ ${#candidates[@]} -ne 1 || ! -f "${candidates[0]}" ]]; then
+    echo "Set ONNXRUNTIME_DIR to the extracted ONNX Runtime C/C++ package." >&2
+    exit 1
+  fi
+  ONNXRUNTIME_DIR="${candidates[0]%/include/*}"
+fi
 
-
-rm build -rf
-mkdir -p build
-cd build
-
-cmake -DCMAKE_BUILD_TYPE=$mode ../ -DONNXRUNTIME_DIR=$onnxruntime_dir -DFFMPEG_DIR=$ffmpeg_dir
-cmake --build . -j 4
-
-echo "Build server successfully!"
+cmake -S "$here" -B "$build_dir" \
+  -DCMAKE_BUILD_TYPE="${CMAKE_BUILD_TYPE:-Release}" \
+  -DONNXRUNTIME_DIR="$ONNXRUNTIME_DIR" "$@"
+cmake --build "$build_dir" --target paraformer-server --parallel "${CMAKE_BUILD_PARALLEL_LEVEL:-4}"
