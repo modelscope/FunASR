@@ -2,7 +2,7 @@
 
 # FunASR 社区集成
 
-可以[用 WhisperLiveKit 生成 SRT 和实时字幕](#whisperlivekit)、[用 AutoClip 校对视频字幕](#autoclip)、将[录音转为 Markdown](#markitdown)、[接入 RAGFlow](#ragflow)、[在 OpenMAIC 课堂中使用语音](#openmaic)、使用 [SpeechRecognition 插件](#speechrecognition)、[用 Voxtype 转写 WAV](#voxtype)，也可以查看[已在上游集成的项目](#speech-to-speech)。上游条目均已对照项目默认分支核验，有合并记录时附上对应链接。各项目自行决定发布节奏、硬件支持和 API 兼容性。
+可以[用 Xinference 导出 Nano 字幕](#xinference)、[用 WhisperLiveKit 生成 SRT 和实时字幕](#whisperlivekit)、[用 AutoClip 校对视频字幕](#autoclip)、将[录音转为 Markdown](#markitdown)、[接入 RAGFlow](#ragflow)、[在 OpenMAIC 课堂中使用语音](#openmaic)、使用 [SpeechRecognition 插件](#speechrecognition)、[用 Voxtype 转写 WAV](#voxtype)，也可以查看[已在上游集成的项目](#speech-to-speech)。上游条目均已对照项目默认分支核验，有合并记录时附上对应链接。各项目自行决定发布节奏、硬件支持和 API 兼容性。
 
 ## MarkItDown
 
@@ -124,6 +124,34 @@ python transcribe.py speech-sample.wav --language zh
 设备选项只控制语音识别。LLM 和 TTS 可能单独联网或需要密钥。
 接入真实音频前检查 `--log_transcripts` 和上游日志设置。
 上面的单文件示例会打印识别结果。分段识别可产生多次中间结果，最终文本以完成事件为准。
+
+## Xinference
+
+**把录音变成带时间码的字幕。** 已在本机启动 Xinference 服务的读者，可以用 Nano 的实时接口做一次练习。发送录音时，模型可能把“开放时间”暂时听成“开饭时间”。脚本等整段录音结束后才把确认的句子写入 SRT，避免把预览里的错字和重复句带进字幕。
+
+**启动模型。** 已启用实时转写的实例可以跳过这一步。以下命令使用已有的 PyTorch 工作环境，请先确认该环境能加载 Fun-ASR-Nano，并能导入 `funasr.models.fsmn_vad_streaming.dynamic_vad` 中的 `DynamicStreamingVAD`。首次运行可能需要下载模型。
+
+```bash
+xinference launch --model-type audio --model-name Fun-ASR-Nano-2512 --model-uid nano --disable-virtual-env --realtime true
+```
+
+**导出字幕。** 把 [xinference_srt.py](../web-pages/product-site/assets/workflows/xinference_srt.py) 和 [speech-sample.wav](../web-pages/product-site/assets/audio/speech-sample.wav) 下载到同一个空目录。打开终端，进入该目录，使用 Python 3.11 或更新版本。把 `nano` 换成运行中实例的 UID。重定向会覆盖同名文件。
+
+```bash
+python -m pip install "websockets>=15"
+python xinference_srt.py speech-sample.wav --model-uid nano > speech.srt
+```
+
+打开 `speech.srt`，检查序号、起止时间和文字。下面是 MLT-Nano 在这段录音上的一次实际输出。不同模型的断句、标点和时间可能略有差别。
+
+```text
+1
+00:00:00,610 --> 00:00:05,546
+欢迎大家来体验达摩院推出的语音识别模型。
+```
+
+- **选择模型。** 在 [Xinference v5.2.0](https://github.com/xorbitsai/inference/releases/tag/v5.2.0) 上使用上面的 Nano 命令。要实时使用多语种模型，请使用包含 [#7035](https://github.com/xorbitsai/inference/pull/7035) 的版本，将模型名替换为 `Fun-ASR-MLT-Nano-2512`，并在两条命令中使用同一个新 UID，例如 `mlt`。
+- **换成自己的音频。** 使用 16 kHz 单声道 PCM16 WAV。静音可以成功生成空文件。如果命令报错，先检查服务地址、实例 UID 和 `--realtime true`。脚本默认访问 `http://127.0.0.1:9997`。连接远端服务时，用 `--endpoint` 指定可信的 HTTPS 地址。需要认证时，通过环境变量 `XINFERENCE_API_KEY` 提供密钥。
 
 ## WhisperLiveKit
 

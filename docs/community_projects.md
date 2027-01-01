@@ -2,7 +2,7 @@
 
 # FunASR Community Integrations
 
-[Create SRT files or live captions with WhisperLiveKit](#whisperlivekit), [edit video captions with AutoClip](#autoclip), convert [recordings to Markdown](#markitdown), [connect RAGFlow](#ragflow), [talk to an OpenMAIC classroom](#openmaic), use [SpeechRecognition](#speechrecognition), [transcribe a WAV with Voxtype](#voxtype) or browse [projects with upstream integrations](#speech-to-speech). We check upstream entries against each project's default branch and link merged changes where available. Each project controls its releases, hardware support and API stability.
+[Export Nano captions from Xinference](#xinference), [create SRT files or live captions with WhisperLiveKit](#whisperlivekit), [edit video captions with AutoClip](#autoclip), convert [recordings to Markdown](#markitdown), [connect RAGFlow](#ragflow), [talk to an OpenMAIC classroom](#openmaic), use [SpeechRecognition](#speechrecognition), [transcribe a WAV with Voxtype](#voxtype) or browse [projects with upstream integrations](#speech-to-speech). We check upstream entries against each project's default branch and link merged changes where available. Each project controls its releases, hardware support and API stability.
 
 ## MarkItDown
 
@@ -126,6 +126,34 @@ Follow the [upstream guide](https://github.com/huggingface/speech-to-speech) to 
 The CPU option here only selects the STT device. LLM and TTS backends may need separate credentials or network access.
 Review `--log_transcripts` and the upstream logging settings before processing private recordings.
 The standalone example prints the text. Speech segments can produce multiple interim results, so use the completion event for the final text.
+
+## Xinference
+
+**Turn a recording into timed subtitles.** If you already run Xinference locally, try the Nano realtime endpoint. As the recording plays, a short preview can change when the model hears the next word. The script waits for the final transcript and writes each sentence once, keeping revisions out of your SRT file.
+
+**Launch the model.** Skip this step if you already have a realtime instance. This command uses the worker’s existing PyTorch environment. Check that it can load Fun-ASR-Nano and import `DynamicStreamingVAD` from `funasr.models.fsmn_vad_streaming.dynamic_vad`. The first launch may download model files.
+
+```bash
+xinference launch --model-type audio --model-name Fun-ASR-Nano-2512 --model-uid nano --disable-virtual-env --realtime true
+```
+
+**Export the captions.** Download [xinference_srt.py](../web-pages/product-site/assets/workflows/xinference_srt.py) and [speech-sample.wav](../web-pages/product-site/assets/audio/speech-sample.wav) into an empty folder. Open a terminal there with Python 3.11 or later. Replace `nano` with the UID of your running instance. Redirection overwrites an existing file of the same name.
+
+```bash
+python -m pip install "websockets>=15"
+python xinference_srt.py speech-sample.wav --model-uid nano > speech.srt
+```
+
+Open `speech.srt` and check the cue number, time range and text. This sample produced the following cue on MLT-Nano. Segmentation, punctuation and timing can vary by model.
+
+```text
+1
+00:00:00,610 --> 00:00:05,546
+欢迎大家来体验达摩院推出的语音识别模型。
+```
+
+- **Choose a model.** On [Xinference v5.2.0](https://github.com/xorbitsai/inference/releases/tag/v5.2.0), use the Nano command above. For multilingual realtime transcription, use a build that includes [#7035](https://github.com/xorbitsai/inference/pull/7035), change the model name to `Fun-ASR-MLT-Nano-2512` and use the same new UID, such as `mlt`, in both commands.
+- **Try your own audio.** Use a 16 kHz mono PCM16 WAV. Silence can produce an empty file on success. If the command fails, check the server address, instance UID and `--realtime true`. The script uses `http://127.0.0.1:9997` by default. For remote servers, pass a trusted HTTPS URL with `--endpoint`. If authentication is required, supply the key through the `XINFERENCE_API_KEY` environment variable.
 
 ## WhisperLiveKit
 

@@ -190,6 +190,7 @@ bash transcribe.sh --binary ./build/bin/llama-funasr-sensevoice{{ ' --hub models
   <p>{{ '启动终端 A 的服务后，可以' if zh else 'After starting the server in terminal A, you can' }}
     <a class="text-link" href="#microphone">{{ '用浏览器麦克风实时转写' if zh else 'speak into your browser microphone' }}</a>
     {{ '或' if zh else 'or' }} <a class="text-link" href="#sample-wav">{{ '发送示例录音' if zh else 'send the sample WAV' }}</a>{{ '。两种方式都无需 PyAudio。' if zh else '. Both work without PyAudio.' }}</p>
+  <p><a class="text-link" href="{{ '' if zh else '/en' }}/docs/community.html#xinference">{{ '已有 Xinference 实例？用 Nano 导出带时间码的 SRT 字幕' if zh else 'Already running Xinference? Export timed SRT captions with Nano' }}</a></p>
   <p>{{ '只需生成字幕？' if zh else 'Just need captions?' }} <a class="text-link" href="{{ '' if zh else '/en' }}/docs/community.html#whisperlivekit">{{ '用 WhisperLiveKit 导出 SRT 或在本机查看实时字幕' if zh else 'Export an SRT file or try live captions locally with WhisperLiveKit' }}</a></p>
   <p>{{ '在同一台机器打开两个 Bash 终端，进入同一空目录并激活同一个 Python 环境。已有匹配的 PyTorch 和 TorchAudio 时可以继续使用。若已有名为 FunASR 的完整仓库目录，跳过克隆命令。' if zh else 'Open two Bash terminals on one machine. Start in the same empty directory and activate the same Python environment in both. Keep your matching PyTorch and TorchAudio builds. Skip the clone if you already have a complete checkout named FunASR here.' }}</p>
   <p>{{ '首次启动默认下载离线识别、流式识别、语音检测和标点模型。请为模型缓存预留数 GB 空间。' if zh else 'Allow several GB for the offline and streaming recognizers, voice activity detector and punctuation model on the first run.' }}</p>
