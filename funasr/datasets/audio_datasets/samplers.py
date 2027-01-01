@@ -420,8 +420,6 @@ class CustomDistributedBufferDynamicBatchSampler(DistributedSampler):
         if self.shuffle:
             g = torch.Generator()
             g.manual_seed(self.epoch)
-            random.seed(self.epoch)
-
             indices = torch.randperm(len(self.dataset), generator=g).tolist()
         else:
             indices = list(range(len(self.dataset)))
@@ -454,24 +452,25 @@ class CustomDistributedBufferDynamicBatchSampler(DistributedSampler):
             if batch:
                 buffer_batches.append(batch)
 
-        # Ensure each rank gets the same number of batches, duplicate data if needed
-        batches_per_rank = math.ceil(len(buffer_batches) / self.num_replicas)
-        total_batches_needed = batches_per_rank * self.num_replicas
+        # A distributed step needs one packed batch per rank. Validation shares
+        # the training config but still needs all ranks to reach the last step.
+        remainder = len(buffer_batches) % self.num_replicas
+        if remainder:
+            missing = self.num_replicas - remainder
+            if self.is_training and self.drop_last:
+                del buffer_batches[-remainder:]
+            elif self.shuffle:
+                # Preserve epoch-seeded choices without reseeding Python's global RNG.
+                buffer_batches += random.Random(self.epoch).choices(buffer_batches, k=missing)
+            else:
+                buffer_batches += list(islice(cycle(buffer_batches), missing))
 
-        extra_batches = total_batches_needed - len(buffer_batches)
-        buffer_batches += random.choices(buffer_batches, k=extra_batches)
-
-        # Evenly distribute batches from buffer_batches to each rank
-        rank_batches = [[] for _ in range(self.num_replicas)]
-        for i, batch in enumerate(buffer_batches):
-            rank_batches[i % self.num_replicas].append(batch)
-
-        # Assign all batches for the current rank directly
-        final_batches = rank_batches[self.rank][self.start_step :]
+        rank_batches = buffer_batches[self.rank :: self.num_replicas]
+        final_batches = rank_batches[self.start_step :]
         self.batch_num = len(final_batches)
 
         logging.info(
-            f"rank: {self.rank}, dataloader start from step: {self.start_step}, batch_num: {len(rank_batches[self.rank])}, after: {self.batch_num}"
+            f"rank: {self.rank}, dataloader start from step: {self.start_step}, batch_num: {len(rank_batches)}, after: {self.batch_num}"
         )
         return iter(final_batches)
 
