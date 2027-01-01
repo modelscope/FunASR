@@ -22,6 +22,7 @@ import funasr_onnx
 import numpy as np
 import soundfile as sf
 from funasr_onnx.paraformer_online_bin import Paraformer as ParaformerOnline
+from funasr_onnx.utils.frontend import WavFrontend, WavFrontendOnline
 from funasr_onnx.utils.utils import ONNXRuntimeError
 
 
@@ -175,6 +176,34 @@ class InstalledOnnxPackageTest(unittest.TestCase):
                     np.testing.assert_array_equal(result[0], first)
                     np.testing.assert_array_equal(result[1], second)
                     self.assertEqual(sorted(p.name for p in Path(directory).iterdir()), ['first.wav', 'second.flac'])
+
+    def test_pcm16_matches_normalized_samples(self):
+        pcm = np.tile(np.array([-32768, -8192, 0, 8192, 32767], dtype=np.int16), 200)
+        samples = pcm.astype(np.float32) / 32768.0
+        for method in ('fbank', 'fbank_online'):
+            with self.subTest(method=method):
+                expected, _ = getattr(WavFrontend(dither=0), method)(samples)
+                actual, _ = getattr(WavFrontend(dither=0), method)(pcm)
+                self.assertGreater(len(actual), 0)
+                np.testing.assert_array_equal(actual, expected)
+
+        vad = funasr_onnx.Fsmn_vad.__new__(funasr_onnx.Fsmn_vad)
+        np.testing.assert_array_equal(vad.load_data(pcm)[0], samples)
+
+    def test_pcm16_is_normalized_before_streaming_cache(self):
+        def stream(samples):
+            frontend = WavFrontendOnline(dither=0)
+            # Buffer a partial frame before completing it with the next chunk.
+            for chunk in (samples[:160], samples[160:]):
+                result = frontend.fbank(chunk[None, :], np.array([len(chunk)]))
+            return result
+
+        pcm = np.arange(-400, 400, dtype=np.int16)
+        expected = stream(pcm.astype(np.float32) / 32768.0)
+        actual = stream(pcm)
+        self.assertGreater(actual[1].size, 0)
+        for observed, reference in zip(actual, expected):
+            np.testing.assert_array_equal(observed, reference)
 
     def test_waveform_array_is_preserved(self):
         samples = np.linspace(-0.25, 0.25, 320, dtype=np.float32)

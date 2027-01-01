@@ -30,9 +30,11 @@ setuptools.setup(
     include_package_data=True,
     install_requires=[
         "librosa",
-        "onnxruntime>=1.7.0",
+        # NumPy 2 requires Python 3.9+. ORT 1.18.1 pins NumPy 1.x, and 1.19 supports both.
+        "onnxruntime>=1.7.0; python_version < '3.9'",
+        "onnxruntime>=1.18.1; python_version >= '3.9'",
         "scipy",
-        "numpy<=1.26.4",
+        "numpy<3",
         "kaldi-native-fbank",
         "PyYAML>=5.1.2",
         "jieba",
