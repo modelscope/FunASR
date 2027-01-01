@@ -21,7 +21,7 @@ An explicit `textnorm` takes priority. When both options are omitted the wrapper
 uses `woitn`. To mix settings within one batch, provide
 one tag per recording in input order or a single tag for the entire batch.
 
-The source wrapper returns an empty string at the original position of a
+The SenseVoice wrapper returns an empty string at the original position of a
 recording with no complete feature frames. With 25 ms frames at 16 kHz this
 means fewer than 400 samples. Include that recording when supplying per-file
 language and text normalization tags.
@@ -32,6 +32,10 @@ language and text normalization tags.
 does not update the installed ONNX wrappers. Check their versions separately
 with `python -m pip show funasr-onnx funasr`; use the source installation below
 when a required wrapper fix is newer than the published PyPI package.
+
+Version 0.4.14 supports NumPy 1.x and 2.x. For NumPy 2, use ONNX Runtime
+1.19 or later. You can pass signed 16-bit PCM arrays directly to the audio
+frontend. Normalized floating-point samples keep their original scale.
 
 Version 0.4.13 handles empty final packets after streaming Paraformer has
 already emitted the last feature. Offline FSMN-VAD now processes every frame
@@ -267,7 +271,7 @@ from funasr_onnx import CT_Transformer
 model_dir = "damo/punc_ct-transformer_zh-cn-common-vocab272727-pytorch"
 model = CT_Transformer(model_dir)
 
-text_in="è·¨å¢æ²³æµæ¯å»è²æ²¿å²¸äººæ°ççå½ä¹æºé¿æä»¥æ¥ä¸ºå¸®å©ä¸æ¸¸å°åºé²ç¾åç¾ä¸­æ¹ææ¯äººåå¨ä¸æ¸¸å°åºæä¸ºæ¶å£çèªç¶æ¡ä»¶ä¸åæå·¨å¤§å°é¾çè³åççå½å±é©åå°æ¹æä¾æ±ææ°´æèµæå¤çç´§æ¥äºä»¶ä¸­æ¹éè§å°æ¹å¨è·¨å¢æ²³æµé®é¢ä¸çå³åæ¿æè¿ä¸æ­¥å®ååæ¹èåå·¥ä½æºå¶å¡æ¯ä¸­æ¹è½åçæä»¬é½ä¼å»åèä¸ä¼åå¾æ´å¥½æè¯·å°åº¦æåä»¬æ¾å¿ä¸­å½å¨ä¸æ¸¸çä»»ä½å¼åå©ç¨é½ä¼ç»è¿ç§å­¦è§ååè®ºè¯å¼é¡¾ä¸ä¸æ¸¸çå©ç"
+text_in = "跨境河流是养育沿岸人民的生命之源长期以来为帮助下游地区防灾减灾中方技术人员在上游地区极为恶劣的自然条件下克服巨大困难甚至冒着生命危险向印方提供汛期水文资料处理紧急事件中方重视印方在跨境河流问题上的关切愿意进一步完善双方联合工作机制凡是中方能做的我们都会去做而且会做得更好我请印度朋友们放心中国在上游的任何开发利用都会经过科学规划和论证兼顾上下游的利益"
 result = model(text_in)
 print(result[0])
 ```
@@ -289,7 +293,7 @@ from funasr_onnx import CT_Transformer_VadRealtime
 model_dir = "damo/punc_ct-transformer_zh-cn-common-vad_realtime-vocab272727"
 model = CT_Transformer_VadRealtime(model_dir)
 
-text_in  = "è·¨å¢æ²³æµæ¯å»è²æ²¿å²¸|äººæ°ççå½ä¹æºé¿æä»¥æ¥ä¸ºå¸®å©ä¸æ¸¸å°åºé²ç¾åç¾ä¸­æ¹ææ¯äººå|å¨ä¸æ¸¸å°åºæä¸ºæ¶å£çèªç¶æ¡ä»¶ä¸åæå·¨å¤§å°é¾çè³åççå½å±é©|åå°æ¹æä¾æ±ææ°´æèµæå¤çç´§æ¥äºä»¶ä¸­æ¹éè§å°æ¹å¨è·¨å¢æ²³æµ>é®é¢ä¸çå³å|æ¿æè¿ä¸æ­¥å®ååæ¹èåå·¥ä½æºå¶|å¡æ¯|ä¸­æ¹è½åçæä»¬|é½ä¼å»åèä¸ä¼åå¾æ´å¥½æè¯·å°åº¦æåä»¬æ¾å¿ä¸­å½å¨ä¸æ¸¸ç|ä»»ä½å¼åå©ç¨é½ä¼ç»è¿ç§å­¦|è§ååè®ºè¯å¼é¡¾ä¸ä¸æ¸¸çå©ç"
+text_in = "跨境河流是养育沿岸|人民的生命之源长期以来为帮助下游地区防灾减灾中方技术人员|在上游地区极为恶劣的自然条件下克服巨大困难甚至冒着生命危险|向印方提供汛期水文资料处理紧急事件中方重视印方在跨境河流问题上的关切|愿意进一步完善双方联合工作机制|凡是|中方能做的我们|都会去做而且会做得更好我请印度朋友们放心中国在上游的|任何开发利用都会经过科学|规划和论证兼顾上下游的利益"
 
 vads = text_in.split("|")
 rec_result_all=""
