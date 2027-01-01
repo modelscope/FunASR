@@ -432,30 +432,3 @@ class SinusoidalPositionEncoderOnline:
         batch_size, timesteps, input_dim = x.shape
         positions = np.arange(start_idx + 1, start_idx + timesteps + 1)[None, :]
         return x + self.encode(positions, input_dim, x.dtype)
-
-
-def test():
-    path = "/nfs/zhifu.gzf/export/damo/speech_paraformer-large_asr_nat-zh-cn-16k-common-vocab8404-pytorch/example/asr_example.wav"
-    import librosa
-
-    cmvn_file = "/nfs/zhifu.gzf/export/damo/speech_paraformer-large_asr_nat-zh-cn-16k-common-vocab8404-pytorch/am.mvn"
-    config_file = "/nfs/zhifu.gzf/export/damo/speech_paraformer-large_asr_nat-zh-cn-16k-common-vocab8404-pytorch/config.yaml"
-    from funasr.runtime.python.onnxruntime.rapid_paraformer.utils.utils import read_yaml
-
-    config = read_yaml(config_file)
-    waveform, _ = librosa.load(path, sr=None)
-    frontend = WavFrontend(
-        cmvn_file=cmvn_file,
-        **config["frontend_conf"],
-    )
-    speech, _ = frontend.fbank_online(waveform)  # 1d, (sample,), numpy
-    feat, feat_len = frontend.lfr_cmvn(
-        speech
-    )  # 2d, (frame, 450), np.float32 -> torch, torch.from_numpy(), dtype, (1, frame, 450)
-
-    frontend.reset_status()  # clear cache
-    return feat, feat_len
-
-
-if __name__ == "__main__":
-    test()
