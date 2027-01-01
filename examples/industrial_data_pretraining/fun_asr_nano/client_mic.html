@@ -385,8 +385,8 @@ $("blank").onclick = () => {
 };
 $("green").onchange = $("drafts").onchange = paintScreen;
 
-function render(sentences, partial = "", partialStart = 0) {
-  latest = sentences.at(-1)?.text || "";
+function render(sentences, partial = "", partialStart = 0, reviewOnly = false) {
+  latest = reviewOnly ? "" : sentences.at(-1)?.text || "";
   draft = partial;
   updateScreen();
   const box = $("resultBox");
@@ -677,6 +677,24 @@ async function stream(s) {
   controls();
 }
 
+function incomplete(s, sentences, data) {
+  const en = [], cn = [];
+  for (const {start_ms: start, end_ms: end, used_partial: used} of data.failed_segments) {
+    if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start < 0 ||
+        start >= end || end > data.duration_ms || typeof used !== "boolean") {
+      throw Error("Invalid failed segment");
+    }
+    en.push(start + "-" + end + " ms (" + (used ? "preview only" : "no transcript") + ")");
+    cn.push(start + "-" + end + " 毫秒（" + (used ? "仅有初稿" : "未识别") + "）");
+  }
+  end(s, "Incomplete transcript", "终稿不完整");
+  // Keep text available for review without publishing it to downloads or the projector.
+  if (sentences.length) render(sentences, "", 0, true);
+  bilingual($("hint"),
+    "Failed intervals from start: " + en.join(", ") + ". Copy any text you need, then retry the file or record those parts again.",
+    "从录音开始算，终稿失败区间为 " + cn.join("、") + "。请先复制需要的文字，再重发文件或重新录制这些片段。");
+}
+
 function receive(s, data) {
   if (!data || typeof data !== "object" || data.error) throw Error("Server error");
   if (s.phase === "started" || s.phase === "hotwords_set" || s.phase === "language_set") {
@@ -696,6 +714,10 @@ function receive(s, data) {
   if (!["uploading", "recording", "final"].includes(s.phase)) throw Error("Unexpected reply");
   if (data.is_final === true && s.phase === "final") {
     const sentences = rows(data);
+    if (data.failed_segments !== undefined) {
+      if (!Array.isArray(data.failed_segments)) throw Error("Invalid failed segments");
+      if (data.failed_segments.length) return incomplete(s, sentences, data);
+    }
     end(s);
     completed(sentences);
   } else if (data.is_final === false && typeof (data.partial ?? "") === "string") {

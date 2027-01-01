@@ -72,6 +72,14 @@ test("WebSocket browser client", {timeout: 45000}, async t => {
           case "conflict": return session.send({...final, sentences: [{...sentence, start_ms: 20}]});
           case "malformed": return ws.send("{");
           case "empty": return session.send({...final, sentences: []});
+          case "incomplete": return session.send({...final, failed_segments: [
+            {start_ms: 0, end_ms: 100, used_partial: true},
+          ]});
+          case "missing": return session.send({...final, sentences: [], failed_segments: [
+            {start_ms: 5, end_ms: 95, used_partial: false},
+          ]});
+          case "badFailures": return session.send({...final, failed_segments: null});
+          case "retry": return session.send({...final, failed_segments: []});
           case "slow": return;
           default: session.send(final);
         }
@@ -227,7 +235,32 @@ test("WebSocket browser client", {timeout: 45000}, async t => {
     await page.selectOption("#langSelect", "");
   });
 
-  for (const scenario of ["early", "closed", "stopped", "invalid", "conflict", "malformed"]) {
+  await t.test("incomplete final stays reviewable but only a successful retry can export", async () => {
+    await start("incomplete");
+    await page.waitForSelector('#status:is([data-state="error"], [data-state="final"])');
+    await locked();
+    assert.equal(await page.textContent(".cue p"), sentence.text);
+    assert.match(await page.textContent("#hint"), /0-100 ms.*preview/i);
+    await page.click("#locale");
+    assert.match(await page.textContent("#hint"), /初稿/);
+    await page.click("#locale");
+    await page.check("#showSpk");
+    await locked();
+    await start("retry");
+    await state("final");
+    assert.deepEqual(JSON.parse(await download("json")), {sentence_info: [sentence]});
+    assert.doesNotMatch(await page.textContent("#hint"), /preview/i);
+  });
+
+  await t.test("a failed interval without text is not silence", async () => {
+    await start("missing");
+    await page.waitForSelector('#status:is([data-state="error"], [data-state="final"])');
+    await locked();
+    assert.match(await page.textContent("#hint"), /5-95 ms.*no transcript/i);
+    assert.equal(await page.textContent("#resultBox"), "");
+  });
+
+  for (const scenario of ["early", "closed", "stopped", "invalid", "conflict", "malformed", "badFailures"]) {
     await t.test(scenario + " cannot publish a transcript", async () => {
       await start(scenario);
       await state("error");

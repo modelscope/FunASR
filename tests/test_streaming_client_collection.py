@@ -53,8 +53,10 @@ def test_manual_client_help_preserves_cli_arguments():
 
 
 @pytest.mark.parametrize("hotwords", ["", "hello,world"])
-@pytest.mark.parametrize("missing_final", [False, True])
-def test_manual_client_checks_real_loopback_protocol(tmp_path, hotwords, missing_final):
+@pytest.mark.parametrize("missing_final,failed_session", [
+    (False, None), (True, None), (False, 1), (False, 2), (False, 4),
+])
+def test_manual_client_checks_real_loopback_protocol(tmp_path, hotwords, missing_final, failed_session):
     audio_path = tmp_path / "short.wav"
     pcm = struct.pack("<1600h", *(i % 300 for i in range(1600)))
     with wave.open(str(audio_path), "wb") as audio:
@@ -81,9 +83,14 @@ def test_manual_client_checks_real_loopback_protocol(tmp_path, hotwords, missing
                 elif message == "STOP":
                     sessions.append(b"".join(chunks))
                     if not missing_final:
-                        await ws.send(json.dumps({"is_final": True, "sentences": [
+                        reply = {"is_final": True, "sentences": [
                             {"text": "local protocol", "start": 0, "end": 100},
-                        ]}))
+                        ]}
+                        if len(sessions) == failed_session:
+                            reply["failed_segments"] = [
+                                {"start_ms": 0, "end_ms": 50, "used_partial": True}
+                            ]
+                        await ws.send(json.dumps(reply))
                     await ws.send(json.dumps({"event": "stopped"}))
                 else:
                     raise AssertionError("Unexpected client command: " + message)
@@ -105,8 +112,11 @@ def test_manual_client_checks_real_loopback_protocol(tmp_path, hotwords, missing
         return process.returncode, stdout.decode(), stderr.decode(), sessions, received_hotwords
 
     code, output, errors, sessions, received_hotwords = asyncio.run(run())
-    assert code == (1 if missing_final else 0), output + errors
-    assert ("RESULTS: 0 passed, 3 failed" if missing_final else "RESULTS: 3 passed, 0 failed") in output
+    failures = 3 if missing_final else int(failed_session is not None)
+    assert code == int(failures > 0), output + errors
+    assert f"RESULTS: {3 - failures} passed, {failures} failed" in output
+    if failed_session == 4:
+        assert "Session 1 completed" in output and "Session 2 completed" not in output
     assert sessions == ([pcm, b"\0" * 1600, pcm] if missing_final else [pcm, b"\0" * 1600, pcm, pcm])
     assert received_hotwords == ([hotwords] if hotwords else [])
 

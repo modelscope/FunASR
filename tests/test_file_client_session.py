@@ -53,7 +53,7 @@ def test_interrupted_file_is_not_success(client, monkeypatch):
     ("started", 1), ("hotwords_set", 1), ("not_json", 1),
     ("stopped", 1), ("closed", 1), ("early_final", 1), ("invalid_final", 1),
     ("silent_start", 1), ("silent_final", 1), ("complete", 0), ("empty_transcript", 0),
-    ("closed_at_start", 1), ("string_flag", 1), ("partial_only", 1), ("silent_hotwords", 1),
+    ("failed_without_export", 1), ("closed_at_start", 1), ("string_flag", 1), ("partial_only", 1), ("silent_hotwords", 1),
 ])
 def test_file_session(tmp_path, case, expected):
     pcm = b"\x01\x02" * 16000
@@ -92,7 +92,10 @@ def test_file_session(tmp_path, case, expected):
                     if case in ("string_flag", "partial_only"):
                         await ws.send(json.dumps({"is_final": "false" if case == "string_flag" else False,
                                                   "sentences": [{"text": "a partial result"}]}))
-                    if case in ("complete", "empty_transcript", "invalid_final"):
+                    if case == "failed_without_export":
+                        await ws.send(json.dumps({"is_final": True, "duration_ms": 1000, "sentences": [],
+                            "failed_segments": [{"start_ms": 25, "end_ms": 960, "used_partial": False}]}))
+                    elif case in ("complete", "empty_transcript", "invalid_final"):
                         reply = {"is_final": True}
                         if case != "invalid_final":
                             reply["sentences"] = [] if case == "empty_transcript" else [{"text": "local fixture"}]
@@ -132,6 +135,8 @@ def test_file_session(tmp_path, case, expected):
         assert "Done." in stdout
     else:
         assert "Done." not in stdout and "File session" in stderr
+    if case == "failed_without_export":
+        assert "25-960 ms" in stderr and "no transcript" in stderr and "retry" in stderr.lower()
     if case.startswith("silent_"):
         assert "timed out" in stderr
     if case == "partial_only":
@@ -227,7 +232,7 @@ def test_empty_file_stops_before_connecting(tmp_path):
 @pytest.mark.parametrize("suffix,flags", [
     (".json", []), (".JSON", ["--no-spk"]), (".srt", []), (".vtt", []),
 ])
-@pytest.mark.parametrize("case", ["final", "empty", "invalid", "stopped"])
+@pytest.mark.parametrize("case", ["final", "empty", "invalid", "stopped", "fallback"])
 def test_export_only_after_stop(tmp_path, suffix, flags, case):
     out = tmp_path / ("字幕 A" + suffix)
     audio = tmp_path / "short.wav"
@@ -250,8 +255,11 @@ def test_export_only_after_stop(tmp_path, suffix, flags, case):
                             {"start_ms": 115, "end_ms": 200, "text": "A & B"}]
                     if case == "invalid":
                         rows[-1]["end_ms"] = 201
-                    await ws.send(json.dumps({"is_final": True, "duration_ms": 200,
-                                              "sentences": [] if case == "empty" else rows}))
+                    reply = {"is_final": True, "duration_ms": 200,
+                             "sentences": [] if case == "empty" else rows}
+                    if case == "fallback":
+                        reply["failed_segments"] = [{"start_ms": 115, "end_ms": 200, "used_partial": True}]
+                    await ws.send(json.dumps(reply))
                 else:
                     await ws.send(json.dumps({"is_final": False, "partial": "DRAFT",
                                               "sentences": [{"text": "provisional"}]}))
@@ -276,6 +284,9 @@ def test_export_only_after_stop(tmp_path, suffix, flags, case):
     assert not any(exists for _, exists in observed)
     assert "DRAFT" in stdout and "Traceback" not in stderr
     assert ("Done." in stdout) == (code == 0)
+    if case == "fallback":
+        assert "你好" in stdout and "A & B" in stdout
+        assert "115-200 ms" in stderr and "preview" in stderr
     if code:
         assert not out.exists() and list(tmp_path.iterdir()) == [audio]
         return
@@ -332,6 +343,15 @@ def test_malformed_export_never_publishes(client, tmp_path, bad):
     with pytest.raises(client.SessionError):
         client.save_final(tmp_path / "output.vtt", data, True)
     assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize("failures", [None, {}, [{"start_ms": 0, "end_ms": 99, "used_partial": False}]])
+def test_export_rejects_failed_segments(client, tmp_path, failures):
+    output = tmp_path / "incomplete.srt"
+    with pytest.raises(client.SessionError):
+        client.save_final(output, {"duration_ms": 100, "is_final": True,
+                                   "sentences": [], "failed_segments": failures}, True)
+    assert not output.exists()
 
 
 def test_export_rejects_nonfinal_and_decreasing_cues(client, tmp_path):

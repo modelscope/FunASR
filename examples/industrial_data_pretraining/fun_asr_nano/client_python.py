@@ -93,7 +93,10 @@ def print_result(data, show_spk=True, *, recording=True, finishing=False):
 
     if is_final:
         print(f"\n{GRAY}{'─' * 60}{RESET}")
-        print(f"{GREEN}Done.{RESET} {len(sentences)} sentences")
+        if data.get("failed_segments"):
+            print("Incomplete transcript (for review only).")
+        else:
+            print(f"{GREEN}Done.{RESET} {len(sentences)} sentences")
     else:
         status = "Recording... Press Ctrl+C to stop" if recording else "Processing file..."
         if finishing:
@@ -260,6 +263,11 @@ async def stream_session(args, send_chunks, *, recording):
                 final = await asyncio.wait_for(receiver, args.response_timeout)
             except asyncio.TimeoutError as exc:
                 raise SessionError("timed out waiting for a final result") from exc
+            if final.get("failed_segments", []) != []:
+                rows = final_rows(final, args.spk)
+                reason = incomplete_message(final)
+                print_result(dict(final, sentences=rows), show_spk=args.spk)
+                raise SessionError(reason)
             if getattr(args, "output", None) is not None:
                 save_final(args.output, final, args.spk)
             print_result(final, show_spk=args.spk)
@@ -271,6 +279,26 @@ async def stream_session(args, send_chunks, *, recording):
 
 class SessionError(Exception):
     pass
+
+
+def incomplete_message(data):
+    """Report audio offsets from START without echoing server error details."""
+    failed = data["failed_segments"]
+    if not isinstance(failed, list):
+        raise SessionError("invalid failed_segments")
+    ranges = []
+    for segment in failed:
+        if not isinstance(segment, dict):
+            raise SessionError("invalid failed segment")
+        start, end = segment.get("start_ms"), segment.get("end_ms")
+        used = segment.get("used_partial")
+        if (type(start) is not int or type(end) is not int or type(used) is not bool
+                or not 0 <= start < end <= data["duration_ms"]):
+            raise SessionError("invalid failed segment")
+        label = "preview only" if used else "no transcript"
+        ranges.append(f"{start}-{end} ms ({label})")
+    return ("final decoding failed at " + ", ".join(ranges)
+            + " from START. Retry the file or record those parts again.")
 
 
 def final_rows(data, show_spk):
@@ -333,6 +361,8 @@ def render_export(rows, suffix):
 
 def save_final(path, data, show_spk):
     """Publish a complete file without replacing a concurrent writer's result."""
+    if data.get("failed_segments", []) != []:
+        raise SessionError("cannot export an incomplete transcript")
     rows = final_rows(data, show_spk)
     try:
         content = render_export(rows, path.suffix.lower()).encode("utf-8")
