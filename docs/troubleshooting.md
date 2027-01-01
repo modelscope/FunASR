@@ -59,6 +59,30 @@ for name, attr in [("ASR", "model"), ("VAD", "vad_model"),
 
 For a support request, paste this text output and the selected model/configuration rather than only Task Manager screenshots. Whole-card memory includes other processes. Redact personal paths; audio is not needed for this initial environment check. Use the installation guide's official PyTorch links if a different build is needed; do not uninstall ONNX Runtime to diagnose this PyTorch path.
 
+## Why does SenseVoiceSmall give different text for the same recording?
+
+The PyTorch audio frontend can add a little random noise (dither) each time it extracts features. To check whether this affects your recording, save it as `audio.wav` and run the snippet twice, first without the `frontend_conf` line and then with it. Compare the three raw transcripts from each run.
+
+```python
+from funasr import AutoModel
+
+model = AutoModel(
+    model="iic/SenseVoiceSmall",
+    device="cpu",
+    vad_model="fsmn-vad",
+    vad_kwargs={"max_single_segment_time": 30000},
+    frontend_conf={"dither": 0.0},
+    disable_update=True,
+)
+for _ in range(3):
+    result = model.generate(input="audio.wav", batch_size=1)
+    print(result[0]["text"] if result else "")
+```
+
+On one English clip, the default sometimes produced `fifty` and sometimes `fifty0`. With dither disabled, the same clip produced `50`. Check the audio before choosing a setting. More consistent output does not guarantee better accuracy.
+
+Set `frontend_conf` when creating the Python `AutoModel`. Passing it to `generate()` does not rebuild the frontend. The standard `funasr` and `funasr-server` commands do not expose this option.
+
 ## Model download is slow or fails
 
 - In mainland China, try ModelScope first. Use the `iic/...` model names shown in the README and model zoo, or pass the ModelScope hub option when a command exposes it.

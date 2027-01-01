@@ -60,6 +60,30 @@ for name, attr in [("ASR", "model"), ("VAD", "vad_model"),
 
 求助时请贴上述文本输出和所选模型/配置，不要只发任务管理器截图。整卡显存包含其他进程；路径中的个人信息可以打码，初步环境检查不需要录音。确需更换 PyTorch 构建时，使用安装指南中的官方链接；不要通过卸载 ONNX Runtime 来诊断这条 PyTorch 路径。
 
+## 为什么 SenseVoiceSmall 多次识别同一段录音，结果会变？
+
+PyTorch 音频前端每次提取特征时，可能会加入少量随机噪声（dither）。把要检查的录音保存为 `audio.wav`，先去掉 `frontend_conf` 这一行运行一次，再加回这一行运行一次。比较每次运行打印的三条原始转写。
+
+```python
+from funasr import AutoModel
+
+model = AutoModel(
+    model="iic/SenseVoiceSmall",
+    device="cpu",
+    vad_model="fsmn-vad",
+    vad_kwargs={"max_single_segment_time": 30000},
+    frontend_conf={"dither": 0.0},
+    disable_update=True,
+)
+for _ in range(3):
+    result = model.generate(input="audio.wav", batch_size=1)
+    print(result[0]["text"] if result else "")
+```
+
+在一段英语录音上，默认设置有时输出 `fifty`，有时输出 `fifty0`。关闭随机加噪后，同一处输出 `50`。结果更稳定不代表识别更准，请对照原声选择设置。
+
+在 Python 中创建 `AutoModel` 时传入 `frontend_conf`。把它传给 `generate()` 不会重建前端。常规的 `funasr` 和 `funasr-server` 命令没有这个选项。
+
 ## 模型下载慢或失败
 
 - 中国大陆网络优先尝试 ModelScope。README 和 model_zoo 里的 `iic/...` 模型名是当前入口；命令支持 hub 参数时可以选择 ModelScope。
