@@ -7,7 +7,7 @@
 #include <string>
 #include <thread>
 #include <mutex>
-#include <unistd.h>
+#include <condition_variable>
 
 #include "grpcpp/server_builder.h"
 #include "paraformer.grpc.pb.h"
@@ -54,7 +54,8 @@ class GrpcEngine {
   ASR_TYPE mode_ = ASR_TWO_PASS;
   int step_duration_ms_ = 100;
 
-  std::unique_ptr<std::mutex> p_mutex_= std::make_unique<std::mutex>(); // mutex is not moveable
+  std::mutex mutex_;
+  std::condition_variable buffer_ready_;
 };
 
 class GrpcService final : public ASR::Service {
