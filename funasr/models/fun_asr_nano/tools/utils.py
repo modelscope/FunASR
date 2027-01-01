@@ -44,40 +44,66 @@ def load_audio(wav_path, rate: int = None, offset: float = 0, duration: float = 
     return audio_tensor, rate if rate is not None else f.samplerate
 
 
-def forced_align(log_probs: torch.Tensor, targets: torch.Tensor, blank: int = 0):
-    """Forced align.
+def align_tokens(log_probs: torch.Tensor, targets: torch.Tensor, blank: int = 0):
+    """Align Nano transcripts even on platforms with no torchaudio wheel."""
+    if torchaudio_available():
+        return forced_align(log_probs, targets, blank)
 
-        Args:
-            log_probs: TODO.
-            targets: TODO.
-            blank: TODO.
-        """
+    from funasr.models.sense_voice.utils.ctc_alignment import ctc_forced_align
+
+    frames, vocab = log_probs.shape
+    targets = targets.cpu()
+    size = targets.numel()
+    # Adjacent equal labels need an intervening blank in the CTC path.
+    if not size or frames < size + (targets[1:] == targets[:-1]).sum().item():
+        return []
+    if ((targets < 0) | (targets >= vocab) | (targets == blank)).any():
+        return []
+
+    log_probs = log_probs.cpu()
+    path = ctc_forced_align(
+        log_probs.unsqueeze(0), targets.unsqueeze(0), torch.tensor([frames]), torch.tensor([size]), blank
+    )[0]
+    scores = log_probs.gather(1, path.long().unsqueeze(1)).squeeze(1)
+    if not torch.isfinite(scores).all():
+        return []
+    items = _alignment_items(path, scores, blank)
+    # An unreachable terminal state can trace back to only part of the transcript.
+    return items if [item["token"] for item in items] == targets.tolist() else []
+
+
+def forced_align(log_probs: torch.Tensor, targets: torch.Tensor, blank: int = 0):
+    """Align one transcript with torchaudio."""
     torchaudio = require_torchaudio("forced_align")
-    items = []
     try:
         # The current version only supports batch_size==1.
         log_probs, targets = log_probs.unsqueeze(0).cpu(), targets.unsqueeze(0).cpu()
         assert log_probs.shape[1] >= targets.shape[1]
         alignments, scores = torchaudio.functional.forced_align(log_probs, targets, blank=blank)
-        alignments, scores = alignments[0], torch.exp(scores[0]).tolist()
-        # use enumerate to keep track of the original indices, then group by token value
-        for token, group in groupby(enumerate(alignments), key=lambda item: item[1]):
-            if token == blank:
-                continue
-            group = list(group)
-            start = group[0][0]
-            end = start + len(group)
-            score = max(scores[start:end])
-            items.append(
-                {
-                    "token": token.item(),
-                    "start_time": start,
-                    "end_time": end,
-                    "score": round(score, 3),
-                }
-            )
+        return _alignment_items(alignments[0], scores[0], blank)
     except Exception:
-        pass
+        return []
+
+
+def _alignment_items(alignments, scores, blank):
+    items = []
+    scores = torch.exp(scores).tolist()
+    # use enumerate to keep track of the original indices, then group by token value
+    for token, group in groupby(enumerate(alignments), key=lambda item: item[1]):
+        if token == blank:
+            continue
+        group = list(group)
+        start = group[0][0]
+        end = start + len(group)
+        score = max(scores[start:end])
+        items.append(
+            {
+                "token": token.item(),
+                "start_time": start,
+                "end_time": end,
+                "score": round(score, 3),
+            }
+        )
     return items
 
 
