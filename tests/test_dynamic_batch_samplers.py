@@ -1,6 +1,7 @@
 """Regression tests for the dynamic token batch samplers."""
 
 import importlib.util
+import random
 import sys
 from pathlib import Path
 
@@ -176,6 +177,53 @@ def test_unsorted_token_batches_keep_ranks_in_step(
         ]
 
 
+@pytest.mark.parametrize(
+    "lengths, world, training, drop_last, expected",
+    [
+        # Three packed batches after filtering. Only the last distributed step is short.
+        ([1, 2, 8, 8, 9], 2, True, True, [[[0, 1]], [[2]]]),
+        ([1, 2, 8, 8, 9], 2, True, False, [[[0, 1], [3]], [[2], [0, 1]]]),
+        ([1, 2, 8], 2, True, True, [[[0, 1]], [[2]]]),
+        ([8], 3, True, True, [[], [], []]),
+        ([8], 3, True, False, [[[0]], [[0]], [[0]]]),
+        ([8], 3, False, True, [[[0]], [[0]], [[0]]]),
+        ([9], 2, True, False, [[], []]),
+    ],
+)
+def test_sorted_token_distributed_tail(monkeypatch, lengths, world, training, drop_last, expected):
+    _load(monkeypatch, "funasr.register", "funasr/register.py")
+    samplers = _load(
+        monkeypatch, "samplers_under_test", "funasr/datasets/audio_datasets/samplers.py"
+    )
+    monkeypatch.setattr(samplers.dist, "get_world_size", lambda: world)
+
+    class Dataset:
+        def __len__(self):
+            return len(lengths)
+
+        def get_source_len(self, idx):
+            return lengths[idx]
+
+    for rank, batches in enumerate(expected):
+        monkeypatch.setattr(samplers.dist, "get_rank", lambda: rank)
+        for start_step in (0, 1):
+            sampler = samplers.CustomDistributedBatchSampler_fn(
+                Dataset(),
+                batch_type="token",
+                batch_size=8,
+                sort_size=2,
+                max_token_length=8,
+                is_training=training,
+                drop_last=drop_last,
+                shuffle=False,
+                start_step=start_step,
+            )["batch_sampler"]
+            state = random.getstate()
+            assert list(sampler) == batches[start_step:]
+            assert len(sampler) == len(batches[start_step:])
+            assert random.getstate() == state
+
+
 @pytest.mark.parametrize("kind", ["example", "buffered_example", "token", "sorted_token"])
 @pytest.mark.parametrize("rank", [0, 1])
 @pytest.mark.parametrize("drop_last", [True, False])
@@ -207,7 +255,9 @@ def test_resume_skips_completed_local_batches(monkeypatch, kind, rank, drop_last
                                sort_size=5 if kind == "sorted_token" else -1)
             sampler = samplers.CustomDistributedBatchSampler_fn(Dataset(), **options)["batch_sampler"]
         sampler.set_epoch(17)
+        state = random.getstate()
         result = list(sampler)
+        assert random.getstate() == state
         assert len(sampler) == len(result)
         return result
 
