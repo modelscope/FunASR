@@ -16,7 +16,14 @@ from paraformer_pb2 import Request, WavFormat, DecodeMode
 
 class GrpcClient:
     def __init__(self, wav_path, uri, mode):
-        self.wav, self.sampling_rate = sf.read(wav_path, dtype="int16")
+        with sf.SoundFile(wav_path) as audio:
+            self.sampling_rate = audio.samplerate
+            if audio.subtype in ("FLOAT", "DOUBLE"):
+                # Reading floating-point WAVs as int16 does not scale normalized samples.
+                samples = audio.read() * 32768
+                self.wav = samples.round().clip(-32768, 32767).astype("int16")
+            else:
+                self.wav = audio.read(dtype="int16")
         self.wav_format = WavFormat.pcm
         self.audio_chunk_duration = 1000  # ms
         self.audio_chunk_size = int(self.sampling_rate * self.audio_chunk_duration / 1000)
