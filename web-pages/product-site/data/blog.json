@@ -10,6 +10,19 @@
   "lead_image": "/img/funclip-v2-1-0-interface.jpg",
   "articles": [
     {
+      "slug": "skydive-realtime-voice",
+      "category": "explanations",
+      "reviewed": true,
+      "zh": {
+        "title": "Skydive 为什么能在你说完之前动手？",
+        "summary": "一句话说到一半，屏幕就有了变化。拆开看 Skydive 的实时交互，再听六秒录音，对比 FunASR 的两次转写，用 Jev 判断什么时候该接话。"
+      },
+      "en": {
+        "title": "How can Skydive start before you finish speaking?",
+        "summary": "Follow a mid-sentence correction on screen. Then replay six seconds of audio through FunASR and test whether two equally long pauses mean the same thing to Jev."
+      }
+    },
+    {
       "slug": "jev-instrument-choice",
       "category": "explanations",
       "reviewed": true,

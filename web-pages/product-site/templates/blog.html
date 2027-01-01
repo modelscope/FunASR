@@ -10,6 +10,7 @@
     {% if blog.view != 'home' %}<a class="blog-parent" href="{{ blog.prefix }}/blog/">{{ 'FunASR 技术博客' if language == 'zh' else 'FunASR Blog' }}</a>{% endif %}
     <h1>{{ blog.heading }}</h1>
     {% if blog.view == 'home' %}
+    <p><a class="text-link" href="{{ blog.prefix }}/blog/skydive-realtime-voice.html">{{ '技术解读 · Skydive 为什么能在你说完之前动手？' if language == 'zh' else 'How can Skydive start before you finish speaking?' }} &rarr;</a></p>
     <p><a class="text-link" href="{{ blog.prefix }}/blog/speech-30-days/">{{ '30 天入门语音大模型' if language == 'zh' else 'Speech models in 30 days' }} &rarr;</a>
       &nbsp; · &nbsp; <a class="text-link" href="{{ blog.prefix }}/blog/jev-instrument-choice.html">{{ '听四秒，和 Jev 一起猜乐器' if language == 'zh' else 'Play a four-second note and guess the instrument with Jev' }} &rarr;</a></p>
     {% else %}

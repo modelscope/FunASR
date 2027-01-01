@@ -1,0 +1,55 @@
+.legacy-page article.skydive > .container {
+  box-sizing: border-box;
+  max-width: 812px;
+  margin-inline: auto;
+  padding-inline: clamp(16px, 4vw, 42px);
+  overflow-wrap: anywhere;
+  color: #192f32;
+  line-height: 1.85;
+}
+.skydive .container h1 { font-size: clamp(1.9rem, 4.4vw, 2.8rem); line-height: 1.24; letter-spacing: -.025em; text-wrap: balance; }
+.skydive .container h2 { font-size: clamp(1.38rem, 3.3vw, 1.7rem); line-height: 1.4; margin: 2.1em 0 .6em; }
+.skydive .container p { margin: 1.05em 0; }
+.skydive .container a { color: #00645b; text-decoration: underline; text-underline-offset: .21em; }
+.skydive .post-meta, .skydive figcaption, .skydive .notes { font-size: .92rem; color: #49615c; line-height: 1.65; }
+.skydive fieldset, .skydive figure { margin: 1.35rem 0; min-width: 0; }
+.skydive figure { padding: 0; }
+.skydive fieldset { padding: 0; border: 0; }
+.skydive legend { font-weight: 700; margin-bottom: .55rem; padding: 0; }
+.skydive .stage { background: #12383c; color: #f5fffd; border-radius: 18px; padding: clamp(14px, 4vw, 28px); line-height: 1.6; }
+.skydive .stage legend { float: left; width: 100%; color: #a8e7d6; font-size: .9rem; }
+.skydive .stage label { display: inline-flex; align-items: center; cursor: pointer; border: 1px solid #85aaac; border-radius: 22px; padding: 7px 13px; margin: 0 .3em .5em 0; font-size: .94rem; color: #fff; }
+.skydive .stage input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.skydive .stage input:checked + label { background: #a2f2dd; border-color: #a2f2dd; color: #0b3938; font-weight: 700; }
+.skydive .stage input:focus-visible + label { outline: 3px solid #ffcf73; outline-offset: 3px; }
+.skydive .state { display: none; margin-top: 1em; }
+.skydive .state q { display: block; color: #fff; font-weight: 600; font-size: clamp(1.1rem, 3.1vw, 1.45rem); min-height: 3.2em; }
+.skydive .stage .state p { color: #d5edeb; margin-bottom: 0; }
+.skydive #start:checked ~ .start, .skydive #change:checked ~ .change, .skydive #check:checked ~ .check { display: block; }
+.skydive .preview { background: #fbfffd; border-radius: 11px; padding: 14px 16px; margin: 14px 0; color: #173e40; }
+.skydive .preview b { display: block; font-size: .92rem; }
+.skydive .preview span { display: inline-block; margin: .75rem 0 0; font: 600 1.22rem/1.4 ui-monospace,monospace; letter-spacing: .05em; }
+.skydive .preview em { font-size: .84rem; color: #80502b; font-style: normal; display: block; }
+.skydive .check .preview em { color: #00645b; }
+.skydive .numbers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-block: 1px solid #bbd5d0; padding: 1.25em 0; gap: 1.4rem; }
+.skydive .numbers b { display: block; font: 700 clamp(1.65rem, 4vw, 2.25rem)/1.3 system-ui,sans-serif; margin-bottom: 4px; color: #00645b; }
+.skydive figcaption { margin: .65rem 0 0; }
+.skydive .listen { background: #eff8f6; padding: clamp(12px, 3.8vw, 22px); border-radius: 16px; }
+.skydive audio { display: block; width: 100%; margin: .65rem 0 1rem; }
+.skydive details { border: 1px solid #bddbd1; border-radius: 12px; padding-inline: 16px; margin: 1.25rem 0; }
+.skydive summary { color: #075748; font-weight: bold; cursor: pointer; padding-block: .9em; }
+.skydive .meter { display: grid; grid-template-columns: 1em minmax(30px, 1fr) 3.6em; gap: 10px; align-items: center; margin-block: 1rem; font-variant-numeric: tabular-nums; }
+.skydive .meter i { position: relative; height: 12px; background: #dfeae8; border-radius: 6px; }
+.skydive .meter i::after { content: ""; position: absolute; left: 50%; top: -5px; height: 22px; width: 2px; background: #16393f; }
+.skydive .meter i span { display: block; height: 100%; background: #128477; border-radius: 6px; }
+.skydive .reads { margin: .7em 0 0; display: grid; line-height: 1.55; }
+.skydive .reads div { display: grid; grid-template-columns: minmax(5em, auto) 1fr; gap: .8em; align-items: baseline; border-top: 1px solid #bedbd5; padding: .7em 0; }
+.skydive .reads dt { font-weight: 600; font-size: .9rem; }
+.skydive .reads dd { margin: 0; }
+.skydive .reads div:last-child { color: #075748; font-weight: 700; }
+.skydive .listen svg { display: block; width: 100%; height: 76px; }
+@media(max-width: 520px) {
+  .skydive .numbers { grid-template-columns: 1fr; gap: .9rem; }
+  .skydive .reads div { display: block; }
+  .skydive .stage label { padding-inline: 10px; margin-right: .12em; }
+}
