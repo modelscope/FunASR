@@ -780,7 +780,13 @@
       "models": ["Fun-ASR-Nano-2512", "SenseVoice-Small"],
       "operating_systems": ["Linux", "macOS", "Windows"],
       "interfaces": ["CLI", "OpenAI-compatible HTTP", "Buffered streaming CLI/SSE"],
-      "tested": {"funasr": "Fun-ASR-Nano-2512 + SenseVoice-Small", "runtime": "audio.cpp main@979e070f", "verified": "2026-08-13"},
+      "tested": {"funasr": "Fun-ASR-Nano-2512 + SenseVoice-Small", "runtime": "audio.cpp v0.9.9 (SenseVoice CPU CLI) / 979e070f (source)", "verified": "2027-01-01"},
+      "portable": {
+        "archive_url": "https://github.com/0xShug0/audio.cpp/releases/download/v0.9.9/audio-v0.9.9-bin-ubuntu-x64-cpu-portable.tar.gz",
+        "archive_sha256": "a5bd44b4b24f59fd2ad04f9ae9910c53ed6212cfda90ccdf045bad4fc2ad388f",
+        "model_url": "https://huggingface.co/FunAudioLLM/SenseVoiceSmall-GGUF-audiocpp/resolve/1d4d8e36cc1bc628012670f840d0fee2666cdaa9/sensevoice-small-q8-audiocpp-v1.gguf",
+        "model_sha256": "4dedf169f625437fb336f2959674f399819729a765e184128c0e25a6e16ff0ec"
+      },
       "commands": {
         "install": [
           "git clone https://github.com/0xShug0/audio.cpp.git && cd audio.cpp",
@@ -806,6 +812,7 @@
         ]
       },
       "evidence": [
+        {"label": "audio.cpp v0.9.9 Ubuntu x64 CPU portable", "url": "https://github.com/0xShug0/audio.cpp/releases/tag/v0.9.9"},
         {"label": "audio.cpp Fun-ASR-Nano guide", "url": "https://github.com/0xShug0/audio.cpp/blob/1778b23a5f6a4951c788e4bb0e7baa04f20012a2/docs/models/fun_asr_nano.md"},
         {"label": "merged implementation", "url": "https://github.com/0xShug0/audio.cpp/pull/155"},
         {"label": "pinned Fun-ASR-Nano GGUF package", "url": "https://huggingface.co/FunAudioLLM/Fun-ASR-Nano-2512-GGUF/tree/ce72677f84900f0dc57f498ace253bfb3c9155b6"},
@@ -837,7 +844,7 @@
           "settings": "Standalone schema-v1 Q8_0 GGUF; CPU backend; two-second streaming windows during validation",
           "timing_scope": "Functional parity and loader validation; no capacity claim",
           "result": "919 tensors loaded without sidecar overrides; transcript 开饭时间早上9点至下午5点。; GGUF SHA-256 4dedf169f625437fb336f2959674f399819729a765e184128c0e25a6e16ff0ec",
-          "qualification": "Merged into audio.cpp main with all six contribution CI jobs passing, but not yet included in a tagged release; pin the exact main commit.",
+          "qualification": "This check used the specified source commit. It did not test the v0.9.9 portable binary.",
           "source": "https://github.com/0xShug0/audio.cpp/commit/979e070fc130bd499ad3fabeefc42b3884fff23a",
           "verified": "2026-08-13"
         }
@@ -845,11 +852,11 @@
       "translations": {
         "zh": {
           "name": "audio.cpp 原生 Fun-ASR-Nano 与 SenseVoice",
-          "summary": "用原生 C++ / GGML 在 CPU 或 GPU 上运行 Fun-ASR-Nano 与 SenseVoice Q8，并提供离线 CLI、兼容 OpenAI 的本地接口和 SenseVoice 缓冲流式结果。",
+          "summary": "用 v0.9.9 便携包在 Ubuntu x64 上试跑 SenseVoice，无需编译。也可从源码构建 Fun-ASR-Nano 与 SenseVoice 的命令行工具和本地接口。",
           "fit": ["不希望安装 Python 推理环境", "桌面、边缘、离线批量与低依赖私有部署", "需要兼容 OpenAI 的本地音频接口或 SenseVoice 多语言流式 partial"],
-          "not_fit": ["需要词级时间戳或严格低延迟在线流式", "只允许使用正式 tagged release 的生产环境", "尚未在目标硬件完成容量与准确率复测的公网服务"],
+          "not_fit": ["需要词级时间戳或严格低延迟在线流式", "需要开箱即用的长录音自动切分", "尚未在目标硬件完成容量与准确率复测的公网服务"],
           "selection_reason": "Fun-ASR-Nano 与 SenseVoice 已进入 audio.cpp 主线，共用原生 GGML、Q8 模型及 CLI/HTTP 接口，适合低依赖部署。",
-          "primary_limitation": "SenseVoice 已合并到 audio.cpp main@979e070f，但尚未进入 tagged release；正式包发布前应固定该主线提交，且当前两条路径都不提供词级 timestamps。",
+          "primary_limitation": "v0.9.9 的 Ubuntu x64 CPU 便携包提供 SenseVoice，但缺少默认切分需要的 Silero VAD 文件。下方短音频示例关闭切分。两个模型均未验证词级时间戳。",
           "status_label": "社区验证",
           "operations": ["固定 audio.cpp 主线提交与两份 GGUF revision", "先用已知 WAV 核对两种模型的 transcript 再接业务流量", "分别记录冷启动、预热 RTF、内存、流式窗口与并发队列"],
           "security": ["服务默认绑定 127.0.0.1 或可信内网", "在反向代理限制上传大小、MIME、认证与并发", "只加载经过 SHA-256 校验的 GGUF 和配置"],
@@ -857,11 +864,11 @@
         },
         "en": {
           "name": "audio.cpp native Fun-ASR-Nano and SenseVoice",
-          "summary": "Run Fun-ASR-Nano and SenseVoice Q8 with native C++ and GGML on CPU or GPU, using offline CLI, a local OpenAI-compatible API, and buffered SenseVoice streaming results.",
+          "summary": "Try SenseVoice on Ubuntu x64 with the prebuilt v0.9.9 CPU package, or build the CLI and local API for Fun-ASR-Nano and SenseVoice from source.",
           "fit": ["No Python inference environment", "Desktop, edge, offline batch, and low-dependency private deployment", "A local OpenAI-compatible endpoint or multilingual SenseVoice streaming partials are required"],
-          "not_fit": ["Word-level timestamps or strict low-latency online streaming", "Production environments restricted to tagged releases", "Internet-facing service before capacity and accuracy tests on target hardware"],
+          "not_fit": ["Word-level timestamps or strict low-latency online streaming", "Automatic long-recording segmentation out of the box", "Internet-facing service before capacity and accuracy tests on target hardware"],
           "selection_reason": "Fun-ASR-Nano and SenseVoice are both on the audio.cpp main branch and share native GGML, Q8 weights, and CLI/HTTP surfaces for low-dependency deployment.",
-          "primary_limitation": "SenseVoice is merged into audio.cpp main@979e070f but is not yet in a tagged release. Pin that main commit until a release is published. Neither path currently provides word-level timestamps.",
+          "primary_limitation": "The v0.9.9 Ubuntu x64 CPU portable package includes SenseVoice but lacks the Silero VAD files for default segmentation. The short sample runs with segmentation off. Neither example provides word-level timestamps.",
           "status_label": "Community verified",
           "operations": ["Pin the audio.cpp main commit and both GGUF revisions", "Verify known WAV transcripts with both models before business traffic", "Measure cold start, warm RTF, memory, streaming windows, and concurrent queueing separately"],
           "security": ["Bind the service to 127.0.0.1 or a trusted private network", "Enforce upload size, MIME, authentication, and concurrency at the proxy", "Load only GGUF and configuration files verified with SHA-256"],

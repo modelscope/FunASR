@@ -243,7 +243,7 @@ def test_moss_transcribe_diarize_contract_tracks_third_party_upstream(valid_regi
     )
 
 
-def test_audio_cpp_contract_tracks_mainline_nano_and_sensevoice(valid_registry):
+def test_audio_cpp_contract_tracks_portable_and_source_builds(valid_registry):
     entry = next(item for item in valid_registry['deployments'] if item['id'] == 'audio-cpp')
     llama_cpp = next(item for item in valid_registry['deployments'] if item['id'] == 'llama-cpp')
 
@@ -252,8 +252,8 @@ def test_audio_cpp_contract_tracks_mainline_nano_and_sensevoice(valid_registry):
     assert entry['selector_rank'] > llama_cpp['selector_rank']
     assert entry['tested'] == {
         'funasr': 'Fun-ASR-Nano-2512 + SenseVoice-Small',
-        'runtime': 'audio.cpp main@979e070f',
-        'verified': '2026-08-13',
+        'runtime': 'audio.cpp v0.9.9 (SenseVoice CPU CLI) / 979e070f (source)',
+        'verified': '2027-01-01',
     }
     assert entry['models'] == ['Fun-ASR-Nano-2512', 'SenseVoice-Small']
     assert 'Buffered streaming CLI/SSE' in entry['interfaces']
@@ -301,11 +301,11 @@ def test_audio_cpp_contract_tracks_mainline_nano_and_sensevoice(valid_registry):
         in benchmark['result']
         for benchmark in entry['benchmarks']
     )
-    limitation = entry['translations']['en']['primary_limitation'].lower()
-    assert 'main' in limitation
-    assert 'tagged release' in limitation
-    assert 'candidate' not in limitation
-    assert 'timestamp' in limitation
+    assert any('/releases/tag/v0.9.9' in item['url'] for item in entry['evidence'])
+    for copy in entry['translations'].values():
+        assert 'v0.9.9' in copy['primary_limitation']
+        assert 'Silero VAD' in copy['primary_limitation']
+    assert 'timestamp' in entry['translations']['en']['primary_limitation']
 
 
 def test_sensevoice_tensorrt_contract_tracks_merged_native_runtime(valid_registry):
