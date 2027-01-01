@@ -111,12 +111,18 @@ def main():
     kwargs = {"model": args.model, "vad_model": "fsmn-vad",
               "vad_kwargs": {"max_single_segment_time": args.max_single_segment_time},
               "device": args.device, "disable_update": True}
-    if not korean_subtitles:
+    nano = args.model in (
+        "FunAudioLLM/Fun-ASR-Nano-2512", "FunAudioLLM/Fun-ASR-MLT-Nano-2512"
+    )
+    # Nano supplies punctuation, but token times alone do not give us cues.
+    # Keep the existing speaker turns when diarization is requested.
+    use_vad = korean_subtitles or (nano and not args.spk)
+    if not use_vad:
         kwargs["punc_model"] = "ct-punc"
     if args.spk:
         kwargs["spk_model"] = "cam++"
     if "Fun-ASR-Nano" in args.model or "Qwen" in args.model:
-        kwargs["trust_remote_code"] = True
+        kwargs["trust_remote_code"] = not nano
         kwargs["hub"] = "hf"
 
     print("Loading model...")
@@ -125,7 +131,7 @@ def main():
     generate_kwargs = {
         "input": args.input,
         "batch_size": 1,
-        "sentence_timestamp": "vad" if korean_subtitles else True,
+        "sentence_timestamp": "vad" if use_vad else True,
         "output_timestamp": True,
         "return_time_stamps": True,
     }
