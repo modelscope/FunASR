@@ -768,6 +768,13 @@ def test_model_search_opens_the_matching_cpu_example(output, prefix, language):
             assert entry['sections'][query] == section
 
 
+@pytest.mark.parametrize(('prefix', 'label'), [('', 'CLI 参考'), ('en/', 'CLI reference')])
+def test_quickstart_cli_link_stays_in_the_selected_language(output, prefix, label):
+    page = BeautifulSoup((output / prefix / 'docs/quickstart.html').read_text(), 'html.parser')
+    links = [a['href'] for a in page.select('.docs-article a[href]') if a.get_text(strip=True) == label]
+    assert links == [f'/{prefix}docs/command-line.html']
+
+
 def test_quickstart_examples_use_one_cpu_recording_in_both_languages(output):
     sample = next((output / 'assets/audio').glob('speech-sample.*.wav'))
     url = '/' + sample.relative_to(output).as_posix()
