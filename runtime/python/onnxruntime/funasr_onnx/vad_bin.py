@@ -12,7 +12,7 @@ import numpy as np
 
 from ._export import load_auto_model
 from .utils.utils import ONNXRuntimeError, OrtInferSession, get_logger, read_yaml
-from .utils.frontend import WavFrontend, WavFrontendOnline
+from .utils.frontend import WavFrontend, WavFrontendOnline, normalize_pcm16
 from .utils.e2e_vad import E2EVadModel
 
 logging = get_logger()
@@ -144,7 +144,8 @@ class Fsmn_vad:
             return waveform
 
         if isinstance(wav_content, np.ndarray):
-            return [wav_content]
+            # The silence detector also computes energy directly from these samples.
+            return [normalize_pcm16(wav_content)]
 
         if isinstance(wav_content, str):
             return [load_wav(wav_content)]

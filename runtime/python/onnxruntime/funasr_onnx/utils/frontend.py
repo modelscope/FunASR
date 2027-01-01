@@ -12,6 +12,13 @@ root_dir = Path(__file__).resolve().parent
 logger_initialized = {}
 
 
+def normalize_pcm16(waveform: np.ndarray) -> np.ndarray:
+    """Convert signed PCM16 to the same scale as audio loaded from a file."""
+    if waveform.dtype.type is np.int16:
+        return waveform.astype(np.float32) / 32768.0
+    return waveform
+
+
 class WavFrontend:
     """Conventional frontend structure for ASR."""
 
@@ -52,7 +59,7 @@ class WavFrontend:
         self.reset_status()
 
     def fbank(self, waveform: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
-        waveform = waveform * (1 << 15)
+        waveform = normalize_pcm16(waveform) * (1 << 15)
         fbank_fn = knf.OnlineFbank(self.opts)
         fbank_fn.accept_waveform(self.opts.frame_opts.samp_freq, waveform.tolist())
         frames = fbank_fn.num_frames_ready
@@ -64,7 +71,7 @@ class WavFrontend:
         return feat, feat_len
 
     def fbank_online(self, waveform: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
-        waveform = waveform * (1 << 15)
+        waveform = normalize_pcm16(waveform) * (1 << 15)
         # self.fbank_fn = knf.OnlineFbank(self.opts)
         self.fbank_fn.accept_waveform(self.opts.frame_opts.samp_freq, waveform.tolist())
         frames = self.fbank_fn.num_frames_ready
@@ -231,7 +238,8 @@ class WavFrontendOnline(WavFrontend):
         batch_size = input.shape[0]
         if self.input_cache is None:
             self.input_cache = np.empty((batch_size, 0), dtype=np.float32)
-        input = np.concatenate((self.input_cache, input), axis=1)
+        # Normalize before concatenation promotes PCM16 to the float cache dtype.
+        input = np.concatenate((self.input_cache, normalize_pcm16(input)), axis=1)
         frame_num = self.compute_frame_num(
             input.shape[-1], self.frame_sample_length, self.frame_shift_sample_length
         )
