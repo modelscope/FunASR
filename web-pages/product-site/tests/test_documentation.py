@@ -1728,3 +1728,27 @@ def test_sensevoice_try_queries_open_the_sample(output, lang, prefix):
         entry, = [r for r in entries if query in r.get('start_for', [])]
         assert entry['url'] == f'/{prefix}blog/sensevoice-deployment-guide.html'
         assert entry['sections'][query] == 'try-sensevoice'
+
+
+@pytest.mark.parametrize('language,prefix', [('en', 'en/'), ('zh', '')])
+def test_xinference_final_captions(output, language, prefix):
+    route = f'/{prefix}docs/community.html'
+    page = BeautifulSoup((output / route.lstrip('/')).read_text(), 'html.parser')
+    heading = page.select_one('.docs-article h2#xinference')
+    assert heading and page.select_one('.docs-article a[href="#xinference"]')
+    for path in ['workflows/xinference_srt.py', 'audio/speech-sample.wav']:
+        link = heading.find_next('a', download=Path(path).name)
+        assert link and link.find_previous('h2') == heading
+        assert (output / link['href'].lstrip('/')).read_bytes() == (SITE_ROOT / 'assets' / path).read_bytes()
+    launch = heading.find_next('pre')
+    assert 'Fun-ASR-Nano-2512' in launch.get_text()
+    assert '--model-uid nano' in launch.get_text() and '--realtime true' in launch.get_text()
+    example = launch.find_next('pre')
+    assert 'python xinference_srt.py speech-sample.wav --model-uid nano > speech.srt' in example.get_text()
+    upstream = heading.find_next('a', href='https://github.com/xorbitsai/inference/pull/7035')
+    assert upstream and upstream.find_previous('h2') == heading
+    deploy = BeautifulSoup((output / prefix / 'deploy/realtime.html').read_text(), 'html.parser')
+    assert deploy.select_one(f'a[href="{route}#xinference"]')
+    search = json.loads((output / f'search-{language}.json').read_text())
+    entry = next(row for row in search if row['url'] == route)
+    assert 'xinference' in entry['start_for']

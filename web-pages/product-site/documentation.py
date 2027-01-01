@@ -257,6 +257,7 @@ SEARCH_SECTIONS = {
     },
     '/docs/community.html': {
         'ragflow': ['ragflow', 'ragflow m4a', 'ragflow audio', 'ragflow 录音', 'ragflow 语音转写'],
+        'xinference': ['xinference', 'xinference srt', 'xinference nano', 'xinference 字幕'],
         'whisperlivekit': ['whisperlivekit', 'whisperlivekit sensevoice'],
         'openmaic': ['openmaic', 'openmaic.yml', 'openmaic asr', 'openmaic 语音识别'],
         'speechrecognition': ['speechrecognition'],
