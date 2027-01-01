@@ -648,8 +648,16 @@ def test_fallback_speaker_labels_use_speech_intervals(monkeypatch, path, preset)
     assert "speaker" not in plain["segments"][0]
     assert not diarized
 
-    labeled = asyncio.run(transcribe(file=upload, spk=True, **options))
     expected = [(0.05, 0.25), (0.45, 0.8)]
+    if path == "/v1/audio/transcriptions":
+        timed = asyncio.run(
+            transcribe(file=upload, spk=False, timestamp_granularities_array=["segment"], **options)
+        )
+        assert [(s["start"], s["end"]) for s in timed["segments"]] == expected
+        assert all("speaker" not in s for s in timed["segments"])
+        assert not diarized
+
+    labeled = asyncio.run(transcribe(file=upload, spk=True, **options))
     assert diarized == [expected]
     assert [(s["start"], s["end"]) for s in labeled["segments"]] == expected
     assert [s["speaker"] for s in labeled["segments"]] == ["SPK0", "SPK1"]
@@ -1008,6 +1016,8 @@ def test_vllm_empty_vad_returns_empty_transcription(monkeypatch, path, response_
         options["hotwords"] = ""
     else:
         options.update(model="fun-asr-nano", response_format=response_format)
+        if response_format == "verbose_json":
+            options["timestamp_granularities_array"] = ["segment", "word"]
 
     result = asyncio.run(
         app.routes[("POST", path)](file=ContainerUpload(wav.getvalue()), **options)

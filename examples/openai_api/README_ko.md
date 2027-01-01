@@ -10,12 +10,14 @@ FunASR OpenAI 호환 API는 음성 파일을 multipart HTTP로 보내는 `/v1/au
 
 ## API Contract
 
-- **예제 `server.py`**: 시작 시 미리 로드하는 모델과 multipart `model` 생략 시 기본값은 모두 `sensevoice`입니다. 폼은 `file`, `model`, `language`, `response_format`을 받습니다. 아래에서는 `json` 또는 `verbose_json`을 사용합니다.
+- **예제 `server.py`**: 시작 시 미리 로드하는 모델과 multipart `model` 생략 시 기본값은 모두 `sensevoice`입니다. 폼은 `file`, `model`, `language`, `response_format`과 아래의 시간 옵션을 받습니다. 아래에서는 `json` 또는 `verbose_json`을 사용합니다.
 - **패키지 `funasr-server`**: CLI 기본값인 `--model auto`는 장치 문자열이 `cuda`로 시작하면 `fun-asr-nano`, 아니면 `sensevoice`를 선택합니다. multipart `model`을 생략하면 `fun-asr-mlt-nano`로 시작한 경우 해당 모델을 사용하고 그 외에는 `fun-asr-nano`를 사용합니다.
 
 요청마다 `model`을 명시하고 실행 중인 `/v1/models`와 `/openapi.json`을 확인하세요. `paraformer-en`은 두 서버 모두에서 사용할 수 있습니다. 이전 패키지에서는 목록에 없을 수 있습니다. 패키지 서비스에서 사용자 지정 모델을 쓰려면 `--model-path`와 적절한 `--hub`를 설정하고 요청에 `model="custom"`을 사용하세요. 이 CLI 옵션들은 예제 `server.py`에는 없습니다. 임의의 checkpoint ID를 `--model`에 넣을 수 있다는 뜻도 아닙니다.
 
 `model=sensevoice`에서 `response_format=verbose_json`을 지정하면 VAD에 발화 구간을 요청합니다. 화자 분리는 활성화되지 않습니다. 예제 서비스는 모델이 반환한 `sentence_info`만 `segments`로 변환하고, 없으면 `segments=[]`를 반환합니다. SDK에 `timestamps`나 `ctc_timestamps`가 있어도 이를 직접 HTTP `segments`로 내보내는 처리는 아닙니다. Nano의 CTC 시각 정보는 필요한 학습 가중치가 모두 있는지에 따라 달라지며, HTTP에서 항상 얻을 수 있는 것은 아닙니다.
+
+자막을 만들 때 `fun-asr-nano`, `paraformer`, `paraformer-en`에서 구간을 받으려면 `-F response_format=verbose_json -F 'timestamp_granularities[]=segment'`를 추가하세요. 현재 main 브랜치의 두 서버 모두 모델에 문장 또는 발화의 시작 및 종료 시각을 요청합니다. `timestamp_granularities=segment`도 지원합니다. 이 세 모델에서는 `word`를 함께 보내도 단어별 정렬이 활성화되지 않습니다.
 
 예제에는 `spk` 폼 필드가 없습니다. `spk=true`를 보내도 외부 화자 처리가 활성화되지 않습니다. 패키지 서비스에서는 `spk=true`로 네이티브 화자 분리 모델 외의 모델에 별도 화자 처리를 요청할 수 있습니다. 기본값은 `False`이며 해당 의존 환경과 모델이 필요합니다. MOSS의 네이티브 출력은 녹음 안의 익명 라벨이지 실제 인물의 신원이나 서로 다른 녹음 사이의 동일 인물 판정이 아닙니다. MOSS에 외부 VAD나 화자 모델을 추가하지 마세요.
 

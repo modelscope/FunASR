@@ -64,3 +64,82 @@ def test_unrelated_errors_keep_fastapi_format(client):
     response = client.post("/v1/audio/transcriptions")
     assert response.status_code == 422
     assert "error" not in response.json()
+
+
+@pytest.mark.parametrize("entry", ["packaged", "example"])
+@pytest.mark.parametrize("preset", ["paraformer", "paraformer-en", "fun-asr-nano"])
+def test_explicit_segment_times_keep_the_pause(monkeypatch, entry, preset):
+    """Send both multipart spellings used by subtitle clients to the real routes."""
+    import io
+    import sys
+    import wave
+
+    pytest.importorskip("fastapi")
+    pytest.importorskip("httpx")
+    pytest.importorskip("multipart")
+    from fastapi.testclient import TestClient
+
+    calls = []
+
+    class Recognizer:
+        def generate(self, **options):
+            calls.append(options)
+            result = {"text": "first second"}
+            if options.get("sentence_timestamp") == "vad":
+                result["sentence_info"] = [
+                    {"start": 50, "end": 250, "text": "first"},
+                    {"start": 450, "end": 800, "text": "second"},
+                ]
+            return [result]
+
+    if entry == "packaged":
+        import funasr
+        from funasr.bin._server_app import create_app
+
+        monkeypatch.setitem(vars(funasr), "AutoModel", lambda **kwargs: Recognizer())
+        # Exercise Nano's fallback even on a host with vLLM installed.
+        monkeypatch.setitem(sys.modules, "funasr.models.fun_asr_nano.inference_vllm", None)
+        app = create_app(device="cpu", preload_model=preset)
+    else:
+        pytest.importorskip("uvicorn")
+        from examples.openai_api import server
+
+        monkeypatch.setitem(server.MODEL_REGISTRY, preset, Recognizer())
+        app = server.app
+
+    audio = io.BytesIO()
+    with wave.open(audio, "wb") as wav:
+        wav.setparams((1, 2, 16000, 0, "NONE", ""))
+        wav.writeframes(bytes(32000))
+
+    with TestClient(app) as session:
+
+        def transcribe(fmt="verbose_json", **fields):
+            response = session.post(
+                "/v1/audio/transcriptions",
+                files={"file": ("clip.wav", audio.getvalue(), "audio/wav")},
+                data={"model": preset, "response_format": fmt, **fields},
+            )
+            assert response.status_code == 200
+            return response.json()
+
+        for fields in (
+            {"timestamp_granularities": "segment"},
+            {"timestamp_granularities[]": ["segment", "word"]},
+            {"timestamp_granularities": "word", "timestamp_granularities[]": "segment"},
+        ):
+            result = transcribe(**fields)
+            assert [(s["start"], s["end"], s["text"]) for s in result["segments"]] == [
+                (0.05, 0.25, "first"),
+                (0.45, 0.8, "second"),
+            ]
+            assert "output_timestamp" not in calls[-1]
+            assert "words" not in result
+
+        # A later request must not inherit the previous client's timing options.
+        assert transcribe()["text"] == "first second"
+        assert "sentence_timestamp" not in calls[-1]
+        transcribe(timestamp_granularities="word")
+        assert "sentence_timestamp" not in calls[-1]
+        assert transcribe("json", timestamp_granularities="segment") == {"text": "first second"}
+        assert "sentence_timestamp" not in calls[-1]

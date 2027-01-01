@@ -711,15 +711,14 @@ def create_app(
         finally:
             os.unlink(tmp_path)
 
-    def _transcribe(model, content, suffix, subtitle=False, **options):
+    def _transcribe(model, content, suffix, timing_mode=None, **options):
         if model == "fun-asr-nano":
             _load_vllm_engine()
             if app.state.use_vllm:
                 audio_data, sr = read_audio(content)
                 return _process_vllm(audio_data, sr, **options)
-        if subtitle:
-            options["timing_mode"] = "subtitle"
-        return _process_upload(model, content, suffix, **options)
+        # vLLM already returns VAD intervals. Only AutoModel needs this hint.
+        return _process_upload(model, content, suffix, timing_mode=timing_mode, **options)
 
     def _transcribe_with_timing(content, **options):
         if not use_mlt:
@@ -756,11 +755,14 @@ def create_app(
         word_only = False
         options = {}
         if response_format in ("srt", "vtt"):
-            options["subtitle"] = True
-        elif model == "sensevoice" and response_format == "verbose_json":
+            options["timing_mode"] = "subtitle"
+        elif response_format == "verbose_json":
             requested = (timestamp_granularities or []) + (timestamp_granularities_array or [])
-            options["timing_mode"] = "word" if "word" in requested else "segment"
-            word_only = "word" in requested and "segment" not in requested and not spk
+            if model == "sensevoice":
+                options["timing_mode"] = "word" if "word" in requested else "segment"
+                word_only = "word" in requested and "segment" not in requested and not spk
+            elif "segment" in requested and model in ("fun-asr-nano", "paraformer", "paraformer-en"):
+                options["timing_mode"] = "segment"
         result = await _run_inference(
             _transcribe, model, content, suffix, language=language, use_spk=spk, **options
         )
