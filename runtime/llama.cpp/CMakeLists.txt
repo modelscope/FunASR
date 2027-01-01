@@ -54,6 +54,10 @@ function(funasr_add name src)
 endfunction()
 
 funasr_add(llama-funasr-cli fun-asr-nano/funasr-cli/funasr-cli.cpp llama ggml)
+if(MSVC)
+    # Keep the Nano transcription prompt and CTC punctuation in UTF-8.
+    target_compile_options(llama-funasr-cli PRIVATE /utf-8)
+endif()
 funasr_add(llama-funasr-encoder fun-asr-nano/funasr-encoder/funasr-encoder.cpp ggml)
 funasr_add(llama-funasr-embd fun-asr-nano/funasr-embd/funasr-embd.cpp llama ggml)
 funasr_add(llama-funasr-sensevoice sensevoice/funasr-sensevoice/funasr-sensevoice.cpp ggml)

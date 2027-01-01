@@ -65,6 +65,10 @@ recordings, append `--vad gguf/fsmn-vad.gguf`. You can repeat the last command
 offline. For [ModelScope](../README.md#download-from-modelscope),
 use `bash download-funasr-model.sh --hub modelscope nano gguf` for the download.
 
+For [token timestamps](../README.md#nano-token-timestamps), add the optional
+CTC file to the same directory with `bash download-funasr-model.sh nano-ctc gguf`
+and append `--timestamps gguf/timestamps/funasr-ctc-f16.gguf` to the command above.
+
 ### Convert a local checkpoint (optional)
 
 From `runtime/llama.cpp`, set `MODEL` to the Nano checkpoint directory.

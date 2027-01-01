@@ -13,6 +13,20 @@ RUN_FULL=1 ./tests/run_regression.sh   # also download the ASR GGUFs from Huggin
 `BIN_DIR` / `MODELS_DIR` override where binaries and GGUFs are found. Exit code is
 non-zero if any test fails; tools with no binary or no model are skipped.
 
+## Nano file alignment
+
+From `runtime/llama.cpp`, run `python3 tests/test_nano_timestamps.py` for the
+C++17 tests without model downloads. To include audio checks, follow the
+[Nano token timestamps example](../README.md#nano-token-timestamps) and run:
+
+```bash
+NANO_TIMESTAMPS_CLI=build/bin/llama-funasr-cli NANO_TIMESTAMPS_DIR=gguf \
+  python3 tests/test_nano_timestamps.py -v
+```
+
+The recording checks compare plain text with JSON, retain offsets across a
+three-second gap, check SRT separately and exercise silence and error cases.
+
 ## Golden
 Captured on Linux x86-64 (the reference platform) with the f16 GGUFs published at
 `FunAudioLLM/*-GGUF`. Update a golden file only with a deliberate, reviewed output change.

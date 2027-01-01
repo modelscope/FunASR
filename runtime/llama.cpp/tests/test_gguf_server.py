@@ -126,7 +126,8 @@ def transcribe_with_fake_engine(monkeypatch, stdout=b"", stderr=b"", exit_code=0
         f"sys.stderr.buffer.write({stderr!r})\n"
         f"sys.exit({exit_code})\n"
     )
-    monkeypatch.setattr(server, "build_command", lambda *_: [sys.executable, "-c", script])
+    # Keep Python startup hooks from adding unrelated bytes to the simulated engine stderr.
+    monkeypatch.setattr(server, "build_command", lambda *_: [sys.executable, "-I", "-S", "-c", script])
     config = server.ServerConfig(binary="fake", model="fake.gguf")
     return server.transcribe_file(config, "request.wav")
 
