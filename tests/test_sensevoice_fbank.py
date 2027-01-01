@@ -1,4 +1,4 @@
-"""SenseVoiceSmall inference with precomputed, optionally padded filterbanks."""
+"""SenseVoiceSmall inference with waveforms and precomputed filterbanks."""
 
 from types import SimpleNamespace
 from unittest.mock import Mock
@@ -9,7 +9,9 @@ import torch
 from funasr.models.sense_voice.model import SenseVoiceSmall
 
 
-def _decode(features, lengths=None, *, timestamps=False, ctc=None, ban_emo_unk=False):
+def _decode(
+    features, lengths=None, *, timestamps=False, ctc=None, ban_emo_unk=False, frontend=None, output_dir=None
+):
     # Four query positions, then one CTC label per frame. Extra frames spell "bad".
     def encoder(speech, counts):
         logits = torch.full((*speech.shape[:2], 9), -12.0)
@@ -42,7 +44,9 @@ def _decode(features, lengths=None, *, timestamps=False, ctc=None, ban_emo_unk=F
         key=["a", "b"],
         tokenizer=tokenizer,
         device="cpu",
-        data_type="fbank",
+        data_type="fbank" if frontend is None else "sound",
+        frontend=frontend,
+        output_dir=output_dir,
         output_timestamp=timestamps,
         ban_emo_unk=ban_emo_unk,
     )
@@ -113,3 +117,35 @@ def test_invalid_lengths_are_rejected(lengths):
 def test_invalid_feature_rank(shape):
     with pytest.raises(ValueError, match="fbank"):
         _decode(torch.zeros(shape))
+
+
+class _Frontend:
+    fs = 16000
+    frame_shift = 10
+    lfr_n = 6
+
+    def __call__(self, samples, lengths):
+        # Identical features for all inputs. Only the original PCM tells them apart.
+        batch = samples.shape[0]
+        return torch.ones(batch, 2, 8), torch.full((batch,), 2)
+
+
+@pytest.mark.parametrize("silent_idx", [0, 1])
+def test_digital_silence_preserves_batch_keys_and_weak_audio(tmp_path, silent_idx):
+    batch = [torch.zeros(1600), torch.zeros(1600)]
+    batch[1 - silent_idx][-1] = 1 / 32768
+    results = _decode(
+        batch, frontend=_Frontend(), timestamps=True, output_dir=tmp_path
+    )
+    assert [row["key"] for row in results] == ["a", "b"]
+    assert results[silent_idx] == {"key": ["a", "b"][silent_idx], "text": ""}
+    assert results[1 - silent_idx]["text"] == "ok"
+    assert results[1 - silent_idx]["timestamp"] == [[0, 90]]
+    assert results[1 - silent_idx]["words"] == ["ok"]
+    assert (tmp_path / "1best_recog" / "text").read_text() == "".join(
+        f"{row['key']} {row['text']}\n" for row in results
+    )
+
+
+def test_single_zero_waveform():
+    assert _decode(torch.zeros(1600), frontend=_Frontend()) == [{"key": "a", "text": ""}]

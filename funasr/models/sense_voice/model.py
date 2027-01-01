@@ -973,6 +973,7 @@ class SenseVoiceSmall(nn.Module):
                 **kwargs: Additional keyword arguments.
             """
         meta_data = {}
+        silent_rows = set()
         if (
             isinstance(data_in, torch.Tensor) and kwargs.get("data_type", "sound") == "fbank"
         ):  # fbank
@@ -987,6 +988,16 @@ class SenseVoiceSmall(nn.Module):
                 data_type=kwargs.get("data_type", "sound"),
                 tokenizer=tokenizer,
             )
+            # Only exact digital silence is unambiguous. Check each waveform
+            # before padding and feature extraction, never precomputed features.
+            if kwargs.get("data_type") in (None, "sound"):
+                waves = audio_sample_list
+                if not isinstance(waves, (list, tuple)):
+                    waves = [waves]
+                silent_rows = {
+                    i for i, wave in enumerate(waves)
+                    if isinstance(wave, torch.Tensor) and wave.numel() and not wave.any()
+                }
             time2 = time.perf_counter()
             meta_data["load_data"] = f"{time2 - time1:0.3f}"
             speech, speech_lengths = extract_fbank(
@@ -1061,16 +1072,14 @@ class SenseVoiceSmall(nn.Module):
             mask = yseq != self.blank_id
             token_int = yseq[mask].tolist()
 
-            # Change integer-ids to tokens
-            text = tokenizer.decode(token_int)
-
-            # result_i = {"key": key[i], "text": text}
-            # results.append(result_i)
+            # Do not emit a transcript, event tags or alignments for a zero waveform.
+            silent = i in silent_rows
+            text = "" if silent else tokenizer.decode(token_int)
 
             if ibest_writer is not None:
                 ibest_writer["text"][key[i]] = text
 
-            if output_timestamp:
+            if output_timestamp and not silent:
                 from itertools import groupby
 
                 tokens = tokenizer.text2tokens(text)[4:]
