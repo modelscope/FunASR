@@ -31,6 +31,14 @@ except ImportError:
 SAMPLE_RATE = 16000
 
 
+def is_complete_final(data):
+    if data.get("is_final") is not True:
+        return False
+    if data.get("failed_segments", []) != []:
+        raise ValueError("Final response contains failed segments")
+    return True
+
+
 def load_audio(file_path):
     audio, sr = sf.read(file_path)
     # soundfile returns (frames, channels), librosa resamples the last axis
@@ -93,7 +101,7 @@ async def check_basic(server, audio, hotwords=None):
         while True:
             msg = await asyncio.wait_for(ws.recv(), timeout=30)
             data = json.loads(msg)
-            if data.get("is_final"):
+            if is_complete_final(data):
                 final_result = data
             if data.get("event") == "stopped":
                 break
@@ -156,7 +164,7 @@ async def check_empty_audio(server):
         while True:
             msg = await asyncio.wait_for(ws.recv(), timeout=10)
             data = json.loads(msg)
-            if data.get("is_final"):
+            if is_complete_final(data):
                 final = data
             if data.get("event") == "stopped":
                 break
@@ -192,7 +200,7 @@ async def check_multiple_sessions(server, audio):
             while True:
                 msg = await asyncio.wait_for(ws.recv(), timeout=15)
                 data = json.loads(msg)
-                if data.get("is_final"):
+                if is_complete_final(data):
                     got_final = True
                 if data.get("event") == "stopped":
                     break
