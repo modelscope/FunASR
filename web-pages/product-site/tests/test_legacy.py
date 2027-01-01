@@ -160,7 +160,6 @@ def test_openmaic_ecosystem_entry_is_merged_attributed_and_bounded():
     }
     required_links = {
         'https://github.com/THU-MAIC/OpenMAIC',
-        'https://github.com/THU-MAIC/OpenMAIC#funasr-local-asr',
         'https://github.com/THU-MAIC/OpenMAIC/pull/1044',
         'https://github.com/modelscope/FunASR',
     }
@@ -182,7 +181,11 @@ def test_openmaic_ecosystem_entry_is_merged_attributed_and_bounded():
         assert 'SenseVoiceSmall' in text
         assert 'Paraformer' in text
         assert 'Fun-ASR-Nano' in text
-        assert 'ASR_FUNASR_BASE_URL' in text
+        assert 'ASR_FUNASR_BASE_URL' not in text
+        assert not any(url.endswith('#funasr-local-asr') for url in hrefs)
+        prefix = '/en' if language == 'en' else ''
+        assert f'{prefix}/docs/community.html#openmaic' in hrefs
+        assert 'openmaic.yml' in text
         assert ('本地' in text) if language == 'zh' else ('local' in text.lower())
 
     community_docs = {

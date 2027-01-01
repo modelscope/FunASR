@@ -92,6 +92,7 @@ GUIDE_DOWNLOADS = {
     'examples/qwen_audio_jev/pipecat_turn.py': 'examples/pipecat_turn.py',
     'examples/openai_api/funasr-transcription.mjs': 'examples/funasr-transcription.mjs',
     'examples/openai_api/funasr-stt.yaml': 'workflows/funasr-stt.yaml',
+    'examples/openai_api/openmaic.yml': 'workflows/openmaic.yml',
     'examples/openai_api/autogpt-frontend.yaml': 'workflows/autogpt-frontend.yaml',
     'examples/openai_api/autogpt.yaml': 'workflows/autogpt.yaml',
     'examples/langflow/funasr-langflow.json': 'workflows/funasr-langflow.json',

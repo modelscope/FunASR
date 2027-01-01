@@ -30,6 +30,11 @@
     </div>
     {% if gguf %}
     <p><a class="text-link" href="https://www.funasr.com/tools/sensevoice/{{ '?lang=zh' if zh else '' }}">{{ '用浏览器在本机转写' if zh else 'Transcribe locally in your browser' }}</a> · {{ 'SenseVoice ONNX，首次转写下载约 256 MB。文件最长 5 分钟、最大 32 MB。' if zh else 'SenseVoice ONNX downloads about 256 MB on first use. Files up to 5 minutes and 32 MB.' }}</p>
+    <p>{{ '想把语音直接输入笔记？' if zh else 'Want to dictate into a note?' }}
+      <a class="text-link" href="{{ '' if zh else '/en' }}/docs/community.html#handy">{{ '用 Handy 听写' if zh else 'Set up Handy' }}</a> · Windows, macOS, Linux
+      <span aria-hidden="true"> / </span>
+      <a class="text-link" href="{{ '' if zh else '/en' }}/docs/community.html#voiceink">{{ '在 VoiceInk 里选用 SenseVoice' if zh else 'Use SenseVoice in VoiceInk' }}</a> · macOS 15+
+    </p>
     {% endif %}
     {% if entry.id in ('vllm', 'openai-api') %}
     <p>{{ '要做分类或评分？' if zh else 'Need a class label or score?' }} <a class="text-link" href="{{ '/deploy/qwen-audio-jev.html' if zh else '/en/deploy/qwen-audio-jev.html' }}">{{ '查看 Jev 音频决策' if zh else 'See Jev audio decisions' }} &rarr;</a></p>

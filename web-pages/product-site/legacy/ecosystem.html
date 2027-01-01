@@ -123,6 +123,11 @@ footer a{color:#60a5fa}
 <div><span class="card-tag">Windows</span><span class="card-tag">macOS</span><span class="card-tag">Linux</span></div>
 </div>
 <div class="card">
+<div class="card-title"><a href="https://github.com/Beingpax/VoiceInk/releases/tag/v2.31">VoiceInk</a></div>
+<div class="card-desc">已安装 VoiceInk？<a href="/docs/community.html#voiceink"><u>用 SenseVoice Small 转写录音</u></a>，先用一段七秒样音核对设置。</div>
+<div><span class="card-tag">macOS 15+</span><span class="card-tag">SenseVoice</span></div>
+</div>
+<div class="card">
 <div class="card-title"><a href="https://github.com/OpenWhispr/openwhispr">OpenWhispr</a></div>
 <div class="card-desc">先在本机 CPU 上<a href="/deploy/llama-cpp.html#cpu-starter">试跑样音</a>，再<a href="/deploy/llama-cpp.html#cpu-server">连接 OpenWhispr</a>，用 SenseVoice 转写会议录音。</div>
 <div><span class="card-tag">会议记录</span><span class="card-tag">自托管</span></div>
@@ -377,7 +382,7 @@ footer a{color:#60a5fa}
 </div>
 <div class="card">
 <div class="card-title"><a href="https://github.com/THU-MAIC/OpenMAIC">OpenMAIC</a></div>
-<div class="card-desc">多智能体互动课堂，已通过 <a href="https://github.com/THU-MAIC/OpenMAIC/pull/1044">#1044</a> 合并原生本地 FunASR provider。按照 <a href="https://github.com/THU-MAIC/OpenMAIC#funasr-local-asr">配置指南</a> 设置 <code>ASR_FUNASR_BASE_URL</code> 后，可把 WAV 音频发送到 OpenAI 兼容转写端点，并在 SenseVoiceSmall、Paraformer 与 Fun-ASR-Nano 之间选择；无需 API Key。服务端能力与部署边界以 <a href="https://github.com/modelscope/FunASR">FunASR 仓库</a> 为准。</div>
+<div class="card-desc">用本地 <a href="https://github.com/modelscope/FunASR">FunASR</a> 在自部署课堂中语音提问。<a href="/docs/community.html#openmaic"><u>下载 openmaic.yml 示例并测试麦克风</u></a>。先试 SenseVoiceSmall，也可选 Paraformer 或 Fun-ASR-Nano。接入记录见 <a href="https://github.com/THU-MAIC/OpenMAIC/pull/1044">#1044</a>。</div>
 <div><span class="card-tag">Local ASR</span><span class="card-tag">Multi-agent</span><span class="card-tag">OpenAI 兼容</span></div>
 </div>
 <div class="card">
