@@ -284,6 +284,13 @@ def test_first_text_summary_excludes_missing_text_but_counts_coverage(
         ("missing_stop", [], 1, False, True),
         ("complete", [], 1, True, True),
         ("empty_final", [], 1, True, False),
+        (
+            "failed_segments",
+            ["segment decode failed at 0-400ms", "segment decode failed at 600-1000ms"],
+            1,
+            True,
+            True,
+        ),
     ],
 )
 def test_replay_completion_jsonl(
@@ -311,7 +318,13 @@ def test_replay_completion_jsonl(
                 await ws.send(json.dumps({"event": "error", "error": "decode failed"}))
         if expected_final:
             sentences = [{"text": "hello"}] if expected_text else []
-            await ws.send(json.dumps({"is_final": True, "sentences": sentences}))
+            result = {"is_final": True, "sentences": sentences}
+            if case == "failed_segments":
+                result["failed_segments"] = [
+                    {"start_ms": 0, "end_ms": 400, "used_partial": True},
+                    {"start_ms": 600, "end_ms": 1000, "used_partial": False},
+                ]
+            await ws.send(json.dumps(result))
         if expected_stop:
             await ws.send(json.dumps({"event": "stopped"}))
         await ws.wait_closed()

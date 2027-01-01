@@ -768,7 +768,11 @@ Illustrative message sequence, one JSON object per WebSocket message. Offsets ar
 {"event": "stopped"}
 ```
 
-**Fields**: `sentences[]` = locked segments, `partial` = text being spoken (may change), `partial_start_ms` = where the current provisional `partial` begins, `is_final` = true after STOP. When `--enable-spk` is enabled, `sentences[]` also includes `spk`.
+**Fields**: `sentences[]` = locked segments, `partial` = text being spoken (may change), `partial_start_ms` = where the current provisional `partial` begins, `is_final` = the result closes a turn (`STOP` or a client-mode `COMMIT`). When `--enable-spk` is enabled, `sentences[]` also includes `spk`.
+
+If a completed segment raises a decoding exception, the `is_final: true` message also includes `failed_segments`, for example `[{"start_ms":400,"end_ms":1000,"used_partial":true}]`. Both offsets count milliseconds of audio since `START`. In server mode, `STOP` reports failures across the session. With `--endpoint-mode client`, each `COMMIT` reports only that turn's failures and keeps the same time origin.
+
+`used_partial: true` means the server kept a preview covering the segment. With `false` the segment has no transcript. If you kept the original recording, retry that interval and replace any fallback text for the same range to avoid duplicating words. Normal silence produces no failure record. Older servers omit this field.
 
 **Sequence diagram**:
 ```
@@ -824,6 +828,8 @@ async def stream(audio_path):
         async for msg in ws:
             data = json.loads(msg)
             if data.get("is_final"):
+                for segment in data.get("failed_segments", []):
+                    print("Check segment (ms)", segment)
                 for s in data["sentences"]:
                     print(f"[{s['start']/1000:.1f}s] {s['text']}")
                 break

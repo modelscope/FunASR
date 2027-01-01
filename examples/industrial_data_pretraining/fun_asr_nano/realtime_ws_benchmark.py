@@ -121,6 +121,10 @@ async def recv_results(ws, metrics, audio_started_at, stop_sent_at_ref, timeout)
 
         if data.get("is_final") is True:
             metrics["final_messages"] += 1
+            for segment in data.get("failed_segments", []):
+                metrics["errors"].append(
+                    f"segment decode failed at {segment['start_ms']}-{segment['end_ms']}ms"
+                )
             metrics["final_update_ms"] = (now - audio_started_at) * 1000.0
             if stop_sent_at_ref["value"] is not None:
                 metrics["final_after_stop_ms"] = (now - stop_sent_at_ref["value"]) * 1000.0

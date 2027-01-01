@@ -1038,6 +1038,94 @@ def test_server_stop_under_one_chunk_keeps_partial_when_final_decode_fails():
     assert session.last_partial_text == ""
 
 
+def test_commit_reports_only_its_failed_segments_in_session_time():
+    module = load_service_module()
+    engine = ScriptedTextEngine(
+        [
+            "开头。",
+            "临时结果",
+            RuntimeError("private decoder details"),
+            "下一句开头和共同内容",
+            "开头和共同内容后面还有话",
+            RuntimeError("private decoder details"),
+            "恢复了。",
+        ]
+    )
+    session = module.RealtimeASRSession(
+        engine, {}, module.ClientEndpointVAD(), endpoint_mode="client"
+    )
+    add_pcm(session, 400)
+    assert "failed_segments" not in session.commit()
+
+    decode_partial(session, 600)
+    fallback = session.commit()
+    assert fallback["sentences"] == [{"start": 400, "end": 1000, "text": "临时结果"}]
+    assert fallback["failed_segments"] == [
+        {"start_ms": 400, "end_ms": 1000, "used_partial": True}
+    ]
+
+    decode_partial(session, 8000)
+    preview = decode_partial(session, 4000)
+    assert preview["partial_start_ms"] == 5000
+    failed = session.commit()
+    assert failed["sentences"] == []
+    assert failed["failed_segments"] == [
+        {"start_ms": 1000, "end_ms": 13000, "used_partial": False}
+    ]
+    assert "private decoder details" not in json.dumps([fallback, failed])
+
+    add_pcm(session, 400)
+    recovered = session.commit()
+    assert "failed_segments" not in recovered
+    assert recovered["sentences"] == [{"start": 13000, "end": 13400, "text": "恢复了。"}]
+
+
+def test_server_stop_collects_decode_failures_and_reset_clears_them():
+    module = load_service_module()
+    engine = ScriptedTextEngine(
+        [RuntimeError("failed"), "保留这句话。", RuntimeError("failed")]
+    )
+    class SplitVad(ControllableVad):
+        def feed(self, audio, is_final=False):
+            start = self.current_speech_start
+            segments = super().feed(audio, is_final)
+            return [[start, segments[0][1]]] if segments else []
+
+    vad = SplitVad()
+    session = module.RealtimeASRSession(engine, {}, vad)
+    vad.lock_next = True
+    add_pcm(session, 1000)
+    assert "failed_segments" not in session.decode()
+    vad.start_utterance(1000)
+    vad.lock_next = True
+    add_pcm(session, 1000)
+    vad.start_utterance(2000)
+    add_pcm(session, 1000)
+    result = session.decode(is_final=True)
+    assert result["sentences"] == [{"start": 1000, "end": 2000, "text": "保留这句话。"}]
+    assert result["failed_segments"] == [
+        {"start_ms": 0, "end_ms": 1000, "used_partial": False},
+        {"start_ms": 2000, "end_ms": 3000, "used_partial": False},
+    ]
+    session.reset()
+    assert "failed_segments" not in session.decode(is_final=True)
+
+
+def test_skipped_and_successful_empty_decodes_do_not_report_failures():
+    module = load_service_module()
+    engine = ScriptedTextEngine([RuntimeError("preview failed"), ""])
+    session = module.RealtimeASRSession(
+        engine, {}, module.ClientEndpointVAD(), endpoint_mode="client"
+    )
+    add_pcm(session, 50)
+    assert "failed_segments" not in session.commit()
+    decode_partial(session, 1000)
+    result = session.commit()
+    assert "failed_segments" not in result
+    assert result["sentences"] == []
+    assert engine.outputs == []
+
+
 def test_successful_empty_final_does_not_restore_old_partial():
     module = load_service_module()
     partial = "会议取消。稍后另行通知。"
