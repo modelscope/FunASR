@@ -32,6 +32,7 @@ mkdir -p "$out"
 for arg in "${args[@]}"; do
   case "$arg" in
     '*.gguf') : >"$out/all.gguf" ;;
+    timestamps/*.gguf) mkdir -p "$out/timestamps"; echo fixture >"$out/$arg" ;;
     *.gguf) : >"$out/$arg" ;;
   esac
 done
@@ -146,6 +147,43 @@ if HF_SKIP_CREATE=1 bash "$SCRIPT" --hub modelscope nano "$TMP/out" q8_0 >"$TMP/
   exit 1
 fi
 grep -F 'funasr-encoder-f16.gguf' "$TMP/stderr" >/dev/null
+
+# A cached encoder must not hide a missing or invalid CTC file.
+reset_case
+mkdir -p "$TMP/out"
+: >"$TMP/out/funasr-encoder-f16.gguf"
+if HF_SKIP_CREATE=1 bash "$SCRIPT" nano-ctc "$TMP/out" >"$TMP/stdout" 2>"$TMP/stderr"; then
+  echo "cached encoder hid a missing CTC file" >&2
+  exit 1
+fi
+grep -F 'timestamps/funasr-ctc-f16.gguf' "$TMP/stderr" >/dev/null
+
+reset_case
+if bash "$SCRIPT" nano-ctc "$TMP/out" >"$TMP/stdout" 2>"$TMP/stderr"; then
+  echo "accepted the wrong CTC digest" >&2
+  exit 1
+fi
+grep -F 'unexpected SHA-256' "$TMP/stderr" >/dev/null
+cat >"$TMP/bin/sha256sum" <<'EOF'
+#!/usr/bin/env bash
+read -r text
+[[ "$text" == fixture ]] || exit 1
+echo '6d6cfdf0a1deaa84e753e9c6683ee602bd2dc20f403eff803ff660ede11f4d1f  -'
+EOF
+chmod +x "$TMP/bin/sha256sum"
+for hub in hf modelscope; do
+  reset_case
+  bash "$SCRIPT" --hub "$hub" nano-ctc "$TMP/ctc $hub" >/dev/null
+  assert_log "download FunAudioLLM/Fun-ASR-Nano-GGUF timestamps/funasr-ctc-f16.gguf --local-dir $TMP/ctc $hub"
+  [[ $(wc -l <"$HF_LOG") -eq 1 ]]
+done
+rm "$TMP/bin/sha256sum"
+reset_case
+if bash "$SCRIPT" nano-ctc "$TMP/out" q8_0 >/dev/null 2>&1; then
+  echo "nano-ctc accepted an unsupported variant" >&2
+  exit 1
+fi
+[[ ! -s "$HF_LOG" ]]
 
 reset_case
 rm "$TMP/bin/modelscope"

@@ -106,6 +106,48 @@ segmentation, SenseVoiceSmall and Paraformer emit one entry spanning the input.
 Progress and timing diagnostics remain on stderr, so redirecting stdout produces
 a clean subtitle file. Normal text output is unchanged when `--srt` is omitted.
 
+## Nano token timestamps
+
+To find a phrase in a recording, use a build of `llama-funasr-cli` that lists
+`--timestamps` in its usage. The v0.2.6 packages predate this option. For now,
+use the [standalone build](#build-standalone-ci-friendly) above. From the
+`runtime/llama.cpp` directory on Linux or macOS:
+
+```bash
+# Skip the first download if you already have the Nano encoder and Q8_0 decoder.
+bash download-funasr-model.sh nano gguf
+bash download-funasr-model.sh nano-ctc gguf
+./build/bin/llama-funasr-cli --enc gguf/funasr-encoder-f16.gguf -m gguf/qwen3-0.6b-q8_0.gguf \
+  --timestamps gguf/timestamps/funasr-ctc-f16.gguf -a tests/sample.wav > transcript.json
+```
+
+The second command downloads only the optional 77 MiB CTC file and checks
+its SHA-256. To use ModelScope, insert `--hub modelscope` before `nano` and
+`nano-ctc`. You can also download the file directly from
+[Hugging Face](https://huggingface.co/FunAudioLLM/Fun-ASR-Nano-GGUF/resolve/main/timestamps/funasr-ctc-f16.gguf)
+or [ModelScope](https://modelscope.cn/models/FunAudioLLM/Fun-ASR-Nano-GGUF/resolve/master/timestamps/funasr-ctc-f16.gguf).
+When using an extracted CPU package with this option, run the binary in
+the package directory and replace `tests/sample.wav` with your audio path.
+Inference runs locally without a Python or CUDA dependency.
+
+[Listen to the six-second sample](https://www.funasr.com/en/blog/speech-30-days/day-01.html).
+In the JSON object, `text` contains the complete transcript and `timestamps`
+contains entries such as `{"token":"滨","start_time":4.140,"end_time":4.200}`.
+Join the tokens directly to recover the text. A token can include a space or
+multiple characters. Times are seconds from the start of the original file.
+
+For interviews, add `--vad gguf/fsmn-vad.gguf` to keep pauses on the timeline.
+Alternatively, use `--chunk 30`. Each window must be 60 seconds or shorter.
+Use token times as approximate positions on a 60 ms grid. To make readable
+subtitle cues, use `--srt` in place of `--timestamps FILE`. Alignment failures
+return a nonzero exit code without printing incomplete JSON.
+
+使用 [ModelScope](https://modelscope.cn/models/FunAudioLLM/Fun-ASR-Nano-GGUF)
+下载时，已有 Nano 编码器和解码器只需执行
+`bash download-funasr-model.sh --hub modelscope nano-ctc gguf`。
+[听示例录音](https://www.funasr.com/blog/speech-30-days/day-01.html)，
+对照 JSON 中“滨”的位置，约在第 4.14 秒。时间戳用来定位，字幕停留时间还需要结合上下文调整。
+
 ## Speaker diarization
 
 The standalone llama.cpp / GGUF binaries do **not** currently implement CAM++
