@@ -119,7 +119,7 @@ POSTPROCESS_HOTWORDS:哈囉=>客製化,哈罗=>客製化
 ```bash
 python3.11 -m venv .venv-file-client
 source .venv-file-client/bin/activate
-python -m pip install 'numpy==1.26.4' 'soundfile==0.13.1' 'librosa==0.11.0' 'websockets==16.0'
+python -m pip install numpy soundfile librosa websockets
 cd examples/industrial_data_pretraining/fun_asr_nano
 ```
 
@@ -132,7 +132,9 @@ python client_python.py --server ws://127.0.0.1:10095 \
     --file ../../../runtime/llama.cpp/tests/sample.wav --response-timeout 60
 ```
 
-服务收到完整音频和 `STOP` 后，应返回 `is_final: true` 及 `sentences` 列表。客户端会显示 `Done.` 并以 0 退出。空列表也是合法的最终结果。只看到临时文字、单独的 `stopped` 通知或断线时，还没有拿到完整转写。手动中断文件模式会以非零状态退出。
+服务收到完整音频和 `STOP` 后，应返回 `is_final: true` 及 `sentences` 列表。没有失败片段时，客户端显示 `Done.` 并以 0 退出。静音可以返回空列表。只看到临时文字、单独的 `stopped` 通知或断线时，还没有拿到完整转写。手动中断文件模式会以非零状态退出。
+
+若 `failed_segments` 非空，终端会显示失败时间段（从 `START` 开始的毫秒数）。`preview only` 表示保留了临时文字，`no transcript` 表示没有文字。两种情况都会以非零状态退出，即使已显示部分句子也不会创建输出文件。先回听原录音的对应区间，确认服务恢复后再重试。
 
 ### 保存字幕或结构化终稿
 
@@ -160,7 +162,7 @@ python client_python.py --server ws://127.0.0.1:10095 \
 
 两种字幕都把连续空白合为一个空格，不加入说话人编号。SRT 正文将 `-->` 换为 `→`，防止它被误读成时间行。需要保留原文和换行时选 JSON。加 `--no-spk` 可省略 JSON 里的说话人编号。收到空终稿时，SRT 为空文件，VTT 只有文件头，JSON 为 `{"sentence_info":[]}`。
 
-仅在发完音频并请求 `STOP` 后保存 `is_final` 为真的最终回复。服务需提供整数 `duration_ms`，各句的起点不能倒退，终点须晚于起点且不超过总时长。文件名后缀不支持、目标已存在或父目录不存在时，客户端会在连接前退出。请使用支持硬链接的本地目录。写入失败、终稿缺失或时间无效时会以非零状态退出，不覆盖已有文件。先核对错误，避免自动重传录音。输出含转写内容，请妥善保管。
+仅在发完音频并请求 `STOP` 后，且 `is_final` 为真、没有失败片段时保存最终回复。服务需提供整数 `duration_ms`，各句的起点不能倒退，终点须晚于起点且不超过总时长。文件名后缀不支持、目标已存在或父目录不存在时，客户端会在连接前退出。请使用支持硬链接的本地目录。写入失败、终稿缺失或时间无效时会以非零状态退出，不覆盖已有文件。先核对错误，避免自动重传录音。输出含转写内容，请妥善保管。
 
 三种格式都能与同一时间原点的单声道 16 kHz PCM16 WAV 一起用于 [Jev 按音质复听](https://github.com/QwenAudio/Qwen-Audio-Jev/blob/ecf455eb1b32b90da8e4c84bcf38b4dba29c7e02/docs/transcript-review.md#中文指南)。使用浏览器时，可将发送前保存的 WAV 与同一声道的字幕配对。也可以先[试听三段公开录音](https://qwenaudio.github.io/qwen-audio-jev/speech-quality/?lang=zh)。在 Jev 仓库根目录用下面的命令检查字幕时间是否落在录音范围内。将两个路径换成实际文件路径。这一步只需要 Python，不会加载模型或上传文件。检查 `ready` 了解有多少段满足 1 到 30 秒的评分长度要求。它无法判断文字正误或区分时长相同的不同录音。
 
@@ -184,7 +186,7 @@ python client_python.py --server ws://127.0.0.1:10095 --mic --response-timeout 6
 
 文件和麦克风两种模式均用 `START` 和 `STOP` 完成一次会话，不会逐句发送 `COMMIT`。`--response-timeout` 的单位是秒，必须为有限正数，默认 60。它分别限制等待启动确认、可选热词确认和发送 `STOP` 后等待最终回复的时间，不限制录音或上传时长。确认失败时不会发送音频。超时或会话不完整时客户端以非零状态退出，先检查协议和服务端状态，不要自动重复上传录音。
 
-如需浏览器交互，可打开 [浏览器客户端](../client_mic.html)。如需脚本测试，可在本示例目录执行 `python client_test.py --server ws://127.0.0.1:10095 --file ../../../runtime/llama.cpp/tests/sample.wav`。
+如需浏览器交互，可打开 [浏览器客户端](../client_mic.html)。如有失败片段，浏览器会保留可复制的文字并提示复核区间，收到完整结果后才允许导出。如需脚本测试，可在本示例目录执行 `python client_test.py --server ws://127.0.0.1:10095 --file ../../../runtime/llama.cpp/tests/sample.wav`。
 
 ## 远程访问
 

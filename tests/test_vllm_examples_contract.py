@@ -268,3 +268,37 @@ def test_historical_heading_anchors_are_preserved(guide):
         else "8b56033dfcfc2bf80e12cc8fa272a313311a1a0730f8f5c0c73fd95e8c56018f"
     )
     assert hashlib.sha256("\n".join(headings).encode()).hexdigest() == expected
+
+
+@pytest.mark.parametrize("preview", [True, False])
+def test_websocket_client_rejects_incomplete_finals(guide, preview):
+    name, text = guide
+    section = text.split("### 6.4 ", 1)[1].split("### 6.5 ", 1)[0]
+    (example,) = blocks(section, "python")
+    function = next(
+        node for node in ast.parse(example).body
+        if isinstance(node, ast.FunctionDef) and node.name == "read_final"
+    )
+    namespace = {"json": json}
+    exec(compile(ast.Module(body=[function], type_ignores=[]), name, "exec"), namespace)
+
+    class Replies:
+        def __init__(self, *messages):
+            self.messages = iter(messages)
+
+        def recv(self, timeout):
+            assert timeout > 0
+            return json.dumps(next(self.messages))
+
+    read_final = namespace["read_final"]
+    rows = [{"start": 400, "end": 1000, "text": "preview"}] if preview else []
+    final = {"is_final": True, "sentences": rows}
+    partial = {"is_final": False, "partial": "draft"}
+    failure = {"start_ms": 400, "end_ms": 1000, "used_partial": preview}
+    with pytest.raises(RuntimeError, match="400-1000 ms"):
+        read_final(Replies(partial, dict(final, failed_segments=[failure])))
+    for event in ("error", "stopped"):
+        with pytest.raises(RuntimeError):
+            read_final(Replies(partial, {"event": event}))
+    assert read_final(Replies(partial, final)) == rows
+    assert read_final(Replies(dict(final, failed_segments=[]))) == rows
