@@ -169,6 +169,8 @@ if __name__ == '__main__':
     if args.max_files > 0:
         files = files[:args.max_files]
         refs = refs[:args.max_files]
+    if not files:
+        raise SystemExit(f"No matching audio files in {args.audio_dir} for {args.label_json}")
 
     audio_info = [sf.info(f) for f in files]
     total_audio = sum(info.duration for info in audio_info)
@@ -182,6 +184,8 @@ if __name__ == '__main__':
     print(f"\n>>> VAD pre-segmenting...")
     all_segments = vad_segment(files, device=args.device)
     print(f"    {len(all_segments)} segments")
+    if not all_segments:
+        raise SystemExit("No usable VAD segments (clips must be longer than 0.5 seconds)")
 
     # Keep one run's WAVs alive for both backends, including their warmups.
     with tempfile.TemporaryDirectory(prefix="funasr-vllm-") as segment_dir:
