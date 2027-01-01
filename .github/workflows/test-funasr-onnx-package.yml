@@ -52,9 +52,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python-version:
-          - "3.11"
-          - "3.12"
+        include:
+          - python-version: "3.11"
+            numpy: "numpy<2"
+          - python-version: "3.12"
+            numpy: "numpy>=2,<3"
 
     steps:
       - uses: actions/checkout@v7
@@ -85,7 +87,7 @@ jobs:
         run: python -m twine check dist/funasr-onnx/*
 
       - name: Install built wheel
-        run: python -m pip install --force-reinstall dist/funasr-onnx/*.whl
+        run: python -m pip install --force-reinstall "${{ matrix.numpy }}" dist/funasr-onnx/*.whl
 
       - name: Verify clean ONNX install
         run: |
@@ -102,7 +104,12 @@ jobs:
           assert any(item.startswith("jieba") for item in normalized)
           assert not any(item.startswith("torch") for item in normalized)
 
+          import numpy as np
+          from onnxruntime import OrtValue
           from funasr_onnx import CT_Transformer, Fsmn_vad, Paraformer, SenseVoiceSmall
+
+          samples = np.array([0.0, 0.5, -0.5], dtype=np.float32)
+          np.testing.assert_array_equal(OrtValue.ortvalue_from_numpy(samples).numpy(), samples)
 
           assert all(
               entrypoint is not None
