@@ -1025,45 +1025,62 @@ ping/pong 的超时语义，因此增大它不能解决 keepalive timeout。只�
   │←─ stopped ─────│
 </code></pre>
 <h3 id="64-客户端调用">6.4 客户端调用</h3>
-<p><strong>Python CLI</strong>：</p>
-<pre id="code-28"><code class="language-bash">python client_python.py --server ws://localhost:10095 --mic
-python client_python.py --server ws://localhost:10095 --file audio.wav
+<p><strong>先试一段六秒录音</strong></p>
+<p>保持第 6.2 节的服务运行。在 FunASR 仓库根目录另开一个终端，发送仓库自带的普通话录音。只运行客户端的机器无需下载模型。</p>
+<pre id="code-28"><code class="language-bash">python -m pip install numpy soundfile websockets
+python examples/industrial_data_pretraining/fun_asr_nano/client_python.py --server ws://127.0.0.1:10095 --file runtime/llama.cpp/tests/sample.wav
+</code></pre>
+<p>看到 <code>Done.</code> 且退出码为 0 表示会话完成。要保存字幕，可在发送前给命令追加 <code>--output sample.srt</code>，请选用新文件名。音频采样率不是 16 kHz 时还需安装 <code>librosa</code>。</p>
+<p>若终稿中有失败片段，终端会标出相对录音开头的时间范围。客户端保留可供核对的文字，返回非零退出码，不写字幕。即使看到了预览文字，也请先回听对应区间。单纯的静音可以得到空终稿。</p>
+<p><strong>麦克风和浏览器</strong></p>
+<p>在支持 16 kHz 单声道输入的设备上安装 PortAudio。开始录音后，按一次 Ctrl+C 收尾，等到 <code>Done.</code> 再关闭终端。</p>
+<pre id="code-29"><code class="language-bash">python -m pip install sounddevice
+python examples/industrial_data_pretraining/fun_asr_nano/client_python.py --server ws://127.0.0.1:10095 --mic
+</code></pre>
+<p>也可以在本机浏览器中打开仓库里的 <code>examples/industrial_data_pretraining/fun_asr_nano/client_mic.html</code>，确认服务地址后再发送录音。若出现失败区间，先复制需要核对的文字，再用原文件重试。收到完整终稿后才能下载字幕。</p>
+<p><strong>自定义 Python 客户端</strong></p>
+<p>下面用同一段短录音演示 <code>START</code>、发送音频和 <code>STOP</code>。每次发送 100 毫秒的单声道 PCM16，只输出完整终稿。长录音和麦克风请用上面的客户端，它会在上传时同步接收预览。</p>
+<pre id="code-30"><code class="language-python">import json
+import time
+import wave
+
+from websockets.sync.client import connect
+
+
+def read_final(ws):
+    while True:
+        data = json.loads(ws.recv(timeout=60))
+        if data.get("event") in ("error", "stopped"):
+            raise RuntimeError("No final transcript")
+        if data.get("is_final") is not True:
+            continue
+        failed = data.get("failed_segments", [])
+        if failed != []:
+            spans = ", ".join(f"{s['start_ms']}-{s['end_ms']} ms" for s in failed)
+            raise RuntimeError(f"Incomplete transcript. Check {spans} from START")
+        return data["sentences"]
+
+
+with wave.open("runtime/llama.cpp/tests/sample.wav", "rb") as audio:
+    if (audio.getframerate(), audio.getnchannels(), audio.getsampwidth()) != (16000, 1, 2):
+        raise ValueError("Use a 16 kHz mono PCM16 WAV")
+    with connect("ws://127.0.0.1:10095") as ws:
+        ws.send("START")
+        if json.loads(ws.recv(timeout=60)).get("event") != "started":
+            raise RuntimeError("Server did not confirm START")
+        while chunk := audio.readframes(1600):
+            ws.send(chunk)
+            time.sleep(0.1)
+        ws.send("STOP")
+        for sentence in read_final(ws):
+            print(f"[{sentence['start'] / 1000:.1f}s] {sentence['text']}")
 </code></pre>
 <p><strong>实时压测</strong>：</p>
-<pre id="code-29"><code class="language-bash">python examples/industrial_data_pretraining/fun_asr_nano/realtime_ws_benchmark.py \
+<pre id="code-31"><code class="language-bash">python examples/industrial_data_pretraining/fun_asr_nano/realtime_ws_benchmark.py \
     audio_16k_mono_pcm16.wav --server ws://localhost:10095 --clients 4 \
     --output-jsonl realtime_ws_4c.jsonl
 </code></pre>
 <p>指标定义和报告字段见 <a href="https://www.funasr.com/docs/realtime-benchmark.html">Realtime WebSocket Benchmark</a>。</p>
-<p><strong>浏览器</strong>：打开 <code>client_mic.html</code></p>
-<p><strong>自定义 Python</strong>：</p>
-<pre id="code-30"><code class="language-python">import asyncio, websockets, numpy as np, json
-
-async def stream(audio_path):
-    import soundfile as sf
-    audio, sr = sf.read(audio_path)
-    pcm = (audio * 32768).astype(np.int16)
-
-    async with websockets.connect("ws://localhost:10095") as ws:
-        await ws.send("START")
-        await ws.recv()
-
-        for i in range(0, len(pcm), 1600):
-            await ws.send(pcm[i:i+1600].tobytes())
-            await asyncio.sleep(0.05)
-
-        await ws.send("STOP")
-        async for msg in ws:
-            data = json.loads(msg)
-            if data.get("is_final"):
-                for segment in data.get("failed_segments", []):
-                    print("需复核的片段（毫秒）", segment)
-                for s in data["sentences"]:
-                    print(f"[{s['start']/1000:.1f}s] {s['text']}")
-                break
-
-asyncio.run(stream("audio.wav"))
-</code></pre>
 <h3 id="65-partial-预览机制与长句特性">6.5 partial 预览机制与长句特性</h3>
 <p><strong>partial 是什么、怎么产生的</strong>
 流式服务在用户说话过程中会周期性地（<code>serve_realtime_ws.py</code> 默认 <code>decode_interval≈0.48s</code>）对"当前这句话从句首到现在"的音频解码一次，输出<strong>临时文字</strong>（即协议里的 <code>partial</code> 字段，可被后续刷新覆盖），直到 VAD 判定句尾才锁定进 <code>sentences</code>。这让用户边说边看到字。</p>
@@ -1072,7 +1089,7 @@ asyncio.run(stream("audio.wav"))
 </blockquote>
 <p><strong>前端渲染原则</strong>
 <code>partial</code> 只能当作“可替换预览”，不要把连续两次 <code>partial</code> 直接追加到最终文本里。推荐把已锁定文本和临时预览分开：</p>
-<pre id="code-31"><code class="language-js">const committed = data.sentences.map((s) =&gt; s.text).join("");
+<pre id="code-32"><code class="language-js">const committed = data.sentences.map((s) =&gt; s.text).join("");
 const preview = data.partial || "";
 render(committed + preview);
 </code></pre>
@@ -1102,7 +1119,7 @@ Fun-ASR-Nano 的声学编码器（SenseVoice）是<strong>全上下文、非流�
 <li><strong>可持续并发没有通用的“支持 N 路”数字。</strong> 上限主要取决于同时说话数、静音比例、句长、partial 刷新间隔、说话人分离、batch 等待时间以及 GPU/CPU 能力。长时间不停顿的语音仍会重复编码临时窗口（见 §6.5），成本更高。请按自己的真实话务压测，不要把其他部署的连接数直接当成规格。</li>
 <li><strong>L20 历史实测起点，不是容量承诺。</strong> <a href="https://github.com/modelscope/FunASR/issues/3528">#3528</a> 的一组历史测量在单张 L20 上同步回放 47 秒连续语音、16 路客户端，并关闭 SPK 与客户端 ping；<code>--partial-window-sec 8 --decode-interval 2.0</code> 是该组测量中表现最好的配置：408 次解码请求、累计编码 3,072.1 秒音频、完成 p50 51.18 秒、输出滞后 4.5 秒、聚合实时率 14.2x、首词 1.31 秒。该组测量当时采用的默认 15 秒窗口在 16 路负载上未完成；这不是当前源码的默认值（当前为 8 秒），也不能代替后续版本和不同 keepalive 配置的结果。请只把 <code>8 / 2.0</code> 当作该话务的调优起点，记录版本、窗口、keepalive、首词、输出滞后、最终完成时间、请求数和累计编码量。Git 安装成功不等于并发问题解决；该问题仍需独立验收。</li>
 </ul>
-<pre id="code-32"><code class="language-bash">CUDA_VISIBLE_DEVICES=0 python examples/industrial_data_pretraining/fun_asr_nano/serve_realtime_ws.py \
+<pre id="code-33"><code class="language-bash">CUDA_VISIBLE_DEVICES=0 python examples/industrial_data_pretraining/fun_asr_nano/serve_realtime_ws.py \
   --partial-window-sec 8 --decode-interval 2.0 --log-decode-profile
 </code></pre>
 <hr/>
@@ -1172,7 +1189,7 @@ Fun-ASR-Nano 的声学编码器（SenseVoice）是<strong>全上下文、非流�
 </table>
 <p>分块输入不会自动选择名称带 streaming 的常量。服务包装层可能使用独立策略，例如 <a href="https://github.com/modelscope/FunASR/blob/main/funasr/models/fsmn_vad_streaming/dynamic_vad.py">DynamicStreamingVAD</a> 自己维护 schedule，并以 <code>dynamic_silence=False</code> 调用底层 VAD。不要把此 SDK 表格当作所有服务的配置。</p>
 <h3 id="自定义">自定义</h3>
-<pre id="code-33"><code class="language-python">from funasr import AutoModel
+<pre id="code-34"><code class="language-python">from funasr import AutoModel
 
 vad = AutoModel(model="fsmn-vad", device="cpu", disable_update=True)
 segments = vad.generate(
