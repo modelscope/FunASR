@@ -248,3 +248,37 @@ def test_vllm_pipeline_keeps_unaligned_speech(monkeypatch, standalone, failure):
     assert spans[-1] == {"token": "下一句", "start_time": 2.0, "end_time": 2.09}
     if not standalone:
         assert spans[0] == {"token": "好", "start_time": 1.0, "end_time": 1.06, "score": 0.9}
+
+
+def test_nano_ctc_without_torchaudio(monkeypatch):
+    from funasr.models.fun_asr_nano.tools import utils
+
+    monkeypatch.setattr(utils, "torchaudio_available", lambda: False)
+    # The blank separating repeated labels must not be included in either span.
+    path = [2, 0, 0, 2, 0, 1, 2]
+    probs = torch.full((len(path), 3), 0.05)
+    probs[torch.arange(len(path)), path] = 0.9
+    probs[1] = torch.tensor([0.6, 0.2, 0.2])
+    assert nano_model.forced_align(probs.log(), torch.tensor([0, 0, 1]), blank=2) == [
+        {"token": 0, "start_time": 1, "end_time": 3, "score": 0.9},
+        {"token": 0, "start_time": 4, "end_time": 5, "score": 0.9},
+        {"token": 1, "start_time": 5, "end_time": 6, "score": 0.9},
+    ]
+
+
+@pytest.mark.parametrize("ids", [[], [0, 0], [2], [-1], [3], [0, 1, 0]])
+def test_nano_without_torchaudio_does_not_invent_alignment(monkeypatch, ids):
+    from funasr.models.fun_asr_nano.tools import utils
+
+    monkeypatch.setattr(utils, "torchaudio_available", lambda: False)
+    targets = torch.tensor(ids, dtype=torch.long)
+    assert nano_model.forced_align(torch.zeros(2, 3), targets, blank=2) == []
+
+
+def test_nano_without_torchaudio_rejects_partial_traceback(monkeypatch):
+    from funasr.models.fun_asr_nano.tools import utils
+
+    monkeypatch.setattr(utils, "torchaudio_available", lambda: False)
+    # Label 1 is impossible on every frame, even though the final label is likely.
+    probs = torch.tensor([[0.1, 0.0, 0.9], [0.1, 0.0, 0.9]])
+    assert nano_model.forced_align(probs.log(), torch.tensor([1, 2])) == []

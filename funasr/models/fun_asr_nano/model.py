@@ -27,7 +27,7 @@ from .checkpoint_utils import disable_incomplete_ctc, normalize_checkpoint_state
 from .device_utils import resolve_autocast_device_type
 from .llm_forward_opts import configure_llm_forward
 from .prompt import build_transcription_prompt
-from .tools.utils import anchor_punctuation_timestamps, forced_align
+from .tools.utils import align_tokens as forced_align, anchor_punctuation_timestamps
 
 dtype_map = {"bf16": torch.bfloat16, "fp16": torch.float16, "fp32": torch.float32}
 
