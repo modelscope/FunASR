@@ -193,3 +193,103 @@ def test_html5_page_asks_for_the_end_message_and_closes_on_an_error():
     assert request["is_speaking"] is False and request["is_end"] is True
     error = {"mode": "offline", "is_final": False, "is_end": True, "error": "failed"}
     assert _page_after_each_message([error]) == [["", 1]]
+
+
+@needs_node
+def test_html5_local_microphone_and_connection_lifecycle():
+    script = r"""
+        const assert = require("node:assert/strict");
+        const fs = require("node:fs");
+        const vm = require("node:vm");
+        const source = fs.readFileSync("main.js", "utf8");
+        const connector = fs.readFileSync("wsconnecter.js", "utf8");
+
+        function load(url) {
+            const el = {}, timers = new Map();
+            const document = {
+                getElementById: id => el[id] ??= {value: "", disabled: false},
+                getElementsByName: () => [],
+                querySelectorAll: () => [],
+            };
+            const mic = {
+                open(ok, fail) { this.deny ? fail() : ok(); },
+                start() { this.active = true; },
+                stop(ok, fail, autoClose) { if (autoClose) this.close(); },
+                close() { this.active = false; },
+            };
+            function Recorder() {
+                assert.equal(Recorder.TrafficImgUrl, "");
+                return mic;
+            }
+            function WebSocket(uri) {
+                this.uri = uri;
+                this.readyState = 1;
+                this.send = data => { this.sent = JSON.parse(data); };
+                this.close = () => { this.readyState = 3; this.onclose(); };
+                this.receive = data => this.onmessage({data: JSON.stringify(data)});
+                el.socket = this;
+            }
+            const window = {location: new URL(url), WebSocket};
+            const context = vm.createContext({
+                window, document, Recorder, WebSocket,
+                setTimeout(fn, ms) { timers.set(fn, ms); return fn; },
+                clearTimeout(fn) { timers.delete(fn); },
+            });
+            vm.runInContext(connector, context);
+            vm.runInContext(source, context);
+            return {el, mic, timers};
+        }
+
+        for (const [url, address] of [
+            ["file:///folder/index.html", "ws://127.0.0.1:10095/"],
+            ["http://127.0.0.1:8000/index.html?q=1#mic", "ws://127.0.0.1:10095/"],
+            ["http://localhost/", "ws://localhost:10095/"],
+            ["http://[::1]:8080/", "ws://[::1]:10095/"],
+            ["https://example.org:1337/static/index.html", "wss://example.org:10095/"],
+            ["https://example.org/asr/static/index.html?x=1", "wss://example.org:10095/asr/"],
+        ]) {
+            const {el} = load(url);
+            assert.equal(el.wssip.value, address);
+            assert.equal(el.wsslink.hidden, address.startsWith("ws:"));
+        }
+
+        const {el, mic, timers} = load("file:///folder/index.html");
+        el.wssip.value = "ws://localhost:7777/speech";
+        function start() {
+            assert.equal(el.btnConnect.disabled, false);
+            el.btnConnect.onclick();
+            assert.equal(el.socket.uri, el.wssip.value);
+            el.socket.onopen();
+            el.btnStart.onclick();
+        }
+        mic.deny = true;
+        start();
+        assert.match(el.info_div.textContent, /权限/);
+        mic.deny = false;
+        start();
+        assert.equal(mic.active, true);
+        el.socket.close();
+        assert.equal(mic.active, false);
+
+        start();
+        el.btnStop.onclick();
+        assert.equal(mic.active, false);
+        assert.equal(el.socket.sent.is_end, true);
+        const [timeout] = timers.keys();
+        assert.ok(timers.get(timeout) > 3000);
+        el.socket.receive({mode:"2pass-offline", text:"one", is_final:true, is_end:false});
+        assert.equal(el.socket.readyState, 1);
+        el.socket.receive({mode:"2pass-offline", text:"two", is_final:true, is_end:true});
+        assert.equal(el.varArea.value, "onetwo");
+        assert.equal(timers.size, 0);
+        start();
+        timeout();
+        assert.equal(el.socket.readyState, 1);
+        el.btnStop.onclick();
+        el.socket.receive({mode:"2pass-offline", text:"done", is_final:true});
+        assert.equal(el.socket.readyState, 3);
+    """
+    result = subprocess.run(
+        ["node", "-e", script], cwd=HTML5_PATH.parent, capture_output=True, text=True, timeout=30
+    )
+    assert result.returncode == 0, result.stderr

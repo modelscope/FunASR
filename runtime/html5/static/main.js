@@ -8,8 +8,12 @@
 // 连接; 定义socket连接类对象与语音对象
 var wsconnecter = new WebSocketConnectMethod({msgHandle:getJsonMessage,stateHandle:getConnState});
 var audioBlob;
+var isRec = false;
+var finalTimer = null;
+var session = 0;
 
 // 录音; 定义录音对象,wav格式
+Recorder.TrafficImgUrl = ""; // Keep recorder initialization local.
 var rec = Recorder({
 	type:"pcm",
 	bitRate:16,
@@ -51,25 +55,19 @@ var file_data_array;  // array to save file data
 var totalsend=0;
 
 
-var now_ipaddress=window.location.href;
-now_ipaddress=now_ipaddress.replace("https://","wss://");
-now_ipaddress=now_ipaddress.replace("static/index.html","");
-var localport=window.location.port;
-now_ipaddress=now_ipaddress.replace(localport,"10095");
-document.getElementById('wssip').value=now_ipaddress;
+// Use the audio server, not the page URL (which can include a local file path or query).
+var page = window.location;
+var host = page.protocol === "file:" ? "127.0.0.1" : page.hostname;
+var protocol = page.protocol === "https:" ? "wss://" : "ws://";
+var prefix = page.protocol === "https:" && page.pathname.endsWith("/static/index.html")
+	? page.pathname.replace(/static\/index[.]html$/, "") : "/";
+document.getElementById("wssip").value = protocol + host + ":10095" + prefix;
 addresschange();
 function addresschange()
-{   
-	
-    var Uri = document.getElementById('wssip').value; 
-	document.getElementById('info_wslink').innerHTML="点此处手工授权（IOS手机）";
-	Uri=Uri.replace(/wss/g,"https");
-	console.log("addresschange uri=",Uri);
-	
-	awsslink.onclick=function(){
-		window.open(Uri, '_blank');
-		}
-	
+{
+	var uri = document.getElementById("wssip").value;
+	awsslink.hidden = !/^wss:\/\//i.test(uri);
+	awsslink.href = awsslink.hidden ? "#" : uri.replace(/^wss:/i, "https:");
 }
 
 upfile.onclick=function()
@@ -365,7 +363,14 @@ function getJsonMessage( jsonMsg ) {
 	console.log( "rec_text: " + rec_text);
 	// the Python server sends is_end with offline results, the C++ server never does
 	var is_end=JSON.parse(jsonMsg.data)['is_end'];
-	if (isfilemode==true && (is_end===true || (is_final==true && is_end!==false))){
+	var finished = is_end === true || (is_final === true && is_end === undefined);
+	if (!isfilemode && finalTimer !== null && finished) {
+		clearTimeout(finalTimer);
+		finalTimer = null;
+		info_div.textContent = JSON.parse(jsonMsg.data).error ? "识别失败，请检查服务器。" : "识别结束，可重新连接。";
+		wsconnecter.wsStop();
+	}
+	if (isfilemode && finished) {
 		console.log("call stop ws!");
 		play_file();
 		wsconnecter.wsStop();
@@ -374,11 +379,7 @@ function getJsonMessage( jsonMsg ) {
  
 		btnStart.disabled = true;
 		btnStop.disabled = true;
-		btnConnect.disabled=false;
 	}
-	
-	 
- 
 }
 
 // 连接状态响应
@@ -397,36 +398,51 @@ function getConnState( connState ) {
 			btnStop.disabled = true;
 			btnConnect.disabled=true;
 		}
-	} else if ( connState === 1 ) {
-		//stop();
-	} else if ( connState === 2 ) {
-		stop();
-		console.log( 'connecttion error' );
-		 
-		alert("连接地址"+document.getElementById('wssip').value+"失败,请检查asr地址和端口。或试试界面上手动授权，再连接。");
+	} else if (connState === 1) { // An error also fires close. Only allow reconnect here.
+		session++;
+		if (isRec || finalTimer !== null) {
+			if (isRec && !isfilemode) rec.close();
+			isRec = false;
+			sampleBuf = new Int16Array();
+			clearTimeout(finalTimer);
+			finalTimer = null;
+			info_div.textContent = "连接中断，请检查服务器地址和端口后重新连接。";
+		}
+		lockConnection(false);
 		btnStart.disabled = true;
 		btnStop.disabled = true;
-		btnConnect.disabled=false;
- 
- 
-		info_div.innerHTML='请点击连接';
+		btnConnect.disabled = false;
 	}
+}
+
+// Keep the displayed destination and capture mode consistent with the open socket.
+function lockConnection(locked)
+{
+	document.getElementById("wssip").disabled = locked;
+	upfile.disabled = locked;
+	document.querySelectorAll('input[type="radio"]').forEach(function (input) {
+		input.disabled = locked;
+	});
 }
 
 function record()
 {
- 
-		 rec.open( function(){
-		 rec.start();
-		 console.log("开始");
-			btnStart.disabled = true;
-			btnStop.disabled = false;
-			btnConnect.disabled=true;
-		 });
- 
+	btnStart.disabled = true;
+	info_div.textContent = "请允许浏览器使用麦克风。";
+	var current = session;
+	rec.open(function () {
+		if (session !== current) return;
+		rec.start();
+		info_div.textContent = "正在录音…";
+		btnStop.disabled = false;
+	}, function () {
+		if (session !== current || !isRec) return;
+		isRec = false;
+		rec.close();
+		info_div.textContent = "无法录音，请检查麦克风和浏览器权限后重新连接。";
+		wsconnecter.wsStop();
+	});
 }
-
- 
 
 // 识别启动、停止、清空操作
 function start() {
@@ -440,6 +456,7 @@ function start() {
 	var ret=wsconnecter.wsStart();
 	// 1 is ok, 0 is error
 	if(ret==1){
+		lockConnection(true);
 		info_div.innerHTML="正在连接asr服务器，请等待...";
 		isRec = true;
 		btnStart.disabled = true;
@@ -450,7 +467,7 @@ function start() {
 	}
 	else
 	{
-		info_div.innerHTML="请点击开始";
+		info_div.innerHTML="请点击连接";
 		btnStart.disabled = true;
 		btnStop.disabled = true;
 		btnConnect.disabled=false;
@@ -492,15 +509,15 @@ function stop() {
 	    btnStop.disabled = true;
 		btnStart.disabled = true;
 		btnConnect.disabled=true;
-		//wait 3s for asr result
-	  setTimeout(function(){
-		console.log("call stop ws!");
-		wsconnecter.wsStop();
-		btnConnect.disabled=false;
-		info_div.innerHTML="请点击连接";}, 3000 );
- 
- 
-	   
+		// Slow CPU inference can outlast the recording. Wait for the end acknowledgement.
+		var current = session;
+		finalTimer = setTimeout(function () {
+			if (session !== current) return;
+			finalTimer = null;
+			info_div.textContent = "等待识别结果超时，请重新连接。";
+			wsconnecter.wsStop();
+		}, 30000);
+
 	rec.stop(function(blob,duration){
   
 		console.log(blob);
@@ -522,7 +539,7 @@ function stop() {
  
 	},function(errMsg){
 		console.log("errMsg: " + errMsg);
-	});
+	}, true); // Release the microphone when encoding completes or fails.
    }
     // 停止连接
  

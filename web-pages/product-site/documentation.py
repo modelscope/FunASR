@@ -234,6 +234,10 @@ SEARCH_SECTIONS = {
         'cpu-server': ['openwhispr', 'openwhispr self-hosted', 'openwhispr meetings', 'openwhispr 会议录音'],
     },
     '/deploy/realtime.html': {
+        'microphone': [
+            '麦克风', '麦克风实时转写', '麦克风实时识别', '浏览器实时转写',
+            'microphone', 'live microphone', 'browser microphone', 'microphone transcription',
+        ],
         'new-api': ['new api', 'new-api', 'new api realtime', 'new api 实时字幕'],
     },
     '/docs/command-line.html': {

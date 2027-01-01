@@ -1,93 +1,39 @@
-(简体中文|[English](./readme.md))
+(简体中文 | [English](./readme.md))
 
-# 语音识别服务Html5客户端访问界面
+# 用麦克风实时转写
 
-服务端部署采用websocket协议，客户端可以支持html5网页访问，支持麦克风输入与文件输入，可以通过如下2种方式访问：
-- 方式一：
+浏览器采集音频，Python 服务先返回实时初稿，再用第二遍识别修正文字。下面的两个服务都只监听本机。请先确认页面上的识别地址，音频会发往该地址。
 
-   html客户端直连，手动下载客户端（[点击此处](https://github.com/modelscope/FunASR/tree/main/runtime/html5/static)）至本地，打开`index.html`网页，输入wss地址与端口号
+## 在本机 CPU 上试用
 
-- 方式二：
+准备一个 Python 虚拟环境，在同一台机器的两个终端中激活它。两个终端都从包含 `FunASR` 的目录开始。还没有源码时，请先运行 `git clone --depth 1 https://github.com/modelscope/FunASR.git`。
 
-   html5服务端，自动下载客户端至本地，支持手机等端上访问
+**终端 A** 启动识别服务。首次启动需要联网下载模型，请预留数 GB 空间。
 
-## 语音识别服务启动
-
-支持python版本与c++版本服务部署，其中
-
-- python版本
-  
-  直接部署python pipeline，支持流式实时语音识别模型，离线语音识别模型，流式离线一体化纠错模型，输出带标点文字。单个server，支持单个client。
-
-- c++版本
-  
-  funasr-runtime-sdk，支持一键部署，0.1.0版本，支持离线文件转写。单个server，支持上百路client请求。
-
-### python版本服务启动
-
-#### 安装依赖环境
-
-```shell
-pip3 install -U modelscope funasr flask
-# 中国大陆用户，如果遇到网络问题，可以通过下面指令安装：
-# pip3 install -U modelscope funasr -i https://mirror.sjtu.edu.cn/pypi/web/simple
-git clone https://github.com/modelscope/FunASR.git && cd FunASR
+```bash
+python -m pip install funasr torch torchaudio scipy "websockets>=11"
+python FunASR/runtime/python/websocket/funasr_wss_server.py --host 127.0.0.1 --port 10095 --ngpu 0 --device cpu --certfile ""
 ```
 
-#### 启动ASR服务
+**终端 B** 等待终端 A 显示 `WS server started` 后启动网页。
 
-#### wss方式
-
-```shell
-cd funasr/runtime/python/websocket
-python funasr_wss_server.py --port 10095
+```bash
+python -m http.server 8000 --bind 127.0.0.1 --directory FunASR/runtime/html5/static
 ```
 
-详细参数配置与解析（[点击此处](https://github.com/modelscope/FunASR/tree/main/runtime/python/websocket)）
+1. 打开 <http://127.0.0.1:8000/>，确认识别地址为 `ws://127.0.0.1:10095/`。
+2. 保留「麦克风」和 `2pass`，点「连接」，再点「开始」并允许使用麦克风。
+3. 说一句话，稍作停顿后点「停止」，等待文字更新。再次录音前请重新连接。结束时在两个终端分别按 Ctrl+C。
 
-#### html5服务（可选）
+无法录音时，请检查浏览器权限。也可以先选「文件」，选择 `FunASR/runtime/funasr_api/asr_example.wav` 后点「连接」。[握手和命令行录音测试](https://www.funasr.com/deploy/realtime.html#commands)可以帮你单独检查服务端。
 
-如果需要使用上面所说的客户端方式二，进行访问，可以启动html5服务
-```shell
-h5Server.py [-h] [--host HOST] [--port PORT] [--certfile CERTFILE] [--keyfile KEYFILE]             
-```
-例子如下，需要注意ip地址，如果从其他设备访问需求（例如手机端），需要将ip地址设为真实公网ip 
-```shell
-cd funasr/runtime/html5
-python h5Server.py --host 0.0.0.0 --port 1337
-```
+## 连接已有服务
 
-启动后，在浏览器中输入（[https://127.0.0.1:1337/static/index.html](https://127.0.0.1:1337/static/index.html)）即可访问
+也可以打开 [static/index.html](./static/index.html) 并填写实际的 WebSocket 地址。直接打开文件默认连接本机；HTTP 或 HTTPS 页面默认连接同主机的 10095 端口，分别使用 WS 或 WSS。
 
-### c++ 版本服务启动
+上面的明文连接仅供本机使用。跨设备请使用受信任的 HTTPS 页面和带访问控制的 WSS 服务。[h5Server.py](./h5Server.py) 是可选的 Flask 静态页面服务，使用时需自行提供证书和密钥。详见 [Python 服务](../python/websocket/) 和 [C++ 部署指南](../docs/SDK_tutorial_zh.md)。
 
-由于c++依赖环境较多，建议采用docker部署，支持一键启动服务
+## Acknowledgements
 
-```shell
-curl -O https://isv-data.oss-cn-hangzhou.aliyuncs.com/ics/MaaS/ASR/shell/funasr-runtime-deploy-offline-cpu-zh.sh;
-sudo bash funasr-runtime-deploy-offline-cpu-zh.sh install --workspace /root/funasr-runtime-resources
-```
-详细参数配置与解析（[点击此处](https://github.com/modelscope/FunASR/blob/main/runtime/docs/SDK_tutorial_zh.md)）
-
-
-## 客户端测试
-
-### 方式一
-
-html客户端直连，手动下载客户端（[点击此处](https://github.com/modelscope/FunASR/tree/main/runtime/html5/static)）至本地，打开`index.html`网页，输入wss地址与端口号即可使用
-
-### 方式二
-
-html5服务端，自动下载客户端至本地，支持手机等端上访问，ip地址需要与html5 server保持一致，如果是本地机器，可以用127.0.0.1
-
-
-```shell
-https://127.0.0.1:1337/static/index.html
-```
-
-输入wss地址与端口号即可使用
-
-
-## Acknowledge
 1. This project is maintained by [FunASR community](https://github.com/modelscope/FunASR).
 2. We acknowledge [AiHealthx](http://www.aihealthx.com/) for contributing the html5 demo.
