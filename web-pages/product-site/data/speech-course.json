@@ -1,0 +1,167 @@
+{
+  "published": [
+    "2027-01-01"
+  ],
+  "units": [
+    {
+      "zh": "先听懂模型的输入和输出",
+      "en": "Understand the input and output",
+      "days": [
+        {
+          "zh": "用一段录音做第一次转写",
+          "en": "Transcribe your first recording",
+          "summary": {
+            "zh": "听一段六秒的普通话，看声音如何变成波形，再用 SenseVoice 在浏览器里转写。拿地名做一次听写核对。",
+            "en": "Listen to six seconds of Mandarin, read the waveform and transcribe the clip in your browser with SenseVoice. Check the place name by ear."
+          }
+        },
+        {
+          "zh": "把波形放大，找到一秒里的 16,000 个采样点",
+          "en": "Zoom in on 16,000 samples in one second"
+        },
+        {
+          "zh": "看一张频谱图，分清音量和音高",
+          "en": "Read a spectrogram and separate loudness from pitch"
+        },
+        {
+          "zh": "跟着一个音节，走过特征、编码器和解码器",
+          "en": "Follow a syllable through features, an encoder and a decoder"
+        },
+        {
+          "zh": "给同一段音频提三个问题，区分转写、分类和评分",
+          "en": "Try transcription, classification and scoring on one clip"
+        }
+      ]
+    },
+    {
+      "zh": "把模型搬到自己的电脑上",
+      "en": "Run the models on your computer",
+      "days": [
+        {
+          "zh": "在 CPU 上运行第一条 FunASR 命令",
+          "en": "Run your first FunASR command on CPU"
+        },
+        {
+          "zh": "用 Python 读取 SenseVoice 的文字和标签",
+          "en": "Read text and tags from SenseVoice in Python"
+        },
+        {
+          "zh": "比较 Fun-ASR-Nano 在两种语言下的转写",
+          "en": "Compare Fun-ASR-Nano transcripts in two languages"
+        },
+        {
+          "zh": "用 Qwen-Audio-Jev 判断乐器，试一次选项缺失",
+          "en": "Ask Qwen-Audio-Jev to identify an instrument with a missing option"
+        },
+        {
+          "zh": "做一份可复用的录音对照表",
+          "en": "Build a reusable listening test"
+        }
+      ]
+    },
+    {
+      "zh": "从一句话到一场访谈",
+      "en": "Turn an interview into subtitles",
+      "days": [
+        {
+          "zh": "让 VAD 找出有人说话的片段",
+          "en": "Find speech with voice activity detection"
+        },
+        {
+          "zh": "切分长录音，检查接缝有没有漏字",
+          "en": "Split long audio and check the seams for missing words"
+        },
+        {
+          "zh": "给转写加标点，检查数字和专有名词",
+          "en": "Restore punctuation and check numbers and names"
+        },
+        {
+          "zh": "用时间戳做一条能对齐画面的字幕",
+          "en": "Align a subtitle with video using timestamps"
+        },
+        {
+          "zh": "区分两位说话人，整理访谈记录",
+          "en": "Separate two speakers and format an interview transcript"
+        }
+      ]
+    },
+    {
+      "zh": "让模型接入应用",
+      "en": "Connect a model to an app",
+      "days": [
+        {
+          "zh": "用本地 HTTP 接口转写文件",
+          "en": "Transcribe a file through a local HTTP endpoint"
+        },
+        {
+          "zh": "用浏览器麦克风观察初稿和终稿",
+          "en": "Watch microphone drafts turn into final text"
+        },
+        {
+          "zh": "改变分块大小，测量第一行字幕的延迟",
+          "en": "Change the chunk size and time the first caption"
+        },
+        {
+          "zh": "处理断线重连，避免字幕重复",
+          "en": "Reconnect without duplicating captions"
+        },
+        {
+          "zh": "做一个可导出 SRT 的小应用",
+          "en": "Build a small app that exports SRT"
+        }
+      ]
+    },
+    {
+      "zh": "用数据改进识别",
+      "en": "Improve recognition with data",
+      "days": [
+        {
+          "zh": "算一次字错率，找出错字、漏字和多字",
+          "en": "Calculate character error rate and inspect edits"
+        },
+        {
+          "zh": "做一组热词实验，检查误替换",
+          "en": "Test hotwords and check false substitutions"
+        },
+        {
+          "zh": "整理有授权的训练样本，按说话人划分数据",
+          "en": "Prepare permitted audio and split by speaker"
+        },
+        {
+          "zh": "从一小批样本开始微调 Fun-ASR-Nano",
+          "en": "Fine-tune Fun-ASR-Nano on a small batch"
+        },
+        {
+          "zh": "在没见过的录音上比较两个检查点",
+          "en": "Compare two checkpoints on held-out recordings"
+        }
+      ]
+    },
+    {
+      "zh": "交付一个能复现的语音项目",
+      "en": "Ship a reproducible speech project",
+      "days": [
+        {
+          "zh": "复测口音、背景声和静音",
+          "en": "Test accents, background noise and silence"
+        },
+        {
+          "zh": "比较 CPU 与 GPU 的延迟、吞吐和内存",
+          "en": "Measure latency, throughput and memory on CPU and GPU"
+        },
+        {
+          "zh": "选一个适合自己机器的部署方式",
+          "en": "Choose a deployment for your hardware"
+        },
+        {
+          "zh": "把访谈、说话人和字幕串成一条流程",
+          "en": "Combine interview audio, speaker turns and subtitles"
+        },
+        {
+          "zh": "毕业项目，交付一份能复跑的访谈字幕",
+          "en": "Capstone project with reproducible interview captions"
+        }
+      ]
+    }
+  ]
+}

@@ -174,6 +174,9 @@ SEARCH_STARTS = {
         'fun-asr-nano', 'fun-asr-nano transformers',
         'nano ms-swift', 'fun-asr-nano ms-swift', 'ms-swift nano', 'ms-swift fun-asr-nano',
     ],
+    '/blog/speech-30-days/': [
+        '语音大模型入门', '30 天入门语音大模型', '语音识别入门', 'speech models', 'speech models in 30 days',
+    ],
     '/blog/fun-asr-nano-guide.html': ['fun-asr'],
     '/blog/sensevoice-deployment-guide.html': [
         'sensevoice', 'sensevoicesmall', 'sensevoice license', 'sensevoice commercial use',

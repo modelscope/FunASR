@@ -1,0 +1,81 @@
+<p class="intro">{{ '整理电话录音时，最要紧的可能是一个四字地名。模型错写一个同音字，整句话读起来还是很顺。你能发现吗？' if zh else 'Imagine you need a place name from a phone call. The transcript reads smoothly, but one character in the name is wrong. How would you notice?' }}</p>
+<p>{{ '今天用 SenseVoice 做第一次自动语音识别（ASR）。你会得到一份 TXT 文件，还会学会检查里面最重要的四个字。无需安装 Python。' if zh else 'Try automatic speech recognition (ASR) with SenseVoice. Leave with a text file and a way to check the four characters that matter. No Python installation required.' }}</p>
+<section>
+  <h2>{{ '1. 先听一遍，写下地名' if zh else '1. Listen for the place name' }}</h2>
+  <p>{{ '先别看答案。按播放，记下说话人提到了哪个区。如果开头听不清，等一秒再判断。' if zh else 'Play the clip before opening the answer. Which district does the speaker mention? If Mandarin is new to you, listen for a four-syllable name in the second half.' }}</p>
+  <figure class="clip">
+    {% include 'course/waveform.html' %}
+    <div class="ticks" aria-hidden="true">{% for tick in range(7) %}<span>{{ tick }}s</span>{% endfor %}</div>
+    <audio id="lesson-audio" controls preload="none" aria-label="{{ '六秒普通话录音' if zh else 'Six seconds of Mandarin speech' }}" src="{{ assets['audio/gguf-sample.wav'] }}"></audio>
+    <div class="clip-tools">
+      <button type="button" class="button button-secondary" id="listen-again" hidden>{{ '从头重听' if zh else 'Listen again' }}</button>
+      <a href="{{ assets['audio/gguf-sample.wav'] }}" download="funasr-sample.wav">{{ '下载这段录音' if zh else 'Download clip' }} · WAV</a>
+    </div>
+    <figcaption>{{ '图 1　用原始录音画出的波形。每根竖线取 25 毫秒内的最大振幅，随播放进度变色。' if zh else 'Figure 1. Each bar shows the peak amplitude in 25 milliseconds of this recording. The color follows playback.' }}</figcaption>
+  </figure>
+  <p>{{ '看前两秒。第一秒的线很矮，第二秒突然长高了。这里能看出声音变强，却看不出说的是哪一个字。试着只看波形猜一次，再听录音核对。' if zh else 'Compare the first two seconds. The bars grow much taller between one and two seconds. That tells you the signal gets stronger. Can you tell which word was spoken from the height of a bar alone? Replay the clip to check.' }}</p>
+</section>
+<section>
+  <h2>{{ '2. 让模型听同一段录音' if zh else '2. Give the model the same clip' }}</h2>
+  <p>{{ '打开下方工具，里面已放好同一段录音。首次运行需要下载约 256 MB 的模型和运行库。建议用电脑连接 Wi-Fi。识别在浏览器里完成，音频留在本机。' if zh else 'The browser tool already contains this exact recording. The first run downloads about 256 MB of model files and runtime code. Use a computer on Wi-Fi if possible. The audio stays on your device.' }}</p>
+  <a class="button button-primary" id="run-model" href="https://www.funasr.com/tools/sensevoice/{{ '?lang=zh' if zh else '' }}" target="_blank" rel="noopener">{{ '打开 SenseVoice 转写示例' if zh else 'Open the SenseVoice transcriber' }} ↗</a>
+  <ol>
+    {% if zh %}
+    <li>确认显示「普通话示例」，语种保留「自动识别」。</li>
+    <li>点「转写示例」，等「转写结果」里出现文字。第一次加载模型可能要等一会儿。</li>
+    <li>点「下载 TXT」，打开文件，圈出地名，再回到这里核对。</li>
+    {% else %}
+    <li>Look for “Mandarin sample”. Keep Language set to “Auto-detect”.</li>
+    <li>Click “Transcribe sample”. Wait for the text under “Transcript”. The first model download can take a while.</li>
+    <li>Click “Save TXT”. Open the file, find the place name, then come back here to compare.</li>
+    {% endif %}
+  </ol>
+  <details id="reveal">
+    <summary>{{ '展开参考转写，核对四个字' if zh else 'Reveal the transcript and check the four characters' }}</summary>
+    <blockquote lang="zh">我想问我在<mark>滨海新区</mark>有房。</blockquote>
+    <p>{{ '浏览器实测结果如上。按「滨、海、新、区」逐字核对。如果写成「滨海心区」，读音相同，地名却错了。句末有无句号，可以单独记录。' if zh else 'This is what the browser returned. The speaker mentions owning a home in Binhai New Area (滨海新区). A transcript with 心 instead of 新 sounds the same in Mandarin but spells the place name incorrectly. Score punctuation separately.' }}</p>
+  </details>
+</section>
+<section>
+  <h2>{{ '3. 这六秒是怎样变成文字的？' if zh else '3. How did six seconds become text?' }}</h2>
+  <figure class="pathway">
+    <div><span>01</span><strong>{{ '波形' if zh else 'Waveform' }}</strong><p>{{ '96,000 个数' if zh else '96,000 values' }}</p></div>
+    <div><span>02</span><strong>{{ '声音特征' if zh else 'Features' }}</strong><p>{{ '不同频率的变化' if zh else 'Patterns across frequencies' }}</p></div>
+    <div><span>03</span><strong>{{ '识别结果' if zh else 'Transcript' }}</strong><p lang="zh">…滨海新区…</p></div>
+    <figcaption>{{ '图 2　从声音到文字的简化过程。竖线的高度不能直接对应某个字。' if zh else 'Figure 2. A simplified path from audio to text. No single waveform bar stands for a character.' }}</figcaption>
+  </figure>
+  {% if zh %}
+  <p>这段录音每秒记录 16,000 个数，六秒就是 96,000 个。把这些数按时间画出来，就能看到声音的起伏。为了放进屏幕，图 1 每 400 个数只画一根线。</p>
+  <p>把录音想成一场合奏。光看音量计，你分不出高音和低音。把短短一段声音按频率展开，就能观察哪些频率更强，以及它们怎样随时间变化。模型利用这些特征和前后的声音，判断最可能出现的文字。</p>
+  <p>那模型为什么会写错地名？「新」和「心」发音一样。就算声音很清楚，模型也要根据上下文选择写法。做会议纪要时，最好把人名、地名和金额单独听一遍。</p>
+  {% else %}
+  <p>The recording stores 16,000 numbers per second. Six seconds gives us 96,000 numbers. To fit them on the screen, each bar in figure 1 summarizes 400 values.</p>
+  <p>Imagine listening to a band. A volume meter alone cannot tell a high note from a low one. Looking at short slices of sound by frequency reveals which frequencies are strong and how they change. A recognizer uses these patterns and the surrounding audio to predict text.</p>
+  <p>Even clear audio can leave the spelling uncertain. 新 and 心 both sound like “xīn”. Think of “Main Street” and “Maine Street”. For meeting notes, replay names, places and amounts before sharing.</p>
+  {% endif %}
+</section>
+<aside class="exercise">
+  <h2>{{ '自己试一次' if zh else 'Try it yourself' }}</h2>
+  <p>{{ '录下「我星期三下午两点到滨海新区」，在刚才的工具中选择这个文件并转写。再用下面的三项检查自己的结果。' if zh else 'Record “I’ll be on Main Street at two on Wednesday” and choose your file in the same tool. Transcribe it and check the three details below.' }}</p>
+  {% for word in (['星期三', '下午两点', '滨海新区'] if zh else ['Wednesday', 'two', 'Main Street']) %}
+  <label><input type="checkbox"> {{ word }}</label>
+  {% endfor %}
+  <p>{{ '有几项正确？把原音、TXT 和核对结果放在一起。若第一秒声音很轻，能不能直接删掉？下一课用采样点找答案。' if zh else 'How many details survived? Keep the recording, TXT and your score together. If the first second is quiet, is it safe to cut? We’ll look at the samples in the next lesson.' }}</p>
+</aside>
+<p class="more">{{ '想看实际代码？' if zh else 'Curious about the code?' }} <a href="/go/sensevoice">SenseVoice</a> · <a href="{{ prefix }}/blog/sensevoice-deployment-guide.html#try-sensevoice">{{ '用 Python 转写同一段录音' if zh else 'Transcribe the same clip with Python' }}</a></p>
+<script>
+(() => {
+  const audio = document.getElementById('lesson-audio');
+  const progress = document.getElementById('wave-progress');
+  const replay = document.getElementById('listen-again');
+  const update = () => progress.setAttribute('width', String(720 * audio.currentTime / (audio.duration || 6)));
+  audio.addEventListener('timeupdate', update);
+  audio.addEventListener('seeked', update);
+  replay.hidden = false;
+  replay.addEventListener('click', () => {
+    audio.currentTime = 0;
+    update();
+    audio.play().catch(() => audio.focus());
+  });
+})();
+</script>

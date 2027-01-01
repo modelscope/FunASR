@@ -1345,3 +1345,42 @@ def test_windows_subtitles_download(built_site, prefix, query):
     language = 'en' if prefix else 'zh'
     pages = json.loads((built_site / f'search-{language}.json').read_text())
     assert query in next(row for row in pages if row['url'] == f'/{prefix}deploy/llama-cpp.html')['start_for']
+
+
+@pytest.mark.parametrize(('lang', 'prefix', 'query'), [('zh', '', '语音大模型入门'), ('en', 'en/', 'speech models')])
+def test_speech_course_navigation_and_audio(built_site, lang, prefix, query):
+    directory = prefix + 'blog/speech-30-days/'
+    url = '/' + directory
+    home = read_soup(built_site / prefix / 'blog/index.html')
+    assert home.select_one(f'a[href="{url}"]')
+    index = read_soup(built_site / directory / 'index.html')
+    rows = index.select('li[data-day]')
+    assert [int(row['data-day']) for row in rows] == list(range(1, 31))
+    live = [row.select_one('a') for row in rows if row.select_one('a')]
+    assert live
+    assert '滨海新区' not in index.select_one('.cover-plot').get_text()
+    sitemap = (built_site / 'sitemap.xml').read_text()
+    results = json.loads((built_site / f'search-{lang}.json').read_text())
+    assert [r['url'] for r in results if query in r.get('start_for', [])] == [url]
+    for number, link in enumerate(live, start=1):
+        page = f'{url}day-{number:02d}.html'
+        assert link['href'] == page
+        lesson = read_soup(built_site / page[1:])
+        assert lesson.select_one(f'a[href="{url}"]')
+        assert len(lesson.select('h1')) == 1
+        assert 'https://www.funasr.com' + page in sitemap
+        assert page in {r['url'] for r in results}
+        assert lesson.select_one('figure figcaption')
+        assert lesson.select_one('link[rel="alternate"][hreflang]')
+    sample = read_soup(built_site / directory / 'day-01.html')
+    audio = sample.select_one('audio#lesson-audio[controls]')
+    assert audio['src'] == sample.select_one('a[download="funasr-sample.wav"]')['href']
+    assert (built_site / audio['src'].lstrip('/')).read_bytes() == (
+        SITE_ROOT.parents[1] / 'runtime/llama.cpp/tests/sample.wav'
+    ).read_bytes()
+    assert sample.select_one('#wave-progress')
+    assert sample.select_one('button#listen-again')
+    assert '我想问我在滨海新区有房。' in sample.select_one('details#reveal').get_text()
+    assert sample.select_one('#run-model')['href'] == (
+        'https://www.funasr.com/tools/sensevoice/' + ('?lang=zh' if lang == 'zh' else '')
+    )
