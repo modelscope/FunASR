@@ -10,6 +10,7 @@ import functools
 import io
 import os
 import re
+import shutil
 import subprocess
 import time
 import unicodedata
@@ -173,7 +174,19 @@ def build_openai_fallback_segments(text: str, duration: float, max_chars: int = 
 
 def _decode_with_ffmpeg(path, input_format):
     """Decode a file to 16 kHz mono float32 samples."""
-    cmd = ["ffmpeg", "-nostdin", "-loglevel", "error", "-f", input_format, "-i", path]
+    # Use the same optional decoder as AutoModel when FFmpeg isn't on PATH.
+    executable = shutil.which("ffmpeg")
+    if executable is None:
+        try:
+            from imageio_ffmpeg import get_ffmpeg_exe
+
+            executable = get_ffmpeg_exe()
+        except (ImportError, OSError, RuntimeError) as exc:
+            raise RuntimeError(
+                "FFmpeg is required to decode this audio. Install ffmpeg on PATH "
+                "or run python -m pip install imageio-ffmpeg."
+            ) from exc
+    cmd = [executable, "-nostdin", "-loglevel", "error", "-f", input_format, "-i", path]
     cmd += ["-f", "s16le", "-ac", "1", "-ar", "16000", "-"]
     try:
         pcm = subprocess.run(cmd, capture_output=True, check=True).stdout

@@ -1036,26 +1036,62 @@ def test_vllm_empty_vad_returns_empty_transcription(monkeypatch, path, response_
         assert result["duration"] == 1.0
 
 
-def install_dummy_ffmpeg(monkeypatch, module, samples=32000):
+def install_dummy_ffmpeg(monkeypatch, module, samples=32000, bundled=False):
     """Record each FFmpeg input as (format, content, path)."""
     decoded = []
 
     def run(cmd, **kwargs):
+        assert cmd[0] == ("optional ffmpeg" if bundled else "ffmpeg")
         path = Path(cmd[cmd.index("-i") + 1])
         decoded.append((cmd[cmd.index("-f") + 1], path.read_bytes(), path))
         return types.SimpleNamespace(stdout=bytes(2 * samples))
 
+    provider = types.SimpleNamespace(get_ffmpeg_exe=lambda: "optional ffmpeg")
+    monkeypatch.setattr("shutil.which", lambda name: None if bundled else "ffmpeg")
+    monkeypatch.setitem(sys.modules, "imageio_ffmpeg", provider)
     monkeypatch.setattr(module.subprocess, "run", run)
     return decoded
 
 
+def test_missing_ffmpeg_suggests_optional_install(monkeypatch):
+    module = load_server_app(monkeypatch)
+    monkeypatch.setattr("shutil.which", lambda name: None)
+    monkeypatch.setitem(sys.modules, "imageio_ffmpeg", None)
+
+    with pytest.raises(RuntimeError, match="pip install imageio-ffmpeg"):
+        module.read_audio(WEBM)
+
+
+@pytest.mark.parametrize("bundled", [False, True])
+def test_ffmpeg_media_error_is_not_retried(monkeypatch, bundled):
+    module = load_server_app(monkeypatch)
+    calls = []
+    failure = module.subprocess.CalledProcessError(1, "ffmpeg", stderr=b"invalid media")
+
+    def run(cmd, **kwargs):
+        calls.append(cmd[0])
+        raise failure
+
+    provider = types.SimpleNamespace(get_ffmpeg_exe=lambda: "optional ffmpeg")
+    monkeypatch.setattr("shutil.which", lambda name: None if bundled else "ffmpeg")
+    monkeypatch.setitem(sys.modules, "imageio_ffmpeg", provider)
+    monkeypatch.setattr(module.subprocess, "run", run)
+
+    with pytest.raises(RuntimeError, match="invalid media") as error:
+        module.read_audio(M4A)
+
+    assert calls == ["optional ffmpeg" if bundled else "ffmpeg"]
+    assert error.value.__cause__ is failure
+
+
+@pytest.mark.parametrize("bundled", [False, True])
 @pytest.mark.parametrize("content, input_format", [(WEBM, "matroska"), (M4A, "mov")])
 @pytest.mark.parametrize("path", ["/v1/audio/transcriptions", "/asr"])
-def test_vllm_endpoints_decode_m4a_and_webm(monkeypatch, path, content, input_format):
+def test_vllm_endpoints_decode_m4a_and_webm(monkeypatch, path, content, input_format, bundled):
     module = load_server_app(monkeypatch)
     install_dummy_funasr(monkeypatch)
     install_dummy_vllm(monkeypatch)
-    decoded = install_dummy_ffmpeg(monkeypatch, module)
+    decoded = install_dummy_ffmpeg(monkeypatch, module, bundled=bundled)
     app = module.create_app(device="cuda", preload_model="fun-asr-nano", hub="ms")
     options = {"language": None, "spk": False}
     if path == "/asr":
@@ -1071,10 +1107,11 @@ def test_vllm_endpoints_decode_m4a_and_webm(monkeypatch, path, content, input_fo
     assert not decoded[0][2].exists()
 
 
-def test_fallback_times_and_diarizes_webm_with_one_decode(monkeypatch):
+@pytest.mark.parametrize("bundled", [False, True])
+def test_fallback_times_and_diarizes_webm_with_one_decode(monkeypatch, bundled):
     module = load_server_app(monkeypatch)
     install_dummy_funasr(monkeypatch)
-    decoded = install_dummy_ffmpeg(monkeypatch, module)
+    decoded = install_dummy_ffmpeg(monkeypatch, module, bundled=bundled)
     diarized = []
     monkeypatch.setattr(
         module,
