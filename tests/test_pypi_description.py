@@ -1,5 +1,6 @@
 from email import policy
 from email.parser import BytesParser
+from hashlib import sha256
 from html.parser import HTMLParser
 from pathlib import Path
 import subprocess
@@ -50,6 +51,12 @@ def test_pypi_description_survives_sdist_to_wheel(tmp_path):
     text = whl.get_payload(decode=True).decode("utf-8")
     assert text == sdist.get_payload(decode=True).decode("utf-8")
     assert "python -m pip install -U funasr" in text.splitlines()
+    clip = ROOT / "runtime/llama.cpp/tests/sample.wav"
+    digest = sha256(clip.read_bytes()).hexdigest()[:12]
+    url = f"https://www.funasr.com/assets/audio/gguf-sample.{digest}.wav"
+    assert f"curl -fsSL {url} -o funasr-sample.wav" in text.splitlines()
+    assert "funasr funasr-sample.wav --device cpu --model sensevoice" in text.splitlines()
+    assert '-F "file=@funasr-sample.wav" -F "model=sensevoice"' in text
     assert "funasr==" not in text
     assert "@VERSION@" not in text and "@DOCS@" not in text
     html = render(text)
