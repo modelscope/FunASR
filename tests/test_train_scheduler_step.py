@@ -7,7 +7,7 @@ from unittest.mock import patch
 import pytest
 import torch
 
-from funasr.bin import train
+from funasr.bin import train, train_ds
 
 
 class _TinyModel(torch.nn.Module):
@@ -48,7 +48,9 @@ class _FixedDataloader:
         return _BatchLoader(self.train_batches), _BatchLoader(self.val_batches)
 
 
-def _run_train(tmp_path, *, accum_grad=2, max_epoch=2, train_batches=4, **scheduler_options):
+def _run_train(
+    tmp_path, *, entry=train, accum_grad=2, max_epoch=2, train_batches=4, **scheduler_options
+):
     recorded_lrs = []
 
     class _RecordingAdam(torch.optim.Adam):
@@ -66,14 +68,14 @@ def _run_train(tmp_path, *, accum_grad=2, max_epoch=2, train_batches=4, **schedu
     env = {"LOCAL_RANK": "0"}
     with (
         patch.dict(os.environ, env, clear=False),
-        patch.object(train, "AutoModel", side_effect=_build_model),
-        patch.object(train, "prepare_model_dir"),
+        patch.object(entry, "AutoModel", side_effect=_build_model),
+        patch.object(entry, "prepare_model_dir"),
         patch.object(train, "SummaryWriter", return_value=None),
-        patch.dict(train.optim_classes, {"adam": _RecordingAdam}),
-        patch.dict(train.tables.dataloader_classes, {"_FixedDataloader": _FixedDataloader}),
+        patch.dict(entry.optim_classes, {"adam": _RecordingAdam}),
+        patch.dict(entry.tables.dataloader_classes, {"_FixedDataloader": _FixedDataloader}),
     ):
         os.environ.pop("WORLD_SIZE", None)
-        train.main(
+        entry.main(
             model="tiny",
             device="cpu",
             seed=0,
@@ -158,3 +160,40 @@ def test_train_custom_lambdalr_steps_once_per_optimizer_update(tmp_path):
         0.001 * (2 / 3),
     ]
     assert recorded_lrs == pytest.approx(expected_lrs)
+
+
+@pytest.mark.parametrize("entry", [train, train_ds])
+def test_empty_training_epoch_stops_before_validation(tmp_path, entry):
+    with patch.object(entry.Trainer, "validate_epoch") as validate:
+        with pytest.raises(ValueError, match="no training batches.*drop_last"):
+            _run_train(tmp_path, entry=entry, max_epoch=1, train_batches=0)
+        validate.assert_not_called()
+    assert not list(tmp_path.glob("model.pt*"))
+
+
+@pytest.mark.parametrize("entry", [train, train_ds])
+def test_training_skips_empty_splits_but_not_an_empty_epoch(tmp_path, entry):
+    def build_iter(self, epoch, data_split_i=0, start_step=0):
+        # Only the middle split has data, and only in the first epoch.
+        batches = 1 if epoch == 0 and data_split_i == 1 else 0
+        return _BatchLoader(batches), _BatchLoader(1)
+
+    with (
+        patch.object(_FixedDataloader, "data_split_num", 3),
+        patch.object(_FixedDataloader, "build_iter", build_iter),
+        pytest.raises(ValueError, match="no training batches"),
+    ):
+        _run_train(tmp_path, entry=entry, max_epoch=2)
+    assert (tmp_path / "model.pt.ep1").exists()
+    assert not (tmp_path / "model.pt.ep2").exists()
+
+
+@pytest.mark.parametrize("entry", [train, train_ds])
+def test_resume_at_last_batch_still_finishes_epoch(tmp_path, entry):
+    def resume(self, **kwargs):
+        # Older checkpoints may store the split offset without step_in_epoch.
+        self.start_step = 2
+
+    with patch.object(entry.Trainer, "resume_checkpoint", resume):
+        assert _run_train(tmp_path, entry=entry, train_batches=0, max_epoch=1) == []
+    assert (tmp_path / "model.pt.ep1").exists()

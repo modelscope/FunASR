@@ -26,6 +26,7 @@ from funasr.register import tables
 from funasr.optimizers import optim_classes
 from funasr.train_utils.trainer_ds import Trainer
 from funasr.schedulers import scheduler_classes
+from funasr.train_utils.gradient_accumulation import check_epoch_progress
 from funasr.train_utils.initialize import initialize
 from funasr.download.download_model_from_hub import download_model
 from funasr.models.lora.utils import mark_only_lora_as_trainable
@@ -223,6 +224,7 @@ def main(**kwargs):
 
     dataloader_tr, dataloader_val = None, None
     for epoch in range(trainer.start_epoch, trainer.max_epoch):
+        epoch_start_step = trainer.start_step
         time1 = time.perf_counter()
 
         for data_split_i in range(trainer.start_data_split_i, dataloader.data_split_num):
@@ -257,6 +259,7 @@ def main(**kwargs):
                 f"epoch: {trainer.max_epoch - epoch} epochs, {((trainer.max_epoch - epoch - 1)*dataloader.data_split_num + dataloader.data_split_num-data_split_i)*time_escaped:.3f} hours\n"
             )
 
+        check_epoch_progress(trainer, epoch, epoch_start_step, trainer.writer)
         trainer.start_data_split_i = 0
         trainer.validate_epoch(model=model, dataloader_val=dataloader_val, epoch=epoch + 1)
         current_val = trainer.val_loss_avg

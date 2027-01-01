@@ -26,6 +26,19 @@ def accumulation_batches(dataloader, accum_grad):
             yield batch, size, not window
 
 
+def check_epoch_progress(trainer, epoch, start_step, writer):
+    """Reject a full pass with no training data before validation or checkpointing."""
+    # A split can be empty, and a resumed epoch can already be at its end.
+    # Older checkpoints may only have a split index or a split-local offset.
+    if trainer.step_in_epoch or start_step or trainer.start_data_split_i:
+        return
+    trainer.close(writer=writer)
+    raise ValueError(
+        f"Epoch {epoch + 1} produced no training batches. Check the training data, "
+        "length filters, batch size, world size and drop_last."
+    )
+
+
 def interval_due(step, interval, window_size, should_step):
     """Run periodic validation or saving once at the end of the window."""
     # Checkpoints don't store pending gradients. The last scheduled step
