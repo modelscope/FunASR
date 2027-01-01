@@ -139,11 +139,11 @@ class RealtimeBatchingEngine:
     def _collect_batch(self, first):
         batch = [first]
         sample_count = len(first.inputs)
-        deadline = time.monotonic() + self.batch_wait_s
+        # Time behind a busy decoder already counts toward the collection window.
+        # At zero timeout Queue.get still takes ready requests without waiting.
+        deadline = first.enqueued_at + self.batch_wait_s
         while sample_count < self.max_batch_size:
-            timeout = deadline - time.monotonic()
-            if timeout <= 0:
-                break
+            timeout = max(0.0, deadline - time.monotonic())
             try:
                 request = self.requests.get(timeout=timeout)
             except queue.Empty:
@@ -1635,7 +1635,10 @@ def build_arg_parser():
         "--decode-batch-wait-ms",
         type=float,
         default=10.0,
-        help="Maximum time to collect compatible cross-session decodes into one batch.",
+        help=(
+            "Batch collection window in milliseconds from the first request's enqueue "
+            "time. Zero batches ready requests without waiting for new arrivals."
+        ),
     )
     parser.add_argument(
         "--decode-max-batch-size",

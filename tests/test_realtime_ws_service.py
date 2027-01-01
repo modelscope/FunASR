@@ -2163,6 +2163,39 @@ def test_speaker_history_and_identity_state_have_hard_limits(monkeypatch):
     ]
 
 
+@pytest.mark.parametrize(
+    "wait_ms, age_ms, remaining_ms", [(0, 0, 0), (10, 20, 0), (10, 4, 6)]
+)
+def test_realtime_batcher_counts_queue_time_and_drains_ready_requests(
+    monkeypatch, wait_ms, age_ms, remaining_ms
+):
+    module = load_service_module()
+    # Exercise collection synchronously, without racing the background worker.
+    batcher = module.RealtimeBatchingEngine.__new__(module.RealtimeBatchingEngine)
+    batcher.batch_wait_s = wait_ms / 1000
+    batcher.max_batch_size = 4
+    batcher.requests = module.queue.Queue()
+    first = module._BatchRequest([1], {})
+    second = module._BatchRequest([2, 3], {})
+    overflow = module._BatchRequest([4, 5], {})
+    batcher.requests.put(second)
+    batcher.requests.put(overflow)
+    first.enqueued_at = 10.0
+    now = 10.0 + age_ms / 1000
+    monkeypatch.setattr(module, "time", types.SimpleNamespace(monotonic=lambda: now))
+    waits = []
+    receive = batcher.requests.get
+
+    def record_wait(block=True, timeout=None):
+        waits.append(timeout if block else 0)
+        return receive(block=False)
+
+    monkeypatch.setattr(batcher.requests, "get", record_wait)
+    assert batcher._collect_batch(first) == [first, second]
+    assert batcher.pending_request is overflow
+    assert waits == pytest.approx([remaining_ms / 1000] * 2)
+
+
 def test_realtime_batching_engine_combines_compatible_concurrent_requests():
     module = load_service_module()
 
