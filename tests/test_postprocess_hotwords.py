@@ -81,6 +81,24 @@ class TestPostprocessHotwordMatcher(unittest.TestCase):
         matcher = PostprocessHotwordMatcher(explicit_map={"AB": "x", "BCD": "y", "aa": "b"})
         self.assertEqual(matcher.apply_text("ABCD AB aaaaa")[0], "Ay x bba")
 
+    def test_explicit_can_retry_overlapping_occurrence_after_conflict(self):
+        matcher = PostprocessHotwordMatcher(explicit_map={"aa": "B", "XXa": "Y"})
+        updated, matches = matcher.apply_text("XXaaa")
+        self.assertEqual(updated, "YB")
+        self.assertEqual([(m.start, m.end) for m in matches], [(0, 3), (3, 5)])
+
+    def test_explicit_equal_length_uses_rule_order(self):
+        for rules, expected in [({"BC": "X", "AB": "Y"}, "AX"), ({"AB": "Y", "BC": "X"}, "YC")]:
+            with self.subTest(rules=rules):
+                matcher = PostprocessHotwordMatcher(explicit_map=rules)
+                self.assertEqual(matcher.apply_text("ABC")[0], expected)
+
+    def test_empty_explicit_key_is_ignored(self):
+        matcher = PostprocessHotwordMatcher(explicit_map={"": "x", "甲": "乙"})
+        updated, matches = matcher.apply_text("甲甲")
+        self.assertEqual(updated, "乙乙")
+        self.assertEqual([(m.start, m.end) for m in matches], [(0, 1), (1, 2)])
+
     def test_fuzzy_replace_with_optional_deps(self):
         try:
             import pypinyin  # noqa: F401
