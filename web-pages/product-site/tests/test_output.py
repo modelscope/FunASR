@@ -1373,6 +1373,10 @@ def test_speech_course_navigation_and_audio(built_site, lang, prefix, query):
     url = '/' + directory
     home = read_soup(built_site / prefix / 'blog/index.html')
     assert home.select_one(f'a[href="{url}"]')
+    for path, selector in [('index.html', '.knowledge-entry'), ('docs/index.html', '.docs-body')]:
+        section = read_soup(built_site / prefix / path).select_one(selector)
+        assert section.select_one(f'a[href="{url}"]')
+        assert section.select_one(f'a[href="{url}day-01.html"]')
     index = read_soup(built_site / directory / 'index.html')
     rows = index.select('li[data-day]')
     assert [int(row['data-day']) for row in rows] == list(range(1, 31))

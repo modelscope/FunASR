@@ -1,0 +1,6 @@
+{% set course_url = ('/en' if language == 'en' else '') ~ '/blog/speech-30-days/' %}
+<p>
+  <a class="text-link" href="{{ course_url }}">{{ '30 天入门语音大模型' if language == 'zh' else 'Speech models in 30 days' }}</a>
+  &emsp;
+  <a class="text-link" href="{{ course_url }}day-01.html">{{ '第 1 课 · 转写 6 秒录音' if language == 'zh' else 'Day 1 · Your first transcript' }} &rarr;</a>
+</p>
