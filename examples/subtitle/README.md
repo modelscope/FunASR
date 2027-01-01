@@ -56,6 +56,9 @@ python generate_subtitle.py podcast.mp3 --format vtt
 # Use specific model
 python generate_subtitle.py audio.wav --model paraformer-zh
 
+# Nano uses its own punctuation and speech boundaries from VAD.
+python generate_subtitle.py audio.wav --model FunAudioLLM/Fun-ASR-Nano-2512 --device cpu
+
 # CPU mode
 python generate_subtitle.py audio.wav --device cpu
 

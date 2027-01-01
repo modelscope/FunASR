@@ -190,3 +190,53 @@ def test_generate_subtitle_falls_back_to_timestamp_bounds_when_sentence_info_mis
         "00:00:00,250 --> 00:00:03,200\n"
         "Full text\n\n"
     )
+
+
+@pytest.mark.parametrize("name", ["Fun-ASR-Nano-2512", "Fun-ASR-MLT-Nano-2512"])
+@pytest.mark.parametrize("fmt,mode", [("srt", "readable"), ("vtt", "sentence")])
+@pytest.mark.parametrize("spk", [False, True])
+def test_nano_keeps_cues_on_each_side_of_a_pause(monkeypatch, tmp_path, name, fmt, mode, spk):
+    module = load_generate_subtitle_module()
+    path = tmp_path / "recording.wav"
+    path.touch()
+    config = {}
+
+    class NanoModel:
+        def __init__(self, **kwargs):
+            config.update(kwargs)
+
+        def generate(self, **kwargs):
+            segments = [
+                {"text": "你好。", "start": 250, "end": 1250},
+                {"text": "再见。", "start": 4250, "end": 5000},
+            ]
+            result = {"text": "你好。再见。"}
+            if name == "Fun-ASR-Nano-2512":
+                # Token timestamps alone do not give us separate cues.
+                result["timestamps"] = [
+                    {"start_time": 0.25, "end_time": 1.25},
+                    {"start_time": 4.25, "end_time": 5.0},
+                ]
+            if spk:
+                assert kwargs["sentence_timestamp"] is True
+                result["sentence_info"] = [dict(seg, spk=i) for i, seg in enumerate(segments)]
+            elif kwargs["sentence_timestamp"] == "vad" or "timestamps" not in result:
+                result["sentence_info"] = segments
+            return [result]
+
+    monkeypatch.setitem(sys.modules, "funasr", types.SimpleNamespace(AutoModel=NanoModel))
+    monkeypatch.setattr(sys, "argv", [
+        "generate_subtitle.py", str(path), "--model", f"FunAudioLLM/{name}",
+        "--device", "cpu", "--format", fmt, "--segment-mode", mode,
+    ] + (["--spk"] if spk else []))
+    module.main()
+    output = path.with_suffix("." + fmt).read_text(encoding="utf-8")
+    sep = "," if fmt == "srt" else "."
+    first = "[Speaker 0] 你好。" if spk else "你好。"
+    second = "[Speaker 1] 再见。" if spk else "再见。"
+    assert f"00:00:00{sep}250 --> 00:00:01{sep}250\n{first}" in output
+    assert f"00:00:04{sep}250 --> 00:00:05{sep}000\n{second}" in output
+    assert config.get("punc_model") == ("ct-punc" if spk else None)
+    assert config.get("spk_model") == ("cam++" if spk else None)
+    assert config.get("hub", "ms") == ("hf" if name == "Fun-ASR-Nano-2512" else "ms")
+    assert not config.get("trust_remote_code")
