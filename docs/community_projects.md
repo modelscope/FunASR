@@ -2,7 +2,7 @@
 
 # FunASR Community Integrations
 
-[Export Nano captions from Xinference](#xinference), [create SRT files or live captions with WhisperLiveKit](#whisperlivekit), [edit video captions with AutoClip](#autoclip), convert [recordings to Markdown](#markitdown), [connect RAGFlow](#ragflow), [talk to an OpenMAIC classroom](#openmaic), use [SpeechRecognition](#speechrecognition), [transcribe a WAV with Voxtype](#voxtype) or browse [projects with upstream integrations](#speech-to-speech). We check upstream entries against each project's default branch and link merged changes where available. Each project controls its releases, hardware support and API stability.
+[Export Nano captions from Xinference](#xinference), [create SRT files or live captions with WhisperLiveKit](#whisperlivekit), [edit video captions with AutoClip](#autoclip), convert [recordings to Markdown](#markitdown), [translate a recording with Luna Translator](#luna-translator), [connect RAGFlow](#ragflow), [talk to an OpenMAIC classroom](#openmaic), use [SpeechRecognition](#speechrecognition), [transcribe a WAV with Voxtype](#voxtype) or browse [projects with upstream integrations](#speech-to-speech). We check upstream entries against each project's default branch and link merged changes where available. Each project controls its releases, hardware support and API stability.
 
 ## MarkItDown
 
@@ -17,6 +17,42 @@ markitdown --use-plugins speech-sample.wav -o notes.md
 Check that `funasr` is listed before enabling plugins. Open `notes.md` to read the transcript. **00:00** marks the first speech segment in this sample. Replace the filename with a WAV, MP3, M4A, MP4 or FLAC recording up to 30 minutes long. SenseVoice detects Mandarin, Cantonese, English, Japanese and Korean on CPU.
 
 The first run downloads SenseVoiceSmall and FSMN-VAD unless cached. For offline use, set `FUNASR_MARKITDOWN_MODEL` and `FUNASR_MARKITDOWN_VAD` to the respective local model directories. The CLI enables all installed plugins. For private recordings, use the [isolated Python example](https://github.com/modelscope/FunASR/tree/main/examples/markitdown#local-files-only) with built-in converters disabled.
+
+## Luna Translator
+
+**Turn a short Mandarin recording into English captions.** Download the [Luna Translator Community v0.4.0 source](https://github.com/VUILabsAI/Luna-Translator/releases/tag/v0.4.0) and this [5.5-second WAV](../web-pages/product-site/assets/audio/speech-sample.wav). SenseVoice transcribes speech on the CPU. A separate local model translates the text. Captions work without a speech synthesizer or a cloud API key.
+
+**1. Start transcription.** Run the following commands in a fresh Python virtual environment. The first run downloads SenseVoiceSmall and FSMN-VAD. Leave this terminal running.
+
+```bash
+python -m pip install torch torchaudio
+python -m pip install funasr fastapi uvicorn python-multipart
+funasr-server --host 127.0.0.1 --port 8000 --model sensevoice --device cpu
+```
+
+**2. Connect a translation model.** Start a chat service on the same machine that streams completions over SSE. This example assumes Ollama is serving `qwen2.5:3b`. For a different local server, change `LOCAL_LLM_URL` and `LOCAL_LLM_MODEL`. With Go and Node.js installed, open another terminal at the Luna repository root and start the relay. Restrict port 8080 to trusted devices.
+
+```bash
+export DEMO_MODE=false DATA_DIR="$HOME/.luna-local"
+export LOCAL_STT_URL=http://127.0.0.1:8000/v1/audio/transcriptions
+export LOCAL_STT_MODEL=sensevoice
+export LOCAL_LLM_URL=http://127.0.0.1:11434/v1/chat/completions
+export LOCAL_LLM_MODEL=qwen2.5:3b
+go -C backend run .
+```
+
+**3. Try the recording.** Open another terminal at the Luna repository root.
+
+```bash
+npm ci
+npm run dev --workspace web -- --host 127.0.0.1
+```
+
+Open `http://127.0.0.1:5173` and sign in with the password in `$HOME/.luna-local/admin-password`. Check that the page identifies a local or LAN model. Set Chinese to English. You can decline microphone access for this file test. Under **Audio input**, click **Choose WAV**, select the downloaded recording and click **Quick start**. Review the consent prompt before continuing.
+
+Look for a source caption beginning with “欢迎大家来体验” followed by the English translation. Check names against the audio. On one run the recognizer wrote “打摩院” for “达摩院”. If only the Chinese caption appears, check the translation model name and streaming support. Luna submits each segment at a pause or a duration limit. See [Luna's local interpreting settings](https://github.com/VUILabsAI/Luna-Translator/blob/v0.4.0/docs/providers.en.md).
+
+**4. Save bilingual subtitles.** Wait for playback to finish and the translation to appear. Click **Back**, then **More settings** → **View history**. Open the latest **Interpreting session**. **Subtitle content** defaults to the translation alone. Select **Both (original on top)** and download the `.srt` or `.vtt` file. Open it and check that a single time range contains the Mandarin line above the English translation.
 
 ## RAGFlow
 

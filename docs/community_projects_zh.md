@@ -2,7 +2,7 @@
 
 # FunASR 社区集成
 
-可以[用 Xinference 导出 Nano 字幕](#xinference)、[用 WhisperLiveKit 生成 SRT 和实时字幕](#whisperlivekit)、[用 AutoClip 校对视频字幕](#autoclip)、将[录音转为 Markdown](#markitdown)、[接入 RAGFlow](#ragflow)、[在 OpenMAIC 课堂中使用语音](#openmaic)、使用 [SpeechRecognition 插件](#speechrecognition)、[用 Voxtype 转写 WAV](#voxtype)，也可以查看[已在上游集成的项目](#speech-to-speech)。上游条目均已对照项目默认分支核验，有合并记录时附上对应链接。各项目自行决定发布节奏、硬件支持和 API 兼容性。
+可以[用 Xinference 导出 Nano 字幕](#xinference)、[用 WhisperLiveKit 生成 SRT 和实时字幕](#whisperlivekit)、[用 AutoClip 校对视频字幕](#autoclip)、将[录音转为 Markdown](#markitdown)、[用 Luna Translator 试译一段录音](#luna-translator)、[接入 RAGFlow](#ragflow)、[在 OpenMAIC 课堂中使用语音](#openmaic)、使用 [SpeechRecognition 插件](#speechrecognition)、[用 Voxtype 转写 WAV](#voxtype)，也可以查看[已在上游集成的项目](#speech-to-speech)。上游条目均已对照项目默认分支核验，有合并记录时附上对应链接。各项目自行决定发布节奏、硬件支持和 API 兼容性。
 
 ## MarkItDown
 
@@ -17,6 +17,42 @@ markitdown --use-plugins speech-sample.wav -o notes.md
 确认插件列表里有 `funasr`，再执行最后一条命令。打开 `notes.md` 即可查看转写，**00:00** 表示样音第一段话的起点。换成自己的 WAV、MP3、M4A、MP4 或 FLAC 文件即可处理 30 分钟以内的录音。SenseVoice 在 CPU 上自动识别普通话、粤语、英语、日语和韩语。
 
 首次运行时会下载本地尚未缓存的 SenseVoiceSmall 和 FSMN-VAD。离线使用时，分别将 `FUNASR_MARKITDOWN_MODEL` 和 `FUNASR_MARKITDOWN_VAD` 设为两个模型的本地目录。命令行会启用环境中所有已安装的插件。处理私密录音时，请使用[禁用内置转换器的 Python 示例](https://github.com/modelscope/FunASR/tree/main/examples/markitdown#local-files-only)。
+
+## Luna Translator
+
+**先听一段普通话，再看英文字幕。** 用 [Luna Translator 社区版 v0.4.0](https://github.com/VUILabsAI/Luna-Translator/releases/tag/v0.4.0) 源码和[这段 5.5 秒的录音](../web-pages/product-site/assets/audio/speech-sample.wav)试用本地同传。SenseVoice 在 CPU 上把语音转成中文，另一个本地模型负责翻译。只看字幕可以跳过语音合成，全程无需云端密钥。
+
+**1. 启动识别服务。** 在新建的 Python 虚拟环境中运行以下命令。首次运行会下载 SenseVoiceSmall 和 FSMN-VAD，请保持这个终端运行。
+
+```bash
+python -m pip install torch torchaudio
+python -m pip install funasr fastapi uvicorn python-multipart
+funasr-server --host 127.0.0.1 --port 8000 --model sensevoice --device cpu
+```
+
+**2. 接上翻译模型。** 在同一台机器上启动支持流式输出（SSE）的对话服务。下例假设 Ollama 已加载 `qwen2.5:3b`。使用其他本地服务时，修改 `LOCAL_LLM_URL` 和 `LOCAL_LLM_MODEL`。安装 Go 和 Node.js 后，在 Luna 源码根目录另开终端，启动中继服务。只允许可信设备访问 8080 端口。
+
+```bash
+export DEMO_MODE=false DATA_DIR="$HOME/.luna-local"
+export LOCAL_STT_URL=http://127.0.0.1:8000/v1/audio/transcriptions
+export LOCAL_STT_MODEL=sensevoice
+export LOCAL_LLM_URL=http://127.0.0.1:11434/v1/chat/completions
+export LOCAL_LLM_MODEL=qwen2.5:3b
+go -C backend run .
+```
+
+**3. 试译录音。** 在 Luna 源码根目录再开一个终端。
+
+```bash
+npm ci
+npm run dev --workspace web -- --host 127.0.0.1
+```
+
+打开 `http://127.0.0.1:5173`，用 `$HOME/.luna-local/admin-password` 中的密码登录。确认页面提示由本机或局域网模型处理，选择中文译为英语。用文件测试时，可以拒绝浏览器的麦克风请求。在“音频输入”下点击“选择 WAV 测试音频”，选中下载好的录音，点击“快速开始”，阅读授权提示后继续。
+
+原文应以“欢迎大家来体验”开头，随后出现英文字幕。请对照原声核对专名，试跑中“达摩院”就曾被识别为“打摩院”。如有原文却没有译文，请检查翻译服务的模型名和流式输出。长句会在停顿或达到分段时长上限时提交，详见 [Luna 本地同传设置](https://github.com/VUILabsAI/Luna-Translator/blob/v0.4.0/docs/providers.md)。
+
+**4. 保存双语字幕。** 等待录音自动结束并显示译文。点“返回”，再点“更多设置” → “查看历史记录”，打开刚才的“同传记录”。“字幕内容”默认只导出译文。改选“双语（原文在上）”，再点击“下载 .srt 字幕”或“下载 .vtt 字幕”。打开文件，检查同一个时间段内中文在上、英文在下。
 
 ## RAGFlow
 
