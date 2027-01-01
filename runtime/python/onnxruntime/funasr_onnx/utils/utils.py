@@ -3,6 +3,7 @@
 import functools
 import logging
 from pathlib import Path
+from threading import Lock
 from typing import Any, Dict, Iterable, List, NamedTuple, Set, Tuple, Union
 
 import re
@@ -194,6 +195,17 @@ class OrtInferSession:
         sess_opt.enable_cpu_mem_arena = False
         sess_opt.graph_optimization_level = GraphOptimizationLevel.ORT_ENABLE_ALL
 
+        self._hip_run = None
+        if device_id.lower().startswith("hip"):
+            if device_id != "hip:0":
+                raise ValueError("Use device_id='hip:0' with one visible AMD GPU")
+            from .._hip import create_hip_session
+
+            self._verify_model(model_file)
+            self.session = create_hip_session(model_file, sess_opt)
+            self._hip_run = Lock()
+            return
+
         cuda_ep = "CUDAExecutionProvider"
         cuda_provider_options = {
             "device_id": device_id,
@@ -225,6 +237,15 @@ class OrtInferSession:
 
     def __call__(self, input_content: List[Union[np.ndarray, np.ndarray]], run_options = None) -> np.ndarray:
         input_dict = dict(zip(self.get_input_names(), input_content))
+        if self._hip_run is not None:
+            # Some wrappers interpret ONNXRuntimeError as silence. Explicit HIP
+            # requests must surface the original provider error to the caller.
+            if not self._hip_run.acquire(blocking=False):
+                raise RuntimeError("Only one Run at a time is supported per HIP session")
+            try:
+                return self.session.run(self.get_output_names(), input_dict, run_options)
+            finally:
+                self._hip_run.release()
         try:
             return self.session.run(self.get_output_names(), input_dict, run_options)
         except Exception as e:
