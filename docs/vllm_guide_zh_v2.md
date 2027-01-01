@@ -739,7 +739,11 @@ CUDA_VISIBLE_DEVICES=0 python examples/industrial_data_pretraining/fun_asr_nano/
 {"event": "stopped"}
 ```
 
-**字段**：`sentences[]` = 已锁定句子，`partial` = 当前正在说的临时文本（可能变化），`partial_start_ms` = 当前 `partial` 对应音频窗口的起点，`is_final` = STOP 后为 true。启用 `--enable-spk` 后，`sentences[]` 会包含 `spk`。
+**字段**：`sentences[]` = 已锁定句子，`partial` = 当前正在说的临时文本（可能变化），`partial_start_ms` = 当前 `partial` 对应音频窗口的起点，`is_final` = 本次转写结束（`STOP`，或客户端分段模式的 `COMMIT`）。启用 `--enable-spk` 后，`sentences[]` 会包含 `spk`。
+
+若某段的终稿解码抛出异常，`is_final: true` 消息还会带上 `failed_segments`，例如 `[{"start_ms":400,"end_ms":1000,"used_partial":true}]`。两个时间都是自 `START` 起累计的音频毫秒数。服务端分段时，`STOP` 汇总本次会话的失败段。使用 `--endpoint-mode client` 时，每次 `COMMIT` 只报告本轮失败段，时间不归零。
+
+`used_partial: true` 表示该段保留了覆盖整段的初稿，`false` 表示该段没有可用文字。若客户端保留了原录音，可按这段时间单独重试，用新结果替换对应区间，避免把初稿重复追加到终稿。正常静音不会产生失败记录。旧版服务不提供这个字段。
 
 **时序**：
 ```
@@ -795,6 +799,8 @@ async def stream(audio_path):
         async for msg in ws:
             data = json.loads(msg)
             if data.get("is_final"):
+                for segment in data.get("failed_segments", []):
+                    print("需复核的片段（毫秒）", segment)
                 for s in data["sentences"]:
                     print(f"[{s['start']/1000:.1f}s] {s['text']}")
                 break

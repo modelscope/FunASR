@@ -89,11 +89,13 @@ stress signal, not as user-facing realtime latency.
 | `clients_with_errors` | Number of clients with one or more errors |
 | `errors` | Total number of error entries across all clients, including repeated errors |
 
-A server `error` event or a replay that sent audio without receiving a final
-result makes the benchmark exit with status 1, even if the server sends
-`stopped`. The client's JSONL `errors` list retains the failure details. An
-empty final result is valid; a missing STOP acknowledgement after a final
-result remains visible in `clients_missing_stop`.
+The benchmark exits with status 1 on a server `error` event, a segment
+reported in `failed_segments`, or a replay that sent audio without receiving
+a final result. Each failed segment contributes one entry to the client's
+JSONL `errors` list, even when a preview supplied fallback text. The final
+message still counts toward `final_messages`. An empty final without errors
+is valid. A missing STOP acknowledgement after a final result remains
+visible in `clients_missing_stop`.
 
 If a replay fails, its `audio_seconds` counts only PCM chunks whose WebSocket
 send completed. A failed connection contributes zero seconds. This measures

@@ -683,6 +683,7 @@ class RealtimeASRSession:
         self.segment_best_partial_observation_count = 0
         self.last_decode_samples = 0
         self.locked_sentences = []
+        self.failed_segments = []
         self.prev_seg_text = ""
         self.spk_tracker = spk_tracker
         self.use_context = True
@@ -973,6 +974,7 @@ class RealtimeASRSession:
         self._reset_partial_history()
         self.last_decode_samples = self.total_samples
         self.locked_sentences = []
+        self.failed_segments = []
         self.prev_seg_text = ""
 
     def get_partial_decode_audio(self):
@@ -1201,7 +1203,8 @@ class RealtimeASRSession:
         seg_audio = self._slice_audio(start_sample, end_sample)
         text = ""
         decode_succeeded = False
-        if len(seg_audio) >= 1600:
+        decode_attempted = len(seg_audio) >= 1600
+        if decode_attempted:
             audio_tensor = torch.from_numpy(seg_audio).float()
             try:
                 results = self.vllm_engine.generate(
@@ -1214,6 +1217,7 @@ class RealtimeASRSession:
                 text = _clean_asr_text(text)
                 decode_succeeded = True
             except Exception as e:
+                text = ""
                 logger.error(f"Segment decode error: {e}")
 
         decoded_text = text
@@ -1251,6 +1255,12 @@ class RealtimeASRSession:
                 except Exception as error:
                     logger.warning("Segment boundary retry failed: %s", error)
         text = _postprocess_result_text(text, self.asr_kwargs)
+        if decode_attempted and not decode_succeeded:
+            self.failed_segments.append({
+                "start_ms": int(seg[0]),
+                "end_ms": int(seg[1]),
+                "used_partial": bool(text.strip()),
+            })
         self.prev_seg_text = text
         self._clear_completed_partial(seg)
         return text
@@ -1267,8 +1277,16 @@ class RealtimeASRSession:
             partial_start = duration_ms
 
         if is_final:
-            return {"sentences": sentences, "partial": "", "partial_start_ms": 0,
-                    "duration_ms": duration_ms, "is_final": True}
+            result = {
+                "sentences": sentences,
+                "partial": "",
+                "partial_start_ms": 0,
+                "duration_ms": duration_ms,
+                "is_final": True,
+            }
+            if self.failed_segments:
+                result["failed_segments"] = list(self.failed_segments)
+            return result
         return {"sentences": sentences, "partial": partial,
                 "partial_start_ms": partial_start,
                 "duration_ms": duration_ms, "is_final": False}
@@ -1302,6 +1320,7 @@ class RealtimeASRSession:
         self._reset_partial_history()
         self.last_decode_samples = 0
         self.locked_sentences = []
+        self.failed_segments = []
         if self.spk_tracker:
             self.spk_tracker.reset()
 
