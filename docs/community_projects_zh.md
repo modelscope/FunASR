@@ -49,14 +49,16 @@ ffmpeg -n -i "Voice Memo.m4a" -vn -ac 1 -ar 16000 -c:a pcm_s16le "Voice Memo.wav
 
 ## OpenMAIC
 
-**在[自部署的 OpenMAIC 课堂](https://github.com/THU-MAIC/OpenMAIC/releases/tag/v1.7.1)中用麦克风提问。** 在运行 OpenMAIC 的同一台电脑上启动 SenseVoiceSmall。语音识别无需 API 密钥，课堂使用的语言模型需另行配置。
+**在[自部署的 OpenMAIC 课堂](https://github.com/THU-MAIC/OpenMAIC/releases/tag/v1.8.0)中用麦克风提问。** 在运行 OpenMAIC 的同一台电脑上启动 SenseVoiceSmall。语音识别无需 API 密钥，课堂使用的语言模型需另行配置。
 
 ```bash
 python -m pip install funasr fastapi uvicorn python-multipart
 funasr-server --host 127.0.0.1 --port 8000 --model sensevoice --device cpu
 ```
 
-使用 OpenMAIC v1.7.1 时，将以下配置合并到启动目录的 [openmaic.yml](https://github.com/THU-MAIC/OpenMAIC/blob/v1.7.1/packages/docs/content/docs/configuration.mdx)，保留已有的服务和模型设置。仅设置 `ASR_FUNASR_BASE_URL` 已无法启用语音输入。
+OpenMAIC 在启动目录读取 [openmaic.yml](https://github.com/THU-MAIC/OpenMAIC/blob/v1.8.0/packages/docs/content/docs/configuration.mdx)。只设置 `ASR_FUNASR_BASE_URL` 无法启用语音输入。
+
+[下载语音配置示例](../examples/openai_api/openmaic.yml)。已有同名文件时，只合并下方两个条目，保留课堂模型等现有配置。
 
 ```yaml
 providers:
@@ -67,7 +69,7 @@ slots:
   asr: localasr:sensevoice
 ```
 
-重启 OpenMAIC，打开**模型设置 → 语音识别**，选中 FunASR，点击**测试 ASR**。通过 localhost 或 HTTPS 访问页面并允许使用麦克风。点击「开始录音」，说一句话，再点「停止录音」，确认页面显示转写文字。
+重启 OpenMAIC，打开「设置 → 模型服务 → 语音识别」，选中「FunASR（本地）· localasr」。通过 localhost 或 HTTPS 访问页面并允许使用麦克风。在「测试 ASR」一栏点击「开始录音」，说一句话，再点「停止录音」，检查文本框中的转写结果。
 
 请在服务端配置本机地址。工作区的提供商表单会拒绝回环地址。如果 OpenMAIC 在单独的容器里运行，请将 `127.0.0.1` 换成该容器能访问的私网服务地址。
 
@@ -211,6 +213,16 @@ voxtype --model "$model" --gguf-backend cpu transcribe --plain speech-sample.wav
 保持 **后处理** 关闭，可避免把文本发送给远程润色服务。Handy 会把录音和文字保存在本机 **历史记录** 中，你可以在那里删除它们。
 
 三款默认 Q8_0 模型均已用 Handy 同版的 [transcribe.cpp 0.6.0 引擎](https://github.com/cjpais/Handy/blob/v0.10.3/src-tauri/Cargo.lock#L7344-L7368) 在 CPU 上实测。桌面操作步骤依据发布版源码核对，未实测快捷键和粘贴操作。
+
+## VoiceInk
+
+已安装 [VoiceInk v2.31](https://github.com/Beingpax/VoiceInk/releases/tag/v2.31) 的 Mac 用户可以直接选择 [SenseVoice Small](https://github.com/QwenAudio/SenseVoice)，无需安装 Python 或启动本地服务。VoiceInk 需要 [macOS 15 或更新系统](https://github.com/Beingpax/VoiceInk/blob/v2.31/README.md#requirements)。
+
+1. 打开 **AI Models → Local**，选择 [SenseVoice Small](https://github.com/Beingpax/VoiceInk/blob/v2.31/VoiceInk/Features/ModelLibrary/State/ModelCatalog.swift#L104-L110)，点击 **Download**，等待约 253 MB 的模型下载完成。
+2. 在 **Modes → New Mode** 中给模式命名，在 **Transcription → Model** 选择 SenseVoice Small。关闭 **AI Enhancement** 以查看原始文本，保存并启用这个模式。
+3. 保存[七秒英语样音](https://modelscope.cn/models/FunAudioLLM/Fun-ASR-Nano-2512/resolve/master/example/en.mp3)。打开 **Transcribe → Choose Files**，选中录音，确认使用刚保存的模式，再点击 **Start**。检查结果中是否提到了“50 pieces of gold”。
+
+以上步骤依据该版本的界面源码整理。我们在 Linux CPU 上使用[同一份模型权重](https://github.com/Beingpax/VoiceInk/blob/v2.31/VoiceInk/Infrastructure/Providers/Transcription/TranscribeCpp/TranscribeCppModelCatalog.swift#L142-L152)转写了普通话、粤语、英语、日语和韩语样音，尚未在 macOS 客户端复测。
 
 ## CapsWriter-Offline
 

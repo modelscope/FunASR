@@ -244,7 +244,7 @@ SEARCH_SECTIONS = {
     '/docs/community.html': {
         'ragflow': ['ragflow', 'ragflow m4a', 'ragflow audio', 'ragflow 录音', 'ragflow 语音转写'],
         'whisperlivekit': ['whisperlivekit', 'whisperlivekit sensevoice'],
-        'openmaic': ['openmaic'],
+        'openmaic': ['openmaic', 'openmaic.yml', 'openmaic asr', 'openmaic 语音识别'],
         'speechrecognition': ['speechrecognition'],
         'speech-to-speech': ['speech-to-speech', 'speech-to-speech sensevoice'],
         'markitdown': ['markitdown', 'markitdown audio'],
@@ -252,6 +252,7 @@ SEARCH_SECTIONS = {
         'bili2text': ['bili2text'],
         'voxtype': ['voxtype'],
         'handy': ['handy'],
+        'voiceink': ['voiceink', 'voiceink sensevoice', 'voiceink mac'],
         'capswriter-offline': ['capswriter', 'capswriter offline'],
     },
     '/docs/workflows.html': {

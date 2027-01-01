@@ -496,6 +496,28 @@ def test_cpu_platform_choices_before_download(built_site, prefix):
 
 
 @pytest.mark.parametrize('prefix', ('', 'en/'))
+def test_desktop_dictation_and_classroom_setup(built_site, prefix):
+    community = f'/{prefix}docs/community.html'
+    guide = read_soup(built_site / community.lstrip('/'))
+    for slug in ('handy', 'voiceink', 'openmaic'):
+        assert guide.find('h2', id=slug)
+        sources = ['ecosystem.html']
+        if slug != 'openmaic':
+            sources.extend(['deploy/llama-cpp.html', 'llama-cpp.html'])
+        for path in sources:
+            page = read_soup(built_site / prefix / path)
+            assert page.select_one(f'a[href="{community}#{slug}"]')
+
+    link = guide.select_one('a[download="openmaic.yml"]')
+    config = SITE_ROOT.parents[1] / 'examples/openai_api/openmaic.yml'
+    assert link.find_previous('h2')['id'] == 'openmaic'
+    assert link['href'].startswith('/assets/workflows/openmaic.')
+    assert (built_site / link['href'].lstrip('/')).read_bytes() == config.read_bytes()
+    assert config.read_text(encoding='utf-8').strip() in guide.get_text()
+    assert guide.select_one('a[href="https://github.com/Beingpax/VoiceInk/releases/tag/v2.31"]')
+
+
+@pytest.mark.parametrize('prefix', ('', 'en/'))
 def test_cpu_starter_download(built_site, prefix):
     page = read_soup(built_site / prefix / 'deploy/llama-cpp.html')
     quickstart = read_soup(built_site / prefix / 'llama-cpp.html')

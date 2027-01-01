@@ -49,14 +49,16 @@ For a quick check, upload `speech-sample.wav` to a test dataset and run parsing.
 
 ## OpenMAIC
 
-**Use your microphone in a self-hosted [OpenMAIC classroom](https://github.com/THU-MAIC/OpenMAIC/releases/tag/v1.7.1).** Run SenseVoiceSmall on the same computer as OpenMAIC. Speech recognition needs no API key. Configure the classroom language model separately.
+**Use your microphone in a self-hosted [OpenMAIC classroom](https://github.com/THU-MAIC/OpenMAIC/releases/tag/v1.8.0).** Run SenseVoiceSmall on the same computer as OpenMAIC. Speech recognition needs no API key. Configure the classroom language model separately.
 
 ```bash
 python -m pip install funasr fastapi uvicorn python-multipart
 funasr-server --host 127.0.0.1 --port 8000 --model sensevoice --device cpu
 ```
 
-In OpenMAIC v1.7.1, merge these entries into [openmaic.yml](https://github.com/THU-MAIC/OpenMAIC/blob/v1.7.1/packages/docs/content/docs/configuration.mdx) in the directory where you start OpenMAIC. Keep your other providers and slots. Setting `ASR_FUNASR_BASE_URL` alone no longer enables speech input.
+OpenMAIC reads [openmaic.yml](https://github.com/THU-MAIC/OpenMAIC/blob/v1.8.0/packages/docs/content/docs/configuration.mdx) from its launch directory. Setting `ASR_FUNASR_BASE_URL` alone does not enable speech input.
+
+[Download the voice configuration](../examples/openai_api/openmaic.yml). If you already have this file, merge the two entries below to keep the rest of your classroom settings.
 
 ```yaml
 providers:
@@ -67,7 +69,7 @@ slots:
   asr: localasr:sensevoice
 ```
 
-Restart OpenMAIC. Open **Model Settings → Speech Recognition**, choose FunASR and select **Test ASR**. Allow microphone access on localhost or HTTPS. Start recording, say a sentence and stop. You should see the transcript.
+Restart OpenMAIC and open **Settings → Model Services → Speech Recognition**. Select **FunASR (Local) · localasr**. On localhost or HTTPS, allow microphone access. Under **Test ASR**, click **Start Recording**, speak a sentence, then click **Stop Recording**. Check the transcript in the text field.
 
 Set the local address in the server configuration. The workspace provider form rejects loopback addresses. If OpenMAIC runs in a separate container, replace `127.0.0.1` with an address the container can reach on a private network.
 
@@ -213,6 +215,16 @@ If you see [unsupported language (status 10)](https://github.com/handy-computer/
 Leave **Post Process** off to avoid sending text to a remote rewriting service. Handy keeps local copies of audio and text in **History**, where you can delete them.
 
 The three default Q8_0 models were tested on CPU with Handy's [transcribe.cpp 0.6.0 engine](https://github.com/cjpais/Handy/blob/v0.10.3/src-tauri/Cargo.lock#L7344-L7368). The desktop steps were checked against the release source. Keyboard shortcuts and pasting were not tested.
+
+## VoiceInk
+
+If you already use [VoiceInk v2.31](https://github.com/Beingpax/VoiceInk/releases/tag/v2.31) on [macOS 15 or later](https://github.com/Beingpax/VoiceInk/blob/v2.31/README.md#requirements), you can run [SenseVoice Small](https://github.com/QwenAudio/SenseVoice) without Python or a separate server.
+
+1. In **AI Models → Local**, choose [SenseVoice Small](https://github.com/Beingpax/VoiceInk/blob/v2.31/VoiceInk/Features/ModelLibrary/State/ModelCatalog.swift#L104-L110) and click **Download**. Wait for the model to finish downloading (about 253 MB).
+2. In **Modes → New Mode**, name the mode and set **Transcription → Model** to SenseVoice Small. Turn off **AI Enhancement** to see the original transcript. Save and enable the mode.
+3. Save the [seven-second English sample](https://modelscope.cn/models/FunAudioLLM/Fun-ASR-Nano-2512/resolve/master/example/en.mp3). Open **Transcribe → Choose Files**, select the recording, choose the mode you saved and click **Start**. Listen for “50 pieces of gold” and check that phrase in the transcript.
+
+The steps follow the interface in the release source. We tested [the same weights](https://github.com/Beingpax/VoiceInk/blob/v2.31/VoiceInk/Infrastructure/Providers/Transcription/TranscribeCpp/TranscribeCppModelCatalog.swift#L142-L152) on a Linux CPU with Mandarin, Cantonese, English, Japanese and Korean clips. We have yet to test the macOS app itself.
 
 ## CapsWriter-Offline
 
