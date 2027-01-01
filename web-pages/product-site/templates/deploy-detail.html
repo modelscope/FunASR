@@ -4,12 +4,13 @@
 {% set jev = entry.id == 'qwen-audio-jev' %}
 {%- set realtime = entry.id == 'realtime' %}
 {%- set gguf = entry.id == 'llama-cpp' %}
+{%- set audio_cpp = entry.id == 'audio-cpp' %}
 {%- set private_api = entry.id == 'openai-api' %}
 {% set zh = language == 'zh' %}
 {% set guide = '/docs/qwen-audio-jev.html' if zh else '/en/docs/qwen-audio-jev.html' %}
 <section class="detail-hero">
   <div class="detail-heading">
-    <p class="eyebrow">{% if jev or private_api or gguf or realtime %}{{ '部署指南' if zh else 'Deployment guide' }}{% else %}{{ '部署合同' if language == 'zh' else 'Deployment contract' }}{% endif %}</p>
+    <p class="eyebrow">{% if jev or private_api or gguf or realtime or audio_cpp %}{{ '部署指南' if zh else 'Deployment guide' }}{% else %}{{ '部署合同' if language == 'zh' else 'Deployment contract' }}{% endif %}</p>
     <h1>{{ copy.name }}</h1>
     <p>{{ copy.summary }}</p>
     <div class="detail-actions">
@@ -17,6 +18,9 @@
       <a class="button button-primary" href="#cpu-starter">{{ 'Linux 和 Mac 本机转写' if zh else 'Transcribe on Linux and Mac' }}</a>
       <a class="button button-secondary" href="#windows-subtitles">Windows 10/11 x64 · 246 MiB</a>
       <a class="text-link" href="#runtime-downloads">{{ '手动下载' if zh else 'Runtime downloads' }}</a>
+      {% elif audio_cpp %}
+      <a class="button button-primary" href="#portable">{{ '用 CPU 转写短录音' if zh else 'Transcribe a short clip on CPU' }}</a>
+      <a class="button button-secondary" href="#commands">{{ '源码构建和本地接口' if zh else 'Source build and local API' }}</a>
       {% else %}
       <a class="button button-primary" href="#commands">{{ '开始部署' if language == 'zh' else 'Start deployment' }}</a>
       {% if jev %}
@@ -47,6 +51,31 @@
     <div><dt>{{ '验证日期' if language == 'zh' else 'Verified' }}</dt><dd data-field="verified-date">{{ entry.tested.verified }}</dd></div>
   </dl>
 </section>
+
+{% if audio_cpp %}
+<section class="section content-section" id="portable">
+  <h2>{{ '转写一段普通话，保存为 TXT' if zh else 'Transcribe a Mandarin clip and save it as TXT' }}</h2>
+  <p>{{ '在 Ubuntu x64 的空目录中使用 Bash、curl、tar 和 sha256sum。首次下载约 336 MB，包含 v0.9.9 CPU 便携包、audio.cpp 专用 SenseVoice Q8 模型和样音。' if zh else 'Start in an empty directory on Ubuntu x64 with Bash, curl, tar and sha256sum. The v0.9.9 CPU package, SenseVoice Q8 model for audio.cpp and sample total about 336 MB.' }}</p>
+  <div class="command-block">
+    <button class="icon-button command-copy" type="button" data-copy-target="#portable-sensevoice" title="{{ '复制命令' if zh else 'Copy command' }}"><img src="{{ assets['lucide/copy.svg'] }}" alt=""></button>
+    <pre><code id="portable-sensevoice">(
+  set -e
+  curl -fL {{ entry.portable.archive_url }} -o audio.tar.gz
+  echo '{{ entry.portable.archive_sha256 }}  audio.tar.gz' | sha256sum -c -
+  tar -xzf audio.tar.gz
+  curl -fL {{ entry.portable.model_url }} -o sensevoice.gguf
+  echo '{{ entry.portable.model_sha256 }}  sensevoice.gguf' | sha256sum -c -
+  curl -fL https://www.funasr.com{{ assets['audio/speech-sample.wav'] }} -o speech.wav
+  ./audiocpp_cli --task asr --family sense_asr --model sensevoice.gguf --backend cpu --audio speech.wav --request-option audio_chunk_mode=none --text-out transcript.txt
+)</code></pre>
+  </div>
+  <div class="audio-proof">
+    <audio controls preload="none" src="{{ assets['audio/speech-sample.wav'] }}" aria-label="{{ '普通话样音' if zh else 'Mandarin sample' }}"></audio>
+    <p><code>transcript.txt</code> · <strong lang="zh">欢迎大家来体验达摩院推出的语音识别模型。</strong></p>
+  </div>
+  <p>{{ '此包缺少默认切分所需的 Silero VAD 文件。' if zh else 'This package lacks the Silero VAD files used for default segmentation. ' }}<code>audio_chunk_mode=none</code> {{ '让模型一次读完整段，只适合短录音。换用自己的短 WAV 时，只重跑最后一条命令，替换输入和输出文件名。' if zh else 'processes the whole clip at once. Use it only for short recordings. To try your own short WAV, rerun just the last command with new input and output filenames.' }}</p>
+</section>
+{% endif %}
 
 {% if entry.id == 'llama-cpp' %}
 <section class="section content-section" id="cpu-starter">
@@ -171,8 +200,13 @@ bash transcribe.sh --binary ./build/bin/llama-funasr-sensevoice{{ ' --hub models
 <section id="commands" class="section content-section command-section" data-section="commands">
   <div class="section-heading compact-heading">
     <p class="eyebrow">{{ '运行路径' if language == 'zh' else 'Run path' }}</p>
+    {% if audio_cpp %}
+    <h2>{{ '从源码构建命令行工具和本地接口' if zh else 'Build the CLI and local API from source' }}</h2>
+    <p>{{ '以下是独立的源码路径。另开一个目录，使用已验证的提交 979e070f。' if zh else 'This is a separate setup. Start in another directory using the tested source commit 979e070f.' }}</p>
+    {% else %}
     <h2>{{ '从安装到已知音频验证' if language == 'zh' else 'From installation to known-audio verification' }}</h2>
     <p>{{ '以下命令来自当前验证清单；上线前固定依赖、模型和硬件。' if language == 'zh' else 'These commands come from the current verification registry. Pin dependencies, model, and hardware before rollout.' }}</p>
+    {% endif %}
   </div>
   {% if entry.id == 'llama-cpp' %}
   <p><a href="https://github.com/modelscope/FunASR/tree/main/runtime/llama.cpp/windows">{{ 'Windows x64 离线字幕工具' if zh else 'Windows x64 offline subtitles' }}</a> · {{ '查看构建和使用说明。打开样例或拖入音频，在本机导出 SRT。' if zh else 'Build and run the desktop app, try the sample or drop in a recording, then save an SRT file locally.' }}</p>

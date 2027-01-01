@@ -187,6 +187,26 @@ def test_detail_commands_come_from_registry(built_site):
             assert command in rendered
 
 
+@pytest.mark.parametrize('prefix', ['', 'en/'])
+def test_audio_cpp_short_clip_uses_portable_binary_without_vad(built_site, prefix):
+    page = read_soup(built_site / prefix / 'deploy/audio-cpp.html')
+    assert page.select_one('a[href="#portable"]')
+    example = page.select_one('#portable')
+    assert example.select_one('button[data-copy-target="#portable-sensevoice"]')
+    sample = example.select_one('audio')['src']
+    assert (built_site / sample.lstrip('/')).read_bytes() == (SITE_ROOT / 'assets/audio/speech-sample.wav').read_bytes()
+    script = example.select_one('#portable-sensevoice').get_text()
+    assert '/releases/download/v0.9.9/audio-v0.9.9-bin-ubuntu-x64-cpu-portable.tar.gz' in script
+    assert '/FunAudioLLM/SenseVoiceSmall-GGUF-audiocpp/resolve/' in script
+    assert script.count('sha256sum -c') == 2
+    assert f'https://www.funasr.com{sample}' in script
+    assert '--family sense_asr' in script and '--backend cpu' in script
+    assert '--request-option audio_chunk_mode=none' in script
+    assert '--text-out transcript.txt' in script
+    assert '欢迎大家来体验达摩院推出的语音识别模型。' in example.get_text()
+    assert 'audiocpp_server' in page.select_one('#commands').get_text()
+
+
 def test_moss_detail_renders_all_service_runtime_paths(built_site):
     for relative in (
         'deploy/moss-transcribe-diarize.html',
