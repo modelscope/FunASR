@@ -5,16 +5,16 @@ In the demo client, audio_chunk_duration is set to 1000ms, and send_interval is 
 
 ### 1. Install the requirements
 ```shell
-git clone https://github.com/modelscope/FunASR.git && cd FunASR/funasr/runtime/python/grpc
-pip install -r requirements.txt
+git clone https://github.com/modelscope/FunASR.git && cd FunASR/runtime/python/grpc
+python -m pip install -r requirements.txt
 ```
 
-### 2. Generate protobuf file
+### 2. Generate protobuf files
+Run this on the first checkout, and again after changing [paraformer.proto](./proto/paraformer.proto). The requirements above include `grpcio-tools`, which provides the generator.
 ```shell
-# paraformer_pb2.py and paraformer_pb2_grpc.py are already generated, 
-# regenerate it only when you make changes to ./proto/paraformer.proto file.
-python -m grpc_tools.protoc --proto_path=./proto -I ./proto --python_out=. --grpc_python_out=./ ./proto/paraformer.proto
+python -m grpc_tools.protoc -I ./proto --python_out=. --grpc_python_out=. ./proto/paraformer.proto
 ```
+This creates `paraformer_pb2.py` and `paraformer_pb2_grpc.py` locally. See the [protocol guide](./proto/Readme.md) for the message fields.
 
 ### 3. Start grpc client
 ```
