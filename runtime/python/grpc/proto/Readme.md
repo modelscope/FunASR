@@ -1,25 +1,22 @@
-```	
-service ASR { //grpc service
-  rpc Recognize (stream Request) returns (stream Response) {} //Stub
+# gRPC protocol
+
+The [proto definition](./paraformer.proto) defines the bidirectional streaming `ASR.Recognize` RPC. Generate the Python modules using the [client setup](../Readme.md) before running the example.
+
+```proto
+message Request {
+  DecodeMode mode = 1;       // offline, online, or two_pass
+  WavFormat wav_format = 2;  // pcm
+  int32 sampling_rate = 3;
+  repeated int32 chunk_size = 4;
+  bool is_final = 5;
+  bytes audio_data = 6;
 }
 
-message Request { //request data
-  bytes audio_data = 1; //audio data in bytes.
-  string user = 2; //user allowed.
-  string language = 3; //language, zh-CN for now.
-  bool speaking = 4; //flag for speaking. 
-  bool isEnd = 5; //flag for end. set isEnd to true when you stop asr:
-  //vad:is_speech then speaking=True & isEnd = False, audio data will be appended for the specfied user.
-  //vad:silence then speaking=False & isEnd = False, clear audio buffer and do asr inference.
+message Response {
+  DecodeMode mode = 1;
+  string text = 2;
+  bool is_final = 3;
 }
+```
 
-message Response { //response data.
-  string sentence = 1; //json, includes flag for success and asr text .
-  string user = 2; //same to request user.
-  string language = 3; //same to request language.
-  string action = 4; //server status:
-  //terminate：asr stopped; 
-  //speaking：user is speaking, audio data is appended; 
-  //decoding: server is decoding; 
-  //finish: get asr text, most used.
-}
+The example client sends the mode, format, sample rate and, for online and two-pass modes, chunk size in the first packet. It sends PCM audio bytes in each packet and sets `is_final` on the last packet.
