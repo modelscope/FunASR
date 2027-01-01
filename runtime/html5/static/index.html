@@ -19,11 +19,11 @@
 		<div class="div_class_topArea">
 
 			<div class="div_class_recordControl">
-				asr服务器地址(必填):
+				ASR 服务器地址（音频将发送到此地址，请先确认）：
 				<br>
 				<input id="wssip" type="text" onchange="addresschange()" style=" width: 100%;height:100%" value="wss://127.0.0.1:10095/"/>
 				<br>
-				<a id="wsslink"  href="#" onclick="window.open('https://127.0.0.1:10095/', '_blank')"><div id="info_wslink">点此处手工授权wss://127.0.0.1:10095/</div></a>
+				<a id="wsslink" hidden href="#" target="_blank" rel="noopener noreferrer">手动授权 WSS 证书（iOS）</a>
 				<br>
 			<br>  
 			<div  style="border:2px solid #ccc;">
@@ -71,7 +71,7 @@
 				
 				<textarea rows="10"  id="varArea" readonly="true" style=" width: 100%;height:100%" ></textarea>
 				<br>
-                <div id="info_div">请点击开始</div>
+                <div id="info_div">请先点击连接，再点击开始并允许使用麦克风。</div>
 				<div class="div_class_buttons">
 					<button id="btnConnect">连接</button>
 					<button id="btnStart">开始</button>

@@ -1,93 +1,39 @@
-([简体中文](./readme_zh.md)|English)
+([简体中文](./readme_zh.md) | English)
 
-# Speech Recognition Service Html5 Client Access Interface
+# Transcribe your microphone in a browser
 
-The server deployment uses the websocket protocol. The client can support html5 webpage access and microphone input or file input. There are two ways to access the service:
-- Method 1: 
+The browser captures audio. The Python server streams a draft, then corrects it in a second pass. Both servers below listen on loopback. Check the ASR address before recording because the page sends audio there.
 
-  Directly connect to the html client, manually download the client ([click here](https://github.com/modelscope/FunASR/tree/main/runtime/html5/static)) to the local computer, and open the index.html webpage to enter the wss address and port number.
+## Try it on a local CPU
 
-- Method 2: 
+Activate the same Python virtual environment in two terminals on one machine. In both terminals, start in the directory containing your `FunASR` checkout. If you need a copy, run `git clone --depth 1 https://github.com/modelscope/FunASR.git` first.
 
-   Html5 server, automatically download the client to the local computer, and support access by mobile phones and other devices.
+**Terminal A** starts speech recognition. The first run downloads several GB of models.
 
-## Starting Speech Recognition Service
-
-Support the deployment of Python and C++ versions, where
-
-- Python version
-  
-  Directly deploy the Python pipeline, support streaming real-time speech recognition models, offline speech recognition models, streaming offline integrated error correction models, and output text with punctuation marks. Single server, supporting a single client.
-
-- C++ version
-  
-  funasr-runtime-sdk, supports one-key deployment, version 0.1.0, supports offline file transcription. Single server, supporting requests from hundreds of clients.
-
-### Starting Python Version Service
-
-#### Install Dependencies
-
-```shell
-pip3 install -U modelscope funasr flask
-# Users in mainland China, if encountering network issues, can install with the following command:
-# pip3 install -U modelscope funasr -i https://mirror.sjtu.edu.cn/pypi/web/simple
-git clone https://github.com/modelscope/FunASR.git && cd FunASR
+```bash
+python -m pip install funasr torch torchaudio scipy "websockets>=11"
+python FunASR/runtime/python/websocket/funasr_wss_server.py --host 127.0.0.1 --port 10095 --ngpu 0 --device cpu --certfile ""
 ```
 
-#### Start ASR Service
+**Terminal B** serves the browser client. Wait for `WS server started` in terminal A, then run the following command.
 
-#### wss Method
-
-```shell
-cd funasr/runtime/python/websocket
-python funasr_wss_server.py --port 10095
+```bash
+python -m http.server 8000 --bind 127.0.0.1 --directory FunASR/runtime/html5/static
 ```
 
-For detailed parameter configuration and analysis, please click [here](https://github.com/modelscope/FunASR/tree/main/runtime/python/websocket).
+1. Open <http://127.0.0.1:8000/> and check that the ASR address reads `ws://127.0.0.1:10095/`.
+2. Keep 麦克风 (microphone) and `2pass` selected. Click 连接 (Connect), then 开始 (Start) and allow microphone access.
+3. Say a sentence, pause, click 停止 (Stop) and wait for the text to update. Reconnect for another recording. Press Ctrl+C in both terminals when finished.
 
-#### Html5 Service (Optional)
+If you cannot record, check browser permissions. You can also select 文件 (File), choose `FunASR/runtime/funasr_api/asr_example.wav` and click 连接. To check just the server, [try the handshake and sample WAV from the command line](https://www.funasr.com/en/deploy/realtime.html#commands).
 
-If you need to use the client method mentioned above to access it, you can start the html5 service
+## Connect to an existing server
 
-```shell
-h5Server.py [-h] [--host HOST] [--port PORT] [--certfile CERTFILE] [--keyfile KEYFILE]             
-```
-As shown in the example below, pay attention to the IP address. If accessing from another device (such as a mobile phone), you need to set the IP address to the real public IP address.
-```shell
-cd funasr/runtime/html5
-python h5Server.py --host 0.0.0.0 --port 1337
-```
+You can also open [static/index.html](./static/index.html) directly and enter your WebSocket address. A local file defaults to loopback. HTTP and HTTPS pages default to WS and WSS respectively on the page host at port 10095.
 
-After starting, enter ([https://127.0.0.1:1337/static/index.html](https://127.0.0.1:1337/static/index.html)) in the browser to access it.
+Use the unencrypted setup above only on loopback. For other devices, use a trusted HTTPS page and a WSS endpoint with access controls. The optional [Flask page server](./h5Server.py) requires your own certificate and key for HTTPS. See the [Python server](../python/websocket/) and [C++ deployment guide](../docs/SDK_tutorial_zh.md).
 
-### Starting C++ Version Service
+## Acknowledgements
 
-Since there are many dependencies for C++, it is recommended to deploy it using docker, which supports one-key start of the service.
-
-
-```shell
-curl -O https://isv-data.oss-cn-hangzhou.aliyuncs.com/ics/MaaS/ASR/shell/funasr-runtime-deploy-offline-cpu-zh.sh;
-sudo bash funasr-runtime-deploy-offline-cpu-zh.sh install --workspace /root/funasr-runtime-resources
-```
-For detailed parameter configuration and analysis, please click [here](https://github.com/modelscope/FunASR/blob/main/runtime/docs/SDK_tutorial_zh.md).
-
-## Client Testing
-
-### Method 1
-
-Directly connect to the html client, manually download the client ([click here](https://github.com/modelscope/FunASR/tree/main/runtime/html5/static)) to the local computer, and open the index.html webpage, enter the wss address and port number to use.
-
-### Method 2
-
-Html5 server, automatically download the client to the local computer, and support access by mobile phones and other devices. The IP address needs to be consistent with the html5 server. If it is a local computer, you can use 127.0.0.1.
-
-```shell
-https://127.0.0.1:1337/static/index.html
-```
-
-Enter the wss address and port number to use.
-
-
-## Acknowledge
 1. This project is maintained by [FunASR community](https://github.com/modelscope/FunASR).
 2. We acknowledge [AiHealthx](http://www.aihealthx.com/) for contributing the html5 demo.

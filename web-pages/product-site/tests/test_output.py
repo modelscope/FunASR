@@ -248,6 +248,30 @@ def test_private_api_works_from_an_empty_directory(built_site):
             assert soup.select_one(f'a[href="{prefix}{link}"]')
 
 
+@pytest.mark.parametrize('language, prefix', [('zh', ''), ('en', 'en/')])
+def test_realtime_microphone_uses_the_local_html5_client(built_site, language, prefix):
+    page = f'{prefix}deploy/realtime.html'
+    guide = read_soup(built_site / page)
+    clone = guide.select_one('#realtime-install-2').get_text()
+    assert 'runtime/html5/static' in shlex.split(clone)
+    assert guide.select_one('#commands a[href="#microphone"]')
+    mic = guide.select_one('section#microphone')
+    command = mic.select_one('#serve-microphone').get_text()
+    assert shlex.split(command) == [
+        'python', '-m', 'http.server', '8000', '--bind', '127.0.0.1',
+        '--directory', 'FunASR/runtime/html5/static',
+    ]
+    assert mic.select_one('button[data-copy-target="#serve-microphone"]')
+    for marker in ('http://127.0.0.1:8000/', 'ws://127.0.0.1:10095/', '2pass', '连接', '开始', '停止'):
+        assert marker in mic.get_text()
+    assert mic.select_one('a[href="#commands"]')
+    rows = json.loads((built_site / f'search-{language}.json').read_text())
+    for term in ('麦克风', 'live microphone'):
+        assert [(r['url'], r['sections'][term]) for r in rows if term in r.get('start_for', [])] == [
+            ('/' + page, 'microphone')
+        ]
+
+
 def test_realtime_page_checks_both_ends_of_the_local_connection(built_site):
     registry = load_registry(SITE_ROOT / 'data' / 'deployments.json')
     entry = next(item for item in registry['deployments'] if item['id'] == 'realtime')
