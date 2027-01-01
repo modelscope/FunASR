@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% set zh = language == "zh" %}
+{% set total = course.published | length %}
+{% set series = '30 天入门语音大模型' if zh else 'Speech models in 30 days' %}
+{% block structured_data %}
+<script type="application/ld+json">{{ {
+  '@context': 'https://schema.org', '@type': 'Article' if day else 'CollectionPage',
+  'headline': heading, 'description': description, 'url': canonical, 'inLanguage': html_language,
+  'dateModified': date_modified, 'publisher': {'@type': 'Organization', 'name': 'FunASR'}
+} | tojson }}</script>
+{% endblock %}
+{% block extra_head %}{% include 'course/style.html' %}{% endblock %}
+{% block content %}
+<article class="course{{ ' lesson' if day else '' }}">
+  <nav class="trail" aria-label="{{ '课程导航' if zh else 'Course navigation' }}">
+    <a href="{{ prefix }}/blog/">{{ 'FunASR 技术博客' if zh else 'FunASR Blog' }}</a>
+    {% if day %}<span>/</span><a href="{{ base }}">{{ series }}</a>{% endif %}
+  </nav>
+  {% if day %}
+  <header>
+    <div class="lesson-label">{{ '第' if zh else 'DAY' }} {{ '%02d'|format(day) }}{{ ' 天' if zh else '' }} / 30 &nbsp; · &nbsp; <time datetime="{{ date_modified }}">{{ date_modified }}</time></div>
+    <h1>{{ heading }}</h1>
+  </header>
+  {% include 'course/day-%02d.html' | format(day) %}
+  <nav class="course-foot" aria-label="{{ '相邻课程' if zh else 'Lessons' }}">
+    {% if day > 1 %}<a href="{{ base }}day-{{ '%02d'|format(day-1) }}.html">← {{ '上一课' if zh else 'Previous lesson' }}</a>{% endif %}
+    <a href="{{ base }}">{{ '全部课程' if zh else 'All lessons' }}</a>
+    {% if day < total %}<a href="{{ base }}day-{{ '%02d'|format(day+1) }}.html">{{ '下一课' if zh else 'Next lesson' }} →</a>
+    {% elif day < 30 %}<span>{{ '下节预告' if zh else 'Up next' }} · {{ course.units[day // 5].days[day % 5][language] }}</span>{% endif %}
+  </nav>
+  {% else %}
+  <header class="course-intro">
+    <div>
+      <div class="lesson-label">{{ '动手实验' if zh else 'HANDS-ON LABS' }} &nbsp; · &nbsp; {{ total }} / 30 {{ '已发布' if zh else 'PUBLISHED' }}</div>
+      <h1>{{ series }}</h1>
+      <p>{{ description }}</p>
+      <p>{{ '每天一课，每节都有一个可以自己检查的结果。今天只需浏览器和耳机，第 6 天开始用 Python。' if zh else 'One lesson a day, with a result you can check. Start with a browser and headphones. Python begins on day 6.' }}</p>
+      <a class="button button-primary" href="{{ base }}day-01.html">{{ '从第一课开始' if zh else 'Start day 1' }} →</a>
+      {% if total > 1 %}<a class="button button-secondary" href="{{ base }}day-{{ '%02d'|format(total) }}.html">{{ '最新一课' if zh else 'Latest lesson' }}</a>{% endif %}
+    </div>
+    <div class="cover-plot" aria-hidden="true">
+      <div>01 &nbsp; / &nbsp; {{ '听一听' if zh else 'LISTEN' }}</div>
+      {% include "course/waveform.html" %}
+      <div>02 &nbsp; / &nbsp; {{ '转成文字' if zh else 'TRANSCRIBE' }}</div>
+      <strong lang="zh">我想问我在<span>□□□□</span>有房。</strong>
+      <div>03 &nbsp; / &nbsp; {{ '核对地名' if zh else 'CHECK THE PLACE NAME' }}</div>
+    </div>
+  </header>
+  <div class="units">
+    {% for unit in course.units %}
+    {% set offset = loop.index0 * 5 %}
+    <section class="unit">
+      <span class="unit-number">{{ '单元' if zh else 'UNIT' }} {{ '%02d'|format(loop.index) }}</span>
+      <h2>{{ unit[language] }}</h2>
+      <ol start="{{ offset+1 }}">
+        {% for item in unit.days %}
+        {% set number = offset + loop.index %}
+        <li data-day="{{ number }}">
+          <span>{{ '%02d'|format(number) }}</span>
+          {% if number <= total %}
+          <a href="{{ base }}day-{{ '%02d'|format(number) }}.html">{{ item[language] }} →</a>
+          {% else %}
+          {{ item[language] }}
+          {% endif %}
+        </li>
+        {% endfor %}
+      </ol>
+    </section>
+    {% endfor %}
+  </div>
+  {% endif %}
+</article>
+{% endblock %}

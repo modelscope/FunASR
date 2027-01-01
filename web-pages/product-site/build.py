@@ -215,6 +215,44 @@ def _page_context(
     }
 
 
+def sample_peaks(filename: Path) -> list[int]:
+    """Draw the peak envelope of the six-second lesson clip in 25 ms bins."""
+    import struct
+    import wave
+
+    with wave.open(str(filename), 'rb') as audio:
+        if audio.getparams()[:4] != (1, 2, 16_000, 96_000):
+            raise ValueError('Expected the six-second mono PCM16 lesson recording')
+        peaks = [
+            max(map(abs, struct.unpack('<400h', audio.readframes(400))))
+            for _ in range(240)
+        ]
+    maximum = max(peaks)
+    if not maximum:
+        raise ValueError('Empty lesson recording')
+    return [max(1, round(60 * peak / maximum)) for peak in peaks]
+
+
+def course_pages(course: dict, language: str):
+    """Only link consecutive lessons that have actually been published."""
+    zh = language == 'zh'
+    dates = course['published']
+    units = course['units']
+    if len(units) != 6 or any(len(unit['days']) != 5 for unit in units):
+        raise ValueError('Expected six units of five lessons')
+    if not 1 <= len(dates) <= 30 or sorted(set(dates)) != dates:
+        raise ValueError('Invalid lesson publication dates')
+    base = '/blog/speech-30-days/'
+    title = '30 天入门语音大模型' if zh else 'Speech models in 30 days'
+    yield base, title, (
+        '从听懂一段录音开始，逐步掌握转写、说话人区分、实时字幕、微调和评测，最后交付一份访谈字幕。'
+        if zh else 'Start with a recording. Learn transcription, speaker turns, live captions, fine-tuning and evaluation, then subtitle an interview.'
+    ), dates[-1], 0
+    for day, published in enumerate(dates, 1):
+        lesson = units[(day - 1) // 5]['days'][(day - 1) % 5]
+        yield base + f'day-{day:02d}.html', lesson[language], lesson['summary'][language], published, day
+
+
 def _selector_payload(entries: list[dict[str, Any]]) -> dict[str, Any]:
     return {
         'weights': MATCH_WEIGHTS,
@@ -576,12 +614,29 @@ def build(output_dir: Path) -> dict[str, Any]:
                 pages.append({'route': view['route'], 'language': language,
                     'canonical': context['canonical'], 'hreflang': context['peer_canonical']})
 
-        write_search_indexes(stage)
         last_modified_by_route = {
             entry['routes'][language]: entry['tested']['verified']
             for entry in registry['deployments']
             for language in ('zh', 'en')
         }
+        course = json.loads((SITE_ROOT / 'data/speech-course.json').read_text(encoding='utf-8'))
+        peaks = sample_peaks(repo / 'runtime/llama.cpp/tests/sample.wav')
+        for language in ('zh', 'en'):
+            prefix, other = ('', '/en') if language == 'zh' else ('/en', '')
+            for path, title, description, published, day in course_pages(course, language):
+                route = prefix + path
+                context = _page_context(
+                    language=language, route=route, peer_route=other + path,
+                    title=title + ' - FunASR', description=description,
+                    date_modified=published, navigation=navigation, assets=assets,
+                )
+                context.update(course=course, peaks=peaks, day=day, heading=title,
+                               prefix=prefix, base=prefix + '/blog/speech-30-days/')
+                _render_page(environment, 'course/index.html', route_path(stage, route), context)
+                pages.append({'route': route, 'language': language,
+                              'canonical': context['canonical'], 'hreflang': context['peer_canonical']})
+                last_modified_by_route[route] = published
+        write_search_indexes(stage)
         _write_sitemap(stage, last_modified_by_route)
 
         manifest = {

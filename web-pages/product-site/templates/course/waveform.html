@@ -1,0 +1,9 @@
+<svg viewBox="0 0 720 132" width="720" height="132" class="wave" role="img" aria-label="{{ '六秒录音的峰值波形，第一秒接近安静，从第二秒开始有明显起伏' if zh else 'Six seconds of peak amplitude. The first second is quiet. Taller bars follow.' }}">
+  <defs>
+    <path id="peaks" d="{% for h in peaks %}M{{ 3 * loop.index0 + 1 }} {{ 66 - h }}v{{ h * 2 }}{% endfor %}"/>
+    {% if day %}<clipPath id="played"><rect id="wave-progress" x="0" y="0" width="0" height="132"/></clipPath>{% endif %}
+  </defs>
+  <path d="M0 66H720" stroke="currentColor" opacity=".25"/>
+  <use href="#peaks" stroke="currentColor" stroke-width="2"/>
+  {% if day %}<use href="#peaks" stroke="#006259" stroke-width="2.6" clip-path="url(#played)"/>{% endif %}
+</svg>

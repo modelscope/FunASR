@@ -1,0 +1,59 @@
+<style>
+.course {width:calc(100% - 32px);max-width:1080px;margin:0 auto;padding:36px 0 68px;line-height:1.7;overflow-wrap:anywhere}
+.course .trail,.course-foot,.clip-tools {display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap}
+.course .trail,.course-foot {font-size:.92rem;color:var(--muted)}
+.course a:not(.button) {color:var(--blue-dark);text-decoration:underline;text-underline-offset:.2em}
+.course header {margin:32px 0}
+.course .lesson-label,.unit-number,.cover-plot>div {color:#00695e;font-weight:700;font-size:.8rem;letter-spacing:.07em}
+.course h1,.course h2 {letter-spacing:-.025em;line-height:1.26;text-wrap:balance}
+.course h1 {font-size:clamp(2rem,4.6vw,3.35rem);margin:10px 0}
+.course-intro {display:grid;grid-template-columns:1.35fr 1fr;align-items:center;gap:36px}
+.course-intro p {color:#424e61;margin:10px 0}
+.course-intro .button {margin-top:12px}
+.cover-plot {background:#0b3942;border-radius:22px;padding:clamp(20px,3.1vw,38px);color:white}
+.cover-plot>div {color:#96edd9}
+.cover-plot strong {display:block;font-size:clamp(1rem,1.65vw,1.3rem);margin:12px 0 24px}
+.cover-plot strong span {color:#fadd85;border-bottom:2px solid currentColor}
+.wave {display:block;width:100%;height:auto;color:#7898b4}
+.cover-plot .wave {color:#92e4cc;margin:9px 0 22px}
+.units {display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.unit {border-top:2px solid #0b7368;padding:18px 0}
+.course .unit h2 {font-size:1.4rem;margin:4px 0 14px}
+.unit ol {list-style:none;padding:0;margin:0}
+.unit li {display:flex;gap:12px;border-top:1px solid var(--line);padding:10px 0;color:#384459}
+.unit li span,.ticks {font: .85rem/1.8 ui-monospace,monospace;color:#506578}
+.unit a {font-weight:650}
+.lesson {max-width:760px;font-size:1.075rem}
+.lesson section {margin:2.1rem 0}
+.lesson h2 {font-size:clamp(1.28rem,3.5vw,1.72rem);margin:0 0 16px}
+.lesson .intro {font-size:1.22rem}
+.lesson p,.lesson li {line-height:1.85;margin:0 0 1em}
+.lesson ol {padding-left:1.45rem;margin:1rem 0}
+.lesson figure,.lesson details,.exercise {margin:22px 0;padding:clamp(14px,3.4vw,28px);border-radius:16px;background:#f1f6fa}
+.lesson figure {border:1px solid #d7e4ee}
+.ticks {display:flex;justify-content:space-between}
+.lesson audio {width:100%;display:block;margin:12px 0}
+.clip-tools {font-size:.92rem}
+.lesson figcaption,.more {display:block;font-size:.91rem;color:#4b5c70;margin-top:14px}
+.lesson details,.exercise {background:#eaf7f3}
+.lesson summary,.lesson button,.exercise label {cursor:pointer;font-weight:650}
+.lesson button[hidden] {display:none}
+.lesson blockquote {font-size:1.32rem;font-weight:bold;margin:18px 0}
+.lesson mark {background:#ffe5a0;color:#172733;padding:2px 0}
+.lesson .pathway {display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.pathway div {border-top:2px solid #007164;padding-top:10px}
+.pathway span {display:block;font:700 .85rem/1.8 ui-monospace,monospace;color:#00695e}
+.lesson .pathway p {margin:0;font-size:.95rem}
+.pathway figcaption {grid-column:1/-1;margin:0}
+.exercise label {display:inline-flex;align-items:center;gap:6px;padding:6px 18px 6px 0;margin-bottom:14px}
+.exercise input {width:18px;height:18px;accent-color:#007164}
+.lesson details p:last-child,.exercise p:last-child {margin:0}
+.course-foot {justify-content:space-between;margin-top:36px;padding:24px 0;border-top:1px solid var(--line)}
+@media(max-width:740px){
+  .course-intro,.units,.lesson .pathway {grid-template-columns:1fr;gap:16px}
+  .course {padding:24px 0 36px}
+  .course header {margin:20px 0}
+  .lesson {font-size:1rem}
+  .course .button {height:auto;white-space:normal;text-align:center}
+}
+</style>

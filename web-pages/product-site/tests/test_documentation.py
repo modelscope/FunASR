@@ -641,8 +641,18 @@ def test_search_starting_pages_have_examples_in_both_languages(output):
         for row in rows:
             if 'start_for' not in row:
                 continue
-            page = BeautifulSoup((output / row['url'].lstrip('/')).read_text(), 'html.parser')
-            assert page.select_one('pre'), row['url']
+            path = output / row['url'].lstrip('/')
+            if row['url'] == prefix + '/blog/speech-30-days/':
+                # For the course index, follow the first lesson to its interactive example.
+                page = BeautifulSoup((path / 'index.html').read_text(), 'html.parser')
+                first = page.select_one('li[data-day="1"] a')
+                assert first['href'] == row['url'] + 'day-01.html'
+                lesson = BeautifulSoup((path / 'day-01.html').read_text(), 'html.parser')
+                assert lesson.select_one('audio[controls][src]')
+                assert lesson.select_one('a#run-model[href]')
+            else:
+                page = BeautifulSoup(path.read_text(), 'html.parser')
+                assert page.select_one('pre'), row['url']
             for query in row['start_for']:
                 assert query and query == query.strip().lower() and query not in starts
                 starts[query] = row['url']
