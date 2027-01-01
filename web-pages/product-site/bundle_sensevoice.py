@@ -9,7 +9,7 @@ import json
 import shutil
 from pathlib import Path
 
-REVISION = "d2db20937b0af43a20eced40ec7cbbb0ec3506f3"
+REVISION = "3192b5235d753c00cc8b5a67aa10e8656ce7b0f3"
 LOCK = Path(__file__).with_name("sensevoice-files.json")
 STATIC = "/assets/sensevoice/"
 

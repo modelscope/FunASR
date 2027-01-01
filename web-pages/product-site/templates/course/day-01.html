@@ -30,6 +30,7 @@
     <li>Click “Save TXT”. Open the file, find the place name, then come back here to compare.</li>
     {% endif %}
   </ol>
+  <p id="sample-help">{{ '示例打不开？先点「重试示例」。如果仍然失败，在本页上方点「下载这段录音」，回到工具点「选择文件」，选中 funasr-sample.wav 后点「开始转写」。' if zh else 'Sample unavailable? Click “Retry sample”. If that fails, use “Download clip” above. In the transcriber, click “Choose file”, select funasr-sample.wav and click “Transcribe”.' }}</p>
   <details id="reveal">
     <summary>{{ '展开参考转写，核对四个字' if zh else 'Reveal the transcript and check the four characters' }}</summary>
     <blockquote lang="zh">我想问我在<mark>滨海新区</mark>有房。</blockquote>

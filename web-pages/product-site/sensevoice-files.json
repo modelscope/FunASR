@@ -1,6 +1,6 @@
 {
   "LICENSE": "4bc3bffe14ebe38cc67309991e04f92866835eac1c5e2e1abd37163f67c6de5f",
-  "web/app.mjs": "7fc8cfee144826d0ac6b56ce446382438a255c2b5a966680b8fcc953d2b9c56b",
+  "web/app.mjs": "316ea395a9f5f8db83ccb127a3d1d26347d71b91beef022392d862332bcf715f",
   "web/assets/MODEL_LICENSE.md": "43e61671aac902b3b60ca4f86f66c0e2b682f1326140ff3a7a7f602b184d8f91",
   "web/assets/ORT-LICENSE.txt": "972055b0df39ce3a8fefaf01d16ef6b5b1038de7c4dee0bed1704b3b4251b327",
   "web/assets/cmvn.json": "c8d39027652b7247f60115ab4cbbd5d59c8b478ffd790ec436fd6255eff3235d",
@@ -10,7 +10,7 @@
   "web/assets/ort.wasm.min.mjs": "c21d9c326d453a4a61398270c804d5979e118540597cb0c07f7b3d64e6098234",
   "web/assets/sample.wav": "ea03e1f473ad1618a03da3327a545369cb8f6f06cb0f4115535e5a866167d47e",
   "web/assets/tokens.json": "a2594fc1474e78973149cba8cd1f603ebed8c39c7decb470631f66e70ce58e97",
-  "web/audio.mjs": "7b5f4bcff74e03b74c7d3b48a6e0c65786fa2a7dd0d3583a0d010e3715b99602",
+  "web/audio.mjs": "ef30354ec872289d975f25cb551b5e835a1ab40f93e7f8115cb485a26ff67926",
   "web/decode.mjs": "11d6d22a8b93b1a183c8dd095462066c45d40c6ac258187fa5264db991c47e82",
   "web/example.mjs": "590d3b3ef61d3e618c62ea17e87f39ac3f2e04ee882897fcf30f0d846b6e90e7",
   "web/example/alternating.wav": "5b29f621e0e7fe5c1cfb7bdb385f50df4e8f874391057f24d1e8c651f579e1c9",
@@ -20,7 +20,7 @@
   "web/index.html": "ca01487f2023882ce96fd5ade6ac37d6c4e532091cdc1b346d0ea983e8cf54a0",
   "web/model-info.mjs": "13e5b3c5aac60bf59651237fc907a50f92578b4dd96eaeb9b6e57c47a1249b71",
   "web/model.mjs": "494f469237fcc9ae72c36701463c1cdb69bf13af5ce89aa1908a32eea3e17500",
-  "web/platform.mjs": "c0d4921bf0925d6a0469e1bd0ab513fe453f1092f838fcefb978165fa28da44e",
+  "web/platform.mjs": "495a07ee4f9eab3b8e1fc2823b0f94c565e84ac8426f7bb3e481182e8ad824e7",
   "web/style.css": "c5e75ccfd0435b17d5b70b6fca8c2f092a82dffbb83fc849cf1a689595e47303",
   "web/subtitles.mjs": "b208753a4ee05aa48de70bbac79db60127ba4617a450f54506794fcf192ac6b1",
   "web/worker.mjs": "1a9859010070d52d6aef8da38f2ffdece5559dccbd954523ce598ce4b02062bf"

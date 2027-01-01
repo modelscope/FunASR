@@ -39,7 +39,7 @@ and a fresh staging directory. From the FunASR root run the following commands.
 
 ```sh
 git clone https://github.com/QwenAudio/SenseVoice.git ../SenseVoice-web
-git -C ../SenseVoice-web checkout --detach d2db20937b0af43a20eced40ec7cbbb0ec3506f3
+git -C ../SenseVoice-web checkout --detach 3192b5235d753c00cc8b5a67aa10e8656ce7b0f3
 python ../SenseVoice-web/web/prepare.py
 python web-pages/product-site/bundle_sensevoice.py ../SenseVoice-web sensevoice-dist
 ```

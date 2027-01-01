@@ -40,7 +40,9 @@
 
 ## Quick Start
 
-**[Transcribe your own recording or video in the browser](https://funaudiollm-sensevoice-web.static.hf.space/)** with SenseVoice. Choose a WAV, MP3, M4A, MP4 or WebM file (0.25 seconds to 5 minutes, up to 32 MB). Codec support varies by browser. Files stay on your device. The first transcription downloads about 256 MB. Edit the text and save TXT, SRT or VTT.
+[Speech models, Day 1](https://www.funasr.com/en/blog/speech-30-days/day-01.html). Transcribe six seconds of Mandarin with SenseVoice, check a place name and save a TXT file.
+
+**[Transcribe your own recording or video in the browser](https://www.funasr.com/tools/sensevoice/)** with SenseVoice. Choose a WAV, MP3, M4A, MP4 or WebM file (0.25 seconds to 5 minutes, up to 32 MB). Codec support varies by browser. Files stay on your device. The first transcription downloads about 256 MB. Edit the text and save TXT, SRT or VTT. [Mirror](https://funaudiollm-sensevoice-web.static.hf.space/)
 
 Found FunASR useful? [Star the project](https://github.com/modelscope/FunASR) so more builders can find it.
 

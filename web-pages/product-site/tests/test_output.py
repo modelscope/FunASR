@@ -1379,6 +1379,9 @@ def test_speech_course_navigation_and_audio(built_site, lang, prefix, query):
         SITE_ROOT.parents[1] / 'runtime/llama.cpp/tests/sample.wav'
     ).read_bytes()
     assert sample.select_one('#wave-progress')
+    help_text = sample.select_one('#sample-help').get_text()
+    assert ('重试示例' if lang == 'zh' else 'Retry sample') in help_text
+    assert sample.select_one('a[download]')['download'] in help_text
     assert sample.select_one('button#listen-again')
     assert '我想问我在滨海新区有房。' in sample.select_one('details#reveal').get_text()
     assert sample.select_one('#run-model')['href'] == (
