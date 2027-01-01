@@ -153,7 +153,11 @@ class FunASRNanoVLLMPipeline:
             return_spk_res: Whether to return speaker info.
 
         Returns:
-            List of dicts: [{"key", "text", "timestamp", "sentence_info"}]
+            A list of result dicts with key, text, timestamp and optional
+            sentence_info. With CTC, timestamp entries have token, start_time
+            and end_time in seconds. If alignment fails for a nonempty
+            segment, one entry covers its full text and VAD interval.
+            Without CTC, timestamp contains VAD intervals in milliseconds.
         """
         if isinstance(input, str):
             input = [input]
@@ -379,10 +383,11 @@ class FunASRNanoVLLMPipeline:
                 target_ids = torch.tensor(
                     self.asr_engine.ctc_tokenizer.encode(text), dtype=torch.int64
                 )
-                if len(target_ids) == 0:
-                    continue
-
-                timestamps = forced_align(x, target_ids, self.asr_engine.blank_id)
+                timestamps = (
+                    forced_align(x, target_ids, self.asr_engine.blank_id)
+                    if target_ids.numel()
+                    else []
+                )
                 vad_offset_ms = int(vad_seg[0])
                 for ts in timestamps:
                     ts["token"] = self.asr_engine.ctc_tokenizer.decode([ts["token"]])
@@ -395,9 +400,14 @@ class FunASRNanoVLLMPipeline:
                 # later VAD segment must not rewrite this segment's trailing
                 # punctuation.
                 anchor_punctuation_timestamps(timestamps)
-                all_timestamps.extend(timestamps)
             except Exception as e:
                 logger.debug(f"Timestamp failed for segment: {e}")
+                timestamps = []
+
+            # forced_align also returns an empty list when there are too few frames.
+            if timestamps:
+                all_timestamps.extend(timestamps)
+            else:
                 all_timestamps.append({
                     "start_time": vad_seg[0] / 1000,
                     "end_time": vad_seg[1] / 1000,

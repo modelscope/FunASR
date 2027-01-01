@@ -194,3 +194,57 @@ def test_hotwords_do_not_fill_a_silent_channel_or_drop_quiet_audio(monkeypatch, 
     monkeypatch.setattr(nano_model, "load_audio_text_image_video", lambda *a, **kw: [quiet])
     rows, _ = instance.inference(["sample.wav"], key=["list"], **options)
     assert rows[0]["text"] == "text-13"
+
+
+@pytest.mark.parametrize("standalone", [True, False])
+@pytest.mark.parametrize("failure", ["empty_alignment", "no_ids", "exception"])
+def test_vllm_pipeline_keeps_unaligned_speech(monkeypatch, standalone, failure):
+    """Keep the VAD span for one failed segment and CTC times for its neighbors."""
+    from funasr.models.fun_asr_nano.inference_vllm_pipeline import FunASRNanoVLLMPipeline
+
+    def encode(text):
+        if text == "好":
+            return [1]
+        if failure == "exception":
+            raise ValueError("tokenization failed")
+        return [] if failure == "no_ids" else [1, 2, 3]
+
+    def align(logits, ids, blank):
+        # Like forced_align, return no items if the transcript cannot fit.
+        if len(ids) > len(logits):
+            return []
+        return [{"token": 1, "start_time": 0, "end_time": 1, "score": 0.9}]
+
+    monkeypatch.setattr("funasr.models.fun_asr_nano.tools.utils.forced_align", align)
+    monkeypatch.setattr(
+        "funasr.utils.load_utils.extract_fbank",
+        lambda *a, **kw: (torch.zeros(1, 1, 4), torch.tensor([1])),
+    )
+    monkeypatch.setattr(
+        "funasr.utils.load_utils.load_audio_text_image_video", lambda *a, **kw: torch.zeros(64000)
+    )
+
+    segments = [[2000, 2090]] if standalone else [[1000, 1090], [2000, 2090], [3000, 3090]]
+    texts = ["下一句"] if standalone else ["好", "下一句", ""]
+    pipeline = FunASRNanoVLLMPipeline.__new__(FunASRNanoVLLMPipeline)
+    pipeline.device = "cpu"
+    pipeline.sample_rate = 16000
+    pipeline.spk_model = None
+    pipeline.vad_model = SimpleNamespace(generate=lambda **kw: [{"value": segments}])
+    pipeline._decode_batch = lambda *a, **kw: texts
+    pipeline.asr_engine = SimpleNamespace(
+        frontend=None,
+        blank_id=0,
+        audio_encoder=lambda x, lengths: (x, lengths),
+        ctc_decoder=lambda x, lengths: (x, lengths),
+        ctc=SimpleNamespace(log_softmax=lambda x: x),
+        ctc_tokenizer=SimpleNamespace(encode=encode, decode=lambda ids: "好"),
+    )
+
+    result = pipeline.generate("example.wav")[0]
+    assert result["text"] == ("下一句" if standalone else "好 下一句")
+    spans = result["timestamp"]
+    assert len(spans) == (1 if standalone else 2)
+    assert spans[-1] == {"token": "下一句", "start_time": 2.0, "end_time": 2.09}
+    if not standalone:
+        assert spans[0] == {"token": "好", "start_time": 1.0, "end_time": 1.06, "score": 0.9}
