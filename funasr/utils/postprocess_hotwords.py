@@ -296,20 +296,36 @@ class PostprocessHotwordMatcher:
         if not self.explicit_map:
             return text
 
-        # Find every match in the input text, so that one rule cannot rewrite the
-        # replacement of another. Longer rules win where matches overlap.
-        candidates: List[HotwordMatch] = []
-        for wrong, right in self.explicit_map.items():
-            idx = text.find(wrong)
-            while idx >= 0:
-                candidates.append(HotwordMatch(wrong, right, 1.0, idx, idx + len(wrong)))
-                idx = text.find(wrong, idx + 1)
+        # Search the original input in priority order. Stable sorting keeps
+        # dictionary order for equal-length rules, then leftmost matches win.
+        occupied = bytearray(len(text))
+        for wrong in sorted(self.explicit_map, key=len, reverse=True):
+            if not wrong:
+                continue
+            right = self.explicit_map[wrong]
+            start = text.find(wrong)
+            while start >= 0:
+                end = start + len(wrong)
+                # A later occurrence may overlap this one but still fit.
+                conflict = occupied.rfind(b"\x01", start, end)
+                if conflict >= 0:
+                    start = text.find(wrong, conflict + 1)
+                    continue
+                occupied[start:end] = b"\x01" * len(wrong)
+                matches.append(HotwordMatch(wrong, right, 1.0, start, end))
+                start = text.find(wrong, end)
 
-        selected = _select_non_overlapping(candidates)
-        matches.extend(selected)
-        for match in reversed(selected):
-            text = text[: match.start] + match.replacement + text[match.end :]
-        return text
+        if not matches:
+            return text
+
+        matches.sort(key=lambda m: m.start)
+        parts = []
+        cursor = 0
+        for match in matches:
+            parts.extend((text[cursor : match.start], match.replacement))
+            cursor = match.end
+        parts.append(text[cursor:])
+        return "".join(parts)
 
     def _apply_fuzzy(self, text: str) -> Tuple[str, List[HotwordMatch]]:
         assert self._fuzz is not None
