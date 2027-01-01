@@ -81,7 +81,11 @@
 </section>
 
 <section class="section knowledge-entry" data-section="documentation">
-  <div class="section-heading compact-heading"><p class="eyebrow">{{ '开发者文档' if language == 'zh' else 'DEVELOPER DOCUMENTATION' }}</p><h2>{{ '从问题，直接到答案。' if language == 'zh' else 'Find your next step.' }}</h2></div>
+  <div class="section-heading compact-heading">
+    <p class="eyebrow">{{ '开发者文档' if language == 'zh' else 'DEVELOPER DOCUMENTATION' }}</p>
+    <h2>{{ '从问题，直接到答案。' if language == 'zh' else 'Find your next step.' }}</h2>
+    {% include 'course/entry.html' %}
+  </div>
   {% include 'search.html' %}
   <div class="learning-paths">
     <a href="{{ '/docs/model-selection.html' if language == 'zh' else '/en/docs/model-selection.html' }}"><span>01</span><strong>{{ '选模型' if language == 'zh' else 'Choose a model' }}</strong><small>{{ '能力、语种与时间戳' if language == 'zh' else 'Capabilities, languages & timestamps' }}</small></a>
