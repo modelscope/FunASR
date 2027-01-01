@@ -54,3 +54,11 @@ def test_skydive_replay(output, prefix, lang):
     assert page.select_one(f'a[href="/{prefix}docs/agent-integration.html#openclaw"]')
     assert [s.get_text() for s in page.select(".meter b:last-child")] == ["0.186", "0.998"]
 
+    exercise = page.select_one("details#long-pause")
+    assert exercise and "--split-on-silence" in exercise.get_text()
+    assert exercise.select_one('a[href="https://github.com/QwenAudio/Fun-ASR/tree/6c7236fa3c590f05789363bc2ec56d06cb9bfa03/examples/transformers#try-it-with-two-public-clips"]')
+    samples = {a["download"]: a["href"] for a in exercise.select("a[download]")}
+    assert samples["question.wav"] == clip["src"]
+    greeting = (output / samples["welcome.wav"].lstrip("/")).read_bytes()
+    assert hashlib.sha256(greeting).hexdigest() == "a1bd32dc78493c123f9625a66deee562aed2895f53fbc39f2cca3be7e6f4f20f"
+    assert [i["datetime"] for i in exercise.select("time")] == ["PT0S", "PT12S", "PT24S"]
