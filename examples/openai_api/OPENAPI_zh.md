@@ -41,6 +41,7 @@
 | `model` | string | no | 默认 `sensevoice`；`/v1/models` 也会列出用于离线长音频与原生匿名说话人标签的 `moss-transcribe-diarize`。 |
 | `language` | string | no | 可选语言提示。 |
 | `response_format` | string | no | `json`（默认）、`verbose_json`、`text`、`srt` 或 `vtt`。 |
+| `timestamp_granularities[]` | string[] | no | 使用 `verbose_json` 时传入 `segment` 可请求句子或语音片段的起止时间。也可写作不带方括号的 `timestamp_granularities`。 |
 
 [用最新 `main` 源码下载字幕](README_zh.md#http-subtitles)。`text`、`srt`、`vtt` 直接返回 UTF-8 文本，媒体类型分别为 `text/plain`、`application/x-subrip`、`text/vtt`。请求字幕时，如果有转写文本，但既没有可用的分段时间，也无法获取音频时长，服务返回 HTTP 422。
 

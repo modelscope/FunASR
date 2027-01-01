@@ -21,7 +21,7 @@ import os
 import re
 import logging
 from concurrent.futures import ThreadPoolExecutor
-from typing import Optional
+from typing import List, Optional
 
 import uvicorn
 from fastapi import FastAPI, UploadFile, File, Form, HTTPException
@@ -136,7 +136,8 @@ def recording_seconds(path):
 
 
 def run_model(
-    model_name: str, content: bytes, suffix: str, language: Optional[str], response_format="json"
+    model_name: str, content: bytes, suffix: str, language: Optional[str],
+    response_format="json", segment_timestamps=False,
 ):
     """Keep the upload alive until inference finishes, even if the request is cancelled."""
     asr_model = load_model(model_name)
@@ -156,9 +157,10 @@ def run_model(
                 raise HTTPException(
                     501, "Install FunASR from the same source checkout as server.py for SRT and WebVTT."
                 ) from exc
-        if (subtitle and model_name != "moss-transcribe-diarize") or (
-            response_format == "verbose_json" and model_name == "sensevoice"
-        ):
+        need_intervals = response_format == "verbose_json" and (
+            model_name == "sensevoice" or segment_timestamps
+        )
+        if (subtitle or need_intervals) and model_name != "moss-transcribe-diarize":
             generate_kwargs["sentence_timestamp"] = "vad"
         t0 = time.perf_counter()
         result = asr_model.generate(**generate_kwargs)
@@ -187,6 +189,10 @@ async def transcribe(
     model: str = Form(default="sensevoice"),
     language: Optional[str] = Form(default=None),
     response_format: Optional[str] = Form(default="json"),
+    timestamp_granularities: Optional[List[str]] = Form(default=None),
+    timestamp_granularities_array: Optional[List[str]] = Form(
+        default=None, alias="timestamp_granularities[]"
+    ),
 ):
     """
     OpenAI-compatible audio transcription endpoint.
@@ -196,6 +202,7 @@ async def transcribe(
     - model: Model to use (sensevoice, paraformer, fun-asr-nano, moss-transcribe-diarize)
     - language: Optional language hint
     - response_format: json, verbose_json, text, srt or vtt
+    - timestamp_granularities[]: segment requests speech intervals with verbose_json
     """
     model = resolve_openai_transcription_model(model)
 
@@ -209,9 +216,11 @@ async def transcribe(
     suffix = os.path.splitext(file.filename)[1] if file.filename else ".wav"
     content = await file.read()
     try:
+        requested = (timestamp_granularities or []) + (timestamp_granularities_array or [])
         # Cancelling this await does not stop a running worker.
         result, timing = await asyncio.get_running_loop().run_in_executor(
-            INFERENCE_EXECUTOR, run_model, model, content, suffix, language, response_format
+            INFERENCE_EXECUTOR, run_model, model, content, suffix, language, response_format,
+            "segment" in requested,
         )
         if response_format in ("srt", "vtt"):
             return result

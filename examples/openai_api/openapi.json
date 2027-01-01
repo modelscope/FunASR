@@ -222,6 +222,20 @@
             ],
             "default": "json",
             "description": "Use verbose_json for segments and timing metadata, text for a transcript, or srt or vtt for UTF-8 subtitles."
+          },
+          "timestamp_granularities[]": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "With verbose_json, send segment to request sentence or speech intervals. Repeat the field for multiple values. This example does not provide word alignment."
+          },
+          "timestamp_granularities": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Alternate spelling of timestamp_granularities[] without brackets."
           }
         }
       },

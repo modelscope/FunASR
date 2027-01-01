@@ -53,7 +53,9 @@ mime=$(curl -fsS "$url" -F file=@clip.wav -F model=sensevoice -F response_format
 
 使用 `model=sensevoice` 时，`response_format=verbose_json` 会向 VAD 请求语音片段的起止时间，不会开启说话人分离。此示例仅在模型返回 `sentence_info` 时将其转换为 `segments`，否则返回 `segments=[]`。说话人标签可能缺失或为 null。MOSS 原生输出匿名标签，不需要 `spk=true` 或外部 VAD/CAM++。
 
-SDK 的 `timestamp` 或 Nano 的 `timestamps` / `ctc_timestamps` 输出不会自动转换为 HTTP 片段。此示例接收 multipart `file`、`model`、`language`、`response_format`；SDK 的 `use_itn`、热词、原始数组及 `spk` 不是其表单字段。示例返回的 `language` 是请求提示或 `auto`，并非检测结果；打包服务可使用后端语言检测。
+用 `fun-asr-nano`、`paraformer` 或 `paraformer-en` 制作字幕时，在请求中加上 `-F response_format=verbose_json -F 'timestamp_granularities[]=segment'`。当前主分支的两种服务都会向模型请求句子或语音片段的起止时间，也接受 `timestamp_granularities=segment`。同时传入 `word` 不会为这三个预设开启逐词对齐。
+
+SDK 的 `timestamp` 或 Nano 的 `timestamps` / `ctc_timestamps` 输出不会自动转换为 HTTP 片段。除上面的时间参数外，此示例还接收 multipart `file`、`model`、`language`、`response_format`；SDK 的 `use_itn`、热词、原始数组及 `spk` 不是其表单字段。示例返回的 `language` 是请求提示或 `auto`，并非检测结果；打包服务可使用后端语言检测。
 
 两个服务的 `duration` 均为录音时长，单位为秒，无法获取时返回 0。旧版示例用 `duration` 表示 `generate()` 耗时，现在请读取 `inference_time`，单位为秒，不含模型加载时间。两套服务的片段 `start`/`end` 均为秒。打包服务的 fallback 可能根据文本与音频时长生成粗粒度片段，并非逐词强制对齐。打包服务的 verbose 结构包含 `task` 及片段 `id`/`words`，示例服务则包含 `model`，不能假设 JSON 字段完全相同。参见[响应示例与说话人请求](CLIENTS.md#api-contract)。
 
