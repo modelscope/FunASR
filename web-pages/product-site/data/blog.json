@@ -467,14 +467,14 @@
     {
       "slug": "sensevoice-deployment-guide",
       "category": "applications",
-      "reviewed": false,
+      "reviewed": true,
       "zh": {
-        "title": "SenseVoice 部署入门",
-        "summary": ""
+        "title": "用 SenseVoice 转写第一段录音，读懂语种、情绪和声音标签",
+        "summary": "在浏览器里转写一段 6 秒普通话录音，再用 CPU 运行同一段音频，核对 SenseVoiceSmall 的原始标签和转写文本。"
       },
       "en": {
-        "title": "Getting started with SenseVoice",
-        "summary": ""
+        "title": "Transcribe a recording with SenseVoice and read the language, emotion and sound tags",
+        "summary": "Try SenseVoiceSmall in your browser, then transcribe the same six-second Mandarin clip on CPU. Compare the tagged output with the transcript."
       }
     },
     {

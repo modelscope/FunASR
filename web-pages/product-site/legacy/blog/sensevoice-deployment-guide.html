@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SenseVoice 部署指南：五语种识别、情感与音频事件 | FunASR 博客</title>
-<meta name="description" content="SenseVoice 部署完整教程：3 行 Python 代码跑通中、粤、英、日、韩语音识别，含语种、情感、音频事件检测、VAD 长音频分段及 GPU/CPU 选择。">
+<title>用 SenseVoice 转写第一段录音，读懂语种、情绪和声音标签 | FunASR 博客</title>
+<meta name="description" content="在浏览器里转写一段 6 秒普通话录音，再用 CPU 运行同一段音频，核对 SenseVoiceSmall 的原始标签和转写文本。">
 <meta name="keywords" content="SenseVoice, SenseVoice 部署, 语音识别, 多语言语音识别, Whisper 替代, FunASR, 情感识别, 语种识别, ASR 教程, 开源语音识别">
 <link rel="icon" href="/logo.png">
-<meta property="og:title" content="SenseVoice 部署指南：五语种识别、情感与音频事件 | FunASR 博客">
-<meta property="og:description" content="SenseVoice 部署完整教程：3 行 Python 代码跑通中、粤、英、日、韩语音识别，含语种、情感、音频事件检测、VAD 长音频分段及 GPU/CPU 选择。">
+<meta property="og:title" content="用 SenseVoice 转写第一段录音，读懂语种、情绪和声音标签 | FunASR 博客">
+<meta property="og:description" content="在浏览器里转写一段 6 秒普通话录音，再用 CPU 运行同一段音频，核对 SenseVoiceSmall 的原始标签和转写文本。">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://www.funasr.com/blog/sensevoice-deployment-guide.html">
 <meta property="og:image" content="https://www.funasr.com/logo.png">
@@ -18,7 +18,7 @@
 <link rel="alternate" hreflang="x-default" href="https://www.funasr.com/en/blog/sensevoice-deployment-guide.html">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"BlogPosting","headline":"SenseVoice 部署指南：五语种识别、情感与音频事件 | FunASR 博客","description":"SenseVoice 部署完整教程：3 行 Python 代码跑通中、粤、英、日、韩语音识别，含语种、情感、音频事件检测、VAD 长音频分段及 GPU/CPU 选择。","datePublished":"2026-06-16","dateModified":"2026-12-27","author":{"@type":"Organization","name":"FunASR / Tongyi Lab"},"publisher":{"@type":"Organization","name":"FunASR","logo":{"@type":"ImageObject","url":"https://www.funasr.com/logo.png"}},"mainEntityOfPage":{"@type":"WebPage","@id":"https://www.funasr.com/blog/sensevoice-deployment-guide.html"},"image":"https://www.funasr.com/logo.png"}
+{"@context":"https://schema.org","@type":"BlogPosting","headline":"用 SenseVoice 转写第一段录音，读懂语种、情绪和声音标签","description":"在浏览器里转写一段 6 秒普通话录音，再用 CPU 运行同一段音频，核对 SenseVoiceSmall 的原始标签和转写文本。","datePublished":"2026-06-16","dateModified":"2027-01-01","author":{"@type":"Organization","name":"FunASR / Tongyi Lab"},"publisher":{"@type":"Organization","name":"FunASR","logo":{"@type":"ImageObject","url":"https://www.funasr.com/logo.png"}},"mainEntityOfPage":{"@type":"WebPage","@id":"https://www.funasr.com/blog/sensevoice-deployment-guide.html"},"image":"https://www.funasr.com/logo.png"}
 </script>
 <style>:root{--primary:#2563eb;--primary-dark:#1d4ed8;--bg:#fff;--surface:#f8fafc;--border:#e2e8f0;--text:#0f172a;--text-soft:#475569;--text-muted:#94a3b8;--radius:12px}
 *{margin:0;padding:0;box-sizing:border-box}
@@ -58,63 +58,90 @@ footer a{color:#94a3b8}
 @media(max-width:700px){
 .nav{padding:12px 0}.nav .container{gap:16px}.nav-links{display:none}.nav-btn{white-space:nowrap}
 article{padding-top:96px}
-}</style>
+}
+article [id]{scroll-margin-top:6rem}
+article p a,article li a{color:#006456;text-decoration:underline;text-underline-offset:.18em}
+#try-sensevoice{background:#f4f9f8;border:1px solid #c9e2dc;border-radius:14px;margin:20px 0;padding:clamp(14px,3vw,24px)}
+#try-sensevoice h2{border:0;padding:0;margin:0 0 12px;font-size:1.1rem}
+#try-sensevoice audio{display:block;width:100%;max-width:32rem}
+#try-sensevoice blockquote{font-size:1.08rem;font-weight:600;margin:12px 0}
+#try-sensevoice p:last-child{margin:0}
+#try-sensevoice .sample-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px}
+#try-sensevoice .sample-run{display:inline-block;background:#006456;color:white;border-radius:8px;padding:9px 16px;text-decoration:none;font-weight:600}
+#try-sensevoice .sample-run:hover{background:#004d42}
+article p code,article td,article blockquote{overflow-wrap:anywhere}
+article pre[data-example="sensevoice-output"]{white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:900px){.nav-links{display:none}.nav-logo{margin-right:auto}h1{font-size:1.75rem}}
+</style>
 </head>
 <body>
 <nav class="nav"><div class="container"><a href="/" class="nav-logo">Fun<span>ASR</span></a><div class="nav-links"><a href="/#capabilities">核心能力</a><a href="/#usage">如何使用</a><a href="/#benchmark">性能</a><a href="/#demo">演示</a><a href="https://modelscope.github.io/FunASR/zh/" target="_blank">文档</a><a href="/quickstart.html">快速上手</a><a href="/models.html">模型</a><a href="/ecosystem.html">生态</a><a href="/blog/">技术博客</a><a href="/vs-whisper.html">对比 Whisper</a><a href="/donors.html">功德榜</a></div><a href="https://www.funasr.com/en/blog/sensevoice-deployment-guide.html" style="font-size:0.83rem;font-weight:500;color:var(--text-soft)">EN</a><a href="/go/github" target="_blank" class="nav-btn">GitHub ★</a></div></nav>
 <article><div class="container">
-<h1>SenseVoice 部署指南：五语种识别、情感与音频事件</h1>
-<p class="post-meta">FunASR 技术博客 · 2026-06-16 · 部署教程 · 修订于 2026-12-27</p>
-<p><strong>SenseVoice</strong> 是 FunAudioLLM 团队开源的语音理解模型，支持普通话、粤语、英语、日语和韩语。它不仅做语音识别（ASR），还能在一次前向推理中同时输出<strong>语种识别、情感识别、音频事件检测</strong>。模型采用非自回归结构，适合低延迟和批量场景；实际吞吐和延迟取决于硬件、音频长度及 batch，需要在目标环境实测。</p>
-<p>本文用可直接复制运行的代码，带你 3 步把 SenseVoice 跑起来。</p>
+<h1>用 SenseVoice 转写第一段录音，读懂语种、情绪和声音标签</h1>
+<p class="post-meta">FunASR · 更新于 <time datetime="2027-01-01">2027-01-01</time></p>
+<p>普通话、粤语、英语、日语和韩语都能用 SenseVoiceSmall 转写。先听这段普通话，再对照浏览器和 Python 的结果。</p>
+<section id="try-sensevoice" aria-labelledby="sample-title">
+<h2 id="sample-title">在线转写一段 6 秒录音</h2>
+<audio controls preload="none" aria-label="6 秒普通话录音" src="/assets/audio/gguf-sample.wav"></audio>
+<blockquote lang="zh">我想问我在滨海新区有房。</blockquote>
+<p class="sample-actions"><a class="sample-run" href="https://www.funasr.com/tools/sensevoice/?lang=zh">在浏览器里试用</a>
+<a href="/assets/audio/gguf-sample.wav" download="funasr-sample.wav">下载示例 WAV</a></p>
+<p>打开后点「转写示例」。首次转写需下载约 256 MB 的模型和运行库，录音留在本机。</p>
+<p><a href="#sensevoice-python">用 Python 转写同一段录音</a> · <a href="/docs/sensevoice-offline.html">下载离线版</a></p>
+</section>
 
 <p><a href="#commercial-use">付费应用可以分发 SenseVoiceSmall 权重吗？</a></p>
 
-<h2>1. 安装</h2>
-<p>SenseVoice 通过 <code>funasr</code> 包提供，一行安装：</p>
-<pre>pip install -U funasr torch torchaudio</pre>
-
-<h2>2. 三行代码跑通识别</h2>
-<p>下面的代码会自动下载 <code>SenseVoiceSmall</code> 模型并完成识别：</p>
-<pre>from funasr import AutoModel
+<h2 id="sensevoice-python">1. 准备 Python 环境</h2>
+<p>下载上面的 WAV 到工作目录，保留文件名 <code>funasr-sample.wav</code>。如果已有可用的 PyTorch 和 torchaudio，安装时只需指定 <code>funasr</code>。</p>
+<pre>python -m pip install funasr torch torchaudio</pre>
+<h2>2. 在 CPU 上转写</h2>
+<p>第一次运行会从 ModelScope 下载 <code>iic/SenseVoiceSmall</code>，模型权重约 0.94 GB。浏览器版和 Python 版使用不同的模型文件。</p>
+<pre data-example="sensevoice-cpu">from funasr import AutoModel
 from funasr.utils.postprocess_utils import rich_transcription_postprocess
 
-model = AutoModel(model="iic/SenseVoiceSmall", device="cuda:0")  # CPU 用 device="cpu"
-res = model.generate(input="audio.wav", language="auto", use_itn=True)
-print(rich_transcription_postprocess(res[0]["text"]))</pre>
-<p>模型 ID：ModelScope 为 <code>iic/SenseVoiceSmall</code>，HuggingFace 为 <code>FunAudioLLM/SenseVoiceSmall</code>。<code>use_itn=True</code> 表示输出带标点和逆文本归一化（数字、日期规整）。</p>
-
-<h2>3. 读懂输出：语种 + 情感 + 音频事件</h2>
-<p>SenseVoice 的原始输出带有富文本标签，例如：</p>
-<pre>&lt;|zh|&gt;&lt;|NEUTRAL|&gt;&lt;|Speech|&gt;&lt;|withitn|&gt;欢迎大家来体验达摩院推出的语音识别模型。</pre>
+model = AutoModel(
+    model="iic/SenseVoiceSmall", device="cpu", disable_update=True, trust_remote_code=False
+)
+result = model.generate(input="funasr-sample.wav", language="auto", use_itn=True)
+text = result[0]["text"]
+print(text)
+print(rich_transcription_postprocess(text))</pre>
+<h2>3. 对照标签和文本</h2>
+<p>下面是这段录音的两行输出。第一行保留模型标签，第二行是处理过的文本。</p>
+<pre data-example="sensevoice-output">&lt;|zh|&gt;&lt;|NEUTRAL|&gt;&lt;|Speech|&gt;&lt;|withitn|&gt;我想问我在滨海新区有房。
+我想问我在滨海新区有房。</pre>
 <ul>
-<li><code>&lt;|zh|&gt;</code>：语种（zh 中文、en 英文、yue 粤语、ja 日语、ko 韩语）</li>
-<li><code>&lt;|NEUTRAL|&gt;</code>：情感（HAPPY / SAD / ANGRY / NEUTRAL 等）</li>
-<li><code>&lt;|Speech|&gt;</code>：音频事件（Speech / BGM / Applause / Laughter 等）</li>
+<li><code>zh</code> 表示普通话。其他语种标签包括粤语 <code>yue</code>、英语 <code>en</code>、日语 <code>ja</code> 和韩语 <code>ko</code>。</li>
+<li><code>NEUTRAL</code> 是模型预测的语气。<a href="/blog/sensevoice-emotion-language-detection.html">如何解读情绪标签</a></li>
+<li><code>Speech</code> 表示检测到人声。</li>
+<li><code>withitn</code> 对应 <code>use_itn=True</code>，启用了逆文本归一化，例如将口述数字转成书面形式。</li>
 </ul>
-<p>用 <code>rich_transcription_postprocess()</code> 可一键得到干净文本；如果你想保留这些标签做下游分析，直接读取 <code>res[0]["text"]</code> 即可。</p>
+<h2>4. 分段处理长录音</h2>
+<p>把 <code>long_audio.wav</code> 换成自己的文件。下面用 FSMN-VAD 找出语音片段，并将单段时长上限设为 30 秒。</p>
+<pre>from funasr import AutoModel
 
-<h2>4. 长音频：加 VAD 自动分段</h2>
-<p>处理几分钟以上的长音频时，搭配 FSMN-VAD 做语音端点检测、自动分段，效果与速度都更好：</p>
-<pre>model = AutoModel(
+model = AutoModel(
     model="iic/SenseVoiceSmall",
     vad_model="fsmn-vad",
     vad_kwargs={"max_single_segment_time": 30000},
-    device="cuda:0",
+    device="cpu",
+    trust_remote_code=False,
 )
-res = model.generate(input="long_audio.wav", language="auto", use_itn=True, batch_size_s=60)</pre>
+result = model.generate(input="long_audio.wav", language="auto", use_itn=True, batch_size_s=60)
+print(result[0]["text"])</pre>
 
 <h2>5. GPU 与 CPU 怎么选</h2>
 <table>
 <thead><tr><th>场景</th><th>建议</th></tr></thead>
 <tbody>
-<tr><td>高并发 / 批量转写</td><td>GPU（<code>device="cuda:0"</code>），吞吐最高</td></tr>
+<tr><td>高并发 / 批量转写</td><td>GPU（<code>device="cuda:0"</code>），适合并行批处理</td></tr>
 <tr><td>轻量 / 边缘 / 离线</td><td>CPU（<code>device="cpu"</code>）；SenseVoice 非自回归，CPU 上也很快</td></tr>
 <tr><td>生产服务</td><td>FunASR runtime（C++ / Docker 一键部署，多并发）</td></tr>
 </tbody>
 </table>
 
-<h2>6. 性能一览</h2>
+<h2>6. 模型信息</h2>
 <table>
 <thead><tr><th>维度</th><th>SenseVoice-Small</th></tr></thead>
 <tbody>
@@ -135,9 +162,9 @@ res = model.generate(input="long_audio.wav", language="auto", use_itn=True, batc
 </section>
 
 <div class="cta">
-<h3>开始使用 SenseVoice</h3>
-<p>如果这篇指南对你有帮助，欢迎到 GitHub 点个 Star ⭐ 支持开源。</p>
-<a href="/go/sensevoice" class="btn">SenseVoice GitHub ★</a>
+<h3>继续使用 SenseVoice</h3>
+<p>在仓库里查看批量识别示例，或用自己的录音测试。</p>
+<a href="/go/sensevoice" class="btn">查看 SenseVoice 源码和示例</a>
 </div>
 
 <p>延伸阅读：<a href="/vs-whisper.html">FunASR vs Whisper 对比</a> · <a href="/quickstart.html">FunASR 快速上手</a> · <a href="/models.html">全部模型</a></p>

@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SenseVoice Deployment Guide: Five-Language ASR, Emotion and Audio Events | FunASR Blog</title>
-<meta name="description" content="Deploy SenseVoice for Mandarin, Cantonese, English, Japanese, and Korean ASR with language ID, emotion and audio-event detection, long-audio VAD, and GPU/CPU guidance.">
+<title>Transcribe a recording with SenseVoice and read the language, emotion and sound tags | FunASR Blog</title>
+<meta name="description" content="Try SenseVoiceSmall in your browser, then transcribe the same six-second Mandarin clip on CPU. Compare the tagged output with the transcript.">
 <meta name="keywords" content="SenseVoice, SenseVoice deployment, speech recognition, multilingual ASR, Whisper alternative, FunASR, emotion recognition, language identification, ASR tutorial, open source speech to text">
 <link rel="icon" href="/logo.png">
-<meta property="og:title" content="SenseVoice Deployment Guide: Five-Language ASR, Emotion and Audio Events | FunASR Blog">
-<meta property="og:description" content="Deploy SenseVoice for Mandarin, Cantonese, English, Japanese, and Korean ASR with language ID, emotion and audio-event detection, long-audio VAD, and GPU/CPU guidance.">
+<meta property="og:title" content="Transcribe a recording with SenseVoice and read the language, emotion and sound tags | FunASR Blog">
+<meta property="og:description" content="Try SenseVoiceSmall in your browser, then transcribe the same six-second Mandarin clip on CPU. Compare the tagged output with the transcript.">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://www.funasr.com/en/blog/sensevoice-deployment-guide.html">
 <meta property="og:image" content="https://www.funasr.com/logo.png">
@@ -18,7 +18,7 @@
 <link rel="alternate" hreflang="x-default" href="https://www.funasr.com/en/blog/sensevoice-deployment-guide.html">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"BlogPosting","headline":"SenseVoice Deployment Guide: Five-Language ASR, Emotion and Audio Events | FunASR Blog","description":"Deploy SenseVoice for Mandarin, Cantonese, English, Japanese, and Korean ASR with language ID, emotion and audio-event detection, long-audio VAD, and GPU/CPU guidance.","datePublished":"2026-06-16","dateModified":"2026-12-27","author":{"@type":"Organization","name":"FunASR / Tongyi Lab"},"publisher":{"@type":"Organization","name":"FunASR","logo":{"@type":"ImageObject","url":"https://www.funasr.com/logo.png"}},"mainEntityOfPage":{"@type":"WebPage","@id":"https://www.funasr.com/en/blog/sensevoice-deployment-guide.html"},"image":"https://www.funasr.com/logo.png"}
+{"@context":"https://schema.org","@type":"BlogPosting","headline":"Transcribe a recording with SenseVoice and read the language, emotion and sound tags","description":"Try SenseVoiceSmall in your browser, then transcribe the same six-second Mandarin clip on CPU. Compare the tagged output with the transcript.","datePublished":"2026-06-16","dateModified":"2027-01-01","author":{"@type":"Organization","name":"FunASR / Tongyi Lab"},"publisher":{"@type":"Organization","name":"FunASR","logo":{"@type":"ImageObject","url":"https://www.funasr.com/logo.png"}},"mainEntityOfPage":{"@type":"WebPage","@id":"https://www.funasr.com/en/blog/sensevoice-deployment-guide.html"},"image":"https://www.funasr.com/logo.png"}
 </script>
 <style>:root{--primary:#2563eb;--primary-dark:#1d4ed8;--bg:#fff;--surface:#f8fafc;--border:#e2e8f0;--text:#0f172a;--text-soft:#475569;--text-muted:#94a3b8;--radius:12px}
 *{margin:0;padding:0;box-sizing:border-box}
@@ -58,49 +58,78 @@ footer a{color:#94a3b8}
 @media(max-width:700px){
 .nav{padding:12px 0}.nav .container{gap:16px}.nav-links{display:none}.nav-btn{white-space:nowrap}
 article{padding-top:96px}
-}</style>
+}
+article [id]{scroll-margin-top:6rem}
+article p a,article li a{color:#006456;text-decoration:underline;text-underline-offset:.18em}
+#try-sensevoice{background:#f4f9f8;border:1px solid #c9e2dc;border-radius:14px;margin:20px 0;padding:clamp(14px,3vw,24px)}
+#try-sensevoice h2{border:0;padding:0;margin:0 0 12px;font-size:1.1rem}
+#try-sensevoice audio{display:block;width:100%;max-width:32rem}
+#try-sensevoice blockquote{font-size:1.08rem;font-weight:600;margin:12px 0}
+#try-sensevoice p:last-child{margin:0}
+#try-sensevoice .sample-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px}
+#try-sensevoice .sample-run{display:inline-block;background:#006456;color:white;border-radius:8px;padding:9px 16px;text-decoration:none;font-weight:600}
+#try-sensevoice .sample-run:hover{background:#004d42}
+article p code,article td,article blockquote{overflow-wrap:anywhere}
+article pre[data-example="sensevoice-output"]{white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:900px){.nav-links{display:none}.nav-logo{margin-right:auto}h1{font-size:1.75rem}}
+</style>
 </head>
 <body>
 <nav class="nav"><div class="container"><a href="/en/" class="nav-logo">Fun<span>ASR</span></a><div class="nav-links"><a href="/en/#capabilities">Capabilities</a><a href="/en/#usage">How to Use</a><a href="/en/#benchmark">Benchmark</a><a href="/en/#demo">Demo</a><a href="https://modelscope.github.io/FunASR/" target="_blank">Docs</a><a href="/en/quickstart.html">Quickstart</a><a href="/en/models.html">Models</a><a href="/en/ecosystem.html">Ecosystem</a><a href="/en/blog/">Blog</a><a href="/en/vs-whisper.html">vs Whisper</a><a href="/en/donors.html">Donors</a></div><a href="https://www.funasr.com/blog/sensevoice-deployment-guide.html" style="font-size:0.83rem;font-weight:500;color:var(--text-soft)">中文</a><a href="/go/github" target="_blank" class="nav-btn">GitHub ★</a></div></nav>
 <article><div class="container">
-<h1>SenseVoice Deployment Guide: Five-Language ASR, Emotion and Audio Events</h1>
-<p class="post-meta">FunASR Blog · 2026-06-16 · Tutorial · Revised 2026-12-27</p>
-<p><strong>SenseVoice</strong> is an open-source speech-understanding model from the FunAudioLLM team for Mandarin, Cantonese, English, Japanese, and Korean. Beyond automatic speech recognition (ASR), a single forward pass also returns <strong>spoken-language identification, emotion recognition, and audio-event detection</strong>. Its non-autoregressive architecture suits low-latency and batch workloads; benchmark throughput and latency on the target hardware, audio distribution, and batch configuration.</p>
-<p>Here is a copy-paste guide to get SenseVoice running in three steps.</p>
+<h1>Transcribe a recording with SenseVoice and read the language, emotion and sound tags</h1>
+<p class="post-meta">FunASR · Updated <time datetime="2027-01-01">2027-01-01</time></p>
+<p>SenseVoiceSmall transcribes Mandarin, Cantonese, English, Japanese and Korean. Listen to this Mandarin clip and compare the browser and Python results.</p>
+<section id="try-sensevoice" aria-labelledby="sample-title">
+<h2 id="sample-title">Try SenseVoice in your browser</h2>
+<audio controls preload="none" aria-label="Six-second Mandarin recording" src="/assets/audio/gguf-sample.wav"></audio>
+<blockquote lang="zh">我想问我在滨海新区有房。</blockquote>
+<p class="sample-actions"><a class="sample-run" href="https://www.funasr.com/tools/sensevoice/">Open the transcriber</a>
+<a href="/assets/audio/gguf-sample.wav" download="funasr-sample.wav">Download sample WAV</a></p>
+<p>Choose <strong>Transcribe sample</strong>. The first run downloads about 256 MB of model and runtime files. Audio stays on your device.</p>
+<p><a href="#sensevoice-python">Run the same clip with Python</a> · <a href="/en/docs/sensevoice-offline.html">Download the offline edition</a></p>
+</section>
 
 <p><a href="#commercial-use">Can I distribute SenseVoiceSmall with a paid app?</a></p>
 
-<h2>1. Install</h2>
-<pre>pip install -U funasr torch torchaudio</pre>
-
-<h2>2. Transcribe in three lines</h2>
-<p>This downloads <code>SenseVoiceSmall</code> automatically and runs recognition:</p>
-<pre>from funasr import AutoModel
+<h2 id="sensevoice-python">1. Set up Python</h2>
+<p>Save the WAV above as <code>funasr-sample.wav</code> in your working directory. If PyTorch and torchaudio already work together in your environment, install just <code>funasr</code>.</p>
+<pre>python -m pip install funasr torch torchaudio</pre>
+<h2>2. Transcribe on CPU</h2>
+<p>The first run downloads <code>iic/SenseVoiceSmall</code> from ModelScope. The weights are about 0.94 GB and are separate from the browser download.</p>
+<pre data-example="sensevoice-cpu">from funasr import AutoModel
 from funasr.utils.postprocess_utils import rich_transcription_postprocess
 
-model = AutoModel(model="iic/SenseVoiceSmall", device="cuda:0")  # use device="cpu" for CPU
-res = model.generate(input="audio.wav", language="auto", use_itn=True)
-print(rich_transcription_postprocess(res[0]["text"]))</pre>
-<p>Model IDs: <code>iic/SenseVoiceSmall</code> on ModelScope, <code>FunAudioLLM/SenseVoiceSmall</code> on HuggingFace. <code>use_itn=True</code> adds punctuation and inverse text normalization.</p>
-
-<h2>3. Reading the output: language + emotion + audio event</h2>
-<p>The raw output carries rich-text tags, for example:</p>
-<pre>&lt;|en|&gt;&lt;|NEUTRAL|&gt;&lt;|Speech|&gt;&lt;|withitn|&gt;Welcome to the speech recognition model.</pre>
+model = AutoModel(
+    model="iic/SenseVoiceSmall", device="cpu", disable_update=True, trust_remote_code=False
+)
+result = model.generate(input="funasr-sample.wav", language="auto", use_itn=True)
+text = result[0]["text"]
+print(text)
+print(rich_transcription_postprocess(text))</pre>
+<h2>3. Compare the tags and the transcript</h2>
+<p>These are the last two lines from our run. The first retains the model tags. The second shows the display text.</p>
+<pre data-example="sensevoice-output">&lt;|zh|&gt;&lt;|NEUTRAL|&gt;&lt;|Speech|&gt;&lt;|withitn|&gt;我想问我在滨海新区有房。
+我想问我在滨海新区有房。</pre>
 <ul>
-<li><code>&lt;|en|&gt;</code> — language (zh, en, yue, ja, ko)</li>
-<li><code>&lt;|NEUTRAL|&gt;</code> — emotion (HAPPY / SAD / ANGRY / NEUTRAL ...)</li>
-<li><code>&lt;|Speech|&gt;</code> — audio event (Speech / BGM / Applause / Laughter ...)</li>
+<li><code>zh</code> marks Mandarin. Other languages include Cantonese (<code>yue</code>), English (<code>en</code>), Japanese (<code>ja</code>) and Korean (<code>ko</code>).</li>
+<li><code>NEUTRAL</code> is the model’s prediction about vocal expression. <a href="/en/blog/sensevoice-emotion-language-detection.html">How to interpret emotion tags</a></li>
+<li><code>Speech</code> indicates a spoken audio event.</li>
+<li><code>withitn</code> reflects <code>use_itn=True</code>. Inverse text normalization can turn spoken numbers into written digits.</li>
 </ul>
-<p>Call <code>rich_transcription_postprocess()</code> for clean text, or read <code>res[0]["text"]</code> directly to keep the tags for downstream analysis.</p>
+<h2>4. Transcribe a longer recording</h2>
+<p>Replace <code>long_audio.wav</code> with your file. FSMN-VAD detects speech regions and limits each segment to 30 seconds.</p>
+<pre>from funasr import AutoModel
 
-<h2>4. Long audio: add VAD segmentation</h2>
-<pre>model = AutoModel(
+model = AutoModel(
     model="iic/SenseVoiceSmall",
     vad_model="fsmn-vad",
     vad_kwargs={"max_single_segment_time": 30000},
-    device="cuda:0",
+    device="cpu",
+    trust_remote_code=False,
 )
-res = model.generate(input="long_audio.wav", language="auto", use_itn=True, batch_size_s=60)</pre>
+result = model.generate(input="long_audio.wav", language="auto", use_itn=True, batch_size_s=60)
+print(result[0]["text"])</pre>
 
 <h2>5. GPU vs CPU</h2>
 <table>
@@ -133,9 +162,9 @@ res = model.generate(input="long_audio.wav", language="auto", use_itn=True, batc
 </section>
 
 <div class="cta">
-<h3>Get started with SenseVoice</h3>
-<p>If this guide helped, please star the project on GitHub ⭐ to support open source.</p>
-<a href="/go/sensevoice" class="btn">SenseVoice GitHub ★</a>
+<h3>Continue with SenseVoice</h3>
+<p>Find batch transcription examples and try your own recordings.</p>
+<a href="/go/sensevoice" class="btn">Explore SenseVoice on GitHub</a>
 </div>
 
 <p>Read more: <a href="/en/quickstart.html">FunASR Quickstart</a> · <a href="/en/models.html">All models</a> · <a href="/en/ecosystem.html">Ecosystem</a></p>
