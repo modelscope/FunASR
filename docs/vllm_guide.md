@@ -790,10 +790,69 @@ Client              Server
 
 ### 6.4 Client Usage
 
-**Python CLI**:
+**Try the six-second recording first**
+
+Keep the server from section 6.2 running. In another terminal at the root of the FunASR checkout, send the bundled Mandarin sample. A client-only machine needs no model weights.
+
 ```bash
-python client_python.py --server ws://localhost:10095 --mic
-python client_python.py --server ws://localhost:10095 --file audio.wav
+python -m pip install numpy soundfile websockets
+python examples/industrial_data_pretraining/fun_asr_nano/client_python.py --server ws://127.0.0.1:10095 --file runtime/llama.cpp/tests/sample.wav
+```
+
+Look for `Done.` and exit status 0. To save subtitles, append `--output sample.srt` before sending and choose a new filename. Install `librosa` for files with a sample rate other than 16 kHz.
+
+If final decoding fails for a segment, the client shows its time range from the start of the recording, keeps the text available for review, exits with a nonzero status and skips the export. Listen to that interval even if a preview looks complete. Silence alone can produce a valid empty result.
+
+**Microphone and browser**
+
+Install PortAudio on a machine with a 16 kHz mono input. Press Ctrl+C once to finish recording and wait for `Done.` before closing the terminal.
+
+```bash
+python -m pip install sounddevice
+python examples/industrial_data_pretraining/fun_asr_nano/client_python.py --server ws://127.0.0.1:10095 --mic
+```
+
+You can also open `examples/industrial_data_pretraining/fun_asr_nano/client_mic.html` from your checkout in a local browser. Check the server address before sending audio. If any interval failed, copy the text you need for review and retry with the original recording. Subtitle downloads become available after a complete result.
+
+**Custom Python client**
+
+This short example sends the same clip between `START` and `STOP` in 100 ms chunks of mono PCM16. It prints only a complete transcript. For long files or a microphone, use the client above to receive previews during upload.
+
+```python
+import json
+import time
+import wave
+
+from websockets.sync.client import connect
+
+
+def read_final(ws):
+    while True:
+        data = json.loads(ws.recv(timeout=60))
+        if data.get("event") in ("error", "stopped"):
+            raise RuntimeError("No final transcript")
+        if data.get("is_final") is not True:
+            continue
+        failed = data.get("failed_segments", [])
+        if failed != []:
+            spans = ", ".join(f"{s['start_ms']}-{s['end_ms']} ms" for s in failed)
+            raise RuntimeError(f"Incomplete transcript. Check {spans} from START")
+        return data["sentences"]
+
+
+with wave.open("runtime/llama.cpp/tests/sample.wav", "rb") as audio:
+    if (audio.getframerate(), audio.getnchannels(), audio.getsampwidth()) != (16000, 1, 2):
+        raise ValueError("Use a 16 kHz mono PCM16 WAV")
+    with connect("ws://127.0.0.1:10095") as ws:
+        ws.send("START")
+        if json.loads(ws.recv(timeout=60)).get("event") != "started":
+            raise RuntimeError("Server did not confirm START")
+        while chunk := audio.readframes(1600):
+            ws.send(chunk)
+            time.sleep(0.1)
+        ws.send("STOP")
+        for sentence in read_final(ws):
+            print(f"[{sentence['start'] / 1000:.1f}s] {sentence['text']}")
 ```
 
 **Realtime benchmark**:
@@ -804,38 +863,6 @@ python examples/industrial_data_pretraining/fun_asr_nano/realtime_ws_benchmark.p
 ```
 
 For metric definitions and reporting fields, see [Realtime WebSocket Benchmark](./benchmark/realtime_ws_benchmark.md).
-
-**Browser**: Open `client_mic.html`
-
-**Custom Python**:
-```python
-import asyncio, websockets, numpy as np, json
-
-async def stream(audio_path):
-    import soundfile as sf
-    audio, sr = sf.read(audio_path)
-    pcm = (audio * 32768).astype(np.int16)
-
-    async with websockets.connect("ws://localhost:10095") as ws:
-        await ws.send("START")
-        await ws.recv()
-
-        for i in range(0, len(pcm), 1600):
-            await ws.send(pcm[i:i+1600].tobytes())
-            await asyncio.sleep(0.05)
-
-        await ws.send("STOP")
-        async for msg in ws:
-            data = json.loads(msg)
-            if data.get("is_final"):
-                for segment in data.get("failed_segments", []):
-                    print("Check segment (ms)", segment)
-                for s in data["sentences"]:
-                    print(f"[{s['start']/1000:.1f}s] {s['text']}")
-                break
-
-asyncio.run(stream("audio.wav"))
-```
 
 ### 6.5 Partial preview mechanism and long-sentence behavior
 

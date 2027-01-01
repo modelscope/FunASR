@@ -758,10 +758,69 @@ Client              Server
 
 ### 6.4 客户端调用
 
-**Python CLI**：
+**先试一段六秒录音**
+
+保持第 6.2 节的服务运行。在 FunASR 仓库根目录另开一个终端，发送仓库自带的普通话录音。只运行客户端的机器无需下载模型。
+
 ```bash
-python client_python.py --server ws://localhost:10095 --mic
-python client_python.py --server ws://localhost:10095 --file audio.wav
+python -m pip install numpy soundfile websockets
+python examples/industrial_data_pretraining/fun_asr_nano/client_python.py --server ws://127.0.0.1:10095 --file runtime/llama.cpp/tests/sample.wav
+```
+
+看到 `Done.` 且退出码为 0 表示会话完成。要保存字幕，可在发送前给命令追加 `--output sample.srt`，请选用新文件名。音频采样率不是 16 kHz 时还需安装 `librosa`。
+
+若终稿中有失败片段，终端会标出相对录音开头的时间范围。客户端保留可供核对的文字，返回非零退出码，不写字幕。即使看到了预览文字，也请先回听对应区间。单纯的静音可以得到空终稿。
+
+**麦克风和浏览器**
+
+在支持 16 kHz 单声道输入的设备上安装 PortAudio。开始录音后，按一次 Ctrl+C 收尾，等到 `Done.` 再关闭终端。
+
+```bash
+python -m pip install sounddevice
+python examples/industrial_data_pretraining/fun_asr_nano/client_python.py --server ws://127.0.0.1:10095 --mic
+```
+
+也可以在本机浏览器中打开仓库里的 `examples/industrial_data_pretraining/fun_asr_nano/client_mic.html`，确认服务地址后再发送录音。若出现失败区间，先复制需要核对的文字，再用原文件重试。收到完整终稿后才能下载字幕。
+
+**自定义 Python 客户端**
+
+下面用同一段短录音演示 `START`、发送音频和 `STOP`。每次发送 100 毫秒的单声道 PCM16，只输出完整终稿。长录音和麦克风请用上面的客户端，它会在上传时同步接收预览。
+
+```python
+import json
+import time
+import wave
+
+from websockets.sync.client import connect
+
+
+def read_final(ws):
+    while True:
+        data = json.loads(ws.recv(timeout=60))
+        if data.get("event") in ("error", "stopped"):
+            raise RuntimeError("No final transcript")
+        if data.get("is_final") is not True:
+            continue
+        failed = data.get("failed_segments", [])
+        if failed != []:
+            spans = ", ".join(f"{s['start_ms']}-{s['end_ms']} ms" for s in failed)
+            raise RuntimeError(f"Incomplete transcript. Check {spans} from START")
+        return data["sentences"]
+
+
+with wave.open("runtime/llama.cpp/tests/sample.wav", "rb") as audio:
+    if (audio.getframerate(), audio.getnchannels(), audio.getsampwidth()) != (16000, 1, 2):
+        raise ValueError("Use a 16 kHz mono PCM16 WAV")
+    with connect("ws://127.0.0.1:10095") as ws:
+        ws.send("START")
+        if json.loads(ws.recv(timeout=60)).get("event") != "started":
+            raise RuntimeError("Server did not confirm START")
+        while chunk := audio.readframes(1600):
+            ws.send(chunk)
+            time.sleep(0.1)
+        ws.send("STOP")
+        for sentence in read_final(ws):
+            print(f"[{sentence['start'] / 1000:.1f}s] {sentence['text']}")
 ```
 
 **实时压测**：
@@ -772,38 +831,6 @@ python examples/industrial_data_pretraining/fun_asr_nano/realtime_ws_benchmark.p
 ```
 
 指标定义和报告字段见 [Realtime WebSocket Benchmark](./benchmark/realtime_ws_benchmark.md)。
-
-**浏览器**：打开 `client_mic.html`
-
-**自定义 Python**：
-```python
-import asyncio, websockets, numpy as np, json
-
-async def stream(audio_path):
-    import soundfile as sf
-    audio, sr = sf.read(audio_path)
-    pcm = (audio * 32768).astype(np.int16)
-
-    async with websockets.connect("ws://localhost:10095") as ws:
-        await ws.send("START")
-        await ws.recv()
-
-        for i in range(0, len(pcm), 1600):
-            await ws.send(pcm[i:i+1600].tobytes())
-            await asyncio.sleep(0.05)
-
-        await ws.send("STOP")
-        async for msg in ws:
-            data = json.loads(msg)
-            if data.get("is_final"):
-                for segment in data.get("failed_segments", []):
-                    print("需复核的片段（毫秒）", segment)
-                for s in data["sentences"]:
-                    print(f"[{s['start']/1000:.1f}s] {s['text']}")
-                break
-
-asyncio.run(stream("audio.wav"))
-```
 
 ### 6.5 partial 预览机制与长句特性
 
