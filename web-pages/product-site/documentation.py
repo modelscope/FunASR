@@ -214,6 +214,13 @@ SEARCH_STARTS = {
 # Exact integration queries open the relevant recipe on longer pages.
 # Use the rendered heading IDs for each language when they differ.
 SEARCH_SECTIONS = {
+    '/blog/sensevoice-deployment-guide.html': {
+        'try-sensevoice': [
+            'try sensevoice', 'sensevoice demo', 'sensevoice browser', 'sensevoice online',
+            'online transcription', 'audio to text', '在线转写', '音频转文字', '语音转文字',
+            'sensevoice 在线体验', 'sensevoice 在线转写', 'sensevoice 体验',
+        ],
+    },
     '/quickstart.html': {
         'learnharness': ['learnharness', 'learnharness dictation', 'learnharness 听写'],
     },

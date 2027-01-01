@@ -63,6 +63,7 @@
     {% else %}
     <header class="docs-title"><p class="eyebrow">FUNASR DOCUMENTATION</p><h1>{{ '从第一次转写，到生产部署。' if language == 'zh' else 'From first transcript to production.' }}</h1><p>{{ '模型能力、可运行示例和部署边界，在同一个地方。' if language == 'zh' else 'Model capabilities, runnable examples, and deployment boundaries in one place.' }}</p></header>
     {% include 'search.html' %}
+    <p><a href="{{ '' if language == 'zh' else '/en' }}/blog/sensevoice-deployment-guide.html#try-sensevoice">{{ '用 6 秒录音试试 SenseVoice，再用 Python 核对结果' if language == 'zh' else 'Try SenseVoice on a six-second clip and check the result in Python' }}</a></p>
     <div class="docs-groups">
       {% for group in catalogue.groups %}
       <section><span class="chapter-number">0{{ loop.index }}</span><h2>{{ group[language] }}</h2>

@@ -11,7 +11,7 @@
       <a class="button button-secondary" href="{{ prefix }}/deploy/openai-api.html#commands">{{ '启动本地 API' if zh else 'Run a local API' }}</a>
       <a class="button button-secondary" href="{{ prefix }}/deploy/realtime.html#commands">{{ '试用实时转写' if zh else 'Try streaming ASR' }}</a>
     </div>
-    <p>{{ '浏览器版 SenseVoice 首次转写需下载约 256 MB，音频不上传。每个文件最长 5 分钟、最大 32 MB。' if zh else 'In your browser, SenseVoice downloads about 256 MB on first use. Audio stays on your device. Each file can be up to 5 minutes and 32 MB.' }}</p>
+    <p>{{ '浏览器版 SenseVoice 首次转写需下载约 256 MB，音频不上传。每个文件最长 5 分钟、最大 32 MB。' if zh else 'In your browser, SenseVoice downloads about 256 MB on first use. Audio stays on your device. Each file can be up to 5 minutes and 32 MB.' }} <a href="{{ prefix }}/blog/sensevoice-deployment-guide.html#try-sensevoice">{{ '用 CPU 转写同一段示例录音' if zh else 'Run the sample on CPU with Python' }}</a></p>
   </div>
   <dl class="intro-metrics">
     <div><dt>{{ '部署路径' if language == 'zh' else 'Paths' }}</dt><dd>{{ deployments | length }}</dd></div>

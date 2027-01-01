@@ -1676,3 +1676,45 @@ def test_streaming_vad_starter(output, prefix):
             assert archive.read('funasr-vad/' + script) == (root / source).read_bytes()
             assert article.find('a', href='https://github.com/modelscope/FunASR/blob/main/' + source)
         assert archive.read('funasr-vad/LICENSE') == (root / 'LICENSE').read_bytes()
+
+@pytest.mark.parametrize('lang,prefix', [('zh', ''), ('en', 'en/')])
+def test_sensevoice_trial_reuses_the_browser_recording_on_cpu(output, lang, prefix):
+    route = f'/{prefix}blog/sensevoice-deployment-guide.html'
+    page = BeautifulSoup((output / route.lstrip('/')).read_text(), 'html.parser')
+    trial = page.select_one('#try-sensevoice')
+    assert trial is not None
+    suffix = '?lang=zh' if lang == 'zh' else ''
+    assert trial.find('a', href='https://www.funasr.com/tools/sensevoice/' + suffix)
+    assert trial.find('a', href=f'/{prefix}docs/sensevoice-offline.html')
+    assert trial.find('a', href='#sensevoice-python')
+    audio = trial.select_one('audio[controls][preload="none"]')
+    assert not audio.has_attr('autoplay')
+    sample = trial.select_one('a[download]')
+    assert sample['href'] == audio['src']
+    clip = output / audio['src'].lstrip('/')
+    assert clip.read_bytes() == (SITE_ROOT.parents[1] / 'runtime/llama.cpp/tests/sample.wav').read_bytes()
+    web_assets = json.loads((SITE_ROOT / 'sensevoice-files.json').read_text())
+    assert hashlib.sha256(clip.read_bytes()).hexdigest() == web_assets['web/assets/sample.wav']
+
+    code = page.select_one('pre[data-example="sensevoice-cpu"]').get_text()
+    tree = ast.parse(code)
+    calls = {ast.unparse(node.func): node for node in ast.walk(tree) if isinstance(node, ast.Call)}
+    assert {arg.arg: ast.literal_eval(arg.value) for arg in calls['AutoModel'].keywords}['device'] == 'cpu'
+    options = {arg.arg: ast.literal_eval(arg.value) for arg in calls['model.generate'].keywords}
+    assert options['input'] == sample['download'] and options['use_itn'] is True
+    assert 'rich_transcription_postprocess' in calls
+    tagged, clean = page.select_one('pre[data-example="sensevoice-output"]').get_text().strip().splitlines()
+    assert tagged.startswith('<|zh|>') and tagged.endswith('<|withitn|>' + clean)
+    assert clean == trial.select_one('blockquote').get_text(strip=True)
+    for name in ('docs/index.html', 'deploy/index.html', 'blog/applications/index.html'):
+        source = BeautifulSoup((output / prefix / name).read_text(), 'html.parser')
+        assert source.find('a', href=re.compile('^' + re.escape(route) + '(?:#.*)?$'))
+
+
+@pytest.mark.parametrize('lang,prefix', [('zh', ''), ('en', 'en/')])
+def test_sensevoice_try_queries_open_the_sample(output, lang, prefix):
+    entries = json.loads((output / f'search-{lang}.json').read_text())
+    for query in ('try sensevoice', 'sensevoice browser', '在线转写', '音频转文字', 'sensevoice 在线体验'):
+        entry, = [r for r in entries if query in r.get('start_for', [])]
+        assert entry['url'] == f'/{prefix}blog/sensevoice-deployment-guide.html'
+        assert entry['sections'][query] == 'try-sensevoice'
