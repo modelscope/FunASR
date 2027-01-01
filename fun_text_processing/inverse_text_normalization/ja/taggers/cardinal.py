@@ -50,7 +50,7 @@ class CardinalFst(GraphFst):
                 tens
                 | teen
                 | add_weight(zero + digit, 0.1)
-                | add_weight(digit + addzero, 0.5)
+                | add_weight(addzero + digit, 0.5)
                 | add_weight(addzero**2, 1.0)
             )
         )
@@ -58,7 +58,7 @@ class CardinalFst(GraphFst):
             tens
             | teen
             | add_weight(zero + digit, 0.1)
-            | add_weight(digit + addzero, 0.5)
+            | add_weight(addzero + digit, 0.5)
             | add_weight(addzero**2, 1.0)
         )
         hundred |= hundred_digit
@@ -70,9 +70,14 @@ class CardinalFst(GraphFst):
                 hundred
                 | add_weight(zero + tens, 0.1)
                 | add_weight(addzero + zero + digit, 0.5)
-                | add_weight(digit + addzero**2, 0.8)
+                | add_weight(addzero + (teen | tens), 0.5)
+                | add_weight(addzero**2 + digit, 0.5)
                 | add_weight(addzero**3, 1.0)
             )
+        )
+        # 千二百 is 1200, without 一 before 千. A single 千 is left alone: 千葉, 数千
+        thousand |= cross("千", "1") + (
+            hundred | add_weight(addzero + (teen | tens), 0.5) | add_weight(addzero**2 + digit, 0.5)
         )
         ten_thousand = (
             (thousand | hundred | teen | tens | digits)
@@ -82,13 +87,16 @@ class CardinalFst(GraphFst):
                 | add_weight(zero + hundred, 0.1)
                 | add_weight(addzero + zero + tens, 0.5)
                 | add_weight(addzero + addzero + zero + digit, 0.5)
-                | add_weight(digit + addzero**3, 0.8)
+                | add_weight(addzero + hundred, 0.5)
+                | add_weight(addzero**2 + (teen | tens), 0.5)
+                | add_weight(addzero**3 + digit, 0.5)
+                | add_weight(cross("千", "1000"), 0.5)
                 | add_weight(addzero**4, 1.0)
             )
         )
 
         hundred_thousand = (
-            (ten_thousand | thousand | hundred | teen | tens | digits)
+            digits
             + delete("十万")
             + (
                 ten_thousand
@@ -96,13 +104,13 @@ class CardinalFst(GraphFst):
                 | add_weight(addzero + zero + hundred, 0.5)
                 | add_weight(addzero + addzero + zero + tens, 0.5)
                 | add_weight(addzero**3 + zero + digit, 0.5)
-                | add_weight(digit + addzero**4, 0.8)
+                | add_weight(addzero**4 + digit, 0.8)
                 | add_weight(addzero**5, 1.0)
             )
         )
 
         million = (
-            (hundred_thousand | ten_thousand | thousand | hundred | teen | tens | digits)
+            digits
             + delete("百万")
             + (
                 hundred_thousand
@@ -111,7 +119,7 @@ class CardinalFst(GraphFst):
                 | add_weight(addzero + addzero + zero + hundred, 0.5)
                 | add_weight(addzero**3 + zero + tens, 0.5)
                 | add_weight(addzero**4 + zero + digit, 0.5)
-                | add_weight(digit + addzero**5, 0.8)
+                | add_weight(addzero**5 + digit, 0.8)
                 | add_weight(addzero**6, 1.0)
             )
         )
