@@ -37,9 +37,9 @@
 <p>Skydive lets you watch desktop actions as you speak and change direction midway. The key question is what information reaches the model while an action is underway.</p>
 <p>In the December 14, 2026 <a href="https://openai.com/index/meet-skydive/">launch notes</a>, the team describes a shift from requesting a screenshot, acting and requesting another, to receiving live desktop video even during actions. Speech reaches the model directly as audio tokens, small units of sound that the model can process as they arrive.</p>
 <p>In the example, the preview gives you a chance to notice the problem. When you say “top right”, the screen that just appeared gives those words a reference. The first action changes what you say next, and those words change the next action.</p>
-<h2>What got 17 times faster?</h2>
+<h2>How long does a click take? How about a whole task?</h2>
 <figure>
-<div class="numbers"><div><b>17×</b>Reported speedup from seeing new information to clicking on it, at the default speed.</div><div><b>11 → 2 min</b>Approximate time per complete desktop task on OSWorld 2.1.</div></div>
+<div class="numbers"><div><b>≈ 1/17</b>Time from seeing new information to clicking on it, as a fraction of the previous response time. Skydive ran at its default speed.</div><div><b>11 → 2 min</b>Approximate time per complete desktop task on OSWorld 2.1.</div></div>
 <figcaption><a href="https://openai.com/index/meet-skydive/">Source and comparison setup</a>. Both comparisons use the same model in the previous computer-use setup. Accuracy was similar on the full tasks.</figcaption>
 </figure>
 <p>Faster clicks still leave time spent uploading an attachment or waiting for a page. Neither test measures the delay from the start of speech to the first word on screen.</p>
