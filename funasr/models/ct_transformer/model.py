@@ -287,24 +287,28 @@ class CTTransformer(torch.nn.Module):
         frontend=None,
         **kwargs,
     ):
-        """Run inference on input data.
-        
-            Args:
-                data_in: Input data (audio samples, file paths, or text).
-                data_lengths: Lengths of each input sample in the batch.
-                key: Sample identifiers.
-                tokenizer: Tokenizer instance for text encoding/decoding.
-                frontend: Audio frontend for feature extraction.
-                **kwargs: Additional keyword arguments.
-            """
-        assert len(data_in) == 1
-        if not data_in[0] or (isinstance(data_in[0], str) and not data_in[0].strip()):
-            meta_data = {"batch_data_time": -1}
-            return [{"key": key[0] if key else "", "text": "", "punc_array": None}], meta_data
-        text = load_audio_text_image_video(data_in, data_type=kwargs.get("kwargs", "text"))[0]
-        vad_indexes = kwargs.get("vad_indexes", None)
-        # text = data_in[0]
-        # text_lengths = data_lengths[0] if data_lengths is not None else None
+        """Punctuate each text independently, keeping the input order and keys."""
+        if isinstance(data_in, str):
+            data_in = [data_in]
+        if key is None:
+            key = [""] * len(data_in)
+        elif isinstance(key, str):
+            key = [key]
+        if len(key) != len(data_in):
+            raise ValueError("Expected one key per input text")
+
+        results = [
+            self._punctuate(text, item_key, tokenizer, **kwargs)
+            for text, item_key in zip(data_in, key)
+        ]
+        meta_data = {} if any(row["text"] for row in results) else {"batch_data_time": -1}
+        return results, meta_data
+
+    def _punctuate(self, text, key, tokenizer, **kwargs):
+        """Keep the sentence cache local to a single input."""
+        if not text or (isinstance(text, str) and not text.strip()):
+            return {"key": key, "text": "", "punc_array": None}
+        text = load_audio_text_image_video([text], data_type=kwargs.get("kwargs", "text"))[0]
         split_size = kwargs.get("split_size", 20)
 
         tokens = split_words(text, jieba_usr_dict=self.jieba_usr_dict)
@@ -320,8 +324,6 @@ class CTTransformer(torch.nn.Module):
         new_mini_sentence = ""
         new_mini_sentence_punc = []
         cache_pop_trigger_limit = 200
-        results = []
-        meta_data = {}
         punc_array = None
         for mini_sentence_i in range(len(mini_sentences)):
             mini_sentence = mini_sentences[mini_sentence_i]
@@ -470,9 +472,7 @@ class CTTransformer(torch.nn.Module):
                             new_punc_array.insert(ind_append, 1)
             punc_array = torch.tensor(new_punc_array)
 
-        result_i = {"key": key[0], "text": new_mini_sentence_out, "punc_array": punc_array}
-        results.append(result_i)
-        return results, meta_data
+        return {"key": key, "text": new_mini_sentence_out, "punc_array": punc_array}
 
     def export(self, **kwargs):
 

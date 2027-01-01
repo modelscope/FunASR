@@ -1031,6 +1031,15 @@ class AutoModel:
                 if len(keys) != len(requests) or not all(isinstance(k, str) and k for k in keys):
                     raise ValueError("Expected a nonempty string key for each Jev request")
                 key_list, data_list = list(keys), requests
+        elif (
+            kwargs.get("model") == "CTTransformer"
+            and isinstance(input, (list, tuple))
+            and isinstance(key, (list, tuple))
+        ):
+            # Slice identifiers together with texts, including the last short batch.
+            if len(key) != len(input) or not all(isinstance(k, str) for k in key):
+                raise ValueError("Expected one string key per input text")
+            key_list, data_list = list(key), input
         else:
             key_list, data_list = prepare_data_iterator(
                 input, input_len=input_len, data_type=kwargs.get("data_type", None), key=key,
