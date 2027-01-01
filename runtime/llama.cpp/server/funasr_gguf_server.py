@@ -3,7 +3,7 @@
 
 This server intentionally keeps inference in the existing C++ command-line
 tools. It accepts a multipart audio upload, runs the configured GGUF binary, and
-returns JSON, plain text or the binary’s native SRT subtitles.
+returns JSON, timed JSON segments, plain text or the binary’s native SRT subtitles.
 """
 
 from __future__ import annotations
@@ -16,6 +16,7 @@ import json
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import os
+import re
 from pathlib import Path
 import subprocess
 import tempfile
@@ -63,6 +64,36 @@ def transcribe_file(config: ServerConfig, audio_path: str) -> str:
     return extract_transcript(completed.stdout)
 
 
+_CUE_TIME = r"([0-9]{2,3}):([0-5][0-9]):([0-5][0-9]),([0-9]{3})"
+_CUE_RANGE = re.compile(_CUE_TIME + " --> " + _CUE_TIME)
+
+
+def _seconds(hours: str, minutes: str, seconds: str, millis: str) -> float:
+    return ((int(hours) * 60 + int(minutes)) * 60 + int(seconds)) + int(millis) / 1000
+
+
+def _verbose_transcript(subtitles: str) -> dict:
+    """Read the native format_srt_line output without estimating any token times."""
+    segments = []
+    if subtitles.strip():
+        for block in re.split(r"\n{2,}", subtitles.replace("\r\n", "\n").strip()):
+            lines = block.split("\n", 2)
+            if len(lines) != 3 or not lines[0].isascii() or not lines[0].isdigit():
+                raise ValueError("missing subtitle cue")
+            timing = _CUE_RANGE.fullmatch(lines[1])
+            text = lines[2].strip()
+            if not timing or not text:
+                raise ValueError("invalid subtitle cue")
+            parts = timing.groups()
+            start, end = _seconds(*parts[:4]), _seconds(*parts[4:])
+            if end <= start or (segments and start < segments[-1]["start"]):
+                raise ValueError("invalid subtitle times")
+            segments.append({"id": len(segments), "start": start, "end": end, "text": text})
+
+    # Retain native line breaks and keep consecutive utterances distinct.
+    return {"text": "\n".join(s["text"] for s in segments), "segments": segments}
+
+
 def _json_bytes(payload: dict) -> bytes:
     return json.dumps(payload, ensure_ascii=False).encode("utf-8")
 
@@ -97,8 +128,8 @@ def _parse_transcription(content_type: str, body: bytes) -> tuple[bytes, str, st
                 raise ValueError("uploaded file is empty")
         elif name == "response_format":
             value = part.get_payload(decode=True)
-            if value not in (b"json", b"text", b"srt"):
-                raise ValueError("response_format must be json, text or srt")
+            if value not in (b"json", b"text", b"srt", b"verbose_json"):
+                raise ValueError("response_format must be json, text, srt or verbose_json")
             response_format = value.decode("ascii")
     if payload is None:
         raise ValueError("missing multipart field: file")
@@ -158,7 +189,7 @@ class FunASRGGUFHandler(BaseHTTPRequestHandler):
             content_type = self.headers.get("Content-Type", "")
             audio_bytes, filename, response_format = _parse_transcription(content_type, self.rfile.read(length))
             config = self.config
-            if response_format == "srt" and "--srt" not in config.extra_args:
+            if response_format in ("srt", "verbose_json") and "--srt" not in config.extra_args:
                 # Requests run concurrently. Keep the shared server configuration unchanged.
                 config = replace(config, extra_args=[*config.extra_args, "--srt"])
         except Exception as exc:
@@ -197,7 +228,14 @@ class FunASRGGUFHandler(BaseHTTPRequestHandler):
                 except FileNotFoundError:
                     pass
 
-        if response_format == "srt":
+        if response_format == "verbose_json":
+            try:
+                result = _verbose_transcript(transcript)
+            except ValueError:
+                self._send_json(HTTPStatus.BAD_GATEWAY, _error_payload("invalid subtitle output from engine"))
+                return
+            self._send_json(HTTPStatus.OK, _json_bytes(result))
+        elif response_format == "srt":
             # extract_transcript strips the final SRT separator. Silence has no cues.
             subtitles = transcript + "\n\n" if transcript else ""
             self._send(HTTPStatus.OK, subtitles.encode("utf-8"), "application/x-subrip")
@@ -228,7 +266,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Serve a FunASR llama.cpp / GGUF binary over HTTP.")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8000)
-    parser.add_argument("--binary", required=True, help="Path to llama-funasr-sensevoice or llama-funasr-paraformer.")
+    parser.add_argument("--binary", required=True, help="Path to a SenseVoice, Paraformer or Nano GGUF executable.")
     parser.add_argument("--model", required=True, help="Path to the model GGUF passed as -m.")
     parser.add_argument("--model-id", default="funasr-gguf", help="Public model name shown by GET /v1/models.")
     parser.add_argument("--vad", help="Optional FSMN-VAD GGUF passed as --vad.")

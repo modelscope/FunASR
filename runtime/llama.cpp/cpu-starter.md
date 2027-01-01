@@ -60,6 +60,14 @@ curl -fsS http://127.0.0.1:8000/v1/audio/transcriptions \
   -F model=sensevoice -F file=@sample.wav -F response_format=srt
 ```
 
+For timed JSON, replace `response_format=srt` with `response_format=verbose_json`.
+Each item in `segments` gives the subtitle text and its `start` and `end`
+in seconds. The server uses the same speech intervals as the SRT output.
+A pause can separate two cues. A silent file can return an empty array.
+Word timings are unavailable. If an older starter rejects the format, update
+`server/funasr_gguf_server.py` from the new ZIP and restart the server.
+Keep the existing runtime and model cache.
+
 Choose `text` for plain text or omit `response_format` for JSON. The HTTP
 endpoint accepts WAV, MP3 and FLAC. Use the command-line mode for other
 formats with FFmpeg. If port 8000 is busy, append `--port 8001` when starting
@@ -96,5 +104,7 @@ bash transcribe.sh --binary ./build/bin/llama-funasr-sensevoice --hub modelscope
 样音成功后，在同一目录运行 `bash transcribe.sh --offline --serve`。仅服务模式需要 Python 3.10 及以上版本，命令名为 `python3`，无需安装额外的包。
 
 在 OpenWhispr 的 Settings → Speech to Text → Note Recording 中选择 Self-Hosted。服务地址填 `http://127.0.0.1:8000/v1`，模型填 `sensevoice`，语言选 Auto，密钥留空。录音期间保持终端开启。服务仅监听本机，没有登录验证，请在可信电脑上使用。每次上传单独转写，支持 WAV、MP3 和 FLAC。其他格式请使用上面的命令行方式搭配 FFmpeg。
+
+字幕工具需要分段时间时，把上方请求中的 `response_format=srt` 换成 `response_format=verbose_json`。返回的 `segments` 数组包含每段的 `text`、`start` 和 `end`，时间单位为秒，来源与 SRT 一致。静音时数组可能为空，不提供逐词时间。旧版如提示格式不支持，从新压缩包中更新 `server/funasr_gguf_server.py` 并重启服务即可，保留现有模型和程序缓存。
 
 在同一目录另开一个终端，运行上面的两条 curl 命令，应依次看到模型名和样音字幕。将 `srt` 改为 `text` 返回纯文本，省略 `response_format` 返回 JSON。端口被占用时，可在启动命令后加 `--port 8001` 并同步修改客户端和测试命令的端口。在服务终端按 Ctrl+C 停止。
