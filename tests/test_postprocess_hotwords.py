@@ -63,6 +63,24 @@ class TestPostprocessHotwordMatcher(unittest.TestCase):
         self.assertEqual(matches[0].replacement, "撒贝宁")
         self.assertEqual(matches[0].score, 1.0)
 
+    def test_explicit_rules_do_not_rewrite_each_other(self):
+        for rules, text, expected in [
+            ({"科大迅飞": "科大讯飞", "讯飞": "科大讯飞"}, "科大迅飞和讯飞", "科大讯飞和科大讯飞"),
+            ({"open ai": "OpenAI", "AI": "人工智能"}, "open ai发布AI", "OpenAI发布人工智能"),
+            ({"张伟": "张威", "张威": "张伟"}, "张伟和张威", "张威和张伟"),
+        ]:
+            with self.subTest(text=text):
+                matcher = PostprocessHotwordMatcher(explicit_map=rules)
+                updated, matches = matcher.apply_text(text)
+                self.assertEqual(updated, expected)
+                self.assertEqual([m.original for m in matches], list(rules))
+                for match in matches:
+                    self.assertEqual(text[match.start : match.end], match.original)
+
+    def test_explicit_longer_rule_wins_where_matches_overlap(self):
+        matcher = PostprocessHotwordMatcher(explicit_map={"AB": "x", "BCD": "y", "aa": "b"})
+        self.assertEqual(matcher.apply_text("ABCD AB aaaaa")[0], "Ay x bba")
+
     def test_fuzzy_replace_with_optional_deps(self):
         try:
             import pypinyin  # noqa: F401

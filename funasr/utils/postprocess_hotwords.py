@@ -296,27 +296,20 @@ class PostprocessHotwordMatcher:
         if not self.explicit_map:
             return text
 
-        updated = text
-        for wrong in sorted(self.explicit_map, key=len, reverse=True):
-            right = self.explicit_map[wrong]
-            start = 0
-            while True:
-                idx = updated.find(wrong, start)
-                if idx < 0:
-                    break
-                end = idx + len(wrong)
-                matches.append(
-                    HotwordMatch(
-                        original=wrong,
-                        replacement=right,
-                        score=1.0,
-                        start=idx,
-                        end=end,
-                    )
-                )
-                updated = updated[:idx] + right + updated[end:]
-                start = idx + len(right)
-        return updated
+        # Find every match in the input text, so that one rule cannot rewrite the
+        # replacement of another. Longer rules win where matches overlap.
+        candidates: List[HotwordMatch] = []
+        for wrong, right in self.explicit_map.items():
+            idx = text.find(wrong)
+            while idx >= 0:
+                candidates.append(HotwordMatch(wrong, right, 1.0, idx, idx + len(wrong)))
+                idx = text.find(wrong, idx + 1)
+
+        selected = _select_non_overlapping(candidates)
+        matches.extend(selected)
+        for match in reversed(selected):
+            text = text[: match.start] + match.replacement + text[match.end :]
+        return text
 
     def _apply_fuzzy(self, text: str) -> Tuple[str, List[HotwordMatch]]:
         assert self._fuzz is not None
