@@ -83,6 +83,15 @@
   </div>
   <p>{{ '在 OpenWhispr 的 Settings → Speech to Text → Note Recording 中选择 Self-Hosted。地址填' if zh else 'In OpenWhispr, select Settings → Speech to Text → Note Recording → Self-Hosted. Set the base URL to' }} <code>http://127.0.0.1:8000/v1</code>{{ '，模型填' if zh else ' and the model to' }} <code>sensevoice</code>{{ '，语言选 Auto，密钥留空。服务仅监听本机，无登录验证。请在可信电脑上使用，按 Ctrl+C 停止。' if zh else '. Choose Auto for language and leave the key blank. This local server has no sign-in. Use it on a trusted computer. Press Ctrl+C to stop.' }}</p>
   <a class="text-link" href="https://github.com/modelscope/FunASR/blob/main/runtime/llama.cpp/cpu-starter.md">{{ '检查连接、切换端口和请求字幕' if zh else 'Check the connection, change the port or request subtitles' }} &nearr;</a>
+  <h3 id="cpu-segments">{{ '让字幕工具读到每段的起止时间' if zh else 'Get start and end times for subtitles' }}</h3>
+  <p>{{ '启动上面的本机服务，再在同一目录打开一个终端。试着用样音请求分段字幕。' if zh else 'Start the local server above. In a second terminal in the same folder, request timed segments for the sample.' }}</p>
+  <div class="command-block">
+    <button class="icon-button command-copy" type="button" data-copy-target="#cpu-segments-command" title="{{ '复制命令' if zh else 'Copy command' }}"><img src="{{ assets['lucide/copy.svg'] }}" alt=""></button>
+    <pre><code id="cpu-segments-command">curl -fsS http://127.0.0.1:8000/v1/audio/transcriptions \
+  -F model=sensevoice -F file=@sample.wav -F response_format=verbose_json</code></pre>
+  </div>
+  <p>{{ '查看' if zh else 'Look in' }} <code>segments</code> {{ '里的' if zh else 'for each cue’s' }} <code>start</code>{{ '、' if zh else ', ' }}<code>end</code> {{ '和' if zh else 'and' }} <code>text</code>{{ '。时间单位为秒。换成中间有停顿的录音，观察下一段从哪里开始。这里只提供分段时间。' if zh else '. Times are in seconds. Try a recording with a pause and check where the next cue starts. Only segment times are available.' }}</p>
+  <p>{{ '旧版提示格式不支持？只需从新压缩包更新' if zh else 'If an older starter rejects this format, copy' }} <code>server/funasr_gguf_server.py</code>{{ '，再重启服务。保留现有模型和程序缓存。' if zh else ' from the new ZIP and restart the server. Keep your cached models and binaries.' }}</p>
   <h3 id="cpu-source">{{ '用本机编译的 SenseVoice 转写' if zh else 'Use a local SenseVoice build' }}</h3>
   <p>{{ '如果预编译版不支持你的系统，请准备 Git、CMake 和支持 C++17 的编译器。在空目录运行以下命令，下载' if zh else 'If the release does not support your system, install Git, CMake and a C++17 compiler. In an empty directory, fetch the ' }}<a class="text-link" href="https://github.com/modelscope/FunASR/tree/main/runtime/llama.cpp">{{ 'FunASR 源码' if zh else 'FunASR source' }}</a>{{ '和 llama.cpp，编译并运行样音。' if zh else ' and llama.cpp, build the runtime and transcribe the sample.' }}</p>
   <div class="command-block">

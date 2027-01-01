@@ -243,3 +243,56 @@ def test_format_errors_do_not_return_fake_subtitles(gguf_endpoint, monkeypatch):
     assert error.value.code == 400
     assert error.value.headers.get_content_type() == "application/json"
     assert json.load(error.value)["error"]["message"]
+
+
+def test_verbose_segments_come_from_one_native_call(gguf_endpoint, monkeypatch):
+    server, url, _ = gguf_endpoint
+    calls = []
+
+    def subtitles(config, path):
+        calls.append(config.extra_args)
+        return (
+            "1\r\n00:00:01,250 --> 00:00:05,500\r\n早上好\r\nGood morning\r\n\r\n"
+            "2\r\n01:02:03,025 --> 01:02:04,000\r\n第二段"
+        )
+
+    monkeypatch.setattr(server, "transcribe_file", subtitles)
+    with upload(url, "verbose_json") as response:
+        assert response.headers.get_content_type() == "application/json"
+        assert json.load(response) == {
+            "text": "早上好\nGood morning\n第二段",
+            "segments": [
+                {"id": 0, "start": 1.25, "end": 5.5, "text": "早上好\nGood morning"},
+                {"id": 1, "start": 3723.025, "end": 3724.0, "text": "第二段"},
+            ],
+        }
+    assert calls == [["--srt"]]
+
+
+def test_verbose_silence_and_next_plain_request(gguf_endpoint, monkeypatch):
+    server, url, _ = gguf_endpoint
+
+    def silence(config, path):
+        return "" if "--srt" in config.extra_args else "下一段"
+
+    monkeypatch.setattr(server, "transcribe_file", silence)
+    with upload(url, "verbose_json") as response:
+        assert json.load(response) == {"text": "", "segments": []}
+    with upload(url, "json") as response:
+        assert json.load(response) == {"text": "下一段"}
+
+
+@pytest.mark.parametrize("invalid", [
+    "untimed output",
+    "1\n00:00:01,000 --> 00:00:00,500\na",
+    "1\n00:00:00,000 --> 00:60:00,000\na",
+    "1\n00:00:03,000 --> 00:00:04,000\na\n\n2\n00:00:01,000 --> 00:00:02,000\nb",
+    "1\n00:00:00,000 --> 00:00:01,000\na\n\n2\ntruncated",
+])
+def test_invalid_native_subtitles_fail_as_a_unit(gguf_endpoint, monkeypatch, invalid):
+    server, url, _ = gguf_endpoint
+    monkeypatch.setattr(server, "transcribe_file", lambda *_: invalid)
+    with pytest.raises(urllib.error.HTTPError) as error:
+        upload(url, "verbose_json")
+    assert error.value.code == 502
+    assert json.load(error.value) == {"error": {"message": "invalid subtitle output from engine"}}

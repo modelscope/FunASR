@@ -380,6 +380,13 @@ Add `-F response_format=text` for plain text or `-F response_format=srt` for the
 binary's native subtitles. With `--vad`, the subtitle times follow detected
 speech and silence produces no cues. Without it, one cue spans the recording.
 
+Subtitle clients that request `response_format=verbose_json` receive `text`
+and a `segments` array. Each segment has a zero-based `id`, `start` and `end`
+in seconds, and `text`. The server reads the binary's native SRT output
+in a single pass. Use `--vad` for pauses. The response contains no word-level
+timing, even when a client requests both word and segment times.
+Silence with no cues returns `{"text":"","segments":[]}`.
+
 Use `http://127.0.0.1:8000/v1` as the client base URL. `--model-id sensevoice`
 changes the name listed by `GET /v1/models`. The POST endpoint still accepts
 existing aliases and always uses the configured weights.
