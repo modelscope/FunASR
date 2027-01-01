@@ -25,9 +25,12 @@ CUDA_VISIBLE_DEVICES=0 python examples/industrial_data_pretraining/fun_asr_nano/
 
 Speaker diarization is disabled by default. Add `--enable-spk` only when the
 `spk` field is required, and report that setting with the benchmark result.
-Compatible cross-session decodes arriving within `--decode-batch-wait-ms` are
-submitted as one engine batch. Set the wait to `0` for a no-wait comparison,
-and keep all batching flags identical when comparing releases.
+The `--decode-batch-wait-ms` collection window starts when the first request
+enters the queue. If the decoder is still busy when the window expires, the
+next batch can still include compatible requests already waiting in the queue.
+Set the wait to `0` to batch ready requests without waiting for new arrivals.
+Use `--decode-max-batch-size 1` for a single-segment baseline. Keep all batching
+flags identical when comparing releases.
 
 ## Run a Single Realtime Replay
 
