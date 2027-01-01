@@ -65,6 +65,18 @@
 <p><a href="/assets/audio/gguf-sample.ea03e1f473ad.wav" download>Download the WAV</a> · <a href="/en/docs/agent-integration.html#openclaw">Set up local dictation</a> · <a href="https://github.com/modelscope/FunASR/tree/main/integrations/openclaw">Inspect the plugin</a></p>
 <p>Start the service, open the chat composer, activate the microphone, play the clip, then press Stop. Watch the place name change and check that the final text replaces the draft without duplicating it. Timing will vary.</p>
 </details>
+<details id="long-pause">
+<summary>Try it — how can a finished transcript miss two phrases?</summary>
+<p>Put the six-second question between two copies of a greeting. If the model returns a fluent greeting and an end token, how would you check that it heard the rest?</p>
+<ol>
+<li>At <time datetime="PT0S">0 s</time>, play <a href="/assets/audio/speech-sample.a1bd32dc7849.wav" download="welcome.wav">the greeting</a>. Save it as <code>welcome.wav</code>.</li>
+<li>At <time datetime="PT12S">12 s</time>, play <a href="/assets/audio/gguf-sample.ea03e1f473ad.wav" download="question.wav">the clip above</a>. Save it as <code>question.wav</code>.</li>
+<li>At <time datetime="PT24S">24 s</time>, repeat the greeting. Leave the gaps silent for a total of 30 seconds.</li>
+</ol>
+<p><a href="https://github.com/QwenAudio/Fun-ASR/tree/6c7236fa3c590f05789363bc2ec56d06cb9bfa03/examples/transformers#try-it-with-two-public-clips">Copy the sample builder and both transcription commands</a>. The script does the audio editing. Run Fun-ASR-Nano on the whole file, then add <code>--split-on-silence</code> to decode each part separated by at least two quiet seconds.</p>
+<p><strong>Check two things.</strong> Does the place name <span lang="zh">滨海新区</span> appear in the middle? How many greetings do you see? On CPU with float32, our whole-file run produced one greeting and an end token. Splitting restored the question and the second greeting.</p>
+<p>The end token tells us the model stopped generating. Deciding whether a person has finished their thought is a separate task. This file-based check can miss quiet voices or fail to find pauses under background music.</p>
+</details>
 <h2>Should you respond after half a second of silence?</h2>
 <p>Voice activity detection (VAD) finds speech. Turn detection asks a different question. Has the speaker handed the conversation over to you?</p>
 <p><a href="https://qwenaudio.github.io/qwen-audio-jev/turn-completion/?lang=en">Listen to A and B and choose where you would respond</a>. This separate experiment appends 512 ms of silence to each clip. A rule that responds after 500 ms of silence would fire on both.</p>

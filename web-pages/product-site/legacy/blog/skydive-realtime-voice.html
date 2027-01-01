@@ -65,6 +65,18 @@
 <p><a href="/assets/audio/gguf-sample.ea03e1f473ad.wav" download>下载这段 WAV</a> · <a href="/docs/agent-integration.html#openclaw">按本地听写指南安装</a> · <a href="https://github.com/modelscope/FunASR/tree/main/integrations/openclaw">查看插件源码</a></p>
 <p>启动服务，打开聊天输入框，按麦克风后播放样音，录完按停止。观察最后一个地名出现时是否还在变化，以及终稿有没有追加成重复的一行。不同设备会得到不同的时间。</p>
 </details>
+<details id="long-pause">
+<summary>动手试试，转写已经结束，怎么还漏了两句？</summary>
+<p>把上面那句“我想问”夹在两次相同的问候之间。先猜一猜，看到一条通顺的问候和一个结束标记，能判断这段录音转完了吗？</p>
+<ol>
+<li><time datetime="PT0S">第 0 秒</time>，放入<a href="/assets/audio/speech-sample.a1bd32dc7849.wav" download="welcome.wav">问候语</a>，保存为 <code>welcome.wav</code>。</li>
+<li><time datetime="PT12S">第 12 秒</time>，放入<a href="/assets/audio/gguf-sample.ea03e1f473ad.wav" download="question.wav">上面的六秒录音</a>，保存为 <code>question.wav</code>。</li>
+<li><time datetime="PT24S">第 24 秒</time>，再放一次问候语。其余时间留白，总长 30 秒。</li>
+</ol>
+<p><a href="https://github.com/QwenAudio/Fun-ASR/tree/6c7236fa3c590f05789363bc2ec56d06cb9bfa03/examples/transformers#try-it-with-two-public-clips">复制拼接脚本和两条转写命令</a>，无需手动剪音频。先用 Fun-ASR-Nano 整段转写，再加 <code>--split-on-silence</code>，按至少两秒的安静间隔分段转写。</p>
+<p><strong>核对两件事。</strong>中间有没有“滨海新区”？问候语出现了几次？我们在 CPU 上用 float32 跑这个例子，整段只得到一次问候，模型已输出结束标记。分段后，提问和第二次问候都回来了。</p>
+<p>这里的结束标记只说明模型停止生成。判断人是否说完，还得听懂他有没有把想法表达完整。这套分段方法面向文件转写，轻声或背景音乐都可能影响判断。</p>
+</details>
 <h2>停了半秒，该接话吗？</h2>
 <p>语音活动检测（VAD）可以标出哪里有人声。话轮检测再多问一步，说话人有没有把这句话交给你？</p>
 <p><a href="https://qwenaudio.github.io/qwen-audio-jev/turn-completion/?lang=zh">先试听 A 和 B，选一段你会接话的录音</a>。这组独立实验给两段录音的末尾各补了 512 毫秒静音。假设规则是“连续安静 500 毫秒就接话”，两段都会触发。</p>
