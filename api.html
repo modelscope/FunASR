@@ -1269,7 +1269,7 @@
         if kwargs is None:
             self._reset_runtime_configs()
         kwargs = self.kwargs if kwargs is None else kwargs
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L977" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.inference_with_vad(input, input_len=None, **cfg)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L1103" rel="noopener noreferrer" target="_blank">L1103</a><div class="mdoc"><p>Run ASR with VAD segmentation, punctuation, and optional speaker diarization.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L977" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.inference_with_vad(input, input_len=None, **cfg)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L1112" rel="noopener noreferrer" target="_blank">L1112</a><div class="mdoc"><p>Run ASR with VAD segmentation, punctuation, and optional speaker diarization.</p>
 <p>Pipeline:</p>
 <p>1. VAD: Segment audio into speech regions</p>
 <p>2. ASR: Recognize each segment (sorted by length for efficient batching)</p>
@@ -1314,7 +1314,7 @@
             "fs": kwargs.get("fs", 16000),
             **cfg,
         }
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L1103" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.export(input=None, **cfg)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L1588" rel="noopener noreferrer" target="_blank">L1588</a><div class="mdoc"><p>Export model to ONNX format.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L1112" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.export(input=None, **cfg)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L1597" rel="noopener noreferrer" target="_blank">L1597</a><div class="mdoc"><p>Export model to ONNX format.</p>
 <p>Creates a deep copy of the model to isolate ONNX operator monkey-patching,</p>
 <p>then runs torch.onnx.export. The original model remains usable after export.</p>
 <h4>Args:</h4>
@@ -1359,7 +1359,7 @@
 
         device = cfg.get("device", "cpu")
         
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L1588" rel="noopener noreferrer" target="_blank">View full source →</a></details></div></div>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L1597" rel="noopener noreferrer" target="_blank">View full source →</a></details></div></div>
 <div class="api-detail" id="e4" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>AutoModel.build_model(**kwargs)</code></h2><div class="dmod">funasr.auto.auto_model.AutoModel · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L710" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Download model from hub, build all components, and load pretrained weights.</p>
 <p>This method handles the full model construction pipeline:</p>
 <p>1. Download model files from ModelScope/HuggingFace (if not local)</p>
@@ -1536,7 +1536,7 @@
             self._reset_runtime_configs()
         kwargs = self.kwargs if kwargs is None else kwargs
 </code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L977" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e7" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>AutoModel.inference_with_vad(input, input_len=None, **cfg)</code></h2><div class="dmod">funasr.auto.auto_model.AutoModel · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L1103" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Run ASR with VAD segmentation, punctuation, and optional speaker diarization.</p>
+<div class="api-detail" id="e7" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>AutoModel.inference_with_vad(input, input_len=None, **cfg)</code></h2><div class="dmod">funasr.auto.auto_model.AutoModel · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L1112" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Run ASR with VAD segmentation, punctuation, and optional speaker diarization.</p>
 <p>Pipeline:</p>
 <p>1. VAD: Segment audio into speech regions</p>
 <p>2. ASR: Recognize each segment (sorted by length for efficient batching)</p>
@@ -1581,8 +1581,8 @@
             "fs": kwargs.get("fs", 16000),
             **cfg,
         }
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L1103" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e8" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>AutoModel.export(input=None, **cfg)</code></h2><div class="dmod">funasr.auto.auto_model.AutoModel · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L1588" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Export model to ONNX format.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L1112" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
+<div class="api-detail" id="e8" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>AutoModel.export(input=None, **cfg)</code></h2><div class="dmod">funasr.auto.auto_model.AutoModel · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L1597" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Export model to ONNX format.</p>
 <p>Creates a deep copy of the model to isolate ONNX operator monkey-patching,</p>
 <p>then runs torch.onnx.export. The original model remains usable after export.</p>
 <h4>Args:</h4>
@@ -1627,7 +1627,7 @@
 
         device = cfg.get("device", "cpu")
         
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L1588" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L1597" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
 <div class="api-detail" id="e683" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>check_vllm_applicable(model_name: str) -&gt; bool</code></h2><div class="dmod">funasr.auto.auto_model_vllm · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model_vllm.py#L70" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Check if a model can use vLLM inference.</p>
 <h4>Args:</h4>
 <ul>
@@ -3334,16 +3334,7 @@
         # force_gatherable: to-device and to-tensor if scalar for DataParallel
         loss, stats, weight = force_gatherable((loss, stats, ntokens), loss.device)
         return loss, stats, weight
-</code></pre></details></div><div class="mblk"><code>.inference(data_in, data_lengths=None, key: list = None, tokenizer=None, frontend=None, **kwargs)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/ct_transformer/model.py#L281" rel="noopener noreferrer" target="_blank">L281</a><div class="mdoc"><p>Run inference on input data.</p>
-<h4>Args:</h4>
-<ul>
-<li><code>data_in</code> — Input data (audio samples, file paths, or text).</li>
-<li><code>data_lengths</code> — Lengths of each input sample in the batch.</li>
-<li><code>key</code> — Sample identifiers.</li>
-<li><code>tokenizer</code> — Tokenizer instance for text encoding/decoding.</li>
-<li><code>frontend</code> — Audio frontend for feature extraction.</li>
-<li><code>**kwargs</code> — Additional keyword arguments.</li>
-</ul>
+</code></pre></details></div><div class="mblk"><code>.inference(data_in, data_lengths=None, key: list = None, tokenizer=None, frontend=None, **kwargs)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/ct_transformer/model.py#L281" rel="noopener noreferrer" target="_blank">L281</a><div class="mdoc"><p>Punctuate each text independently, keeping the input order and keys.</p>
 </div><details class="src-block"><summary>Source</summary><pre><code>    def inference(
         self,
         data_in,
@@ -3353,28 +3344,23 @@
         frontend=None,
         **kwargs,
     ):
-        """Run inference on input data.
-        
-            Args:
-                data_in: Input data (audio samples, file paths, or text).
-                data_lengths: Lengths of each input sample in the batch.
-                key: Sample identifiers.
-                tokenizer: Tokenizer instance for text encoding/decoding.
-                frontend: Audio frontend for feature extraction.
-                **kwargs: Additional keyword arguments.
-            """
-        assert len(data_in) == 1
-        if not data_in[0] or (isinstance(data_in[0], str) and not data_in[0].strip()):
-            meta_data = {"batch_data_time": -1}
-            return [{"key": key[0] if key else "", "text": "", "punc_array": None}], meta_data
-        text = load_audio_text_image_video(data_in, data_type=kwargs.get("kwargs", "text"))[0]
-        vad_indexes = kwargs.get("vad_indexes", None)
-        # text = data_in[0]
-        # text_lengths = data_lengths[0] if data_lengths is not None else None
-        split_size = kwargs.get("split_size", 20)
+        """Punctuate each text independently, keeping the input order and keys."""
+        if isinstance(data_in, str):
+            data_in = [data_in]
+        if key is None:
+            key = [""] * len(data_in)
+        elif isinstance(key, str):
+            key = [key]
+        if len(key) != len(data_in):
+            raise ValueError("Expected one key per input text")
 
-        tokens = split_words(text, jieba_usr_dict=self.jieba_usr_dict)
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/ct_transformer/model.py#L281" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.export(**kwargs)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/ct_transformer/model.py#L477" rel="noopener noreferrer" target="_blank">L477</a><div class="mdoc"><p>Export.</p>
+        results = [
+            self._punctuate(text, item_key, tokenizer, **kwargs)
+            for text, item_key in zip(data_in, key)
+        ]
+        meta_data = {} if any(row["text"] for row in results) else {"batch_data_time": -1}
+        return results, meta_data
+</code></pre></details></div><div class="mblk"><code>.export(**kwargs)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/ct_transformer/model.py#L477" rel="noopener noreferrer" target="_blank">L477</a><div class="mdoc"><p>Export.</p>
 <h4>Args:</h4>
 <ul>
 <li><code>**kwargs</code> — Additional keyword arguments.</li>
@@ -3570,16 +3556,7 @@
         loss, stats, weight = force_gatherable((loss, stats, ntokens), loss.device)
         return loss, stats, weight
 </code></pre></details></div>
-<div class="api-detail" id="e39" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>CTTransformer.inference(data_in, data_lengths=None, key: list = None, tokenizer=None, frontend=None, **kwargs)</code></h2><div class="dmod">funasr.models.ct_transformer.CTTransformer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/models/ct_transformer/model.py#L281" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Run inference on input data.</p>
-<h4>Args:</h4>
-<ul>
-<li><code>data_in</code> — Input data (audio samples, file paths, or text).</li>
-<li><code>data_lengths</code> — Lengths of each input sample in the batch.</li>
-<li><code>key</code> — Sample identifiers.</li>
-<li><code>tokenizer</code> — Tokenizer instance for text encoding/decoding.</li>
-<li><code>frontend</code> — Audio frontend for feature extraction.</li>
-<li><code>**kwargs</code> — Additional keyword arguments.</li>
-</ul>
+<div class="api-detail" id="e39" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>CTTransformer.inference(data_in, data_lengths=None, key: list = None, tokenizer=None, frontend=None, **kwargs)</code></h2><div class="dmod">funasr.models.ct_transformer.CTTransformer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/models/ct_transformer/model.py#L281" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Punctuate each text independently, keeping the input order and keys.</p>
 </div><details class="src-block"><summary>Source code</summary><pre><code>    def inference(
         self,
         data_in,
@@ -3589,28 +3566,23 @@
         frontend=None,
         **kwargs,
     ):
-        """Run inference on input data.
-        
-            Args:
-                data_in: Input data (audio samples, file paths, or text).
-                data_lengths: Lengths of each input sample in the batch.
-                key: Sample identifiers.
-                tokenizer: Tokenizer instance for text encoding/decoding.
-                frontend: Audio frontend for feature extraction.
-                **kwargs: Additional keyword arguments.
-            """
-        assert len(data_in) == 1
-        if not data_in[0] or (isinstance(data_in[0], str) and not data_in[0].strip()):
-            meta_data = {"batch_data_time": -1}
-            return [{"key": key[0] if key else "", "text": "", "punc_array": None}], meta_data
-        text = load_audio_text_image_video(data_in, data_type=kwargs.get("kwargs", "text"))[0]
-        vad_indexes = kwargs.get("vad_indexes", None)
-        # text = data_in[0]
-        # text_lengths = data_lengths[0] if data_lengths is not None else None
-        split_size = kwargs.get("split_size", 20)
+        """Punctuate each text independently, keeping the input order and keys."""
+        if isinstance(data_in, str):
+            data_in = [data_in]
+        if key is None:
+            key = [""] * len(data_in)
+        elif isinstance(key, str):
+            key = [key]
+        if len(key) != len(data_in):
+            raise ValueError("Expected one key per input text")
 
-        tokens = split_words(text, jieba_usr_dict=self.jieba_usr_dict)
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/ct_transformer/model.py#L281" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
+        results = [
+            self._punctuate(text, item_key, tokenizer, **kwargs)
+            for text, item_key in zip(data_in, key)
+        ]
+        meta_data = {} if any(row["text"] for row in results) else {"batch_data_time": -1}
+        return results, meta_data
+</code></pre></details></div>
 <div class="api-detail" id="e40" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>CTTransformer.export(**kwargs)</code></h2><div class="dmod">funasr.models.ct_transformer.CTTransformer · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/models/ct_transformer/model.py#L477" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Export.</p>
 <h4>Args:</h4>
 <ul>
