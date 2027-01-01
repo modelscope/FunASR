@@ -9,6 +9,26 @@ VAD 不负责转写、说话人身份识别或语言学断句。首次离线 VAD
 
 语音助手该接话了吗？[用两段停顿一样长的录音试试话轮检测](turn_detection_zh.md)。
 
+## 在 CPU 上试用流式 VAD，无需 PyTorch
+
+[下载 VAD 示例包](https://www.funasr.com/assets/downloads/funasr-vad.zip)，
+解压后进入包含 `demo_vad_online.py` 的目录。在新的 Python 环境中运行以下命令。
+
+```bash
+python -m pip install -U funasr-onnx onnxruntime huggingface_hub soundfile
+python demo_vad_online.py
+```
+
+首次运行会从 Hugging Face 下载量化模型和示例 WAV。
+[流式示例](../runtime/python/onnxruntime/demo_vad_online.py)每次输入 100 毫秒音频。
+示例先输出 `[[610, -1]]`，再输出 `[[-1, 5530]]`，表示语音从第 610 毫秒开始，到第 5530 毫秒结束。
+
+加上 `--audio recording.wav` 可换用自己的 16 kHz 单声道 WAV。
+如果想一次拿到完整的语音区间，运行 `python demo_vad_offline.py`。
+[离线示例](../runtime/python/onnxruntime/demo_vad_offline.py)会先用两秒纯静音检查检测结果。
+请将[共用文件](../runtime/python/onnxruntime/_vad_demo.py)和两个脚本放在同一目录。
+下方的 PyTorch 示例使用另一套模型文件。
+
 ## 准备模型与音频
 
 先完成[安装检查](installation/installation_zh.md)，准备

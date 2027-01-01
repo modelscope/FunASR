@@ -10,6 +10,29 @@ linguistic sentence boundaries. For a first offline VAD call, use the
 
 Should a voice assistant reply now? [Try turn detection on two clips with the same added silence](turn_detection.md).
 
+## Try streaming VAD on CPU without PyTorch
+
+[Download the VAD examples](https://www.funasr.com/assets/downloads/funasr-vad.zip).
+Extract the ZIP and open a terminal in the folder containing
+`demo_vad_online.py`. Run the following commands in a fresh Python environment.
+
+```bash
+python -m pip install -U funasr-onnx onnxruntime huggingface_hub soundfile
+python demo_vad_online.py
+```
+
+The first run downloads the quantized model and a sample WAV from Hugging Face.
+The [streaming example](../runtime/python/onnxruntime/demo_vad_online.py)
+feeds 100 ms at a time. On the sample, `[[610, -1]]` and then `[[-1, 5530]]`
+mark one speech interval from 610 to 5530 ms.
+
+Add `--audio recording.wav` for your own mono 16 kHz WAV. For the complete
+interval in one call, run `python demo_vad_offline.py`. The
+[offline example](../runtime/python/onnxruntime/demo_vad_offline.py)
+checks two seconds of digital silence before processing the recording.
+Keep [the shared helper](../runtime/python/onnxruntime/_vad_demo.py) beside
+both scripts. The PyTorch walkthrough below uses a different checkpoint.
+
 ## Prepare the Model and Audio
 
 Complete the [installation checks](installation/installation.md). Prepare a
