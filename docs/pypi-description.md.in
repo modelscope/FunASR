@@ -6,6 +6,8 @@ FunASR is an open-source Python toolkit for speech recognition and audio analysi
 
 Use the public samples to transcribe speech with Fun-ASR-Nano, recognize emotion with SenseVoice or identify an instrument with Qwen-Audio-Jev-Tiny. You can try all three without installing packages or uploading a recording.
 
+[Day 1 of 30 · Transcribe a six-second clip with SenseVoice](https://www.funasr.com/en/blog/speech-30-days/day-01.html) · [语音大模型入门第一课](https://www.funasr.com/blog/speech-30-days/day-01.html)
+
 | I want to… | Start here |
 | --- | --- |
 | Turn a speech recording into text | [Transcribe a first clip and inspect the Python result](@DOCS@/README.md#quick-start). The toolkit can combine speech detection, recognition and punctuation. |

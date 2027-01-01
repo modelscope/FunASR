@@ -39,7 +39,9 @@
 
 ## 快速开始
 
-**[用 SenseVoice 在浏览器中转写自己的录音或视频](https://funaudiollm-sensevoice-web.static.hf.space/?lang=zh)**。选择 WAV、MP3、M4A、MP4 或 WebM 文件（0.25 秒至 5 分钟，最大 32 MB，需浏览器支持相应编码）。文件留在本机，首次转写需下载约 256 MB。校对后可导出 TXT、SRT 或 VTT。
+[语音大模型入门 · 第 1 天](https://www.funasr.com/blog/speech-30-days/day-01.html)。听一段六秒录音，用 SenseVoice 转成文字，核对地名并导出 TXT。
+
+**[用 SenseVoice 在浏览器中转写自己的录音或视频](https://www.funasr.com/tools/sensevoice/?lang=zh)**。选择 WAV、MP3、M4A、MP4 或 WebM 文件（0.25 秒至 5 分钟，最大 32 MB，需浏览器支持相应编码）。文件留在本机，首次转写需下载约 256 MB。校对后可导出 TXT、SRT 或 VTT。 [备用入口](https://funaudiollm-sensevoice-web.static.hf.space/?lang=zh)
 
 FunASR 对你有帮助？欢迎 [Star 项目](https://github.com/modelscope/FunASR)，让更多开发者找到它。
 

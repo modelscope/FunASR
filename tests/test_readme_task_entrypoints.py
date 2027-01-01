@@ -307,6 +307,11 @@ def test_quickstart_links_to_the_browser_and_windows_downloads(name, heading):
 ])
 def test_quickstart_links_to_local_browser_transcription(name, heading, query):
     quickstart = section(name, heading)
+    prefix = "" if query else "en/"
+    lesson = f"https://www.funasr.com/{prefix}blog/speech-30-days/day-01.html"
+    assert quickstart.find("a", href=lesson)
+    primary = "https://www.funasr.com/tools/sensevoice/" + query
+    assert quickstart.find("a", href=primary)
     url = "https://funaudiollm-sensevoice-web.static.hf.space/" + query
     link, = quickstart.find_all("a", href=url)
     text = link.find_parent("p").get_text(" ", strip=True)

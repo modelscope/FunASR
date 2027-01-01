@@ -65,6 +65,8 @@ def test_pypi_description_survives_sdist_to_wheel(tmp_path):
     links.feed(html)
     demo = "https://www.funasr.com/en/models.html#try-online"
     assert demo in links.urls
+    for prefix in ("", "en/"):
+        assert f"https://www.funasr.com/{prefix}blog/speech-30-days/day-01.html" in links.urls
     for package in (sdist, whl):
         urls = dict(value.split(", ", 1) for value in package.get_all("Project-URL"))
         assert urls["Try online"] == demo
