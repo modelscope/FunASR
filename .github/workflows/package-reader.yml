@@ -5,6 +5,7 @@ on:
     paths: &inputs
       - 'README*.md'
       - 'docs/pypi-description.md.in'
+      - 'runtime/llama.cpp/tests/sample.wav'
       - 'docs/python_api.md'
       - 'docs/repository_roles*.md'
       - 'model_zoo/readme.md'

@@ -21,7 +21,18 @@ python -m pip check
 funasr --help
 ```
 
-The help command lists CLI options; it does not transcribe a clip. The Python package does not contain the model weights. Follow the chosen guide for device requirements, checkpoint downloads and permitted audio inputs. The Jev example script lives in the linked source tree, not in the wheel.
+## Transcribe a six-second clip on CPU
+
+Run these commands in an empty directory. The first command downloads a public Mandarin recording. On first use, FunASR downloads SenseVoiceSmall and a voice activity detector from ModelScope. Transcription runs locally.
+
+```bash
+curl -fsSL https://www.funasr.com/assets/audio/gguf-sample.ea03e1f473ad.wav -o funasr-sample.wav
+funasr funasr-sample.wav --device cpu --model sensevoice
+```
+
+Look for `我想问我在滨海新区有房` in the transcript. [Play the clip and inspect the model tags in Python](https://www.funasr.com/en/blog/sensevoice-deployment-guide.html#try-sensevoice).
+
+The wheel does not include model weights or the Jev example script. See the linked guides for other models and devices.
 
 ## Local HTTP server
 
@@ -32,10 +43,10 @@ python -m pip install -U "funasr[server]"
 funasr-server --host 127.0.0.1 --port 8000 --model sensevoice --device cpu
 ```
 
-From another terminal, send a recording to the local server. Replace `sample.wav` with your audio file.
+Once the server is ready, open a second terminal in the same directory and send the recording from above. Look for the transcript in the `text` field.
 
 ```bash
-curl --fail http://127.0.0.1:8000/v1/audio/transcriptions -F "file=@sample.wav" -F "model=sensevoice"
+curl --fail http://127.0.0.1:8000/v1/audio/transcriptions -F "file=@funasr-sample.wav" -F "model=sensevoice"
 ```
 
 [Compare models](@DOCS@/model_zoo/readme.md) · [中文入门](@DOCS@/README_zh.md) · [日本語](@DOCS@/README_ja.md) · [한국어](@DOCS@/README_ko.md) · [Release notes for this package](https://github.com/modelscope/FunASR/releases/tag/v@VERSION@)
