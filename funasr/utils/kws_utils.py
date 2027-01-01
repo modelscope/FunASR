@@ -108,8 +108,9 @@ class KwsCtcPrefixDecoder():
         self.token_list = token_list
 
         token_table = {}
-        for token in token_list:
-            token_table[token] = token_list.index(token)
+        for index, token in enumerate(token_list):
+            # As with list.index, duplicate tokens use their first CTC output.
+            token_table.setdefault(token, index)
 
         self.keywords_idxset = {0}
         self.keywords_token = {}

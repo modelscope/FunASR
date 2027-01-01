@@ -52,6 +52,13 @@ class KwsUtilsTest(unittest.TestCase):
         self.assertEqual(keyword, "ab")
         self.assertAlmostEqual(score, 0.6)
 
+    def test_duplicate_vocab_entries_keep_first_token_id(self):
+        vocab = ["<blank>", "小", "云", "小"]
+        decoder = KwsCtcPrefixDecoder(_IdentityCtc(), "小云", vocab, {})
+
+        self.assertEqual(decoder.keywords_token["小云"]["token_id"], (1, 2))
+        self.assertEqual(decoder.decode(_posteriors([1, 2])), (True, "小云", 1.0))
+
     def test_empty_keyword_entries_do_not_produce_detections(self):
         token_list = ["<blank>", "<unk>", "小", "云"]
         for keywords in ("小云小云,", "小云小云, ,", ",小云小云", "小云小云,!!"):
