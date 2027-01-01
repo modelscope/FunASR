@@ -86,7 +86,7 @@ void GrpcEngine::OnSpeechStart() {
   }
   std::string chunk_size_str;
   for (int i = 0; i < 3; i++) {
-    chunk_size_str = " " + chunk_size_[i];
+    chunk_size_str += " " + std::to_string(chunk_size_[i]);
   }
   LOG(INFO) << "chunk_size is" << chunk_size_str;
 

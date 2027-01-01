@@ -27,7 +27,7 @@ endif()
 
 # json
 include(FetchContent)
-if(NOT EXISTS ${PROJECT_SOURCE_DIR}/third_party/json/ChangeLog.md )
+if(NOT TARGET nlohmann_json::nlohmann_json AND NOT EXISTS "${PROJECT_SOURCE_DIR}/third_party/json/ChangeLog.md")
 FetchContent_Declare(json
   URL   https://github.com/nlohmann/json/archive/refs/tags/v3.11.2.tar.gz
 SOURCE_DIR ${PROJECT_SOURCE_DIR}/third_party/json
