@@ -1471,6 +1471,34 @@ def test_autoclip_download_and_local_editor(output, prefix):
         assert link and link.find_previous('h2') == heading
 
 
+@pytest.mark.parametrize('language,prefix', [('en', 'en/'), ('zh', '')])
+def test_textgen_and_ragflow_setup_paths(output, language, prefix):
+    url = f'/{prefix}docs/community.html'
+    page = BeautifulSoup((output / url.lstrip('/')).read_text(), 'html.parser')
+    article = page.select_one('.docs-article')
+    rows = json.loads((output / f'search-{language}.json').read_text())
+    routes = next(row['sections'] for row in rows if row['url'] == url)
+    assert routes['textgen'] == routes['funasr_stt'] == 'textgen'
+    heading = article.select_one('h2#textgen')
+    assert heading and article.select_one('a[href="#textgen"]')
+    repo = 'https://github.com/zhifu-gao/funasr_stt'
+    link = heading.find_next('a', href=repo)
+    assert link and link.find_previous('h2') == heading
+    commands = heading.find_next('pre')
+    assert commands.find_previous('h2') == heading
+    assert commands.get_text().strip().splitlines() == [
+        f'git clone {repo}.git extensions/funasr_stt',
+        'python -m pip install -r extensions/funasr_stt/requirements.txt',
+        'python server.py --extensions funasr_stt',
+    ]
+    assert 'Send automatically when the chat box is empty' in commands.find_next('p').get_text()
+    assert routes['ragflow asr'] == 'ragflow'
+    fix = article.select_one('a[href="https://github.com/infiniflow/ragflow/pull/24464"]')
+    assert fix and fix.find_previous('h2')['id'] == 'ragflow'
+    row = fix.find_parent('li').get_text()
+    assert all(term in row for term in ('Chat', 'ASR', 'v1.1.0'))
+
+
 @pytest.mark.parametrize('prefix', ['', 'en/'])
 def test_whisperlivekit_live_captions_and_file_check(output, prefix):
     page = BeautifulSoup((output / prefix / 'docs/community.html').read_text(), 'html.parser')

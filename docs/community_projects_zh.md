@@ -2,7 +2,7 @@
 
 # FunASR 社区集成
 
-可以[用 Xinference 导出 Nano 字幕](#xinference)、[用 WhisperLiveKit 生成 SRT 和实时字幕](#whisperlivekit)、[用 AutoClip 校对视频字幕](#autoclip)、将[录音转为 Markdown](#markitdown)、[用 Luna Translator 试译一段录音](#luna-translator)、[接入 RAGFlow](#ragflow)、[在 OpenMAIC 课堂中使用语音](#openmaic)、使用 [SpeechRecognition 插件](#speechrecognition)、[用 Voxtype 转写 WAV](#voxtype)，也可以查看[已在上游集成的项目](#speech-to-speech)。上游条目均已对照项目默认分支核验，有合并记录时附上对应链接。各项目自行决定发布节奏、硬件支持和 API 兼容性。
+可以[用 Xinference 导出 Nano 字幕](#xinference)、[用 WhisperLiveKit 生成 SRT 和实时字幕](#whisperlivekit)、[用 AutoClip 校对视频字幕](#autoclip)、将[录音转为 Markdown](#markitdown)、[用 Luna Translator 试译一段录音](#luna-translator)、[在 textgen 中听写](#textgen)、[接入 RAGFlow](#ragflow)、[在 OpenMAIC 课堂中使用语音](#openmaic)、使用 [SpeechRecognition 插件](#speechrecognition)、[用 Voxtype 转写 WAV](#voxtype)，也可以查看[已在上游集成的项目](#speech-to-speech)。上游条目均已对照项目默认分支核验，有合并记录时附上对应链接。各项目自行决定发布节奏、硬件支持和 API 兼容性。
 
 ## MarkItDown
 
@@ -54,6 +54,20 @@ npm run dev --workspace web -- --host 127.0.0.1
 
 **4. 保存双语字幕。** 等待录音自动结束并显示译文。点“返回”，再点“更多设置” → “查看历史记录”，打开刚才的“同传记录”。“字幕内容”默认只导出译文。改选“双语（原文在上）”，再点击“下载 .srt 字幕”或“下载 .vtt 字幕”。打开文件，检查同一个时间段内中文在上、英文在下。
 
+## textgen
+
+**给聊天草稿补一段口述。** [FunASR STT 扩展](https://github.com/zhifu-gao/funasr_stt) 在运行 [textgen](https://github.com/oobabooga/textgen#installation) 的机器上用 SenseVoiceSmall 转写。请先安装完整版 textgen、Git 和 FFmpeg。停止服务，进入 textgen 的 Python 环境，在 `server.py` 所在目录执行以下命令。先关闭其他麦克风扩展。
+
+```bash
+git clone https://github.com/zhifu-gao/funasr_stt.git extensions/funasr_stt
+python -m pip install -r extensions/funasr_stt/requirements.txt
+python server.py --extensions funasr_stt
+```
+
+打开 **FunASR STT → Settings**，取消勾选 **Send automatically when the chat box is empty**，这样空白输入框里的听写结果也会等你确认。先打一行字，再点 **Rec.**，允许浏览器使用麦克风，说完点 **Stop**。第一次需要下载模型，可能会慢一点。转写结果应另起一行，前面的草稿仍在。核对后再发送。
+
+如果找不到 **Rec.**，先看 **Session → Available extensions** 里有没有 `funasr_stt`。如果没有，检查启动目录下是否有 `extensions/funasr_stt/script.py`，然后重启 textgen。
+
 ## RAGFlow
 
 **用本地模型转写 RAGFlow 中的音频文件。** 如果 RAGFlow 与语音服务运行在同一台主机上，可在新的 Python 环境中启动 CPU 服务。首次运行会下载 SenseVoiceSmall 和 FSMN-VAD。
@@ -70,8 +84,8 @@ curl -fsS http://127.0.0.1:8000/v1/audio/transcriptions -F model=sensevoice -F f
 ```
 
 1. 在 RAGFlow 中选择 **FunASR** 服务商，基础地址填写 `http://127.0.0.1:8000/v1`。[服务商适配器](https://github.com/infiniflow/ragflow/blob/v1.1.0/internal/entity/models/funasr.go) 会自动拼接转写路径。
-2. 选择语音转文字类型（`asr`），模型 ID 填写 `sensevoice`。如果自动发现将它归到聊天模型，请手动指定类型。先用同一段示例音频试转写，再批量导入。
-3. 如果[模型目录](https://github.com/infiniflow/ragflow/blob/v1.1.0/conf/models/funasr.json) 发送 `SenseVoiceSmall` 后收到 HTTP 400，请手动填写 `sensevoice`。FunASR 主分支的服务已兼容这两个名称。如果客户端只能从目录选模型，可在最新 FunASR 源码根目录运行 `python -m pip install .` 后重启服务。
+2. 类型选 **ASR**，模型 ID 填 `sensevoice`。在 v1.1.0 中，如果已添加的模型被归为 **Chat**，把鼠标停在模型类型标签上，点铅笔图标。取消 **Chat**，只勾 **ASR** 并保存。包含 [RAGFlow #24464](https://github.com/infiniflow/ragflow/pull/24464) 的后续版本已修复刷新时的类型误判。
+3. 如果[模型目录](https://github.com/infiniflow/ragflow/blob/v1.1.0/conf/models/funasr.json) 发送的 `SenseVoiceSmall` 被服务端拒绝并返回 HTTP 400，请点模型列表旁的 **…**，添加自定义模型 `sensevoice`，类型选 **ASR**。已添加的模型名称无法直接修改。先用同一段 WAV 试转写，再批量导入。
 
 **导入手机录音。** 包含 [RAGFlow #24521](https://github.com/infiniflow/ragflow/pull/24521) 的版本可以直接将 M4A 录音导入数据集。如果当前版本跳过 M4A 文件，可用 FFmpeg 在本地转为单声道 WAV 后上传。命令保留原录音，遇到同名输出文件时会停止。
 

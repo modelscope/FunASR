@@ -2,7 +2,7 @@
 
 # FunASR Community Integrations
 
-[Export Nano captions from Xinference](#xinference), [create SRT files or live captions with WhisperLiveKit](#whisperlivekit), [edit video captions with AutoClip](#autoclip), convert [recordings to Markdown](#markitdown), [translate a recording with Luna Translator](#luna-translator), [connect RAGFlow](#ragflow), [talk to an OpenMAIC classroom](#openmaic), use [SpeechRecognition](#speechrecognition), [transcribe a WAV with Voxtype](#voxtype) or browse [projects with upstream integrations](#speech-to-speech). We check upstream entries against each project's default branch and link merged changes where available. Each project controls its releases, hardware support and API stability.
+[Export Nano captions from Xinference](#xinference), [create SRT files or live captions with WhisperLiveKit](#whisperlivekit), [edit video captions with AutoClip](#autoclip), convert [recordings to Markdown](#markitdown), [translate a recording with Luna Translator](#luna-translator), [dictate in textgen](#textgen), [connect RAGFlow](#ragflow), [talk to an OpenMAIC classroom](#openmaic), use [SpeechRecognition](#speechrecognition), [transcribe a WAV with Voxtype](#voxtype) or browse [projects with upstream integrations](#speech-to-speech). We check upstream entries against each project's default branch and link merged changes where available. Each project controls its releases, hardware support and API stability.
 
 ## MarkItDown
 
@@ -54,6 +54,20 @@ Look for a source caption beginning with “欢迎大家来体验” followed by
 
 **4. Save bilingual subtitles.** Wait for playback to finish and the translation to appear. Click **Back**, then **More settings** → **View history**. Open the latest **Interpreting session**. **Subtitle content** defaults to the translation alone. Select **Both (original on top)** and download the `.srt` or `.vtt` file. Open it and check that a single time range contains the Mandarin line above the English translation.
 
+## textgen
+
+**Dictate into a chat draft.** The [FunASR STT extension](https://github.com/zhifu-gao/funasr_stt) runs SenseVoiceSmall on the machine hosting [textgen](https://github.com/oobabooga/textgen#installation). Start with the full installation, Git and FFmpeg. Stop the server, activate textgen’s Python environment and run these commands from the directory containing `server.py`. Leave other microphone extensions disabled.
+
+```bash
+git clone https://github.com/zhifu-gao/funasr_stt.git extensions/funasr_stt
+python -m pip install -r extensions/funasr_stt/requirements.txt
+python server.py --extensions funasr_stt
+```
+
+In **FunASR STT → Settings**, clear **Send automatically when the chat box is empty** to review your words first. Type a short note, click **Rec.**, speak and click **Stop**. Allow microphone access when prompted. The first recording may take longer while the model downloads. Your note should remain above the transcript. Check both lines before sending.
+
+If **Rec.** is missing, look for `funasr_stt` under **Session → Available extensions**. If it is absent, check that `extensions/funasr_stt/script.py` exists in the directory you launched from and restart textgen.
+
 ## RAGFlow
 
 **Use local speech recognition for audio files in RAGFlow.** For a CPU trial on the same host, start the server in a fresh Python environment. The first run downloads SenseVoiceSmall and FSMN-VAD.
@@ -70,8 +84,8 @@ curl -fsS http://127.0.0.1:8000/v1/audio/transcriptions -F model=sensevoice -F f
 ```
 
 1. In RAGFlow, choose the **FunASR** provider. Use `http://127.0.0.1:8000/v1` as the base URL. The [provider](https://github.com/infiniflow/ragflow/blob/v1.1.0/internal/entity/models/funasr.go) appends the transcription path.
-2. Select the speech-to-text type (`asr`) and use `sensevoice` as the model ID. If discovery labels it as chat, set the type explicitly. Try the same WAV file before importing a collection.
-3. If the [catalog](https://github.com/infiniflow/ragflow/blob/v1.1.0/conf/models/funasr.json) sends `SenseVoiceSmall` and you get HTTP 400, enter `sensevoice` manually. The server on FunASR main accepts both names. If your client only offers the catalog entry, install the server from a current FunASR source checkout with `python -m pip install .` and restart it.
+2. Choose **ASR** and enter `sensevoice` for the model ID. If an added model appears under **Chat** in v1.1.0, hover over its type badge and click the pencil. Clear **Chat**, select only **ASR** and save. [RAGFlow #24464](https://github.com/infiniflow/ragflow/pull/24464) fixes type detection on refresh in later builds.
+3. If the [catalog](https://github.com/infiniflow/ragflow/blob/v1.1.0/conf/models/funasr.json) sends `SenseVoiceSmall` and the server rejects that name with HTTP 400, use the **…** menu by the model list to add a custom model named `sensevoice`, type **ASR**. Existing names are read-only. Test the same WAV before importing a collection.
 
 **Import a phone recording.** Builds with [RAGFlow #24521](https://github.com/infiniflow/ragflow/pull/24521) accept M4A files in datasets. If your build skips them, use FFmpeg to make a mono WAV locally and upload the WAV. The command leaves the recording intact and stops if the output file already exists.
 

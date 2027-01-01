@@ -256,7 +256,8 @@ SEARCH_SECTIONS = {
         'recorded-voice-notes': ['openclaw voice notes', 'openclaw 语音', 'openclaw 语音消息'],
     },
     '/docs/community.html': {
-        'ragflow': ['ragflow', 'ragflow m4a', 'ragflow audio', 'ragflow 录音', 'ragflow 语音转写'],
+        'textgen': ['textgen', 'funasr_stt', 'textgen dictation', 'textgen 听写', 'textgen 语音输入'],
+        'ragflow': ['ragflow', 'ragflow asr', 'ragflow m4a', 'ragflow audio', 'ragflow 录音', 'ragflow 语音转写'],
         'xinference': ['xinference', 'xinference srt', 'xinference nano', 'xinference 字幕'],
         'whisperlivekit': ['whisperlivekit', 'whisperlivekit sensevoice'],
         'openmaic': ['openmaic', 'openmaic.yml', 'openmaic asr', 'openmaic 语音识别'],
