@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" role="img" aria-labelledby="title desc">
+<title id="title">Skydive · Speech and action</title><desc id="desc">A six-second waveform and two FunASR runs. Dots mark draft arrival. Diamonds mark the final transcripts in seconds since the first audio chunk.</desc>
+<rect width="1200" height="630" fill="#103239"/>
+<g fill="#f7fbf7" font-family="system-ui,sans-serif"><text x="72" y="80" font-size="25" letter-spacing="3" fill="#a4ecda">FunASR   /   TECHNICAL NOTES</text>
+<text x="70" y="175" font-size="76" font-weight="700">Skydive</text><text x="420" y="172" font-size="42" fill="#c7e4e4">Speech and action</text>
+<text x="71" y="290" font-size="28">6 s</text>
+<path transform="translate(175,217) scale(.96,.8)" d="M2 79v2M6 79v2M10 79v2M14 79v2M18 79v2M22 79v2M26 79v2M30 79v2M34 79v2M38 79v2M42 79v2M46 79v2M50 79v2M54 79v2M58 79v2M62 79v2M66 79v2M70 79v2M74 79v2M78 79v2M82 79v2M86 79v2M90 79v2M94 79v2M98 79v2M102 79v2M106 79v2M110 79v2M114 79v2M118 79v2M122 79v2M126 79v2M130 79v2M134 79v2M138 79v2M142 79v2M146 79v2M150 79v2M154 79v2M158 79v2M162 79v2M166 79v2M170 72v16M174 66v28M178 55v50M182 43v74M186 41v78M190 40v80M194 39v82M198 39v82M202 42v76M206 36v88M210 47v66M214 22v116M218 26v108M222 6v148M226 14v132M230 39v82M234 52v56M238 49v62M242 36v88M246 32v96M250 29v102M254 43v74M258 49v62M262 49v62M266 57v46M270 59v42M274 61v38M278 63v34M282 63v34M286 63v34M290 62v36M294 63v34M298 70v20M302 69v22M306 59v42M310 50v60M314 49v62M318 54v52M322 53v54M326 49v62M330 57v46M334 65v30M338 66v28M342 74v12M346 79v2M350 79v2M354 79v2M358 79v2M362 79v2M366 79v2M370 79v2M374 79v2M378 79v2M382 79v2M386 79v2M390 79v2M394 79v2M398 78v4M402 79v2M406 79v2M410 79v2M414 79v2M418 79v2M422 79v2M426 79v2M430 79v2M434 79v2M438 79v2M442 79v2M446 79v2M450 79v2M454 79v2M458 79v2M462 79v2M466 79v2M470 79v2M474 79v2M478 79v2M482 79v2M486 79v2M490 79v2M494 79v2M498 79v2M502 79v2M506 79v2M510 79v2M514 79v2M518 79v2M522 79v2M526 79v2M530 79v2M534 79v2M538 79v2M542 79v2M546 79v2M550 79v2M554 79v2M558 79v2M562 79v2M566 79v2M570 79v2M574 79v2M578 79v2M582 72v16M586 78v4M590 59v42M594 47v66M598 44v72M602 47v66M606 54v52M610 61v38M614 75v10M618 72v16M622 50v60M626 30v100M630 31v98M634 29v102M638 28v104M642 34v92M646 35v90M650 73v14M654 78v4M658 78v4M662 78v4M666 49v62M670 51v58M674 49v62M678 51v58M682 60v40M686 71v18M690 70v20M694 70v20M698 59v42M702 44v72M706 33v94M710 67v26M714 59v42M718 59v42M722 60v40M726 32v96M730 27v106M734 48v64M738 51v58M742 51v58M746 51v58M750 52v56M754 56v48M758 63v34M762 69v22M766 75v10M770 68v24M774 55v50M778 50v60M782 46v68M786 61v38M790 64v32M794 61v38M798 60v40M802 59v42M806 61v38M810 63v34M814 68v24M818 70v20M822 54v52M826 44v72M830 44v72M834 47v66M838 52v56M842 59v42M846 63v34M850 71v18M854 73v14M858 69v22M862 66v28M866 71v18M870 73v14M874 51v58M878 36v88M882 49v62M886 54v52M890 56v48M894 57v46M898 61v38M902 64v32M906 62v36M910 63v34M914 63v34M918 72v16M922 72v16M926 72v16M930 74v12M934 75v10M938 78v4M942 79v2M946 79v2M950 79v2M954 79v2M958 79v2" stroke="#87e1ca" stroke-width="2.6" fill="none"/>
+<text x="69" y="410" font-size="25">Run 1</text>
+<path d="M175 402h900" stroke="#618088" stroke-width="2"/>
+<circle cx="412.4" cy="402" r="5.5" fill="#a4ecda"/>
+<circle cx="425.1" cy="402" r="5.5" fill="#a4ecda"/>
+<circle cx="645.5" cy="402" r="5.5" fill="#a4ecda"/>
+<circle cx="705.2" cy="402" r="5.5" fill="#a4ecda"/>
+<circle cx="760.5" cy="402" r="5.5" fill="#a4ecda"/>
+<circle cx="817.5" cy="402" r="5.5" fill="#a4ecda"/>
+<path d="M1044.5 390l12 12-12 12-12-12Z" fill="#ffd27a"/><text x="1044.5" y="377" font-size="24" text-anchor="middle">7.729 s</text>
+<text x="69" y="499" font-size="25">Run 2</text>
+<path d="M175 491h900" stroke="#618088" stroke-width="2"/>
+<circle cx="372.0" cy="491" r="5.5" fill="#a4ecda"/>
+<circle cx="419.1" cy="491" r="5.5" fill="#a4ecda"/>
+<circle cx="649.3" cy="491" r="5.5" fill="#a4ecda"/>
+<circle cx="703.8" cy="491" r="5.5" fill="#a4ecda"/>
+<circle cx="762.0" cy="491" r="5.5" fill="#a4ecda"/>
+<circle cx="819.3" cy="491" r="5.5" fill="#a4ecda"/>
+<path d="M897.5 479l12 12-12 12-12-12Z" fill="#ffd27a"/><text x="897.5" y="466" font-size="24" text-anchor="middle">6.422 s</text>
+<text x="174" y="572" font-size="24" fill="#a4ecda">●  Draft</text><text x="360" y="572" font-size="24" fill="#ffda8c">◆  Final</text><text x="1096" y="572" font-size="24" text-anchor="end">FunASR local replay</text></g></svg>

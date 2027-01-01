@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Skydive 为什么能在你说完之前动手？ | FunASR</title>
+<meta name="description" content="一句话说到一半，屏幕就有了变化。拆开看 Skydive 的实时交互，再听六秒录音，对比 FunASR 的两次转写，用 Jev 判断什么时候该接话。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://www.funasr.com/blog/skydive-realtime-voice.html">
+<meta property="og:title" content="Skydive 为什么能在你说完之前动手？">
+<meta property="og:description" content="一句话说到一半，屏幕就有了变化。拆开看 Skydive 的实时交互，再听六秒录音，对比 FunASR 的两次转写，用 Jev 判断什么时候该接话。">
+<meta property="og:image" content="https://www.funasr.com/img/skydive-realtime-voice.svg">
+<meta property="og:image:alt" content="六秒录音的振幅和两次独立听写中部分草稿与终稿的到达时间">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://www.funasr.com/blog/skydive-realtime-voice.html">
+<link rel="alternate" hreflang="en" href="https://www.funasr.com/en/blog/skydive-realtime-voice.html">
+<link rel="stylesheet" href="/blog/skydive-realtime-voice.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Skydive 为什么能在你说完之前动手？", "description": "一句话说到一半，屏幕就有了变化。拆开看 Skydive 的实时交互，再听六秒录音，对比 FunASR 的两次转写，用 Jev 判断什么时候该接话。", "inLanguage": "zh", "datePublished": "2027-01-01", "image": "https://www.funasr.com/img/skydive-realtime-voice.svg", "author": {"@type": "Organization", "name": "FunASR"}, "url": "https://www.funasr.com/blog/skydive-realtime-voice.html"}</script>
+</head>
+<body>
+<nav class="nav"><a href="/blog/">FunASR Blog</a></nav>
+<main><article class="skydive">
+<div class="container">
+<p class="post-meta"><a href="/blog/explanations/">技术解读</a> · 2027-01-01</p>
+<h1>Skydive 为什么能在你说完之前动手？</h1>
+<p>你正在整理一份会议纪要。你说“把这张截图发到项目群”，看见预览才想起右上角还有一个手机号。你赶紧补了一句“等等，先把号码遮上”。</p>
+<p>如果系统一直等到你说完才显示预览，你可能根本想不起后半句。如果它在听见“发”时就点了发送，后半句又来得太晚。</p>
+<figure>
+<fieldset class="stage">
+<legend>切换三个时刻，看看哪一步可以先做</legend>
+<input type="radio" name="stage" id="start" checked><label for="start">前半句</label><input type="radio" name="stage" id="change"><label for="change">改口</label><input type="radio" name="stage" id="check"><label for="check">确认前</label>
+<div class="state start"><q>把这张截图发到项目群……</q><div class="preview"><b>截图里有联系电话</b><span>••• 0184 ••••</span><em>预览中 · 未发送</em></div><p>可以打开截图预览，标出可能需要遮挡的区域。</p></div><div class="state change"><q>等等，先把右上角的手机号遮上。</q><div class="preview"><b>原图保留，预览已打码</b><span>████████</span><em>旧草稿已撤回 · 未发送</em></div><p>撤掉原图的发送计划，在副本上遮挡号码。</p></div><div class="state check"><q>给我看看准备发的那张。</q><div class="preview"><b>项目群 · 截图副本</b><span>████████</span><em>等待确认 · 未发送</em></div><p>同时展示接收方和最终附件。即便这句话已经说完，用户也只要求预览。</p></div>
+</fieldset>
+<figcaption>交互示意。这里仅切换本页的模拟预览，不会读取屏幕或发送消息。</figcaption>
+</figure>
+<h2>预览也参与了对话</h2>
+<p>Skydive 让用户一边说，一边看电脑上的操作，还能随时改口。理解这种体验，可以先看模型在操作期间收到了什么。</p>
+<p>根据 2026 年 12 月 14 日的<a href="https://openai.com/zh-Hans-CN/index/meet-skydive/">发布说明</a>，过去的电脑操作通常先请求截图，看图、执行，再索取下一张。Skydive 在执行动作时也持续接收桌面视频，讲话的声音则以音频 token 流直接进入模型。这里的 token 可以理解为模型能逐步读取的声音表示。</p>
+<p>回到截图的例子。先显示预览，你就多了一次发现问题的机会。你说“右上角”时，刚出现的画面又为这三个字提供了位置。动作改变了下一句话，下一句话又改变了动作。</p>
+<h2>点击一次和完成一项任务，各要多久？</h2>
+<figure>
+<div class="numbers"><div><b>约 1/17</b>从新画面出现到据此点击，Skydive 在默认速度下的响应时间约为原来的十七分之一。</div><div><b>11 → 2 min</b>完成一整项桌面任务。OSWorld 2.1 每项任务的大约用时。</div></div>
+<figcaption><a href="https://openai.com/zh-Hans-CN/index/meet-skydive/">数据来源与对照条件</a>。两项都以同一模型此前的电脑操作方式作对照，整项任务的准确率相近。</figcaption>
+</figure>
+<p>一次点击可以快很多，上传附件、等待网页加载仍要花时间。两项测试都没测“从我开口到第一个字出现”，也无法据此算出语音识别提速多少。</p>
+<h2>听六秒，看看提前拿到的文字能做什么</h2>
+<p>我们用另一条公开、可复现的路径观察语音输入。下面是 FunASR 的本地听写实验。它把草稿显示成文字，方便逐步核对。这套组合只用于本文实验，不代表 Skydive 的内部实现。</p>
+<figure class="listen">
+<strong>同一段普通话，两次回放</strong>
+<svg aria-hidden="true" viewBox="0 0 960 160" preserveAspectRatio="none"><path d="M2 79v2M6 79v2M10 79v2M14 79v2M18 79v2M22 79v2M26 79v2M30 79v2M34 79v2M38 79v2M42 79v2M46 79v2M50 79v2M54 79v2M58 79v2M62 79v2M66 79v2M70 79v2M74 79v2M78 79v2M82 79v2M86 79v2M90 79v2M94 79v2M98 79v2M102 79v2M106 79v2M110 79v2M114 79v2M118 79v2M122 79v2M126 79v2M130 79v2M134 79v2M138 79v2M142 79v2M146 79v2M150 79v2M154 79v2M158 79v2M162 79v2M166 79v2M170 72v16M174 66v28M178 55v50M182 43v74M186 41v78M190 40v80M194 39v82M198 39v82M202 42v76M206 36v88M210 47v66M214 22v116M218 26v108M222 6v148M226 14v132M230 39v82M234 52v56M238 49v62M242 36v88M246 32v96M250 29v102M254 43v74M258 49v62M262 49v62M266 57v46M270 59v42M274 61v38M278 63v34M282 63v34M286 63v34M290 62v36M294 63v34M298 70v20M302 69v22M306 59v42M310 50v60M314 49v62M318 54v52M322 53v54M326 49v62M330 57v46M334 65v30M338 66v28M342 74v12M346 79v2M350 79v2M354 79v2M358 79v2M362 79v2M366 79v2M370 79v2M374 79v2M378 79v2M382 79v2M386 79v2M390 79v2M394 79v2M398 78v4M402 79v2M406 79v2M410 79v2M414 79v2M418 79v2M422 79v2M426 79v2M430 79v2M434 79v2M438 79v2M442 79v2M446 79v2M450 79v2M454 79v2M458 79v2M462 79v2M466 79v2M470 79v2M474 79v2M478 79v2M482 79v2M486 79v2M490 79v2M494 79v2M498 79v2M502 79v2M506 79v2M510 79v2M514 79v2M518 79v2M522 79v2M526 79v2M530 79v2M534 79v2M538 79v2M542 79v2M546 79v2M550 79v2M554 79v2M558 79v2M562 79v2M566 79v2M570 79v2M574 79v2M578 79v2M582 72v16M586 78v4M590 59v42M594 47v66M598 44v72M602 47v66M606 54v52M610 61v38M614 75v10M618 72v16M622 50v60M626 30v100M630 31v98M634 29v102M638 28v104M642 34v92M646 35v90M650 73v14M654 78v4M658 78v4M662 78v4M666 49v62M670 51v58M674 49v62M678 51v58M682 60v40M686 71v18M690 70v20M694 70v20M698 59v42M702 44v72M706 33v94M710 67v26M714 59v42M718 59v42M722 60v40M726 32v96M730 27v106M734 48v64M738 51v58M742 51v58M746 51v58M750 52v56M754 56v48M758 63v34M762 69v22M766 75v10M770 68v24M774 55v50M778 50v60M782 46v68M786 61v38M790 64v32M794 61v38M798 60v40M802 59v42M806 61v38M810 63v34M814 68v24M818 70v20M822 54v52M826 44v72M830 44v72M834 47v66M838 52v56M842 59v42M846 63v34M850 71v18M854 73v14M858 69v22M862 66v28M866 71v18M870 73v14M874 51v58M878 36v88M882 49v62M886 54v52M890 56v48M894 57v46M898 61v38M902 64v32M906 62v36M910 63v34M914 63v34M918 72v16M922 72v16M926 72v16M930 74v12M934 75v10M938 78v4M942 79v2M946 79v2M950 79v2M954 79v2M958 79v2" stroke="#067564" stroke-width="2.6" fill="none"/></svg>
+<audio controls preload="none" aria-label="播放六秒普通话" src="/assets/audio/gguf-sample.ea03e1f473ad.wav"></audio>
+<dl class="reads">
+<div><dt>第 1 次 · 5.204 秒</dt><dd lang="zh">我想问我在滨海新区</dd></div>
+<div><dt>第 2 次 · 5.218 秒</dt><dd lang="zh">我想问我在滨海新</dd></div>
+<div><dt>两次终稿</dt><dd lang="zh">我想问我在滨海新区有房</dd></div>
+</dl>
+<figcaption>从第一次提交音频块开始计时。这里标的是收到草稿的时刻，不能当作录音中每个字的起点。波形每 25 毫秒画一条峰值线。</figcaption>
+</figure>
+<p>两次都收到了六次草稿。约 5.2 秒时，第一次已经有完整的地名“滨海新区”，第二次还差一个“区”。如果每次草稿都触发一次搜索，第二次就会拿着半个地名去查。可以先把字填进搜索框，保留修改机会。</p>
+<p>还有一个更有意思的地方。终稿已经写完了，读到“我想问我在滨海新区有房”，你知道对方究竟想问什么吗？</p>
+<details>
+<summary>查看实测环境，自己再跑一次</summary>
+<p>在 Linux CPU 上，将这段录音作为浏览器的模拟麦克风，连续启动两次 OpenClaw 2026.12.26 听写会话。通过进程内的网关请求处理器，把音频交给本地 FunASR 1.5.0 双遍服务。流式模型先出草稿，离线模型再处理整段语音。</p>
+<p>两次分别在 7.729 秒、6.422 秒收到非空终稿，每次一条。时间包含音频输入和等待结束的过程。只回放了一条录音，没有测试真实麦克风、网关登录或公网延迟。</p>
+<p><a href="/assets/audio/gguf-sample.ea03e1f473ad.wav" download>下载这段 WAV</a> · <a href="/docs/agent-integration.html#openclaw">按本地听写指南安装</a> · <a href="https://github.com/modelscope/FunASR/tree/main/integrations/openclaw">查看插件源码</a></p>
+<p>启动服务，打开聊天输入框，按麦克风后播放样音，录完按停止。观察最后一个地名出现时是否还在变化，以及终稿有没有追加成重复的一行。不同设备会得到不同的时间。</p>
+</details>
+<h2>停了半秒，该接话吗？</h2>
+<p>语音活动检测（VAD）可以标出哪里有人声。话轮检测再多问一步，说话人有没有把这句话交给你？</p>
+<p><a href="https://qwenaudio.github.io/qwen-audio-jev/turn-completion/?lang=zh">先试听 A 和 B，选一段你会接话的录音</a>。这组独立实验给两段录音的末尾各补了 512 毫秒静音。假设规则是“连续安静 500 毫秒就接话”，两段都会触发。</p>
+<details>
+<summary>揭晓 Jev-Tiny 的两个判断</summary>
+<p>竖线标出示例阈值 0.5。越靠右，模型越倾向于判定说话人已经说完。</p>
+<div class="meter"><b>A</b><i aria-hidden="true"><span style="width:18.6%"></span></i><b>0.186</b></div>
+<div class="meter"><b>B</b><i aria-hidden="true"><span style="width:99.8%"></span></i><b>0.998</b></div>
+<p>按这个阈值，A 继续听，B 可以接话。把阈值降到 0.15，A 也会触发。两段演示足以说明阈值会改变决定，选阈值还得用自己的对话，分别统计打断用户和让用户久等的次数。</p>
+<p class="notes">两段演示取自 Smart Turn v3.2 训练集，分数来自一次 CPU 实测，不能用来估算准确率。 <a href="/docs/turn-detection.html">查看来源、许可和复测命令</a> · <a href="https://github.com/QwenAudio/Qwen-Audio-Jev/tree/main/examples/tasks/turn_completion">运行 Jev 示例</a></p>
+</details>
+<h2>接话和发送，分开决定</h2>
+<p>即便话轮得分很高，“给我看看”也只授权了预览。Skydive 的<a href="https://openai.com/zh-Hans-CN/index/meet-skydive/">产品说明</a>提到用户可以移动鼠标接管，发送消息等部分操作会留出复核时间。<a href="https://deploymentsafety.openai.com/gpt-6-1-terra/skydive">系统卡附录</a>还描述了两级同步检查，先快速筛查，需要时再交给第二级判断，给动作执行前的干预留出机会。</p>
+<p>做自己的语音应用时，可以用开头那句话验收。先确认预览能在说话中途出现，再故意在发送前说“等等”。检查旧附件有没有从待发队列移除，确认区里是不是只有打码后的副本，收件人有没有变。最后什么都不点，消息应该始终留在草稿里。</p>
+<p><a href="/blog/speech-30-days/day-01.html">第一次接触语音识别？用同一段录音完成第一次转写</a></p>
+</div>
+</article></main>
+<footer>FunASR</footer>
+</body>
+</html>

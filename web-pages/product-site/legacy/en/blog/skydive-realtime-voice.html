@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How can Skydive start before you finish speaking? | FunASR</title>
+<meta name="description" content="Follow a mid-sentence correction on screen. Then replay six seconds of audio through FunASR and test whether two equally long pauses mean the same thing to Jev.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://www.funasr.com/en/blog/skydive-realtime-voice.html">
+<meta property="og:title" content="How can Skydive start before you finish speaking?">
+<meta property="og:description" content="Follow a mid-sentence correction on screen. Then replay six seconds of audio through FunASR and test whether two equally long pauses mean the same thing to Jev.">
+<meta property="og:image" content="https://www.funasr.com/img/skydive-realtime-voice.svg">
+<meta property="og:image:alt" content="Six seconds of speech and the arrival times of selected drafts and final transcripts in two runs">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://www.funasr.com/en/blog/skydive-realtime-voice.html">
+<link rel="alternate" hreflang="zh-CN" href="https://www.funasr.com/blog/skydive-realtime-voice.html">
+<link rel="stylesheet" href="/blog/skydive-realtime-voice.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "How can Skydive start before you finish speaking?", "description": "Follow a mid-sentence correction on screen. Then replay six seconds of audio through FunASR and test whether two equally long pauses mean the same thing to Jev.", "inLanguage": "en", "datePublished": "2027-01-01", "image": "https://www.funasr.com/img/skydive-realtime-voice.svg", "author": {"@type": "Organization", "name": "FunASR"}, "url": "https://www.funasr.com/en/blog/skydive-realtime-voice.html"}</script>
+</head>
+<body>
+<nav class="nav"><a href="/en/blog/">FunASR Blog</a></nav>
+<main><article class="skydive">
+<div class="container">
+<p class="post-meta"><a href="/en/blog/explanations/">Technical explanations</a> · 2027-01-01</p>
+<h1>How can Skydive start before you finish speaking?</h1>
+<p>You are writing up a meeting. You ask for a screenshot to be sent to the project group. The preview reminds you there is a phone number in the corner. “Wait, hide the number first.”</p>
+<p>If the preview only appears after you finish, you might never think to add the correction. If the system sends the image as soon as it hears “send”, your correction comes too late.</p>
+<figure>
+<fieldset class="stage">
+<legend>Step through the request and decide what can start early</legend>
+<input type="radio" name="stage" id="start" checked><label for="start">First words</label><input type="radio" name="stage" id="change"><label for="change">Correction</label><input type="radio" name="stage" id="check"><label for="check">Review</label>
+<div class="state start"><q>Send this screenshot to the project group…</q><div class="preview"><b>The screenshot includes a phone number</b><span>••• 0184 ••••</span><em>Preview · Unsent</em></div><p>Open a preview and highlight the area that may need redacting.</p></div><div class="state change"><q>Wait, hide the number at the top right first.</q><div class="preview"><b>Original preserved, preview redacted</b><span>████████</span><em>Old draft discarded · Unsent</em></div><p>Cancel the pending action for the original and redact a copy.</p></div><div class="state check"><q>Show me the version you plan to send.</q><div class="preview"><b>Project group · Redacted copy</b><span>████████</span><em>Waiting for approval · Unsent</em></div><p>Show the destination and the exact attachment together. The speaker finished a sentence but only requested a preview.</p></div>
+</fieldset>
+<figcaption>An illustrative design. Switching steps changes this preview only. It cannot read your screen or send a message.</figcaption>
+</figure>
+<h2>The preview is part of the conversation</h2>
+<p>Skydive lets you watch desktop actions as you speak and change direction midway. The key question is what information reaches the model while an action is underway.</p>
+<p>In the December 14, 2026 <a href="https://openai.com/index/meet-skydive/">launch notes</a>, the team describes a shift from requesting a screenshot, acting and requesting another, to receiving live desktop video even during actions. Speech reaches the model directly as audio tokens, small units of sound that the model can process as they arrive.</p>
+<p>In the example, the preview gives you a chance to notice the problem. When you say “top right”, the screen that just appeared gives those words a reference. The first action changes what you say next, and those words change the next action.</p>
+<h2>How long does a click take? How about a whole task?</h2>
+<figure>
+<div class="numbers"><div><b>≈ 1/17</b>Time from seeing new information to clicking on it, as a fraction of the previous response time. Skydive ran at its default speed.</div><div><b>11 → 2 min</b>Approximate time per complete desktop task on OSWorld 2.1.</div></div>
+<figcaption><a href="https://openai.com/index/meet-skydive/">Source and comparison setup</a>. Both comparisons use the same model in the previous computer-use setup. Accuracy was similar on the full tasks.</figcaption>
+</figure>
+<p>Faster clicks still leave time spent uploading an attachment or waiting for a page. Neither test measures the delay from the start of speech to the first word on screen.</p>
+<h2>What can you do with an early transcript?</h2>
+<p>To make the speech side visible, we ran a separate local dictation experiment with FunASR. Its draft text is easy to inspect. Skydive describes direct audio input. This experiment makes no claim about the models it uses.</p>
+<figure class="listen">
+<strong>One Mandarin clip, two runs</strong>
+<svg aria-hidden="true" viewBox="0 0 960 160" preserveAspectRatio="none"><path d="M2 79v2M6 79v2M10 79v2M14 79v2M18 79v2M22 79v2M26 79v2M30 79v2M34 79v2M38 79v2M42 79v2M46 79v2M50 79v2M54 79v2M58 79v2M62 79v2M66 79v2M70 79v2M74 79v2M78 79v2M82 79v2M86 79v2M90 79v2M94 79v2M98 79v2M102 79v2M106 79v2M110 79v2M114 79v2M118 79v2M122 79v2M126 79v2M130 79v2M134 79v2M138 79v2M142 79v2M146 79v2M150 79v2M154 79v2M158 79v2M162 79v2M166 79v2M170 72v16M174 66v28M178 55v50M182 43v74M186 41v78M190 40v80M194 39v82M198 39v82M202 42v76M206 36v88M210 47v66M214 22v116M218 26v108M222 6v148M226 14v132M230 39v82M234 52v56M238 49v62M242 36v88M246 32v96M250 29v102M254 43v74M258 49v62M262 49v62M266 57v46M270 59v42M274 61v38M278 63v34M282 63v34M286 63v34M290 62v36M294 63v34M298 70v20M302 69v22M306 59v42M310 50v60M314 49v62M318 54v52M322 53v54M326 49v62M330 57v46M334 65v30M338 66v28M342 74v12M346 79v2M350 79v2M354 79v2M358 79v2M362 79v2M366 79v2M370 79v2M374 79v2M378 79v2M382 79v2M386 79v2M390 79v2M394 79v2M398 78v4M402 79v2M406 79v2M410 79v2M414 79v2M418 79v2M422 79v2M426 79v2M430 79v2M434 79v2M438 79v2M442 79v2M446 79v2M450 79v2M454 79v2M458 79v2M462 79v2M466 79v2M470 79v2M474 79v2M478 79v2M482 79v2M486 79v2M490 79v2M494 79v2M498 79v2M502 79v2M506 79v2M510 79v2M514 79v2M518 79v2M522 79v2M526 79v2M530 79v2M534 79v2M538 79v2M542 79v2M546 79v2M550 79v2M554 79v2M558 79v2M562 79v2M566 79v2M570 79v2M574 79v2M578 79v2M582 72v16M586 78v4M590 59v42M594 47v66M598 44v72M602 47v66M606 54v52M610 61v38M614 75v10M618 72v16M622 50v60M626 30v100M630 31v98M634 29v102M638 28v104M642 34v92M646 35v90M650 73v14M654 78v4M658 78v4M662 78v4M666 49v62M670 51v58M674 49v62M678 51v58M682 60v40M686 71v18M690 70v20M694 70v20M698 59v42M702 44v72M706 33v94M710 67v26M714 59v42M718 59v42M722 60v40M726 32v96M730 27v106M734 48v64M738 51v58M742 51v58M746 51v58M750 52v56M754 56v48M758 63v34M762 69v22M766 75v10M770 68v24M774 55v50M778 50v60M782 46v68M786 61v38M790 64v32M794 61v38M798 60v40M802 59v42M806 61v38M810 63v34M814 68v24M818 70v20M822 54v52M826 44v72M830 44v72M834 47v66M838 52v56M842 59v42M846 63v34M850 71v18M854 73v14M858 69v22M862 66v28M866 71v18M870 73v14M874 51v58M878 36v88M882 49v62M886 54v52M890 56v48M894 57v46M898 61v38M902 64v32M906 62v36M910 63v34M914 63v34M918 72v16M922 72v16M926 72v16M930 74v12M934 75v10M938 78v4M942 79v2M946 79v2M950 79v2M954 79v2M958 79v2" stroke="#067564" stroke-width="2.6" fill="none"/></svg>
+<audio controls preload="none" aria-label="Play the six-second Mandarin recording" src="/assets/audio/gguf-sample.ea03e1f473ad.wav"></audio>
+<dl class="reads">
+<div><dt>Run 1 · 5.204 s</dt><dd lang="zh">我想问我在滨海新区</dd></div>
+<div><dt>Run 2 · 5.218 s</dt><dd lang="zh">我想问我在滨海新</dd></div>
+<div><dt>Both final transcripts</dt><dd lang="zh">我想问我在滨海新区有房</dd></div>
+</dl>
+<figcaption>Times start at the first submitted audio chunk and mark when each draft arrived. They are not word timestamps. Each line shows the peak magnitude in 25 ms of audio.</figcaption>
+</figure>
+<p>Each run produced six drafts. At about 5.2 seconds, one had the entire place name 滨海新区 (Binhai New Area). The other still lacked the last character. Searching on every update would send an incomplete place name. A safer early step is to fill an editable search box.</p>
+<p>The final line means roughly “I wanted to ask, I own a home in Binhai New Area…” The recording has ended. Do you know what the person actually wanted to ask?</p>
+<details>
+<summary>See the setup and try it yourself</summary>
+<p>On Linux CPU, the recording fed a simulated browser microphone for two consecutive dictation sessions with OpenClaw 2026.12.26. In-process gateway handlers passed audio to a local FunASR 1.5.0 two-pass service. A streaming model produced drafts and an offline model processed the segment.</p>
+<p>One nonempty final transcript arrived per run, at 7.729 and 6.422 seconds. The times include feeding the audio and waiting for completion. This single-clip replay did not test a physical microphone, gateway login or public network latency.</p>
+<p><a href="/assets/audio/gguf-sample.ea03e1f473ad.wav" download>Download the WAV</a> · <a href="/en/docs/agent-integration.html#openclaw">Set up local dictation</a> · <a href="https://github.com/modelscope/FunASR/tree/main/integrations/openclaw">Inspect the plugin</a></p>
+<p>Start the service, open the chat composer, activate the microphone, play the clip, then press Stop. Watch the place name change and check that the final text replaces the draft without duplicating it. Timing will vary.</p>
+</details>
+<h2>Should you respond after half a second of silence?</h2>
+<p>Voice activity detection (VAD) finds speech. Turn detection asks a different question. Has the speaker handed the conversation over to you?</p>
+<p><a href="https://qwenaudio.github.io/qwen-audio-jev/turn-completion/?lang=en">Listen to A and B and choose where you would respond</a>. This separate experiment appends 512 ms of silence to each clip. A rule that responds after 500 ms of silence would fire on both.</p>
+<details>
+<summary>Reveal both Jev-Tiny decisions</summary>
+<p>The vertical line marks the example threshold of 0.5. A higher score suggests the speaker has finished.</p>
+<div class="meter"><b>A</b><i aria-hidden="true"><span style="width:18.6%"></span></i><b>0.186</b></div>
+<div class="meter"><b>B</b><i aria-hidden="true"><span style="width:99.8%"></span></i><b>0.998</b></div>
+<p>At this threshold, wait for A and respond to B. Lower the threshold to 0.15 and A also triggers. To tune it, count early interruptions and long waits separately on conversations like yours.</p>
+<p class="notes">These two clips come from the Smart Turn v3.2 training set. The scores are from a CPU demonstration and cannot establish accuracy. <a href="/en/docs/turn-detection.html">Sources, license and reproduction steps</a> · <a href="https://github.com/QwenAudio/Qwen-Audio-Jev/tree/main/examples/tasks/turn_completion">Run the Jev example</a></p>
+</details>
+<h2>Taking a turn and sending a message are separate decisions</h2>
+<p>Even a high turn-completion score cannot turn “show me” into permission to send. The <a href="https://openai.com/index/meet-skydive/">product description</a> describes mouse takeover and review pauses for some actions, including sending a message. The <a href="https://deploymentsafety.openai.com/gpt-6-1-terra/skydive">system card appendix</a> also describes two synchronous checks. A fast first pass escalates flagged cases for further reasoning so an intervention can happen before an action.</p>
+<p>Try the opening request in your own voice app. Check that a preview appears mid-sentence. Say “wait” just before sending. Verify that the original leaves the queue, that only the redacted copy appears for review and that the recipient stays the same. Then do nothing. The message should stay in drafts.</p>
+<p><a href="/en/blog/speech-30-days/day-01.html">New to speech recognition? Use the same clip for your first transcription</a></p>
+</div>
+</article></main>
+<footer>FunASR</footer>
+</body>
+</html>
