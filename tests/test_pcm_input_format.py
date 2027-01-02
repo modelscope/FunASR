@@ -1,7 +1,9 @@
 """Audio byte and waveform routing tests without model downloads."""
 
 import io
+import sys
 from types import SimpleNamespace
+from unittest.mock import MagicMock
 import wave
 
 import numpy as np
@@ -246,10 +248,10 @@ def _wrapper(vad=False, default_format=None):
     return wrapper
 
 
-def _wav_buffer(pcm):
+def _wav_buffer(pcm, sample_rate=16000):
     output = io.BytesIO()
     with wave.open(output, "wb") as wav:
-        wav.setparams((1, 2, 16000, 0, "NONE", "not compressed"))
+        wav.setparams((1, 2, sample_rate, 0, "NONE", "not compressed"))
         wav.writeframes(pcm)
     return output.getvalue()
 
@@ -320,6 +322,68 @@ def test_generate_audio_byte_batches_match_scalar_uploads(vad, encoding, monkeyp
             for (waveform, rate), (scalar_waveform, scalar_rate) in zip(actual, [*scalar, scalar[0]]):
                 np.testing.assert_array_equal(waveform, scalar_waveform)
                 assert rate == scalar_rate
+
+
+@pytest.mark.parametrize("source_rate", [8000, 48000])
+@pytest.mark.parametrize("vad", [False, True])
+@pytest.mark.parametrize("batch", [False, True])
+def test_wav_bytes_with_source_rate_match_pcm(source_rate, vad, batch):
+    pcm = np.arange(source_rate // 5, dtype="<i2").tobytes()
+    wav = _wav_buffer(pcm, source_rate)
+    expected = load_utils.load_audio_text_image_video(
+        _expected(pcm), fs=16000, audio_fs=source_rate
+    )
+    wrapper = _wrapper(vad)
+    wrapper.model = _LoadingModel()
+    if vad:
+        wrapper.vad_model = _LoadingModel(vad=True)
+        wrapper.vad_model.segments = [[0, 200]]
+
+    wrapper.generate(input=[wav, pcm] if batch else wav, fs=source_rate, batch_size=2)
+    recorders = [wrapper.vad_model, wrapper.model] if vad else [wrapper.model]
+    for recorder in recorders:
+        samples = [sample for data, _ in recorder.calls for sample in data]
+        assert len(samples) == (2 if batch else 1)
+        for sample in samples:
+            torch.testing.assert_close(sample, expected)
+
+
+_PCM_8K = np.arange(800, dtype="<i2")  # 0.1 s
+
+
+@pytest.mark.parametrize("batch", [False, True])
+@pytest.mark.parametrize(
+    "audio",
+    [
+        _PCM_8K.astype(np.float32) / 32768,
+        torch.from_numpy(_PCM_8K.astype(np.float32) / 32768),
+        _PCM_8K.tobytes(),
+        _wav_buffer(_PCM_8K.tobytes(), 8000),
+    ],
+    ids=["array", "tensor", "PCM", "WAV"],
+)
+def test_glm_asr_reads_in_memory_audio_at_its_sample_rate(monkeypatch, tmp_path, audio, batch):
+    transformers = MagicMock()
+    processor = transformers.AutoProcessor.from_pretrained.return_value
+    processor.batch_decode.return_value = ["text"]
+    monkeypatch.setitem(sys.modules, "transformers", transformers)
+    model = AutoModel(
+        model="GLMASR",
+        model_conf={},
+        model_path=str(tmp_path),
+        device="cpu",
+        disable_update=True,
+        disable_pbar=True,
+    )
+
+    model.generate(input=[audio, audio] if batch else audio, fs=8000)
+
+    waveforms = [
+        call.args[0][0]["content"][0]["url"]
+        for call in processor.apply_chat_template.call_args_list
+    ]
+    # The processor reads arrays as 16 kHz audio.
+    assert [(type(w), w.shape) for w in waveforms] == [(np.ndarray, (1600,))] * (1 + batch)
 
 
 def test_generate_mixed_audio_batch(tmp_path):

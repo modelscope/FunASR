@@ -120,6 +120,39 @@ class MossVllmBackendTest(unittest.TestCase):
                         payload == audio, f"{backend} changed the uploaded WAV bytes"
                     )
 
+    def test_auto_model_reads_in_memory_audio_at_its_sample_rate(self):
+        from funasr.auto.auto_model import AutoModel
+
+        samples = np.arange(800, dtype="<i2")  # 0.1 s at 8 kHz
+        output = io.BytesIO()
+        with wave.open(output, "wb") as wav:
+            wav.setparams((1, 2, 8000, 0, "NONE", "not compressed"))
+            wav.writeframes(samples.tobytes())
+        session = MagicMock()
+        session.post.return_value.json.return_value = {"text": ""}
+        auto_model = AutoModel(
+            model="MOSS-Transcribe-Diarize",
+            backend="vllm",
+            vllm_base_url="http://vllm.test:8000/v1",
+            http_session=session,
+            device="cpu",
+            disable_update=True,
+            disable_pbar=True,
+        )
+
+        for name, audio in {
+            "array": samples.astype(np.float32) / 32768,
+            "PCM bytes": samples.tobytes(),
+            "WAV bytes": output.getvalue(),
+        }.items():
+            with self.subTest(audio=name):
+                auto_model.generate(input=audio, fs=8000)
+                upload = session.post.call_args.kwargs["files"]["file"][1]
+                with wave.open(io.BytesIO(upload.getvalue())) as wav:
+                    self.assertEqual(
+                        (wav.getframerate(), wav.getnframes()), (16000, 1600)
+                    )
+
     def test_rejects_external_vad_that_would_break_global_speaker_identity(self):
         with self.assertRaisesRegex(ValueError, "omit vad_model and spk_model"):
             MossTranscribeDiarize(

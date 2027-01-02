@@ -2,10 +2,12 @@ import logging
 import os
 import time
 
+import numpy as np
 import torch
 import torch.nn as nn
 
 from funasr.register import tables
+from funasr.utils.load_utils import load_audio_text_image_video
 
 
 @tables.register("model_classes", "GLMASR")
@@ -108,6 +110,17 @@ class GLMASR(nn.Module):
             audio_list = [data_in]
         else:
             audio_list = [data_in]
+
+        # The processor takes arrays at 16 kHz. `fs` of generate() is the sample rate of the input.
+        fs = kwargs.get("fs", 16000)
+        audio_list = [
+            (
+                load_audio_text_image_video(audio, fs=16000, audio_fs=fs).cpu().numpy()
+                if isinstance(audio, (np.ndarray, torch.Tensor))
+                else audio
+            )
+            for audio in audio_list
+        ]
 
         time2 = time.perf_counter()
         meta_data["load_data"] = f"{time2 - time1:0.3f}"

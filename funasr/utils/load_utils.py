@@ -382,17 +382,17 @@ def _is_audio_container(data: bytes) -> bool:
     return False
 
 
-def load_bytes(input, input_format="auto"):
+def load_bytes(input, input_format="auto", *, fs=16000):
     """Convert raw PCM or container-formatted audio bytes to a waveform.
 
     Args:
         input (bytes): Raw int16 PCM or encoded audio-file bytes.
         input_format (str): "auto" preserves format detection. "pcm_s16le"
             reads mono signed little-endian PCM16 without probing or decoding.
+        fs (int): Output rate for decoded containers, in Hz. Raw PCM keeps its source rate.
 
     Returns:
-        numpy.ndarray: Normalized float32 samples. Containers are resampled to
-        16 kHz; raw PCM keeps its source rate and is not resampled here.
+        numpy.ndarray: Normalized float32 samples.
     """
     if input_format not in ("auto", "pcm_s16le"):
         raise ValueError("input_format must be 'auto' or 'pcm_s16le'")
@@ -403,7 +403,7 @@ def load_bytes(input, input_format="auto"):
 
     if _is_audio_container(input):
         try:
-            waveform = load_audio_text_image_video(BytesIO(input), fs=16000)
+            waveform = load_audio_text_image_video(BytesIO(input), fs=fs)
         except Exception as exc:
             raise RuntimeError(
                 "Failed to decode container-formatted audio bytes. Verify that the input is "

@@ -461,14 +461,15 @@ except Exception as error:
     _speaker_import_error = error
 
 
-def _decode_audio_bytes(data, input_format):
+def _decode_audio_bytes(data, input_format, audio_fs):
+    # The next loader treats all in-memory waveforms as sampled at audio_fs.
     if isinstance(data, bytes):
-        return load_bytes(data, input_format=input_format)
+        return load_bytes(data, input_format=input_format, fs=audio_fs)
     if isinstance(data, (list, tuple)) and (
         input_format != "auto" or any(isinstance(item, bytes) for item in data)
     ):
         return [
-            load_bytes(item, input_format=input_format) if isinstance(item, bytes) else item
+            _decode_audio_bytes(item, input_format, audio_fs) if isinstance(item, bytes) else item
             for item in data
         ]
     return data
@@ -476,7 +477,7 @@ def _decode_audio_bytes(data, input_format):
 
 def prepare_data_iterator(
     data_in, input_len=None, data_type=None, key=None, input_format="auto", *,
-    decode_audio_batch=True,
+    decode_audio_batch=True, audio_fs=16000,
 ):
     """Prepare inputs and decode audio bytes before batching."""
     data_list = []
@@ -536,7 +537,7 @@ def prepare_data_iterator(
             for data_in_i, data_type_i in zip(data_in, data_type):
                 key_list, data_list_i = prepare_data_iterator(
                     data_in=data_in_i, data_type=data_type_i, input_format=input_format,
-                    decode_audio_batch=decode_audio_batch,
+                    decode_audio_batch=decode_audio_batch, audio_fs=audio_fs,
                 )
                 data_list_tmp.append(data_list_i)
             # File lists can expand to different lengths. Never drop unpaired samples.
@@ -550,7 +551,7 @@ def prepare_data_iterator(
             # [audio sample point, fbank, text]
             data_list = data_in
             if input_format != "auto" or (decode_audio_batch and data_type in (None, "sound")):
-                data_list = _decode_audio_bytes(data_in, input_format)
+                data_list = _decode_audio_bytes(data_in, input_format, audio_fs)
             # Pair in-memory waveforms before batching. Paths have their own
             # naming rules and a single fbank tensor may hold several recordings.
             if (
@@ -571,7 +572,7 @@ def prepare_data_iterator(
                 key_list.append(key)
 
     else:  # raw text; audio sample point, fbank; bytes
-        data_in = _decode_audio_bytes(data_in, input_format)
+        data_in = _decode_audio_bytes(data_in, input_format, audio_fs)
         if key is None:
             key = "rand_key_" + "".join(random.choice(chars) for _ in range(13))
         data_list = [data_in]
@@ -1047,6 +1048,7 @@ class AutoModel:
             key_list, data_list = prepare_data_iterator(
                 input, input_len=input_len, data_type=kwargs.get("data_type", None), key=key,
                 input_format=kwargs.get("input_format", "auto"),
+                audio_fs=kwargs.get("fs", 16000),
                 decode_audio_batch=not getattr(model, "_forward_audio_byte_batches", False),
             )
 
@@ -1148,7 +1150,7 @@ class AutoModel:
         if isinstance(input, bytes) or (
             asr_data_type in (None, "sound") and vad_data_type in (None, "sound")
         ):
-            input = _decode_audio_bytes(input, vad_cfg["input_format"])
+            input = _decode_audio_bytes(input, vad_cfg["input_format"], vad_cfg["fs"])
         # VAD and ASR both write 1best_recog/text. Keep the VAD's own output_dir.
         vad_cfg.pop("output_dir", None)
         # FSMN keeps state for one recording, even when ASR accepts a larger batch.
@@ -1191,6 +1193,7 @@ class AutoModel:
         key_list, data_list = prepare_data_iterator(
             input, input_len=input_len, data_type=kwargs.get("data_type", None),
             input_format=kwargs.get("input_format", "auto"),
+            audio_fs=kwargs.get("fs", 16000),
         )
         results_ret_list = []
         # ASR updates kwargs with the resampled rate; retain the original for each input.
@@ -1650,6 +1653,7 @@ class AutoModel:
         key_list, data_list = prepare_data_iterator(
             input, input_len=None, data_type=kwargs.get("data_type", None), key=None,
             input_format=kwargs.get("input_format", "auto"),
+            audio_fs=kwargs.get("fs", 16000),
         )
 
         with torch.no_grad():

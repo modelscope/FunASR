@@ -62,7 +62,9 @@ class AutoFrontend:
         kwargs = self.kwargs if kwargs is None else kwargs
         kwargs.update(cfg)
 
-        key_list, data_list = prepare_data_iterator(input, input_len=input_len)
+        key_list, data_list = prepare_data_iterator(
+            input, input_len=input_len, audio_fs=kwargs.get("fs", 16000)
+        )
         batch_size = kwargs.get("batch_size", 1)
         device = kwargs.get("device", "cuda")
         if device == "cpu":
