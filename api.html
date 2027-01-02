@@ -1166,7 +1166,10 @@
 <li class="sub">Use fs for the source sample rate.</li>
 <li>output_dir (str): Save recognition results. To also save VAD segments,</li>
 <li class="sub">set a separate output_dir in vad_kwargs when constructing AutoModel.</li>
-<li>hotword (str/list): Keywords to boost recognition accuracy.</li>
+<li>hotword (str/list): Keywords for models such as contextual Paraformer.</li>
+<li>hotwords (str/list): Fun-ASR-Nano prompt hints. Use a single phrase</li>
+<li class="sub">or a list such as ["滨海新区", "Open Source"]. A numeric suffix</li>
+<li class="sub">is part of the phrase, not a weight.</li>
 <li>postprocess_hotwords (str/list/dict): Text-level hotword correction after</li>
 <li class="sub">decoding. Unlike model-level ``hotword``, this runs on the final text.</li>
 <li>postprocess_hotword_file (str): Hotword file path. Each line is a target</li>
@@ -1219,12 +1222,12 @@
                   Use fs for the source sample rate.
                 - output_dir (str): Save recognition results. To also save VAD segments,
                   set a separate output_dir in vad_kwargs when constructing AutoModel.
-                - hotword (str/list): Keywords to boost recognition accuracy.
+                - hotword (str/list): Keywords for models such as contextual Paraformer.
+                - hotwords (str/list): Fun-ASR-Nano prompt hints. Use a single phrase
+                  or a list such as ["滨海新区", "Open Source"]. A numeric suffix
+                  is part of the phrase, not a weight.
                 - postprocess_hotwords (str/list/dict): Text-level hotword correction after
-                  decoding. Unlike model-level ``hotword``, this runs on the final text.
-                - postprocess_hotword_file (str): Hotword file path. Each line is a target
-                  word or an explicit mapping like ``错误词=&gt;目标词``.
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L904" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.inference(input, input_len=None, model=None, kwargs=None, key=None, progress_callback=None, **cfg)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L977" rel="noopener noreferrer" target="_blank">L977</a><div class="mdoc"><p>Run model inference on input data (internal method).</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L904" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.inference(input, input_len=None, model=None, kwargs=None, key=None, progress_callback=None, **cfg)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L980" rel="noopener noreferrer" target="_blank">L980</a><div class="mdoc"><p>Run model inference on input data (internal method).</p>
 <p>Handles batching, timing, and progress reporting. Called by generate()</p>
 <p>and inference_with_vad(). Typically not called directly by users.</p>
 <h4>Args:</h4>
@@ -1269,7 +1272,7 @@
         if kwargs is None:
             self._reset_runtime_configs()
         kwargs = self.kwargs if kwargs is None else kwargs
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L977" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.inference_with_vad(input, input_len=None, **cfg)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L1112" rel="noopener noreferrer" target="_blank">L1112</a><div class="mdoc"><p>Run ASR with VAD segmentation, punctuation, and optional speaker diarization.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L980" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.inference_with_vad(input, input_len=None, **cfg)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L1115" rel="noopener noreferrer" target="_blank">L1115</a><div class="mdoc"><p>Run ASR with VAD segmentation, punctuation, and optional speaker diarization.</p>
 <p>Pipeline:</p>
 <p>1. VAD: Segment audio into speech regions</p>
 <p>2. ASR: Recognize each segment (sorted by length for efficient batching)</p>
@@ -1314,7 +1317,7 @@
             "fs": kwargs.get("fs", 16000),
             **cfg,
         }
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L1112" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.export(input=None, **cfg)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L1597" rel="noopener noreferrer" target="_blank">L1597</a><div class="mdoc"><p>Export model to ONNX format.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L1115" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.export(input=None, **cfg)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L1600" rel="noopener noreferrer" target="_blank">L1600</a><div class="mdoc"><p>Export model to ONNX format.</p>
 <p>Creates a deep copy of the model to isolate ONNX operator monkey-patching,</p>
 <p>then runs torch.onnx.export. The original model remains usable after export.</p>
 <h4>Args:</h4>
@@ -1359,7 +1362,7 @@
 
         device = cfg.get("device", "cpu")
         
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L1597" rel="noopener noreferrer" target="_blank">View full source →</a></details></div></div>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L1600" rel="noopener noreferrer" target="_blank">View full source →</a></details></div></div>
 <div class="api-detail" id="e4" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>AutoModel.build_model(**kwargs)</code></h2><div class="dmod">funasr.auto.auto_model.AutoModel · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L710" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Download model from hub, build all components, and load pretrained weights.</p>
 <p>This method handles the full model construction pipeline:</p>
 <p>1. Download model files from ModelScope/HuggingFace (if not local)</p>
@@ -1431,7 +1434,10 @@
 <li class="sub">Use fs for the source sample rate.</li>
 <li>output_dir (str): Save recognition results. To also save VAD segments,</li>
 <li class="sub">set a separate output_dir in vad_kwargs when constructing AutoModel.</li>
-<li>hotword (str/list): Keywords to boost recognition accuracy.</li>
+<li>hotword (str/list): Keywords for models such as contextual Paraformer.</li>
+<li>hotwords (str/list): Fun-ASR-Nano prompt hints. Use a single phrase</li>
+<li class="sub">or a list such as ["滨海新区", "Open Source"]. A numeric suffix</li>
+<li class="sub">is part of the phrase, not a weight.</li>
 <li>postprocess_hotwords (str/list/dict): Text-level hotword correction after</li>
 <li class="sub">decoding. Unlike model-level ``hotword``, this runs on the final text.</li>
 <li>postprocess_hotword_file (str): Hotword file path. Each line is a target</li>
@@ -1484,13 +1490,13 @@
                   Use fs for the source sample rate.
                 - output_dir (str): Save recognition results. To also save VAD segments,
                   set a separate output_dir in vad_kwargs when constructing AutoModel.
-                - hotword (str/list): Keywords to boost recognition accuracy.
+                - hotword (str/list): Keywords for models such as contextual Paraformer.
+                - hotwords (str/list): Fun-ASR-Nano prompt hints. Use a single phrase
+                  or a list such as ["滨海新区", "Open Source"]. A numeric suffix
+                  is part of the phrase, not a weight.
                 - postprocess_hotwords (str/list/dict): Text-level hotword correction after
-                  decoding. Unlike model-level ``hotword``, this runs on the final text.
-                - postprocess_hotword_file (str): Hotword file path. Each line is a target
-                  word or an explicit mapping like ``错误词=&gt;目标词``.
 </code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L904" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e6" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>AutoModel.inference(input, input_len=None, model=None, kwargs=None, key=None, progress_callback=None, **cfg)</code></h2><div class="dmod">funasr.auto.auto_model.AutoModel · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L977" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Run model inference on input data (internal method).</p>
+<div class="api-detail" id="e6" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>AutoModel.inference(input, input_len=None, model=None, kwargs=None, key=None, progress_callback=None, **cfg)</code></h2><div class="dmod">funasr.auto.auto_model.AutoModel · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L980" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Run model inference on input data (internal method).</p>
 <p>Handles batching, timing, and progress reporting. Called by generate()</p>
 <p>and inference_with_vad(). Typically not called directly by users.</p>
 <h4>Args:</h4>
@@ -1535,8 +1541,8 @@
         if kwargs is None:
             self._reset_runtime_configs()
         kwargs = self.kwargs if kwargs is None else kwargs
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L977" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e7" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>AutoModel.inference_with_vad(input, input_len=None, **cfg)</code></h2><div class="dmod">funasr.auto.auto_model.AutoModel · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L1112" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Run ASR with VAD segmentation, punctuation, and optional speaker diarization.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L980" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
+<div class="api-detail" id="e7" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>AutoModel.inference_with_vad(input, input_len=None, **cfg)</code></h2><div class="dmod">funasr.auto.auto_model.AutoModel · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L1115" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Run ASR with VAD segmentation, punctuation, and optional speaker diarization.</p>
 <p>Pipeline:</p>
 <p>1. VAD: Segment audio into speech regions</p>
 <p>2. ASR: Recognize each segment (sorted by length for efficient batching)</p>
@@ -1581,8 +1587,8 @@
             "fs": kwargs.get("fs", 16000),
             **cfg,
         }
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L1112" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e8" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>AutoModel.export(input=None, **cfg)</code></h2><div class="dmod">funasr.auto.auto_model.AutoModel · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L1597" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Export model to ONNX format.</p>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L1115" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
+<div class="api-detail" id="e8" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>AutoModel.export(input=None, **cfg)</code></h2><div class="dmod">funasr.auto.auto_model.AutoModel · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L1600" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Export model to ONNX format.</p>
 <p>Creates a deep copy of the model to isolate ONNX operator monkey-patching,</p>
 <p>then runs torch.onnx.export. The original model remains usable after export.</p>
 <h4>Args:</h4>
@@ -1627,7 +1633,7 @@
 
         device = cfg.get("device", "cpu")
         
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L1597" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model.py#L1600" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
 <div class="api-detail" id="e683" tabindex="-1"><span class="dtag badge-f">function</span><h2><code>check_vllm_applicable(model_name: str) -&gt; bool</code></h2><div class="dmod">funasr.auto.auto_model_vllm · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/auto/auto_model_vllm.py#L70" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Check if a model can use vLLM inference.</p>
 <h4>Args:</h4>
 <ul>
@@ -7542,8 +7548,8 @@
 
         # audio encoder
         speech = batch["speech"]
-</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/fun_asr_nano/model.py#L654" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.get_prompt(hotwords: list[str], language: str = None, itn: bool = True)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/fun_asr_nano/model.py#L753" rel="noopener noreferrer" target="_blank">L753</a><div class="mdoc"><p>Build the transcription instruction without loading model weights.</p>
-</div><details class="src-block"><summary>Source</summary><pre><code>    def get_prompt(self, hotwords: list[str], language: str = None, itn: bool = True):
+</code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/fun_asr_nano/model.py#L654" rel="noopener noreferrer" target="_blank">View full source →</a></details></div><div class="mblk"><code>.get_prompt(hotwords: Union[str, list[str]], language: str = None, itn: bool = True)</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/fun_asr_nano/model.py#L753" rel="noopener noreferrer" target="_blank">L753</a><div class="mdoc"><p>Build the transcription instruction without loading model weights.</p>
+</div><details class="src-block"><summary>Source</summary><pre><code>    def get_prompt(self, hotwords: Union[str, list[str]], language: str = None, itn: bool = True):
         """Build the transcription instruction without loading model weights."""
         return build_transcription_prompt(hotwords, language, itn)
 </code></pre></details></div><div class="mblk"><code>.generate_chatml(prompt: str, data: Union[str, np.ndarray, torch.Tensor])</code> <a class="gh-link" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/fun_asr_nano/model.py#L757" rel="noopener noreferrer" target="_blank">L757</a><div class="mdoc"><p>Generate chatml.</p>
@@ -7876,8 +7882,8 @@
         # audio encoder
         speech = batch["speech"]
 </code></pre><a class="src-more" href="https://github.com/modelscope/FunASR/blob/main/funasr/models/fun_asr_nano/model.py#L654" rel="noopener noreferrer" target="_blank">View full source on GitHub →</a></details></div>
-<div class="api-detail" id="e115" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>FunASRNano.get_prompt(hotwords: list[str], language: str = None, itn: bool = True)</code></h2><div class="dmod">funasr.models.fun_asr_nano.FunASRNano · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/models/fun_asr_nano/model.py#L753" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Build the transcription instruction without loading model weights.</p>
-</div><details class="src-block"><summary>Source code</summary><pre><code>    def get_prompt(self, hotwords: list[str], language: str = None, itn: bool = True):
+<div class="api-detail" id="e115" tabindex="-1"><span class="dtag badge-m">method</span><h2><code>FunASRNano.get_prompt(hotwords: Union[str, list[str]], language: str = None, itn: bool = True)</code></h2><div class="dmod">funasr.models.fun_asr_nano.FunASRNano · <a href="https://github.com/modelscope/FunASR/blob/main/funasr/models/fun_asr_nano/model.py#L753" rel="noopener noreferrer" target="_blank">View on GitHub ↗</a></div><div class="ddoc"><p>Build the transcription instruction without loading model weights.</p>
+</div><details class="src-block"><summary>Source code</summary><pre><code>    def get_prompt(self, hotwords: Union[str, list[str]], language: str = None, itn: bool = True):
         """Build the transcription instruction without loading model weights."""
         return build_transcription_prompt(hotwords, language, itn)
 </code></pre></details></div>
