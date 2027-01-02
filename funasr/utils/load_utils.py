@@ -225,7 +225,7 @@ def load_audio_text_image_video(
 
 
 def _mp3_header_fields(data: bytes, offset: int):
-    """Return MPEG audio header fields, including free-format bitrate index zero."""
+    """Return MPEG Layer II or III header fields, including free-format bitrate index zero."""
     if offset + 4 > len(data):
         return None
 
@@ -240,7 +240,8 @@ def _mp3_header_fields(data: bytes, offset: int):
     padding = (header >> 9) & 0x1
     if (
         version_id == 1
-        or layer_id == 0
+        # The PCM16 sample -1 is a Layer I sync word, so quiet audio is full of them.
+        or layer_id in (0, 3)
         or bitrate_index == 15
         or sample_rate_index == 3
     ):
@@ -258,12 +259,10 @@ def _mp3_frame_length(data: bytes, offset: int) -> int:
         return 0
 
     mpeg1_bitrates = {
-        3: (32, 64, 96, 128, 160, 192, 224, 256, 288, 320, 352, 384, 416, 448),
         2: (32, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 384),
         1: (32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320),
     }
     mpeg2_bitrates = {
-        3: (32, 48, 56, 64, 80, 96, 112, 128, 144, 160, 176, 192, 224, 256),
         2: (8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160),
         1: (8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160),
     }
@@ -276,42 +275,42 @@ def _mp3_frame_length(data: bytes, offset: int) -> int:
     bitrate = bitrate_table[layer_id][bitrate_index - 1] * 1000
     sample_rate = sample_rates[version_id][sample_rate_index]
 
-    if layer_id == 3:
-        return (12 * bitrate // sample_rate + padding) * 4
     coefficient = 144 if version_id == 3 or layer_id == 2 else 72
     return coefficient * bitrate // sample_rate + padding
 
 
+def _follow_mp3_frames(data: bytes, count: int, free_format_length: int = 0) -> bool:
+    """Return True if *data* starts with *count* consecutive frames of one MPEG stream."""
+    stream = None
+    offset = 0
+    for _ in range(count):
+        fields = _mp3_header_fields(data, offset)
+        if fields is None:
+            return False
+        version_id, layer_id, bitrate_index, sample_rate_index, padding = fields
+        frame_stream = version_id, layer_id, sample_rate_index, bitrate_index == 0
+        if stream not in (None, frame_stream):
+            return False
+        stream = frame_stream
+        if free_format_length:
+            offset += free_format_length + padding
+        else:
+            offset += _mp3_frame_length(data, offset)
+    return True
+
+
 def _has_consecutive_mp3_frames(data: bytes) -> bool:
-    """Avoid mistaking raw PCM that starts with one sync-like sample for MP3."""
+    """Avoid mistaking raw PCM, where speech contains a few headers by chance, for MP3."""
     fields = _mp3_header_fields(data, 0)
     if fields is None:
         return False
-    version_id, layer_id, bitrate_index, sample_rate_index, _ = fields
-    if bitrate_index == 0:
-        signature = version_id, layer_id, sample_rate_index
-        padding_slot = 4 if layer_id == 3 else 1
-        first_padding = fields[4] * padding_slot
-        for second_offset in range(24, min(len(data) - 3, 8192)):
-            next_fields = _mp3_header_fields(data, second_offset)
-            if next_fields is not None and (
-                next_fields[0], next_fields[1], next_fields[3]
-            ) == signature and next_fields[2] == 0:
-                base_frame_length = second_offset - first_padding
-                third_offset = (
-                    second_offset
-                    + base_frame_length
-                    + next_fields[4] * padding_slot
-                )
-                third_fields = _mp3_header_fields(data, third_offset)
-                if third_fields is not None and (
-                    third_fields[0], third_fields[1], third_fields[3]
-                ) == signature and third_fields[2] == 0:
-                    return True
-        return False
-
-    first_frame_length = _mp3_frame_length(data, 0)
-    return first_frame_length > 0 and _mp3_frame_length(data, first_frame_length) > 0
+    if fields[2] != 0:
+        return _follow_mp3_frames(data, 3)
+    # A free-format header does not tell the frame length. Trying every length finds
+    # more chance matches, so it takes one more frame.
+    return any(
+        _follow_mp3_frames(data, 4, length) for length in range(24, min(len(data) - 3, 8192))
+    )
 
 
 def _adts_frame_length(data: bytes, offset: int) -> int:
@@ -332,8 +331,14 @@ def _adts_frame_length(data: bytes, offset: int) -> int:
 
 
 def _has_consecutive_adts_frames(data: bytes) -> bool:
-    first_frame_length = _adts_frame_length(data, 0)
-    return first_frame_length > 0 and _adts_frame_length(data, first_frame_length) > 0
+    offset = 0
+    for _ in range(3):
+        frame_length = _adts_frame_length(data, offset)
+        # Bytes 1 and 2 describe the stream, so they are the same in every frame.
+        if frame_length == 0 or data[offset + 1 : offset + 3] != data[1:3]:
+            return False
+        offset += frame_length
+    return True
 
 
 def _is_audio_container(data: bytes) -> bool:
@@ -351,11 +356,11 @@ def _is_audio_container(data: bytes) -> bool:
         and data[8:12] == b"WAVE"
     ):
         return True
-    # MP3  – ID3 tag or at least two structurally valid MPEG audio frames
+    # MP3  – ID3 tag or at least three structurally valid MPEG audio frames
     has_mpeg_sync = data[0] == 0xFF and (data[1] & 0xE0) == 0xE0
     if data[:3] == b"ID3" or (has_mpeg_sync and _has_consecutive_mp3_frames(data)):
         return True
-    # AAC in ADTS (.aac files) – at least two consecutive ADTS frames
+    # AAC in ADTS (.aac files) – at least three consecutive ADTS frames
     if has_mpeg_sync and _has_consecutive_adts_frames(data):
         return True
     # OGG
