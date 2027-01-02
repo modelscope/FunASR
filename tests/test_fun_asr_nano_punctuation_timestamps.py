@@ -131,7 +131,7 @@ def test_pipeline_segment_local_anchor_boundary(monkeypatch):
         lambda *a, **k: (torch.zeros(1, 4, 80), torch.tensor([[4]])),
     )
     monkeypatch.setattr(
-        "funasr.models.fun_asr_nano.tools.utils.forced_align",
+        "funasr.models.fun_asr_nano.tools.utils.align_tokens",
         lambda *a, **k: next(spans),
     )
 

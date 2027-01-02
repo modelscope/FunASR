@@ -356,8 +356,8 @@ class FunASRNanoVLLMPipeline:
     def _compute_all_timestamps(self, segment_audios, vad_segments, asr_results):
         """Compute CTC timestamps for all segments with VAD offsets."""
         from funasr.models.fun_asr_nano.tools.utils import (
+            align_tokens,
             anchor_punctuation_timestamps,
-            forced_align,
         )
 
         all_timestamps = []
@@ -384,7 +384,7 @@ class FunASRNanoVLLMPipeline:
                     self.asr_engine.ctc_tokenizer.encode(text), dtype=torch.int64
                 )
                 timestamps = (
-                    forced_align(x, target_ids, self.asr_engine.blank_id)
+                    align_tokens(x, target_ids, self.asr_engine.blank_id)
                     if target_ids.numel()
                     else []
                 )
@@ -404,7 +404,7 @@ class FunASRNanoVLLMPipeline:
                 logger.debug(f"Timestamp failed for segment: {e}")
                 timestamps = []
 
-            # forced_align also returns an empty list when there are too few frames.
+            # align_tokens also returns an empty list when there are too few frames.
             if timestamps:
                 all_timestamps.extend(timestamps)
             else:

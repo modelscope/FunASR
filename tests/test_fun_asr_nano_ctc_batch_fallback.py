@@ -210,12 +210,12 @@ def test_vllm_pipeline_keeps_unaligned_speech(monkeypatch, standalone, failure):
         return [] if failure == "no_ids" else [1, 2, 3]
 
     def align(logits, ids, blank):
-        # Like forced_align, return no items if the transcript cannot fit.
+        # Like align_tokens, return no items if the transcript cannot fit.
         if len(ids) > len(logits):
             return []
         return [{"token": 1, "start_time": 0, "end_time": 1, "score": 0.9}]
 
-    monkeypatch.setattr("funasr.models.fun_asr_nano.tools.utils.forced_align", align)
+    monkeypatch.setattr("funasr.models.fun_asr_nano.tools.utils.align_tokens", align)
     monkeypatch.setattr(
         "funasr.utils.load_utils.extract_fbank",
         lambda *a, **kw: (torch.zeros(1, 1, 4), torch.tensor([1])),
@@ -248,6 +248,41 @@ def test_vllm_pipeline_keeps_unaligned_speech(monkeypatch, standalone, failure):
     assert spans[-1] == {"token": "下一句", "start_time": 2.0, "end_time": 2.09}
     if not standalone:
         assert spans[0] == {"token": "好", "start_time": 1.0, "end_time": 1.06, "score": 0.9}
+
+
+@pytest.mark.parametrize("pipeline", [False, True])
+def test_nano_vllm_ctc_without_torchaudio(monkeypatch, pipeline):
+    from funasr.models.fun_asr_nano.inference_vllm import FunASRNanoVLLM
+    from funasr.models.fun_asr_nano.inference_vllm_pipeline import FunASRNanoVLLMPipeline
+    from funasr.models.fun_asr_nano.tools import utils
+
+    monkeypatch.setattr(utils, "torchaudio_available", lambda: False)
+    monkeypatch.setattr(utils, "require_torchaudio", lambda *args: pytest.fail("torchaudio unavailable"))
+    # The blank between the two copies of 好 must survive alignment.
+    probs = torch.tensor([[[0.1, 0.9], [0.9, 0.1], [0.1, 0.9]]])
+    features = probs.log(), torch.tensor([3])
+    engine = SimpleNamespace(
+        frontend=None,
+        audio_encoder=lambda x, lengths: (x, lengths),
+        ctc_decoder=lambda x, lengths: (x, lengths),
+        ctc=SimpleNamespace(log_softmax=lambda x: x),
+        ctc_tokenizer=SimpleNamespace(encode=lambda text: [1, 1], decode=lambda ids: "好"),
+        blank_id=0,
+    )
+    if pipeline:
+        monkeypatch.setattr("funasr.utils.load_utils.extract_fbank", lambda *a, **kw: features)
+        runner = SimpleNamespace(device="cpu", asr_engine=engine)
+        spans = FunASRNanoVLLMPipeline._compute_all_timestamps(
+            runner, [torch.zeros(2880).numpy()], [[2000, 2180]], ["好好"]
+        )
+        offset = 2.0
+    else:
+        spans = FunASRNanoVLLM._compute_timestamps(engine, *features, "好好")
+        offset = 0.0
+
+    assert [item["token"] for item in spans] == ["好", "好"]
+    assert [item["start_time"] for item in spans] == pytest.approx([offset, offset + 0.12])
+    assert [item["end_time"] for item in spans] == pytest.approx([offset + 0.06, offset + 0.18])
 
 
 def test_nano_ctc_without_torchaudio(monkeypatch):
