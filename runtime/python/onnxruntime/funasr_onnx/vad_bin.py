@@ -262,9 +262,11 @@ class Fsmn_vad_online:
 
         param_dict: Dict = kwargs.get("param_dict", dict())
         is_final = param_dict.get("is_final", False)
-        frontend: WavFrontendOnline = param_dict.get("frontend", WavFrontendOnline(cmvn_file=self.cmvn_file, **self.config["frontend_conf"]))
+        frontend: WavFrontendOnline = param_dict["frontend"] if "frontend" in param_dict else WavFrontendOnline(
+            cmvn_file=self.cmvn_file, **self.config["frontend_conf"]
+        )
         feats, feats_len = self.extract_feat(frontend=frontend, waveforms=waveforms, is_final=is_final)
-        vad_scorer = param_dict.get("vad_scorer", E2EVadModel(self.config["model_conf"]))
+        vad_scorer = param_dict["vad_scorer"] if "vad_scorer" in param_dict else E2EVadModel(self.config["model_conf"])
         segments = []
         if feats.size != 0:
             in_cache = param_dict.get("in_cache", list())
