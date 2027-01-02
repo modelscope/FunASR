@@ -1296,6 +1296,8 @@ class AutoModel:
                 restored_data[index] = results_sorted[j]
             result = {}
             speaker_embeddings = []
+            languages = []
+            text_parts = {}
 
             # results combine for texts, timestamps, speaker embeddings and others
             # TODO: rewrite for clean code
@@ -1322,18 +1324,24 @@ class AutoModel:
                         result[k].extend(restored_data[j][k])
                     elif k == "spk_embedding":
                         speaker_embeddings.append(v)
+                    elif k == "key":
+                        # The recording key is assigned after sentence processing.
+                        continue
                     elif k == "language" and isinstance(v, str):
-                        result[k] = _join_vad_languages([result.get(k, ""), v])
+                        languages.append(v)
                     elif "text" in k:
-                        if k not in result:
-                            result[k] = restored_data[j][k]
-                        else:
-                            result[k] += " " + restored_data[j][k]
+                        text_parts.setdefault(k, []).append(v)
                     else:
                         if k not in result:
                             result[k] = restored_data[j][k]
                         else:
                             result[k] += restored_data[j][k]
+
+            # Join once in recording order, preserving empty chunks and optional text fields.
+            for name, parts in text_parts.items():
+                result[name] = parts[0] if len(parts) == 1 else " ".join(parts)
+            if languages:
+                result["language"] = _join_vad_languages(languages)
 
             # Convert dict-format timestamps (Fun-ASR-Nano) to list-format for downstream compatibility
             if "timestamps" in result and "timestamp" not in result:
