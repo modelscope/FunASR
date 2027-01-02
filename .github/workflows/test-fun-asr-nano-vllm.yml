@@ -62,6 +62,7 @@ jobs:
             tests/test_fun_asr_nano_streaming_repetition_trim.py \
             tests/test_fun_asr_nano_vllm_dtype.py \
             tests/test_fun_asr_nano_vllm_prompt.py \
+            tests/test_glm_asr_model.py \
             tests/test_glm_asr_vllm_dedup_keys.py \
             tests/test_glm_asr_vllm_dtype.py \
             tests/test_glm_asr_vllm_sampling.py \

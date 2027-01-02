@@ -34,11 +34,11 @@ class GLMASR(nn.Module):
         model_path = self._resolve_model_path(model_path, hub, kwargs)
         self.model_path = model_path
 
-        from transformers import AutoModel as HFAutoModel
-        from transformers import AutoProcessor
+        from transformers import AutoModelForSeq2SeqLM, AutoProcessor
 
         self.processor = AutoProcessor.from_pretrained(model_path, trust_remote_code=True)
-        self.glm_model = HFAutoModel.from_pretrained(
+        # Since Transformers 5.10, AutoModel returns GLM-ASR without the head that generates text.
+        self.glm_model = AutoModelForSeq2SeqLM.from_pretrained(
             model_path,
             dtype=self._torch_dtype,
             device_map=device,
