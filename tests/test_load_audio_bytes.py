@@ -166,6 +166,20 @@ class TestLoadAudioBytes(unittest.TestCase):
         expected = samples.astype(np.float32) / 32768.0
         np.testing.assert_array_equal(actual, expected)
 
+    def test_short_mpeg_clips_never_fall_back_to_raw_pcm(self):
+        for name, clip in (
+            ("two MP3 frames", NO_ID3_MP3[:288]),
+            ("three free-format MP3 frames", _free_format_mp3_bytes()[:432]),
+            ("two ADTS AAC frames", _adts_bytes(frame_count=2)),
+        ):
+            with self.subTest(name=name), mock.patch.object(
+                LOAD_UTILS,
+                "load_audio_text_image_video",
+                side_effect=RuntimeError("decoder unavailable"),
+            ):
+                with self.assertRaisesRegex(RuntimeError, "complete supported audio file"):
+                    LOAD_UTILS.load_bytes(clip)
+
     def test_preserves_quiet_raw_pcm(self):
         # In PCM16 the samples -1, 0 are FF FF 00 00, which reads as an MPEG Layer I header.
         alternating = np.tile(np.array([-1, 0], dtype=np.int16), 1600)

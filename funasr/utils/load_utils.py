@@ -280,10 +280,15 @@ def _mp3_frame_length(data: bytes, offset: int) -> int:
 
 
 def _follow_mp3_frames(data: bytes, count: int, free_format_length: int = 0) -> bool:
-    """Return True if *data* starts with *count* consecutive frames of one MPEG stream."""
+    """Return True if *data* starts with *count* consecutive frames of one MPEG stream.
+
+    A short clip may have one frame less if it ends exactly there.
+    """
     stream = None
     offset = 0
-    for _ in range(count):
+    for index in range(count):
+        if index == count - 1 and offset == len(data):
+            return True
         fields = _mp3_header_fields(data, offset)
         if fields is None:
             return False
@@ -332,7 +337,9 @@ def _adts_frame_length(data: bytes, offset: int) -> int:
 
 def _has_consecutive_adts_frames(data: bytes) -> bool:
     offset = 0
-    for _ in range(3):
+    for index in range(3):
+        if index == 2 and offset == len(data):  # a short clip that ends exactly here
+            return True
         frame_length = _adts_frame_length(data, offset)
         # Bytes 1 and 2 describe the stream, so they are the same in every frame.
         if frame_length == 0 or data[offset + 1 : offset + 3] != data[1:3]:
@@ -356,11 +363,11 @@ def _is_audio_container(data: bytes) -> bool:
         and data[8:12] == b"WAVE"
     ):
         return True
-    # MP3  – ID3 tag or at least three structurally valid MPEG audio frames
+    # MP3  – ID3 tag, three structurally valid MPEG audio frames or a clip of two
     has_mpeg_sync = data[0] == 0xFF and (data[1] & 0xE0) == 0xE0
     if data[:3] == b"ID3" or (has_mpeg_sync and _has_consecutive_mp3_frames(data)):
         return True
-    # AAC in ADTS (.aac files) – at least three consecutive ADTS frames
+    # AAC in ADTS (.aac files) – three consecutive ADTS frames or a clip of two
     if has_mpeg_sync and _has_consecutive_adts_frames(data):
         return True
     # OGG
