@@ -10,6 +10,15 @@ root_dir = Path(__file__).resolve().parent
 logger_initialized = {}
 
 
+def normalize_pcm(waveform: np.ndarray) -> np.ndarray:
+    """Convert integer PCM to the same scale as audio loaded from a file."""
+    if waveform.dtype == np.uint8:  # 8-bit WAV is unsigned, with silence at 128
+        return (waveform.astype(np.float32) - 128) / 128
+    if np.issubdtype(waveform.dtype, np.signedinteger):
+        return waveform.astype(np.float32) / float(1 << (np.iinfo(waveform.dtype).bits - 1))
+    return waveform
+
+
 class WavFrontend:
     """Conventional frontend structure for ASR."""
 
@@ -50,7 +59,7 @@ class WavFrontend:
         self.reset_status()
 
     def fbank(self, waveform: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
-        waveform = waveform * (1 << 15)
+        waveform = normalize_pcm(waveform) * (1 << 15)
         self.fbank_fn = knf.OnlineFbank(self.opts)
         self.fbank_fn.accept_waveform(self.opts.frame_opts.samp_freq, waveform.tolist())
         frames = self.fbank_fn.num_frames_ready
@@ -62,7 +71,7 @@ class WavFrontend:
         return feat, feat_len
 
     def fbank_online(self, waveform: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
-        waveform = waveform * (1 << 15)
+        waveform = normalize_pcm(waveform) * (1 << 15)
         # self.fbank_fn = knf.OnlineFbank(self.opts)
         self.fbank_fn.accept_waveform(self.opts.frame_opts.samp_freq, waveform.tolist())
         frames = self.fbank_fn.num_frames_ready
