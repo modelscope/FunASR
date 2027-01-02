@@ -18,6 +18,7 @@ import torch
 import torch.nn as nn
 
 from funasr.register import tables
+from funasr.utils.load_utils import load_audio_text_image_video
 
 
 DEFAULT_MODEL = "OpenMOSS-Team/MOSS-Transcribe-Diarize"
@@ -393,6 +394,16 @@ class MossTranscribeDiarize(nn.Module):
         del data_lengths
         started = time.perf_counter()
         inputs = list(data_in) if isinstance(data_in, (list, tuple)) else [data_in]
+        # The backends take arrays at 16 kHz. `fs` of generate() is the sample rate of the input.
+        fs = kwargs.get("fs", 16000)
+        inputs = [
+            (
+                load_audio_text_image_video(audio, fs=16000, audio_fs=fs).numpy()
+                if isinstance(audio, np.ndarray)
+                else audio
+            )
+            for audio in inputs
+        ]
         keys = key or ["sample_%d" % index for index in range(len(inputs))]
         audio_duration = sum(self._audio_duration(audio) for audio in inputs)
         results = []
