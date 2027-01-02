@@ -3,7 +3,7 @@
 # Copyright FunASR (https://github.com/alibaba-damo-academy/FunASR). All Rights Reserved.
 #  MIT License  (https://opensource.org/licenses/MIT)
 
-# Requirements: pip install transformers>=5.0.0 torchaudio
+# Requirements: pip install "transformers>=5.0.0" accelerate torchaudio
 
 from funasr import AutoModel
 
