@@ -61,7 +61,7 @@ class SenseVoiceDataset(torch.utils.data.Dataset):
         self.sos = kwargs.get("sos", "<|startoftranscript|>")
         self.eos = kwargs.get("eos", "<|endoftext|>")
         self.batch_size = kwargs.get("batch_size")
-        self.batch_type = kwargs.get("batch_type")
+        self.batch_type = kwargs.get("batch_type", "example")  # as the batch sampler does
         self.prompt_ids_len = 0
         self.retry = kwargs.get("retry", 5)
 
@@ -122,7 +122,7 @@ class SenseVoiceDataset(torch.utils.data.Dataset):
                 data_src, data_type=self.data_type, frontend=self.frontend, is_final=True
             )  # speech: [b, T, d]
 
-            if speech_lengths > self.batch_size:
+            if self.batch_type != "example" and speech_lengths > self.batch_size:
                 continue
             if self.permute:
                 speech = speech.permute(0, 2, 1)
@@ -322,7 +322,7 @@ class SenseVoiceCTCDataset(torch.utils.data.Dataset):
         self.sos = kwargs.get("sos", "<|startoftranscript|>")
         self.eos = kwargs.get("eos", "<|endoftext|>")
         self.batch_size = kwargs.get("batch_size")
-        self.batch_type = kwargs.get("batch_type")
+        self.batch_type = kwargs.get("batch_type", "example")  # as the batch sampler does
         self.prompt_ids_len = 0
         self.retry = kwargs.get("retry", 5)
 
@@ -383,7 +383,7 @@ class SenseVoiceCTCDataset(torch.utils.data.Dataset):
                 data_src, data_type=self.data_type, frontend=self.frontend, is_final=True
             )  # speech: [b, T, d]
 
-            if speech_lengths > self.batch_size:
+            if self.batch_type != "example" and speech_lengths > self.batch_size:
                 continue
             if self.permute:
                 speech = speech.permute(0, 2, 1)
