@@ -682,8 +682,8 @@ class FunASRNanoVLLM:
     def _compute_timestamps(self, encoder_out, encoder_out_lens, text):
         """CTC forced alignment for character-level timestamps."""
         from funasr.models.fun_asr_nano.tools.utils import (
+            align_tokens,
             anchor_punctuation_timestamps,
-            forced_align,
         )
 
         decoder_out, decoder_out_lens = self.ctc_decoder(encoder_out, encoder_out_lens)
@@ -694,7 +694,7 @@ class FunASRNanoVLLM:
         if len(target_ids) == 0:
             return []
 
-        timestamps = forced_align(x, target_ids, self.blank_id)
+        timestamps = align_tokens(x, target_ids, self.blank_id)
         for ts in timestamps:
             ts["token"] = self.ctc_tokenizer.decode([ts["token"]])
             ts["start_time"] = ts["start_time"] * 6 * 10 / 1000

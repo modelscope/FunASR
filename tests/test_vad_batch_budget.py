@@ -163,7 +163,7 @@ def test_nano_vllm_duration_budget(monkeypatch, lengths, budget, expected):
         assert int(logits[0, 0]) == int(ids[0]) + 1
         return [{"token": int(ids[0]), "start_time": 1, "end_time": 2}]
 
-    monkeypatch.setattr("funasr.models.fun_asr_nano.tools.utils.forced_align", align)
+    monkeypatch.setattr("funasr.models.fun_asr_nano.tools.utils.align_tokens", align)
     model.spk_model = SimpleNamespace(
         generate=lambda input, **kw: [
             {"spk_embedding": torch.tensor([[chunk[0], 1.0]])} for chunk in input
