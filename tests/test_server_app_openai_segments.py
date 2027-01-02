@@ -50,6 +50,7 @@ def load_server_app(monkeypatch):
     fastapi_stub = types.ModuleType("fastapi")
     fastapi_stub.FastAPI = DummyFastAPI
     fastapi_stub.UploadFile = object
+    fastapi_stub.Request = object
     fastapi_stub.File = lambda *args, **kwargs: None
     fastapi_stub.Form = lambda *args, **kwargs: None
     fastapi_stub.HTTPException = Exception
