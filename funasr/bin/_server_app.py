@@ -28,7 +28,7 @@ from funasr.download.name_maps_from_hub import component_hub
 from funasr.utils.postprocess_utils import _is_unspaced_char
 
 try:
-    from fastapi import FastAPI, UploadFile, File, Form, HTTPException
+    from fastapi import FastAPI, UploadFile, File, Form, HTTPException, Request
     from fastapi.middleware.cors import CORSMiddleware
     from fastapi.responses import JSONResponse, PlainTextResponse
 except ModuleNotFoundError as exc:
@@ -709,10 +709,24 @@ def create_app(
             all_models.sort(key=lambda name: name != app.state.openai_transcription_model)
         return all_models
 
-    async def _run_inference(func, *args, **kwargs):
-        """Run model work off the event loop so other requests, such as /health, are answered."""
-        call = functools.partial(func, *args, **kwargs)
-        return await asyncio.get_running_loop().run_in_executor(app.state.inference_executor, call)
+    async def _run_inference(request, func, *args, **kwargs):
+        """Run model work off the event loop so other requests, such as /health, are answered.
+
+        Work that still waits for its turn is dropped when the client has disconnected.
+        """
+        job = app.state.inference_executor.submit(functools.partial(func, *args, **kwargs))
+        result = asyncio.wrap_future(job)
+        try:
+            await asyncio.wait([result], timeout=1)
+            while not (job.running() or job.done()):
+                # cancel() returns False once the worker has started the job.
+                if request is not None and await request.is_disconnected() and job.cancel():
+                    raise HTTPException(499, "Client disconnected before transcription started")
+                await asyncio.wait([result], timeout=1)
+            return await result
+        finally:
+            # asyncio.wait() leaves the job queued when this request is cancelled.
+            result.cancel()
 
     def _process_upload(model_name, content, suffix, **options):
         """Transcribe uploaded bytes with AutoModel, which reads them from a file."""
@@ -752,6 +766,7 @@ def create_app(
         timestamp_granularities_array: Optional[List[str]] = Form(
             default=None, alias="timestamp_granularities[]"
         ),
+        request: Request = None,
     ):
         model = resolve_openai_transcription_model(
             model, app.state.openai_transcription_model
@@ -777,7 +792,7 @@ def create_app(
             elif "segment" in requested and model in ("fun-asr-nano", "paraformer", "paraformer-en"):
                 options["timing_mode"] = "segment"
         result = await _run_inference(
-            _transcribe, model, content, suffix, language=language, use_spk=spk, **options
+            request, _transcribe, model, content, suffix, language=language, use_spk=spk, **options
         )
 
         if response_format == "verbose_json":
@@ -806,13 +821,19 @@ def create_app(
         language: Optional[str] = Form(default=None),
         hotwords: str = Form(default=""),
         spk: bool = Form(default=False),
+        request: Request = None,
     ):
         """Full-featured ASR endpoint with timestamps and speaker diarization."""
         content = await file.read()
         hw_list = [w.strip() for w in hotwords.split(",") if w.strip()] if hotwords else None
 
         result, elapsed = await _run_inference(
-            _transcribe_with_timing, content, language=language, hotwords=hw_list, use_spk=spk
+            request,
+            _transcribe_with_timing,
+            content,
+            language=language,
+            hotwords=hw_list,
+            use_spk=spk,
         )
         result["processing_time"] = round(elapsed, 3)
         result["rtf"] = round(elapsed / result["duration"], 4) if result.get("duration", 0) > 0 else 0

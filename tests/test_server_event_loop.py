@@ -79,7 +79,7 @@ def server(request, monkeypatch):
     fastapi = types.ModuleType("fastapi")
     fastapi.__path__ = []
     fastapi.FastAPI = FakeFastAPI
-    fastapi.UploadFile = object
+    fastapi.UploadFile = fastapi.Request = object
     fastapi.File = fastapi.Form = lambda *args, **kwargs: None
     fastapi.HTTPException = FakeHTTPException
     middleware = types.ModuleType("fastapi.middleware")
@@ -105,8 +105,16 @@ def server(request, monkeypatch):
     return app.routes, model
 
 
-def transcribe(routes, model="sensevoice"):
-    options = {"language": None, "response_format": "json"}
+class Client:
+    def __init__(self):
+        self.disconnected = False
+
+    async def is_disconnected(self):
+        return self.disconnected
+
+
+def transcribe(routes, model="sensevoice", **options):
+    options = {"language": None, "response_format": "json", **options}
     if "/asr" in routes:
         options["spk"] = False
     return routes["/v1/audio/transcriptions"](file=Upload(), model=model, **options)
@@ -199,6 +207,62 @@ def test_cancelling_a_request_keeps_the_upload_until_inference_finishes(server, 
         assert not paths[1].exists()
 
     asyncio.run(scenario())
+
+
+@pytest.mark.parametrize("path", ["/v1/audio/transcriptions", "/asr"])
+def test_a_waiting_upload_is_dropped_when_its_client_leaves(server, path):
+    routes, model = server
+    if path not in routes:
+        pytest.skip("This server has no /asr")
+    endpoint = routes[path]
+    options = {"file": Upload(), "language": None}
+    if path == "/asr":
+        options.update(hotwords="", spk=False)
+    else:
+        options.update(model="sensevoice", response_format="json")
+        options.update({"spk": False} if "/asr" in routes else {})
+
+    async def scenario():
+        running_client, leaving_client, waiting_client = Client(), Client(), Client()
+        running = asyncio.ensure_future(transcribe(routes, request=running_client))
+        try:
+            assert await asyncio.get_running_loop().run_in_executor(None, model.started.wait, 3)
+            leaving = asyncio.ensure_future(endpoint(request=leaving_client, **options))
+            waiting = asyncio.ensure_future(transcribe(routes, request=waiting_client))
+            await asyncio.sleep(0)
+            # Nobody reads the first result either, but that transcription has started.
+            running_client.disconnected = leaving_client.disconnected = True
+            with pytest.raises(FakeHTTPException) as error:
+                await asyncio.wait_for(leaving, timeout=2.5)
+            assert error.value.status_code == 499
+            assert not running.done() and not waiting.done()
+        finally:
+            model.release.set()
+        return await asyncio.gather(running, waiting)
+
+    assert asyncio.run(scenario()) == [{"text": "transcript"}] * 2
+    assert model.calls == 2
+
+
+def test_cancelling_a_waiting_request_drops_its_upload(server):
+    routes, model = server
+
+    async def scenario():
+        running = asyncio.ensure_future(transcribe(routes))
+        try:
+            assert await asyncio.get_running_loop().run_in_executor(None, model.started.wait, 3)
+            waiting = asyncio.ensure_future(transcribe(routes))
+            await asyncio.sleep(0.1)
+            waiting.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await waiting
+        finally:
+            model.release.set()
+        await running
+        return await transcribe(routes)
+
+    assert asyncio.run(scenario()) == {"text": "transcript"}
+    assert model.calls == 2
 
 
 def request_format(routes, fmt):

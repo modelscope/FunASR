@@ -24,7 +24,7 @@ from concurrent.futures import ThreadPoolExecutor
 from typing import List, Optional
 
 import uvicorn
-from fastapi import FastAPI, UploadFile, File, Form, HTTPException
+from fastapi import FastAPI, UploadFile, File, Form, HTTPException, Request
 from fastapi.responses import JSONResponse, PlainTextResponse
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -183,6 +183,23 @@ def run_model(
         return result, None
 
 
+async def run_in_worker(request, func, *args):
+    """Run func in the inference worker, unless the client leaves while it still waits."""
+    job = INFERENCE_EXECUTOR.submit(func, *args)
+    result = asyncio.wrap_future(job)
+    try:
+        await asyncio.wait([result], timeout=1)
+        while not (job.running() or job.done()):
+            # cancel() returns False once the worker has started the job.
+            if request is not None and await request.is_disconnected() and job.cancel():
+                raise HTTPException(499, "Client disconnected before transcription started")
+            await asyncio.wait([result], timeout=1)
+        return await result
+    finally:
+        # asyncio.wait() leaves the job queued when this request is cancelled.
+        result.cancel()
+
+
 @app.post("/v1/audio/transcriptions")
 async def transcribe(
     file: UploadFile = File(...),
@@ -193,6 +210,7 @@ async def transcribe(
     timestamp_granularities_array: Optional[List[str]] = Form(
         default=None, alias="timestamp_granularities[]"
     ),
+    request: Request = None,
 ):
     """
     OpenAI-compatible audio transcription endpoint.
@@ -218,8 +236,8 @@ async def transcribe(
     try:
         requested = (timestamp_granularities or []) + (timestamp_granularities_array or [])
         # Cancelling this await does not stop a running worker.
-        result, timing = await asyncio.get_running_loop().run_in_executor(
-            INFERENCE_EXECUTOR, run_model, model, content, suffix, language, response_format,
+        result, timing = await run_in_worker(
+            request, run_model, model, content, suffix, language, response_format,
             "segment" in requested,
         )
         if response_format in ("srt", "vtt"):
