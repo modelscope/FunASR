@@ -1,6 +1,7 @@
 {
   "published": [
-    "2027-01-01"
+    "2027-01-01",
+    "2027-01-02"
   ],
   "units": [
     {
@@ -17,7 +18,11 @@
         },
         {
           "zh": "把波形放大，找到一秒里的 16,000 个采样点",
-          "en": "Zoom in on 16,000 samples in one second"
+          "en": "Zoom in on 16,000 samples in one second",
+          "summary": {
+            "zh": "把昨天的六秒录音放大，亲手数一数 1、10 和 25 毫秒里的点，看看一张波形图保留了哪些信息。",
+            "en": "Zoom into yesterday’s recording. Count the samples in 1, 10 and 25 milliseconds to see what a waveform keeps and what it leaves out."
+          }
         },
         {
           "zh": "看一张频谱图，分清音量和音高",

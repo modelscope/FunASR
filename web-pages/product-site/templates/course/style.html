@@ -56,4 +56,35 @@
   .lesson {font-size:1rem}
   .course .button {height:auto;white-space:normal;text-align:center}
 }
+{% if day == 2 %}
+.pcm-lab{margin:1.5rem 0;color:#133741;font:16px/1.52 system-ui,sans-serif;background:white;border:1px solid #cbdcde;border-radius:18px;overflow:hidden;font-variant-numeric:tabular-nums}
+.pcm-lab .pcm-tools,.pcm-lab figcaption{padding:16px clamp(12px,3vw,24px)}
+.pcm-lab .pcm-tools{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px}
+.pcm-lab .pcm-tools b{font-weight:670;font-size:1.06rem}
+.pcm-lab .pcm-tools small{display:block;font-size:.86rem;color:#486272}
+.pcm-lab .pcm-switch{display:flex;gap:4px;background:#edf3f1;border-radius:12px;padding:4px}
+.pcm-lab .pcm-switch label{cursor:pointer;padding:0 11px;line-height:40px;font-size:.9rem;border-radius:8px;font-weight:650}
+.pcm-lab .pcm-switch input{position:absolute;clip-path:inset(50%);width:1px;height:1px}
+.pcm-lab .pcm-switch input:checked+label{color:white;background:#00695e}
+.pcm-lab .pcm-switch input:focus-visible+label{outline:3px solid #925400;outline-offset:2px}
+.pcm-lab .pcm-pane{display:none;background:#0b3942;color:white;padding:18px clamp(14px,3vw,24px)}
+.pcm-lab:has(#pcm-1:checked) .pcm-1,.pcm-lab:has(#pcm-10:checked) .pcm-10,.pcm-lab:has(#pcm-25:checked) .pcm-25{display:block}
+@supports not selector(:has(*)){.pcm-lab .pcm-pane{display:block}.pcm-lab .pcm-switch{display:none}}
+.pcm-lab .pcm-count{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 .75em}
+.pcm-lab .pcm-count strong{font-size:1.35rem;color:#fadd85}
+.pcm-lab .pcm-count span{font-size:.9rem;color:#d6eceb}
+.pcm-lab .pcm-axes{font-size:.8rem;line-height:1.2;color:#d6eceb;margin:14px 0 0}
+.pcm-lab .pcm-plot{position:relative;height:clamp(164px,27vw,238px);margin:18px 13px 30px 59px}
+.pcm-lab .pcm-plot svg{display:block;width:100%;height:100%;overflow:visible}
+.pcm-lab .pcm-yt,.pcm-lab .pcm-xt{position:absolute;white-space:nowrap}
+.pcm-lab .pcm-yt{right:calc(100% + 8px);transform:translateY(-50%)}
+.pcm-lab .pcm-xt{top:calc(100% + 9px);transform:translateX(-50%)}
+.pcm-lab .pcm-xlabel{text-align:center;margin-left:46px}
+.pcm-lab .pcm-focus{color:#fadd85;font-weight:600}
+.pcm-lab figcaption{font-size:.92rem;color:#324e59}
+.pcm-lab audio{display:block;width:100%;min-width:0;margin:12px 0 0;height:44px}
+.pcm-lab .pcm-focus{margin-top:10px}
+.pcm-lab .pcm-focus,.pcm-lab .pcm-tools small{text-wrap:balance}
+@media(max-width:420px){.pcm-lab .pcm-focus{font-size:.85rem}.pcm-lab .pcm-tools small{font-size:.81rem}}
+{% endif %}
 </style>

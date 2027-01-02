@@ -1,0 +1,57 @@
+<figure class="pcm-lab">
+  <div class="pcm-tools">
+    <div>
+      <b>{{ '放大同一段录音' if zh else 'Zoom in on the same recording' }}</b>
+      <small>{{ '每秒 16,000 点 · 相邻两点相隔 0.0625 毫秒' if zh else '16,000 samples per second · 0.0625 ms apart' }}</small>
+    </div>
+    <div class="pcm-switch" role="group" aria-label="{{ '时间窗口' if zh else 'Time window' }}">
+      {% for ms in [1, 10, 25] %}
+      <input type="radio" id="pcm-{{ ms }}" name="pcm-zoom" {% if ms == 10 %}checked{% endif %}>
+      <label for="pcm-{{ ms }}">{{ ms }} ms</label>
+      {% endfor %}
+    </div>
+  </div>
+  {% for ms in [1, 10, 25] %}
+  {% set n = 16 * ms %}
+  {% set values = pcm[200 - n // 2 : 200 + n // 2] %}
+  <div class="pcm-pane pcm-{{ ms }}" data-ms="{{ ms }}">
+    <div class="pcm-count">
+      <strong>{{ n }} {{ '个采样点' if zh else 'samples' }}</strong>
+      <span>16 {{ '点' if zh else 'samples' }}/ms × {{ ms }} ms</span>
+    </div>
+    <div class="pcm-axes">
+      {{ '振幅（16 位 PCM 原始值）' if zh else 'Amplitude (16-bit PCM value)' }}
+      <div class="pcm-plot">
+        {% for y in [12000, 6000, 0, -6000, -12000] %}
+        <span class="pcm-yt" style="top:{{ loop.index0*25 }}%">{{ y }}</span>
+        {% endfor %}
+        <svg viewBox="0 -12000 {{ n }} 24000" preserveAspectRatio="none" role="img"
+             aria-label="{{ ('采样点 ' if zh else 'Sample indices ') }}{{ 22150-n//2 }}–{{ 22149+n//2 }}{% if ms == 1 %}{{ '。从左到右，第 8 个点的采样值是负 9,816，第 9 个点是黄点，采样值为正 10,126。' if zh else '. From left to right, the eighth sample is minus 9,816. The ninth sample, shown in yellow, is plus 10,126.' }}{% endif %}">
+          <g fill="none" stroke="#41636b" stroke-width="1">
+            {% for i in range(5) %}
+            <path vector-effect="non-scaling-stroke" d="M0 {{ i*6000-12000 }}h{{ n }} M{{ i*n//4 }} -12000v24000"/>
+            {% endfor %}
+            <path vector-effect="non-scaling-stroke" stroke="#83a3aa" d="M0 0h{{ n }}"/>
+            <path vector-effect="non-scaling-stroke" stroke="#fadd85" stroke-dasharray="3 4" d="M{{ n//2 }} -12000v24000"/>
+          </g>
+          <polyline vector-effect="non-scaling-stroke" stroke="#79d6c8" stroke-width="1.25" fill="none"
+              points="{% for v in values %}{{ loop.index0 }},{{ -v }} {% endfor %}"/>
+          <path vector-effect="non-scaling-stroke" stroke-linecap="round" fill="none" stroke="#b0f5e5"
+              stroke-width="{{ 6 if ms == 1 else (2.6 if ms == 10 else 1.6) }}"
+              d="{% for v in values %}M{{ loop.index0 }} {{ -v }}h0{% endfor %}"/>
+          <path vector-effect="non-scaling-stroke" stroke-linecap="round" stroke="#fadd85" stroke-width="9" d="M{{ n//2 }} {{ -values[n//2] }}h0"/>
+        </svg>
+        {% for x in [-ms / 2, 0, ms / 2] %}
+        <span class="pcm-xt" style="left:{{ loop.index0*50 }}%">{{ '%g'|format(x) }}</span>
+        {% endfor %}
+      </div>
+      <div class="pcm-xlabel">{{ '相对中心的时间（毫秒）' if zh else 'Time from center (ms)' }}</div>
+    </div>
+    <div class="pcm-focus">● {{ '中心点' if zh else 'Center' }} · 1.384375&nbsp;s · +10,126</div>
+  </div>
+  {% endfor %}
+  <figcaption>
+    {{ '切到 1 ms，数一数图上的点。看看黄点和它左边的点，哪一个是负值？回到 10 ms，点的数量变成了几倍？下方可听完整的 6 秒录音。' if zh else 'Switch to 1 ms and count the dots. Compare the yellow dot with its left neighbor. Which value is negative? How many dots do you see at 10 ms? Play the full six seconds below.' }}
+    <audio controls preload="metadata" aria-label="{{ '六秒普通话录音' if zh else 'Six seconds of Mandarin speech' }}" src="{{ assets['audio/gguf-sample.wav'] }}"></audio>
+  </figcaption>
+</figure>
