@@ -224,6 +224,37 @@ def test_sorted_token_distributed_tail(monkeypatch, lengths, world, training, dr
             assert random.getstate() == state
 
 
+@pytest.mark.parametrize("drop_last", [False, True])
+def test_sorted_token_sample_limit_includes_first_batch(monkeypatch, drop_last):
+    _load(monkeypatch, "funasr.register", "funasr/register.py")
+    samplers = _load(
+        monkeypatch, "samplers_under_test", "funasr/datasets/audio_datasets/samplers.py"
+    )
+    monkeypatch.setattr(samplers.dist, "get_world_size", lambda: 2)
+
+    class Dataset:
+        def __len__(self):
+            return 6
+
+        def get_source_len(self, idx):
+            return 2
+
+    # Six samples fit exactly one distributed step. A 2/3/1 split would
+    # either discard the last sample or pad a second step with duplicates.
+    for rank, expected in enumerate([[[0, 1, 2]], [[3, 4, 5]]]):
+        monkeypatch.setattr(samplers.dist, "get_rank", lambda rank=rank: rank)
+        sampler = samplers.CustomDistributedBatchSampler_fn(
+            Dataset(),
+            batch_type="token",
+            batch_size=8,
+            batch_size_sample_max=3,
+            sort_size=3,
+            shuffle=False,
+            drop_last=drop_last,
+        )["batch_sampler"]
+        assert list(sampler) == expected
+
+
 @pytest.mark.parametrize("kind", ["example", "buffered_example", "token", "sorted_token"])
 @pytest.mark.parametrize("rank", [0, 1])
 @pytest.mark.parametrize("drop_last", [True, False])
