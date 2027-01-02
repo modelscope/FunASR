@@ -64,15 +64,18 @@ class InstalledTorchPackageTest(unittest.TestCase):
         ])
         self.assertEqual(model([17, 50]), single)
 
-    def test_pcm16_matches_normalized_samples(self):
-        pcm = np.tile(np.array([-32768, -8192, 0, 8192, 32767], dtype=np.int16), 200)
-        samples = pcm.astype(np.float32) / 32768.0
-        for method in ("fbank", "fbank_online"):
-            with self.subTest(method=method):
-                expected, _ = getattr(WavFrontend(dither=0), method)(samples)
-                actual, _ = getattr(WavFrontend(dither=0), method)(pcm)
-                self.assertGreater(len(actual), 0)
-                np.testing.assert_array_equal(actual, expected)
+    def test_integer_pcm_matches_normalized_samples(self):
+        samples = np.tile(np.array([-1, -0.25, 0, 0.25, 0.5], dtype=np.float32), 200)
+        for dtype, scale, silence in (
+            (np.uint8, 2.0**7, 128), (np.int16, 2.0**15, 0), (np.int32, 2.0**31, 0)
+        ):
+            pcm = (samples * scale + silence).astype(dtype)
+            for method in ("fbank", "fbank_online"):
+                with self.subTest(dtype=dtype.__name__, method=method):
+                    expected, _ = getattr(WavFrontend(dither=0), method)(samples)
+                    actual, _ = getattr(WavFrontend(dither=0), method)(pcm)
+                    self.assertGreater(len(actual), 0)
+                    np.testing.assert_array_equal(actual, expected)
 
     def test_terminal_abbreviation_retains_text_and_timestamps(self):
         self.assertEqual(abbr_dispose(["a", " ", "b"]), ["AB"])
