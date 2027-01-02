@@ -99,14 +99,14 @@ ffmpeg -n -i "Voice Memo.m4a" -vn -ac 1 -ar 16000 -c:a pcm_s16le "Voice Memo.wav
 
 ## OpenMAIC
 
-**在[自部署的 OpenMAIC 课堂](https://github.com/THU-MAIC/OpenMAIC/releases/tag/v1.8.0)中用麦克风提问。** 在运行 OpenMAIC 的同一台电脑上启动 SenseVoiceSmall。语音识别无需 API 密钥，课堂使用的语言模型需另行配置。
+**在[自部署的 OpenMAIC 课堂](https://github.com/THU-MAIC/OpenMAIC/releases/latest)中用麦克风提问。** 在运行 OpenMAIC 的同一台电脑上启动 SenseVoiceSmall。语音识别无需 API 密钥，课堂使用的语言模型需另行配置。
 
 ```bash
 python -m pip install funasr fastapi uvicorn python-multipart
 funasr-server --host 127.0.0.1 --port 8000 --model sensevoice --device cpu
 ```
 
-OpenMAIC 在启动目录读取 [openmaic.yml](https://github.com/THU-MAIC/OpenMAIC/blob/v1.8.0/packages/docs/content/docs/configuration.mdx)。只设置 `ASR_FUNASR_BASE_URL` 无法启用语音输入。
+OpenMAIC 在启动目录读取 [openmaic.yml](https://github.com/THU-MAIC/OpenMAIC/blob/v1.8.1/packages/docs/content/docs/configuration.mdx)。只设置 `ASR_FUNASR_BASE_URL` 无法启用语音输入。
 
 [下载语音配置示例](../examples/openai_api/openmaic.yml)。已有同名文件时，只合并下方两个条目，保留课堂模型等现有配置。
 
@@ -119,7 +119,15 @@ slots:
   asr: localasr:sensevoice
 ```
 
-重启 OpenMAIC，打开「设置 → 模型服务 → 语音识别」，选中「FunASR（本地）· localasr」。通过 localhost 或 HTTPS 访问页面并允许使用麦克风。在「测试 ASR」一栏点击「开始录音」，说一句话，再点「停止录音」，检查文本框中的转写结果。
+重启 OpenMAIC，通过 localhost 或 HTTPS 打开课堂，允许浏览器使用麦克风。
+
+1. 打开「设置 → 模型与服务 → 分项配置」，在「语音」这一行点右侧的当前选项或「配置」。这一行可能显示的是朗读用的音色。
+2. 切换到「语音识别」，点击「管理服务商」。在「已添加」中找到 `localasr`，点旁边的「编辑」。
+3. 在「试一试识别」下点「开始录音」，说一句「明天上午九点上课」，再点「停止录音」。看看文本框里是否出现了刚说的话。
+
+如果「语音」旁有锁图标，请联系工作区管理员检查配置。如果找不到 `localasr`，检查启动 OpenMAIC 的目录里有没有 `openmaic.yml`，修改后记得重启。
+
+旧版界面请打开「设置 → 模型服务 → 语音识别」，选中「FunASR（本地）· localasr」，在「测试 ASR」下录音。
 
 请在服务端配置本机地址。工作区的提供商表单会拒绝回环地址。如果 OpenMAIC 在单独的容器里运行，请将 `127.0.0.1` 换成该容器能访问的私网服务地址。
 

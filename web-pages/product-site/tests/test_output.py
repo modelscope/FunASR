@@ -558,6 +558,16 @@ def test_desktop_dictation_and_classroom_setup(built_site, prefix):
     assert link['href'].startswith('/assets/workflows/openmaic.')
     assert (built_site / link['href'].lstrip('/')).read_bytes() == config.read_bytes()
     assert config.read_text(encoding='utf-8').strip() in guide.get_text()
+    steps = link.find_next('ol')
+    assert steps.find_previous('h2')['id'] == 'openmaic'
+    labels = (
+        ('Individual setup', 'Manage providers', 'Try it out')
+        if prefix
+        else ('分项配置', '管理服务商', '试一试识别')
+    )
+    for step, label in zip(steps.find_all('li', recursive=False), labels, strict=True):
+        assert label in step.get_text()
+
     assert guide.select_one('a[href="https://github.com/Beingpax/VoiceInk/releases/tag/v2.31"]')
 
 
