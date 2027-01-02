@@ -16,6 +16,7 @@ from funasr.register import tables
 from funasr.train_utils.device_funcs import force_gatherable, to_device
 from funasr.utils.datadir_writer import DatadirWriter
 from funasr.utils.load_utils import extract_fbank, load_audio_text_image_video
+from funasr.utils.postprocess_utils import remove_symbols
 try:
     from transformers import AutoConfig, AutoModelForCausalLM
 except ImportError:
@@ -911,7 +912,7 @@ class FunASRNano(nn.Module):
         for i, t in zip(active, texts):
             t = kwargs.get("prev_text", "") + t
             results[i]["text"] = re.sub(r"\s+", " ", t.replace("/sil", " "))
-            results[i]["text_tn"] = re.sub(r"[^\w\s\u3000\u4e00-\u9fff]+", "", t)
+            results[i]["text_tn"] = remove_symbols(t)
         return results, {}
 
     @staticmethod
@@ -1076,7 +1077,7 @@ class FunASRNano(nn.Module):
             ibest_writer = self.writer[f"{0 + 1}best_recog"]
 
         results = []
-        response_clean = re.sub(r"[^\w\s\u3000\u4e00-\u9fff]+", "", response)
+        response_clean = remove_symbols(response)
         result_i = {
             "key": key[0],
             "text": re.sub(r"\s+", " ", response.replace("/sil", " ")),

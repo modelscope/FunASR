@@ -53,3 +53,19 @@ def test_vad_segments_keep_a_space_between_spaced_scripts(path, first, second, e
     text = module.rich_transcription_postprocess(f"<|en|>{tags}{first} <|en|>{tags}{second}")
 
     assert text == expected
+
+
+@pytest.mark.parametrize(
+    "text, expected",
+    [
+        ("नमस्ते, आप कैसे हैं?", "नमस्ते आप कैसे हैं"),
+        ("สวัสดีครับ!", "สวัสดีครับ"),
+        ("مُحَمَّد، كيف حالك؟", "مُحَمَّد كيف حالك"),
+        ("Xin cha\u0300o, ba\u0323n!", "Xin cha\u0300o ba\u0323n"),
+        ("你好，世界。3.5", "你好世界35"),
+        ("don't stop_it ❤\ufe0f", "dont stop_it "),
+        ("葛\U000e0100城", "葛城"),
+    ],
+)
+def test_remove_symbols_keeps_vowel_signs_and_tone_marks(text, expected):
+    assert _load(POSTPROCESS_UTILS[0]).remove_symbols(text) == expected

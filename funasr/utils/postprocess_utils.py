@@ -530,6 +530,25 @@ def format_str_v2(s):
     return s.strip()
 
 
+def remove_symbols(text):
+    """Drop punctuation and symbols but keep the vowel signs and tone marks of a word.
+
+    Scripts such as Devanagari and Thai write them as combining marks, which ``\\w``
+    does not match. Variation selectors are marks too, but only pick a glyph.
+    """
+    return "".join(
+        ch
+        for ch in text
+        if ch.isalnum()
+        or ch == "_"
+        or ch.isspace()
+        or (
+            unicodedata.category(ch) in ("Mn", "Mc")
+            and "VARIATION SELECTOR" not in unicodedata.name(ch)
+        )
+    )
+
+
 def _is_spaced_char(ch):
     """Latin and Hangul text separates words with spaces; CJK text does not."""
     return (ch.isascii() and not ch.isspace()) or "\uac00" <= ch <= "\ud7a3"
