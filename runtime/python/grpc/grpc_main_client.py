@@ -22,6 +22,8 @@ class GrpcClient:
                     f"{wav_path}: expected mono audio, got {audio.channels} channels; "
                     "convert it to mono first, e.g. ffmpeg -i input.wav -ac 1 output.wav"
                 )
+            if audio.frames == 0:
+                raise ValueError(f"{wav_path}: audio file is empty")
             self.sampling_rate = audio.samplerate
             if audio.subtype in ("FLOAT", "DOUBLE"):
                 # Reading floating-point WAVs as int16 does not scale normalized samples.
