@@ -282,3 +282,18 @@ def test_nano_without_torchaudio_rejects_partial_traceback(monkeypatch):
     # Label 1 is impossible on every frame, even though the final label is likely.
     probs = torch.tensor([[0.1, 0.0, 0.9], [0.1, 0.0, 0.9]])
     assert nano_model.forced_align(probs.log(), torch.tensor([1, 2])) == []
+
+
+@pytest.mark.parametrize("batch", [1, 2])
+def test_text_tn_keeps_hindi_vowel_signs(monkeypatch, batch):
+    instance = _make_nano(monkeypatch, ctc=False)
+    tokenizer = _FakeTokenizer()
+    tokenizer.batch_decode = lambda ids, **_kwargs: ["नमस्ते, आप कैसे हैं?"] * len(ids)
+    rows, _ = instance.inference(
+        [torch.ones(160)] * batch,
+        key=["a", "b"][:batch],
+        tokenizer=tokenizer,
+        frontend=SimpleNamespace(fs=16000, frame_shift=10, lfr_n=6),
+        device="cpu",
+    )
+    assert [row["text_tn"] for row in rows] == ["नमस्ते आप कैसे हैं"] * batch
