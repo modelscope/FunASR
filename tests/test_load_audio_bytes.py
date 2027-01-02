@@ -166,6 +166,48 @@ class TestLoadAudioBytes(unittest.TestCase):
         expected = samples.astype(np.float32) / 32768.0
         np.testing.assert_array_equal(actual, expected)
 
+    def test_short_mpeg_clips_never_fall_back_to_raw_pcm(self):
+        for name, clip in (
+            ("two MP3 frames", NO_ID3_MP3[:288]),
+            ("three free-format MP3 frames", _free_format_mp3_bytes()[:432]),
+            ("two ADTS AAC frames", _adts_bytes(frame_count=2)),
+        ):
+            with self.subTest(name=name), mock.patch.object(
+                LOAD_UTILS,
+                "load_audio_text_image_video",
+                side_effect=RuntimeError("decoder unavailable"),
+            ):
+                with self.assertRaisesRegex(RuntimeError, "complete supported audio file"):
+                    LOAD_UTILS.load_bytes(clip)
+
+    def test_preserves_quiet_raw_pcm(self):
+        # In PCM16 the samples -1, 0 are FF FF 00 00, which reads as an MPEG Layer I header.
+        alternating = np.tile(np.array([-1, 0], dtype=np.int16), 1600)
+        noise = np.random.default_rng(0).normal(0, 1, (50, 3200)).round().astype(np.int16)
+        for samples in (alternating, *noise):
+            actual = LOAD_UTILS.load_bytes(samples.tobytes())
+
+            expected = samples.astype(np.float32) / 32768.0
+            np.testing.assert_array_equal(actual, expected)
+
+    def test_preserves_raw_pcm_with_a_few_chance_frame_headers(self):
+        for name, header, spacing, count in (
+            ("MP3, 128 kbit/s at 48 kHz", b"\xff\xfb\x94\x00", 384, 2),
+            ("free-format MP3", b"\xff\xfb\x04\x00", 384, 3),
+            ("ADTS AAC", b"\xff\xf1\x50\x80\x02\x1f\xfc", 16, 2),
+        ):
+            raw_pcm = bytearray(np.arange(3200, dtype=np.int16).tobytes())
+            for offset in range(0, spacing * count, spacing):
+                raw_pcm[offset : offset + len(header)] = header
+            raw_pcm = bytes(raw_pcm)
+            samples = np.frombuffer(raw_pcm, dtype=np.int16)
+
+            with self.subTest(name=name):
+                actual = LOAD_UTILS.load_bytes(raw_pcm)
+
+                expected = samples.astype(np.float32) / 32768.0
+                np.testing.assert_array_equal(actual, expected)
+
     def test_preserves_raw_pcm_with_non_wave_riff_prefix(self):
         raw_pcm = b"RIFF\x00\x00\x00\x00NOPE\x00\x00\x00\x00"
         samples = np.frombuffer(raw_pcm, dtype=np.int16)

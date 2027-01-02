@@ -15,7 +15,7 @@ from funasr.utils import load_utils
 
 def _ambiguous_pcm():
     data = bytearray(6400)
-    for offset in (0, 417):
+    for offset in (0, 417, 834):
         data[offset : offset + 4] = b"\xff\xfb\x90\x00"
     return bytes(data)
 
