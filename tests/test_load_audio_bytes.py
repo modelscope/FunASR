@@ -99,6 +99,45 @@ def _adts_bytes(frame_count=3, frame_length=16):
 
 
 class TestLoadAudioBytes(unittest.TestCase):
+    @unittest.skipIf(LOAD_UTILS.torchaudio is None, "torchaudio is required")
+    def test_soundfile_fallback_preserves_channel_layout(self):
+        import soundfile as sf
+
+        for rate in (8000, 16000):
+            samples = np.zeros((rate // 10, 2), dtype=np.float32)
+            samples[rate // 50, 0] = 0.75
+            samples[rate * 7 // 100, 1] = -0.5
+            for channels in (1, 2):
+                with tempfile.TemporaryDirectory() as tmpdir:
+                    wav_path = str(Path(tmpdir) / "impulses.wav")
+                    sf.write(wav_path, samples[:, :channels], rate, subtype="PCM_16")
+                    for reduce in (False, True):
+                        with self.subTest(rate=rate, channels=channels, reduce=reduce):
+                            with mock.patch.object(
+                                sf, "read", side_effect=AssertionError("soundfile fallback")
+                            ), mock.patch.object(
+                                LOAD_UTILS, "_load_audio_ffmpeg", side_effect=AssertionError("ffmpeg")
+                            ):
+                                expected = LOAD_UTILS.load_audio_text_image_video(
+                                    wav_path, fs=16000, reduce_channels=reduce
+                                )
+                            with mock.patch.object(
+                                LOAD_UTILS.torchaudio, "load", side_effect=RuntimeError("fallback")
+                            ), mock.patch.object(
+                                LOAD_UTILS, "_load_audio_ffmpeg", side_effect=AssertionError("ffmpeg")
+                            ):
+                                actual = LOAD_UTILS.load_audio_text_image_video(
+                                    wav_path, fs=16000, reduce_channels=reduce
+                                )
+                            shape = (1600,) if reduce else (channels, 1600)
+                            self.assertEqual(tuple(actual.shape), shape)
+                            np.testing.assert_allclose(actual.numpy(), expected.numpy(), atol=1e-6)
+                            if not reduce:
+                                self.assertEqual(
+                                    np.abs(actual.numpy()).argmax(axis=1).tolist(),
+                                    [320, 1120][:channels],
+                                )
+
     def test_decodes_wav_container_without_treating_header_as_pcm(self):
         samples = _sine_pcm(16000)
 
