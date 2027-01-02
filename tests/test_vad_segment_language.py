@@ -13,6 +13,8 @@ import pytest
         (["Chinese", "English", "English", "Chinese"], "Chinese,English,Chinese"),
         (["Chinese,English", "English"], "Chinese,English"),
         ([None, "English"], "English"),
+        (["Chinese,English", None, "English,Chinese", "", "English"], "Chinese,English,Chinese,English"),
+        ([None, None], None),
     ],
 )
 @patch("funasr.auto.auto_model.slice_padding_audio_samples")
@@ -54,6 +56,8 @@ def test_vad_segment_languages_are_merged(
         for sample in data:
             index = int(sample[0])
             segment_result = {"key": f"utt_{index}", "text": f"word{index}"}
+            if index % 2 == 0:
+                segment_result["raw_text"] = "" if index == 0 else f"raw{index}"
             # Qwen3-ASR leaves the language out when it detects none.
             if segment_languages[index] is not None:
                 segment_result["language"] = segment_languages[index]
@@ -70,7 +74,20 @@ def test_vad_segment_languages_are_merged(
         [16 for _ in batch],
     )
 
-    result = am.inference_with_vad("dummy_input")[0]
+    from funasr.auto.auto_model import _join_vad_languages
+
+    with patch("funasr.auto.auto_model._join_vad_languages", wraps=_join_vad_languages) as join:
+        result = am.inference_with_vad("dummy_input")[0]
 
     assert result["text"].split() == [f"word{i}" for i in range(len(segments))]
-    assert result["language"] == expected
+    assert result["key"] == "utt"
+    assert result["raw_text"] == " ".join(
+        "" if i == 0 else f"raw{i}" for i in range(0, len(segments), 2)
+    )
+    if expected is None:
+        assert "language" not in result
+        join.assert_not_called()
+    else:
+        assert result["language"] == expected
+        # Avoid splitting the entire accumulated language prefix per segment.
+        join.assert_called_once()
