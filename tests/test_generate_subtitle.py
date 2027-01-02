@@ -2,6 +2,7 @@ import importlib.util
 import os
 import sys
 import types
+import wave
 from pathlib import Path
 
 import pytest
@@ -240,3 +241,53 @@ def test_nano_keeps_cues_on_each_side_of_a_pause(monkeypatch, tmp_path, name, fm
     assert config.get("spk_model") == ("cam++" if spk else None)
     assert config.get("hub", "ms") == ("hf" if name == "Fun-ASR-Nano-2512" else "ms")
     assert not config.get("trust_remote_code")
+
+
+@pytest.mark.parametrize("model_name", ["iic/SenseVoiceSmall", "paraformer-zh"])
+@pytest.mark.parametrize("labels", [False, True])
+@pytest.mark.parametrize("mode", ["sentence", "readable"])
+def test_generate_vtt_keeps_transcript_as_plain_text(monkeypatch, tmp_path, model_name, labels, mode):
+    module = load_generate_subtitle_module()
+    # The actual generated timed cue can include literal markup-like text
+    # and newlines (for example a technical talk or a dictated code sample).
+    # WebVTT must escape that text, rather than interpreting it as cue markup.
+    result = {"sentence_info": [
+        {
+            "start": 250, "end": 1750,
+            "text": 'A < B & C <b>label</b>\r\n\r\n"X" --> Y',
+            "spk": 0,
+        },
+        {"start": 2200, "end": 3250, "text": "Ordinary text.", "spk": 1},
+    ]}
+
+    class FakeAutoModel:
+        def __init__(self, **kwargs):
+            assert kwargs["model"] == model_name
+            assert kwargs["device"] == "cpu"
+
+        def generate(self, **kwargs):
+            assert kwargs["sentence_timestamp"] is True
+            return [result]
+
+    # Use a real tiny PCM WAV as input; only model output is synthetic.
+    source = tmp_path / "speech.wav"
+    with wave.open(str(source), "wb") as audio:
+        audio.setparams((1, 2, 16000, 0, "NONE", "not compressed"))
+        audio.writeframes(b"\0\0" * (4 * 16000))
+    original = source.read_bytes()
+    monkeypatch.setitem(sys.modules, "funasr", types.SimpleNamespace(AutoModel=FakeAutoModel))
+    monkeypatch.setattr(sys, "argv", [
+        "generate_subtitle.py", str(source), "--model", model_name,
+        "--device", "cpu", "--format", "vtt", "--segment-mode", mode,
+    ] + (["--spk"] if labels else []))
+    module.main()
+
+    first = "[Speaker 0] " if labels else ""
+    second = "[Speaker 1] " if labels else ""
+    assert source.read_bytes() == original
+    assert source.with_suffix(".vtt").read_text(encoding="utf-8") == (
+        "WEBVTT\n\n"
+        f"00:00:00.250 --> 00:00:01.750\n{first}"
+        'A &lt; B &amp; C &lt;b&gt;label&lt;/b&gt;\n"X" --&gt; Y\n\n'
+        f"00:00:02.200 --> 00:00:03.250\n{second}Ordinary text.\n\n"
+    )

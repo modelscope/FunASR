@@ -10,6 +10,7 @@ Usage:
 """
 
 import argparse
+from html import escape
 import sys
 import os
 import re
@@ -183,6 +184,9 @@ def main():
             if args.format == "srt":
                 f.write(f"{i}\n{fmt(seg['start'])} --> {fmt(seg['end'])}\n{text}\n\n")
             else:
+                # Match the CLI: blank lines end a cue; transcripts are plain text.
+                text = "\n".join(line for line in text.splitlines() if line.strip())
+                text = escape(text.replace("\0", "\ufffd"), quote=False)
                 f.write(f"{fmt(seg['start'])} --> {fmt(seg['end'])}\n{text}\n\n")
 
     print(f"Done! {len(segments)} subtitles → {output_path}")
