@@ -45,3 +45,15 @@ def test_auto_preserves_hotwords_and_itn(build_prompt):
         "如果没有相关信息，我们会留空。\n\n\n**上下文信息：**\n\n\n"
         "热词列表：[达摩院, FunASR]\n语音转写，不进行文本规整："
     )
+
+
+@pytest.mark.parametrize("phrase", ["滨海新区", "Open Source", "频道 20"])
+def test_single_hotword_keeps_the_whole_phrase(build_prompt, phrase):
+    prompt = build_prompt(phrase, "zh")
+    assert prompt == build_prompt([phrase], "zh")
+    assert f"热词列表：[{phrase}]\n语音转写成中文：" in prompt
+
+
+@pytest.mark.parametrize("value", ["", "  ", None])
+def test_blank_hotwords_do_not_add_context(build_prompt, value):
+    assert build_prompt(value) == build_prompt([])

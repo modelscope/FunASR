@@ -926,7 +926,10 @@ class AutoModel:
                   Use fs for the source sample rate.
                 - output_dir (str): Save recognition results. To also save VAD segments,
                   set a separate output_dir in vad_kwargs when constructing AutoModel.
-                - hotword (str/list): Keywords to boost recognition accuracy.
+                - hotword (str/list): Keywords for models such as contextual Paraformer.
+                - hotwords (str/list): Fun-ASR-Nano prompt hints. Use a single phrase
+                  or a list such as ["滨海新区", "Open Source"]. A numeric suffix
+                  is part of the phrase, not a weight.
                 - postprocess_hotwords (str/list/dict): Text-level hotword correction after
                   decoding. Unlike model-level ``hotword``, this runs on the final text.
                 - postprocess_hotword_file (str): Hotword file path. Each line is a target

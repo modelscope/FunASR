@@ -132,7 +132,7 @@ class FunASRNanoVLLMPipeline:
     def generate(
         self,
         input: Union[str, List[str]],
-        hotwords: List[str] = None,
+        hotwords: Optional[Union[str, List[str]]] = None,
         language: str = None,
         itn: bool = True,
         max_new_tokens: int = 512,
@@ -144,7 +144,7 @@ class FunASRNanoVLLMPipeline:
 
         Args:
             input: Audio file path(s).
-            hotwords: Hotwords for ASR.
+            hotwords: One phrase or a list of phrases to include in the prompt.
             language: Language hint.
             itn: Inverse text normalization.
             max_new_tokens: Max tokens per segment.

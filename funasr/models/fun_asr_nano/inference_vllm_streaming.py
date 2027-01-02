@@ -200,7 +200,7 @@ class FunASRNanoStreamingVLLM:
             audio_input: File path, numpy array, or tensor (16kHz).
             chunk_ms: Chunk size in ms (default 720).
             rollback_chars: Chars to rollback (default 8).
-            hotwords: Hotword list.
+            hotwords: One phrase or a list of phrases to include in the prompt.
             language: Language hint (e.g. "中文").
             itn: Inverse text normalization.
             max_new_tokens: Max tokens per chunk generation.

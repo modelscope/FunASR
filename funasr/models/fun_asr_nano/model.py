@@ -750,7 +750,7 @@ class FunASRNano(nn.Module):
                     speech_idx += 1
         return inputs_embeds, contents, batch, source_ids, meta_data
 
-    def get_prompt(self, hotwords: list[str], language: str = None, itn: bool = True):
+    def get_prompt(self, hotwords: Union[str, list[str]], language: str = None, itn: bool = True):
         """Build the transcription instruction without loading model weights."""
         return build_transcription_prompt(hotwords, language, itn)
 
