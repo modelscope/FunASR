@@ -12,6 +12,7 @@ import funasr_torch
 import numpy as np
 import torch
 from funasr_torch.paraformer_bin import ContextualParaformer, SeacoParaformer
+from funasr_torch.utils.frontend import WavFrontend
 from funasr_torch.utils.postprocess_utils import abbr_dispose, rich_transcription_postprocess
 
 
@@ -62,6 +63,16 @@ class InstalledTorchPackageTest(unittest.TestCase):
             [[70, 470], [470, 945]], [[70, 670], [1450, 2925]],
         ])
         self.assertEqual(model([17, 50]), single)
+
+    def test_pcm16_matches_normalized_samples(self):
+        pcm = np.tile(np.array([-32768, -8192, 0, 8192, 32767], dtype=np.int16), 200)
+        samples = pcm.astype(np.float32) / 32768.0
+        for method in ("fbank", "fbank_online"):
+            with self.subTest(method=method):
+                expected, _ = getattr(WavFrontend(dither=0), method)(samples)
+                actual, _ = getattr(WavFrontend(dither=0), method)(pcm)
+                self.assertGreater(len(actual), 0)
+                np.testing.assert_array_equal(actual, expected)
 
     def test_terminal_abbreviation_retains_text_and_timestamps(self):
         self.assertEqual(abbr_dispose(["a", " ", "b"]), ["AB"])
