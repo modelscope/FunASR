@@ -99,14 +99,14 @@ For a quick check, upload `speech-sample.wav` to a test dataset and run parsing.
 
 ## OpenMAIC
 
-**Use your microphone in a self-hosted [OpenMAIC classroom](https://github.com/THU-MAIC/OpenMAIC/releases/tag/v1.8.0).** Run SenseVoiceSmall on the same computer as OpenMAIC. Speech recognition needs no API key. Configure the classroom language model separately.
+**Use your microphone in a self-hosted [OpenMAIC classroom](https://github.com/THU-MAIC/OpenMAIC/releases/latest).** Run SenseVoiceSmall on the same computer as OpenMAIC. Speech recognition needs no API key. Configure the classroom language model separately.
 
 ```bash
 python -m pip install funasr fastapi uvicorn python-multipart
 funasr-server --host 127.0.0.1 --port 8000 --model sensevoice --device cpu
 ```
 
-OpenMAIC reads [openmaic.yml](https://github.com/THU-MAIC/OpenMAIC/blob/v1.8.0/packages/docs/content/docs/configuration.mdx) from its launch directory. Setting `ASR_FUNASR_BASE_URL` alone does not enable speech input.
+OpenMAIC reads [openmaic.yml](https://github.com/THU-MAIC/OpenMAIC/blob/v1.8.1/packages/docs/content/docs/configuration.mdx) from its launch directory. Setting `ASR_FUNASR_BASE_URL` alone does not enable speech input.
 
 [Download the voice configuration](../examples/openai_api/openmaic.yml). If you already have this file, merge the two entries below to keep the rest of your classroom settings.
 
@@ -119,7 +119,15 @@ slots:
   asr: localasr:sensevoice
 ```
 
-Restart OpenMAIC and open **Settings → Model Services → Speech Recognition**. Select **FunASR (Local) · localasr**. On localhost or HTTPS, allow microphone access. Under **Test ASR**, click **Start Recording**, speak a sentence, then click **Stop Recording**. Check the transcript in the text field.
+Restart OpenMAIC. Open the classroom on localhost or HTTPS and allow microphone access.
+
+1. Open **Settings → Models and services → Individual setup**. In the **Voice** row, click the current selection or **Set up**. The row may show a text-to-speech voice.
+2. Switch to **Speech recognition → Manage providers**. Under **Added**, click **Edit** next to `localasr`.
+3. Under **Try it out**, click **Start Recording**, say a short sentence, then click **Stop Recording**. Check the text field for your words.
+
+If the row is locked, ask the workspace administrator to check the configuration. If `localasr` is missing, check that you restarted OpenMAIC from the directory containing `openmaic.yml`.
+
+In the earlier interface, open **Settings → Model Services → Speech Recognition**, select **FunASR (Local) · localasr** and record under **Test ASR**.
 
 Set the local address in the server configuration. The workspace provider form rejects loopback addresses. If OpenMAIC runs in a separate container, replace `127.0.0.1` with an address the container can reach on a private network.
 
