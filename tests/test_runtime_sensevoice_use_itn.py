@@ -129,6 +129,21 @@ def test_sensevoice_use_itn_selects_textnorm(
     assert model(paths, **kwargs) == [expected, expected]
 
 
+@pytest.mark.parametrize("backend", ["onnx", "torch"])
+def test_sensevoice_tags_ignore_folders_of_the_same_name(
+    sensevoice_fixture, monkeypatch, tmp_path, backend
+):
+    directory, paths = sensevoice_fixture
+    location = "libtorch" if backend == "torch" else "onnxruntime"
+    monkeypatch.syspath_prepend(str(ROOT / "runtime/python" / location))
+    module = importlib.import_module("funasr_" + backend)
+    model = module.SenseVoiceSmall(str(directory), intra_op_num_threads=1)
+    (tmp_path / "en").mkdir()
+    (tmp_path / "withitn").mkdir()
+    monkeypatch.chdir(tmp_path)
+    assert model(paths, language="en", textnorm="withitn") == ["<|en|><|withitn|>"] * 2
+
+
 def test_sensevoice_torch_runs_a_cpu_export_on_cuda(sensevoice_fixture, monkeypatch):
     if not pytest.importorskip("torch").cuda.is_available():
         pytest.skip("needs a CUDA device")
