@@ -99,6 +99,40 @@ def _adts_bytes(frame_count=3, frame_length=16):
 
 
 class TestLoadAudioBytes(unittest.TestCase):
+    def test_soundfile_fallback_preserves_channel_layout(self):
+        import soundfile as sf
+
+        force_fallback = (
+            mock.patch.object(LOAD_UTILS.torchaudio, "load", side_effect=RuntimeError("fallback"))
+            if LOAD_UTILS.torchaudio is not None
+            else mock.patch.object(LOAD_UTILS, "torchaudio", None)
+        )
+        for rate in (8000, 16000):
+            samples = np.zeros((rate // 10, 2), dtype=np.float32)
+            samples[rate // 50, 0] = 0.75
+            samples[rate * 7 // 100, 1] = -0.5
+            for channels in (1, 2):
+                with tempfile.TemporaryDirectory() as tmpdir:
+                    wav_path = str(Path(tmpdir) / "impulses.wav")
+                    sf.write(wav_path, samples[:, :channels], rate, subtype="PCM_16")
+                    with self.subTest(rate=rate, channels=channels):
+                        with force_fallback, mock.patch.object(
+                            LOAD_UTILS, "_load_audio_ffmpeg", side_effect=AssertionError("ffmpeg")
+                        ):
+                            retained = LOAD_UTILS.load_audio_text_image_video(
+                                wav_path, fs=16000, reduce_channels=False
+                            ).numpy()
+                            reduced = LOAD_UTILS.load_audio_text_image_video(wav_path, fs=16000).numpy()
+                        self.assertEqual(retained.shape, (channels, 1600))
+                        self.assertEqual(reduced.shape, (1600,))
+                        self.assertEqual(
+                            np.abs(retained).argmax(axis=1).tolist(), [320, 1120][:channels]
+                        )
+                        self.assertGreater(retained[0, 320], 0.7)
+                        if channels == 2:
+                            self.assertLess(retained[1, 1120], -0.45)
+                        np.testing.assert_allclose(reduced, retained.mean(axis=0), atol=1e-6)
+
     def test_decodes_wav_container_without_treating_header_as_pcm(self):
         samples = _sine_pcm(16000)
 
