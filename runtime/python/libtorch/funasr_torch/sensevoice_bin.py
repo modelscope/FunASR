@@ -113,11 +113,12 @@ class SenseVoiceSmall:
                 language_list.append(self._get_lid(l))
         elif isinstance(language_input, str):
             # if is existing file
-            if os.path.exists(language_input):
+            if os.path.isfile(language_input):
                 language_file = open(language_input, "r").readlines()
                 language_list = [
                     self._get_lid(l.strip())
                     for l in language_file
+                    if l.strip()
                 ]
             else:
                 language_list = [self._get_lid(language_input)]
@@ -132,11 +133,12 @@ class SenseVoiceSmall:
                 textnorm_list.append(self._get_tnid(tn))
         elif isinstance(textnorm_input, str):
             # if is existing file
-            if os.path.exists(textnorm_input):
+            if os.path.isfile(textnorm_input):
                 textnorm_file = open(textnorm_input, "r").readlines()
                 textnorm_list = [
                     self._get_tnid(tn.strip())
                     for tn in textnorm_file
+                    if tn.strip()
                 ]
             else:
                 textnorm_list = [self._get_tnid(textnorm_input)]
