@@ -6,6 +6,8 @@ from funasr._mlt import LANGUAGES
 def build_transcription_prompt(hotwords=None, language=None, itn=True):
     """Translate known language codes and leave custom hints unchanged."""
     prompt = ""
+    if isinstance(hotwords, str):
+        hotwords = [hotwords] if hotwords.strip() else []
     if hotwords:
         prompt = (
             "请结合上下文信息，更加准确地完成语音转写任务。"

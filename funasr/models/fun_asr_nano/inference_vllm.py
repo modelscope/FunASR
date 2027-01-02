@@ -469,7 +469,7 @@ class FunASRNanoVLLM:
 
     def _build_prompt_text(
         self,
-        hotwords: List[str] = None,
+        hotwords: Optional[Union[str, List[str]]] = None,
         language: str = None,
         itn: bool = True,
     ) -> str:
@@ -481,7 +481,7 @@ class FunASRNanoVLLM:
         self,
         audio_embeds: torch.Tensor,
         audio_embed_lens: torch.Tensor,
-        hotwords: List[str] = None,
+        hotwords: Optional[Union[str, List[str]]] = None,
         language: str = None,
         itn: bool = True,
         system_prompt: str = "You are a helpful assistant.",
@@ -521,7 +521,7 @@ class FunASRNanoVLLM:
     def generate(
         self,
         inputs: Union[str, List[str], np.ndarray, torch.Tensor, List],
-        hotwords: List[str] = None,
+        hotwords: Optional[Union[str, List[str]]] = None,
         language: str = None,
         itn: bool = True,
         max_new_tokens: int = 512,
@@ -538,7 +538,7 @@ class FunASRNanoVLLM:
                 - str: single file path
                 - List[str]: batch of file paths
                 - np.ndarray / torch.Tensor: raw audio samples (16kHz)
-            hotwords: Keywords to boost recognition accuracy.
+            hotwords: One phrase or a list of phrases to include in the prompt.
             language: Language hint (e.g. "中文", "英文", "日文").
             itn: Apply inverse text normalization (default True).
             max_new_tokens: Maximum tokens to generate per sample.
