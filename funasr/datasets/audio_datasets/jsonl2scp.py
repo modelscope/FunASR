@@ -32,6 +32,8 @@ def gen_scp_from_jsonl(jsonl_file, data_type_list, wav_scp_file, text_file):
     text_f = open(text_file, "w", encoding="utf-8")
     with open(jsonl_file, encoding="utf-8") as fin:
         for line in fin:
+            if not line.strip():
+                continue
             data = json.loads(line.strip())
 
             prompt = data.get("prompt", "<ASR>")

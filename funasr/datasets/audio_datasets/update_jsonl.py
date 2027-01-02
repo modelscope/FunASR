@@ -76,7 +76,7 @@ def update_wav_len(jsonl_file_list_in, jsonl_file_out_dir, ncpu=1):
         """
     os.makedirs(jsonl_file_out_dir, exist_ok=True)
     with open(jsonl_file_list_in, "r", encoding="utf-8") as f:
-        data_file_lists = f.readlines()
+        data_file_lists = [line for line in f if line.strip()]
 
         for i, jsonl in enumerate(data_file_lists):
             filename_with_extension = os.path.basename(jsonl.strip())
