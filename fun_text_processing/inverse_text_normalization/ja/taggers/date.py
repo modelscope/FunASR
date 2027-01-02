@@ -37,7 +37,6 @@ def _get_range_graph():
     """
     graph_ties = _get_ties_graph()
     graph = (graph_ties | graph_teen) + delete_space + pynini.cross("百", "00s")
-    graph |= pynini.cross("二", "2") + delete_space + pynini.cross("千", "000s")
     graph |= (
         (graph_ties | graph_teen)
         + delete_space
