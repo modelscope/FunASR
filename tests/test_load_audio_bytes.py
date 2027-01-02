@@ -138,12 +138,16 @@ class TestLoadAudioBytes(unittest.TestCase):
                 np.testing.assert_array_equal(actual, decoded)
 
     def test_preserves_raw_int16_pcm_bytes(self):
-        samples = np.array([-32768, -12345, 0, 12345, 32767], dtype=np.int16)
-
-        actual = LOAD_UTILS.load_bytes(samples.tobytes())
-
+        samples = np.arange(-32768, 32768, dtype=np.int16)
         expected = samples.astype(np.float32) / 32768.0
-        np.testing.assert_array_equal(actual, expected)
+
+        for input_format, dtype in (("auto", np.int16), ("pcm_s16le", "<i2")):
+            with self.subTest(input_format=input_format):
+                data = samples.astype(dtype, copy=False).tobytes()
+                actual = LOAD_UTILS.load_bytes(data, input_format=input_format)
+                self.assertEqual(actual.dtype, np.float32)
+                self.assertTrue(actual.flags.writeable)
+                np.testing.assert_array_equal(actual, expected)
 
     def test_preserves_raw_pcm_with_mp3_sync_like_first_sample(self):
         raw_pcm = b"\xff\xfb\x00\x00\x39\x30\xc7\xcf"

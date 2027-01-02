@@ -399,7 +399,7 @@ def load_bytes(input, input_format="auto"):
     if input_format == "pcm_s16le":
         if len(input) % 2:
             raise ValueError("PCM16 input must contain complete 2-byte samples")
-        return np.frombuffer(input, dtype="<i2").astype(np.float32) / 32768.0
+        return np.multiply(np.frombuffer(input, dtype="<i2"), 1.0 / 32768.0, dtype=np.float32)
 
     if _is_audio_container(input):
         try:
@@ -415,19 +415,10 @@ def load_bytes(input, input_format="auto"):
                 waveform = waveform.detach().cpu().numpy()
             return np.asarray(waveform, dtype=np.float32)
 
-    middle_data = np.frombuffer(input, dtype=np.int16)
-    middle_data = np.asarray(middle_data)
-    if middle_data.dtype.kind not in "iu":
-        raise TypeError("'middle_data' must be an array of integers")
-    dtype = np.dtype("float32")
-    if dtype.kind != "f":
-        raise TypeError("'dtype' must be a floating point type")
-
-    i = np.iinfo(middle_data.dtype)
-    abs_max = 2 ** (i.bits - 1)
-    offset = i.min + abs_max
-    array = np.frombuffer((middle_data.astype(dtype) - offset) / abs_max, dtype=np.float32)
-    return array
+    pcm = np.frombuffer(input, dtype=np.int16)
+    samples = np.multiply(pcm, 1.0 / 32768.0, dtype=np.float32)
+    # Preserve the writable view returned by the auto-detection path.
+    return np.frombuffer(samples, dtype=np.float32)
 
 
 def validate_frame_rate(
