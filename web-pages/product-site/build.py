@@ -216,22 +216,22 @@ def _page_context(
     }
 
 
-def sample_peaks(filename: Path) -> list[int]:
-    """Draw the peak envelope of the six-second lesson clip in 25 ms bins."""
+def lesson_waveform(filename: Path) -> tuple[list[int], tuple[int, ...]]:
+    """Return the 25 ms overview and a close-up around the largest sample."""
     import struct
     import wave
 
     with wave.open(str(filename), 'rb') as audio:
         if audio.getparams()[:4] != (1, 2, 16_000, 96_000):
             raise ValueError('Expected the six-second mono PCM16 lesson recording')
-        peaks = [
-            max(map(abs, struct.unpack('<400h', audio.readframes(400))))
-            for _ in range(240)
-        ]
+        samples = struct.unpack('<96000h', audio.readframes(96_000))
+    peaks = [max(map(abs, samples[i:i + 400])) for i in range(0, len(samples), 400)]
     maximum = max(peaks)
     if not maximum:
         raise ValueError('Empty lesson recording')
-    return [max(1, round(60 * peak / maximum)) for peak in peaks]
+    center = max(range(len(samples)), key=lambda i: abs(samples[i]))
+    overview = [max(1, round(60 * peak / maximum)) for peak in peaks]
+    return overview, samples[center - 200:center + 200]
 
 
 def course_pages(course: dict, language: str):
@@ -621,7 +621,7 @@ def build(output_dir: Path) -> dict[str, Any]:
             for language in ('zh', 'en')
         }
         course = json.loads((SITE_ROOT / 'data/speech-course.json').read_text(encoding='utf-8'))
-        peaks = sample_peaks(repo / 'runtime/llama.cpp/tests/sample.wav')
+        peaks, pcm = lesson_waveform(repo / 'runtime/llama.cpp/tests/sample.wav')
         for language in ('zh', 'en'):
             prefix, other = ('', '/en') if language == 'zh' else ('/en', '')
             for path, title, description, published, day in course_pages(course, language):
@@ -631,7 +631,7 @@ def build(output_dir: Path) -> dict[str, Any]:
                     title=title + ' - FunASR', description=description,
                     date_modified=published, navigation=navigation, assets=assets,
                 )
-                context.update(course=course, peaks=peaks, day=day, heading=title,
+                context.update(course=course, peaks=peaks, pcm=pcm, day=day, heading=title,
                                prefix=prefix, base=prefix + '/blog/speech-30-days/')
                 _render_page(environment, 'course/index.html', route_path(stage, route), context)
                 pages.append({'route': route, 'language': language,

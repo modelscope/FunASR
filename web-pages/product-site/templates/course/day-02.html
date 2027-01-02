@@ -1,0 +1,26 @@
+<p class="intro">{{ '昨天图里有 240 根竖线，录音里却有 96,000 个数。其余的数去哪儿了？今天把最高那根线附近的 25 毫秒放大，看看里面藏着什么。' if zh else 'Yesterday’s graph had 240 bars. The recording contains 96,000 numbers. Where did the rest go? Zoom in on 25 ms around the tallest bar.' }}</p>
+<section>
+  <h2>{{ '1. 先数一毫秒' if zh else '1. Count one millisecond' }}</h2>
+  <p>{{ '把话筒信号按固定的时间间隔记下来，每次记下的数叫一个采样值。这段单声道录音每秒记 16,000 次，采样率就是 16 kHz。一秒有 1,000 毫秒，所以每毫秒恰好记 16 次。' if zh else 'Record the microphone signal at regular intervals. Each measurement gives you one sample. Our mono clip has a sample rate of 16 kHz, or 16,000 samples per second. Divide by 1,000 milliseconds per second and you get 16 samples per millisecond.' }}</p>
+  <p>{{ '切换下面的时间范围。横轴是时间，纵轴是录音里的采样值。连线方便看清变化，只有圆点才是文件里实际存的数。三个视图都对准同一个黄点。' if zh else 'Try all three time windows. Time runs from left to right. Height shows the signed sample value. The file stores the dots. The line just helps your eye follow them. All three views keep the same yellow sample in the center.' }}</p>
+  {% include 'course/pcm.html' %}
+  <details>
+    <summary>{{ '黄点和它左边的点，采样值相差多少？时间相隔多久？' if zh else 'How much does the sample value change from the left neighbor to the yellow dot? How much time passes?' }}</summary>
+    <p>{{ '左边的点是 −9,816，黄点是 +10,126。用黄点的值减去左边的值，得到 10,126 − (−9,816) = 19,942。两个点相隔 1 ÷ 16,000 秒，也就是 0.0625 毫秒。切到 10 ms，点数变成 10 倍，共 160 个。正负号表示信号在零线的哪一侧。听一个孤立的点，分不出说的是哪个字。' if zh else 'The left dot reads −9,816 and the yellow dot reads +10,126. Subtract the earlier value from the later one to get 10,126 − (−9,816) = 19,942. The samples are 1/16,000 of a second apart, or 0.0625 ms. At 10 ms you see 160 dots, ten times as many. The sign tells you which side of the zero line the signal lies on. One sample cannot tell you which word you heard.' }}</p>
+  </details>
+</section>
+<section>
+  <h2>{{ '2. 把 400 个点画成一根线' if zh else '2. Turn 400 samples into one bar' }}</h2>
+  <p>{{ '选 25 ms。第一课画图时，每 25 毫秒取一组，找出这一组离零线最远的采样点，用它到零线的距离决定线的高度。这里为了让黄点居中，窗口的起点和第一课会稍有不同。' if zh else 'Select 25 ms. On day one, each bar represented the greatest distance from zero in a 25 ms block. Our zoomed window has the same width, with its start shifted slightly to center the yellow dot.' }}</p>
+  <p><strong>{{ '算一遍' if zh else 'Try the arithmetic' }}</strong> · 25 × 16 = 400 &nbsp; · &nbsp; 6 × 16,000 ÷ 400 = 240</p>
+  <p>{{ '原录音仍保留了所有 96,000 个采样值。240 根线可以帮你找出信号较强的时段。只凭它们，没法精确还原刚才的 400 个点。' if zh else 'The audio file still contains all 96,000 samples. A 240-bar overview helps you find stronger parts of the signal. It cannot tell you the exact values of the 400 samples behind each bar.' }}</p>
+</section>
+<section>
+  <h2>{{ '3. 第一秒很安静，可以剪掉吗？' if zh else '3. Is it safe to cut the quiet first second?' }}</h2>
+  <p>{{ '戴上耳机，再听一次开头。这一秒有 14,641 个采样值不为零，离零线最远的点只有 195。很轻的说话声和房间里的底噪都能留下小幅波动。剪访谈时，先听候选切点两侧的声音，确认没有剪掉第一个字。' if zh else 'Listen to the start again with headphones. The first second has 14,641 nonzero samples, but the largest absolute value is only 195. A soft voice and room noise can both leave small ripples. Listen on both sides of a proposed cut to check that you keep the first word.' }}</p>
+  <details>
+    <summary>{{ '试一试：同样长的 6 秒单声道录音，换成 48 kHz，会有多少个采样点？' if zh else 'Your turn. How many samples would six seconds of mono audio at 48 kHz contain?' }}</summary>
+    <p>{{ '6 × 48,000 = 288,000 个。如果把现有录音重采样到 48 kHz，样本数会增加，但录制时没能保留下来的细节不会因此恢复。' if zh else '6 × 48,000 = 288,000. Resampling this file to 48 kHz creates more samples. It cannot recover details missing from the original recording.' }}</p>
+  </details>
+</section>
+
