@@ -22,6 +22,20 @@ from utils import cal_cer
 from speech_client import *
 import numpy as np
 
+
+def single_job(task):
+    idx, audio_files, args = task
+    speech_client_cls = StreamingSpeechClient if args.streaming else OfflineSpeechClient
+    with grpcclient.InferenceServerClient(url=args.url, verbose=args.verbose) as triton_client:
+        speech_client = speech_client_cls(triton_client, args.model_name, grpcclient, args)
+        predictions = []
+        for path in audio_files:
+            result = speech_client.recognize(path, idx)
+            print("Recognized {}:{}".format(path, result[0]))
+            predictions.extend(result)
+    return predictions
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument(
@@ -149,38 +163,15 @@ if __name__ == "__main__":
             filenames.append(value["path"])
             transcripts.append(value["text"])
 
-    num_workers = multiprocessing.cpu_count() // 2
-
-    if FLAGS.streaming:
-        speech_client_cls = StreamingSpeechClient
-    else:
-        speech_client_cls = OfflineSpeechClient
-
-    def single_job(client_files):
-        with grpcclient.InferenceServerClient(
-            url=FLAGS.url, verbose=FLAGS.verbose
-        ) as triton_client:
-            protocol_client = grpcclient
-            speech_client = speech_client_cls(
-                triton_client, FLAGS.model_name, protocol_client, FLAGS
-            )
-            idx, audio_files = client_files
-            predictions = []
-            for li in audio_files:
-                result = speech_client.recognize(li, idx)
-                print("Recognized {}:{}".format(li, result[0]))
-                predictions += result
-        return predictions
-
     # start to do inference
     # Group requests in batches
-    predictions = []
+    num_workers = max(1, min(multiprocessing.cpu_count() // 2, len(filenames)))
     tasks = []
     splits = np.array_split(filenames, num_workers)
 
     for idx, per_split in enumerate(splits):
         cur_files = per_split.tolist()
-        tasks.append((idx, cur_files))
+        tasks.append((idx, cur_files, FLAGS))
 
     with Pool(processes=num_workers) as pool:
         predictions = pool.map(single_job, tasks)
