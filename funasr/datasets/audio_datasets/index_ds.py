@@ -39,7 +39,7 @@ class IndexDSJsonlRankFull(torch.utils.data.Dataset):
                 data_split_num = 1
                 data_split_i = 0
             with open(path, encoding="utf-8") as fin:
-                file_list_all = fin.readlines()
+                file_list_all = [line for line in fin if line.strip()]
 
                 num_per_slice = (len(file_list_all) - 1) // data_split_num + 1  # 16
                 file_list = file_list_all[
@@ -87,6 +87,8 @@ class IndexDSJsonlRankFull(torch.utils.data.Dataset):
         for file_json in file_list:
             with open(file_json.strip(), encoding="utf-8") as fin:
                 for line in fin:
+                    if not line.strip():
+                        continue
                     data = json.loads(line.strip())
                     if "text" in data:  # for sft
                         contents.append(data["text"])
