@@ -118,6 +118,7 @@ class SenseVoiceSmall:
                 language_list = [
                     self._get_lid(l.strip())
                     for l in language_file
+                    if l.strip()
                 ]
             else:
                 language_list = [self._get_lid(language_input)]
@@ -137,6 +138,7 @@ class SenseVoiceSmall:
                 textnorm_list = [
                     self._get_tnid(tn.strip())
                     for tn in textnorm_file
+                    if tn.strip()
                 ]
             else:
                 textnorm_list = [self._get_tnid(textnorm_input)]
