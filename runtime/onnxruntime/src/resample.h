@@ -89,13 +89,6 @@ class LinearResample {
   /// [ 0, input_num_samp/samp_rate_in_ - window_width ).
   int64_t GetNumOutputSamples(int64_t input_num_samp, bool flush) const;
 
-  /// Given an output-sample index, this function outputs to *first_samp_in the
-  /// first input-sample index that we have a weight on (may be negative),
-  /// and to *samp_out_wrapped the index into weights_ where we can get the
-  /// corresponding weights on the input.
-  inline void GetIndexes(int64_t samp_out, int64_t *first_samp_in,
-                         int32_t *samp_out_wrapped) const;
-
   void SetRemainder(const float *input, int32_t input_dim);
 
  private:

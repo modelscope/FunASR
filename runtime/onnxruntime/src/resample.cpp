@@ -167,21 +167,46 @@ void LinearResample::Resample(const float *input, int32_t input_dim, bool flush,
 
   output->resize(tot_output_samp - output_sample_offset_);
 
-  // samp_out is the index into the total output signal, not just the part
-  // of it we are producing here.
+  // The filter phases repeat once per unit. Start at this chunk's phase
+  // and advance the input base only when the phase wraps.
+  const int64_t unit = output_sample_offset_ / output_samples_in_unit_;
+  int32_t phase = output_sample_offset_ % output_samples_in_unit_;
+  int64_t input_base = unit * input_samples_in_unit_ - input_sample_offset_;
   for (int64_t samp_out = output_sample_offset_; samp_out < tot_output_samp;
        samp_out++) {
-    int64_t first_samp_in;
-    int32_t samp_out_wrapped;
-    GetIndexes(samp_out, &first_samp_in, &samp_out_wrapped);
-    const std::vector<float> &weights = weights_[samp_out_wrapped];
-    // first_input_index is the first index into "input" that we have a weight
-    // for.
-    int32_t first_input_index =
-        static_cast<int32_t>(first_samp_in - input_sample_offset_);
+    const std::vector<float> &weights = weights_[phase];
+    const int32_t first_input_index =
+        static_cast<int32_t>(input_base + first_index_[phase]);
+    if (++phase == output_samples_in_unit_) {
+      phase = 0;
+      input_base += input_samples_in_unit_;
+    }
+
     float this_output;
-    if (first_input_index >= 0 &&
-        first_input_index + static_cast<int32_t>(weights.size()) <= input_dim) {
+    const int32_t num_weights = static_cast<int32_t>(weights.size());
+    if (first_input_index >= 0 && first_input_index <= input_dim - num_weights) {
+      // For integer decimation, adjacent outputs use the same coefficients.
+      // Accumulate four complete windows together, in tap order for each.
+      constexpr int32_t kBatch = 4;
+      const int32_t step = input_samples_in_unit_;
+      const int64_t extra = static_cast<int64_t>(kBatch - 1) * step;
+      if (output_samples_in_unit_ == 1 && tot_output_samp - samp_out >= kBatch &&
+          extra <= input_dim - num_weights - first_input_index) {
+        const float *x = input + first_input_index;
+        float sums[kBatch] = {};
+        for (float weight : weights) {
+          for (int32_t j = 0; j < kBatch; ++j) {
+            sums[j] += x[j * step] * weight;
+          }
+          ++x;
+        }
+        for (int32_t j = 0; j < kBatch; ++j) {
+          (*output)[samp_out - output_sample_offset_ + j] = sums[j];
+        }
+        samp_out += kBatch - 1;
+        input_base += extra;
+        continue;
+      }
       this_output =
           DotProduct(input + first_input_index, weights.data(), weights.size());
     } else {  // Handle edge cases.
@@ -262,20 +287,6 @@ int64_t LinearResample::GetNumOutputSamples(int64_t input_num_samp,
   // is the last output-sample plus one.
   int64_t num_output_samp = last_output_samp + 1;
   return num_output_samp;
-}
-
-// inline
-void LinearResample::GetIndexes(int64_t samp_out, int64_t *first_samp_in,
-                                int32_t *samp_out_wrapped) const {
-  // A unit is the smallest nonzero amount of time that is an exact
-  // multiple of the input and output sample periods.  The unit index
-  // is the answer to "which numbered unit we are in".
-  int64_t unit_index = samp_out / output_samples_in_unit_;
-  // samp_out_wrapped is equal to samp_out % output_samples_in_unit_
-  *samp_out_wrapped =
-      static_cast<int32_t>(samp_out - unit_index * output_samples_in_unit_);
-  *first_samp_in =
-      first_index_[*samp_out_wrapped] + unit_index * input_samples_in_unit_;
 }
 
 void LinearResample::SetRemainder(const float *input, int32_t input_dim) {
